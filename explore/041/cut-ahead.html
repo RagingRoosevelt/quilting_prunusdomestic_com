@@ -1,0 +1,178 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cut ahead</title><style>
+:root{--ink:#1d1d1f;--muted:#6b6b70;--line:#c9c9ce;--paper:#fff;--desk:#e9e7e2}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--desk);color:var(--ink);font:10.5pt/1.35 Helvetica,Arial,sans-serif}
+.sheet{background:var(--paper);width:8.5in;min-height:11in;margin:24px auto;padding:.5in;box-shadow:0 2px 14px rgba(0,0,0,.18);position:relative;overflow:hidden}
+.sheet.land{width:11in;min-height:8.5in}
+.nav{max-width:11in;margin:16px auto 0;padding:0 16px;font-size:10pt}
+.nav a{color:#245;margin-right:14px}
+h1{font-size:19pt;margin:0 0 4px} h2{font-size:14pt;margin:14px 0 6px} h3{font-size:11pt;margin:8px 0 4px}
+.sub{color:var(--muted);margin:0 0 10px}
+.muted{color:var(--muted)} .small{font-size:8.5pt}
+.head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1.5px solid var(--ink);padding-bottom:4px;margin-bottom:10px}
+.head .t{font-weight:700;font-size:13pt} .head .r{color:var(--muted);font-size:9pt}
+.foot{position:absolute;bottom:.28in;left:.5in;right:.5in;font-size:8pt;color:var(--muted);display:flex;justify-content:space-between}
+.sw{display:inline-block;width:.22in;height:.16in;border:1px solid #444;vertical-align:middle;border-radius:2px}
+.sw.faint{opacity:.45}
+.sw.big{width:.34in;height:.24in}
+.pencil{display:inline-block;width:.42in;height:.18in;border:1px dashed #777;vertical-align:middle}
+table{border-collapse:collapse}
+.key td{padding:1px 6px 1px 0;font-size:9pt;white-space:nowrap} .key th{text-align:left;font-size:9.5pt;padding-bottom:2px}
+.keybox{font-size:9pt} .keybox .fixed{margin-top:6px}
+.row{display:flex;gap:.25in;align-items:flex-start}
+.grid td,.grid th{border:1px solid var(--line);padding:3px 5px;font-size:9pt;text-align:left;vertical-align:middle}
+.grid th{background:#f2f2f0;font-size:8.5pt}
+.grid tr.done td{color:#777}
+.grid.tight td{padding:0 5px;font-size:8.5pt;line-height:1.25}.grid.tight .sw{height:.13in}.grid.tight .num{font-size:10pt}
+.grid .num{font-weight:700;font-size:11pt;text-align:center;width:.4in}
+.write{display:inline-block;min-width:.7in;border-bottom:1px solid #555;height:.17in}
+.circles .sw{width:.17in;height:.13in;margin-right:1px;border-radius:50%}
+.circles .lab{display:inline-block;width:.18in;font-size:5.5pt;text-align:center;color:#555}
+.box{display:inline-block;width:.14in;height:.14in;border:1px solid #333;vertical-align:middle}
+.box.on{background:#333}
+.pill{display:inline-block;border:1px solid #333;border-radius:9px;padding:0 6px;font-size:8.5pt;font-weight:700}
+.card{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:6px 0}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.tiles .card{margin:0;padding:5px 8px}
+ul{margin:4px 0 8px 18px;padding:0} li{margin:2px 0}
+@page{size:letter;margin:0}
+@page land{size:letter landscape;margin:0}
+.sheet.land{page:land}
+@media print{html,body{background:#fff}.sheet{margin:0;box-shadow:none;break-after:page;height:11in;min-height:0}.sheet.land{height:8.5in}.nav{display:none}}
+</style></head><body><div class="nav"><a href="index.html">Cover</a><a href="map.html">Quilt map</a><a href="as-you-go.html">As you go</a><a href="block-by-block.html">Block by block</a><a href="cut-ahead.html">Cut ahead</a><a href="workbook.html">Workbook</a><a href="progress.html">Progress</a></div><section class="sheet"><div class="head"><span class="t">Cut ahead: every piece, uncolored</span><span class="r">Data Quilt · 365 days</span></div><p class="sub">Cut every data piece now from plain templates. Each one carries its day numeral, the same number as on the quilt map, so you know where it goes. Pick its fabric when the day's value comes in: color the map, then cut that day from the range's fabric.</p>
+        <h2>Data pieces, counted per shape</h2>
+        <table class="grid"><thead><tr><th>Piece</th><th>Shape</th><th>Size</th><th>Cut (any fabric, decided later)</th><th>Blocks</th></tr></thead><tbody><tr><td><b>A</b></td><td><svg viewBox="1 1 0.5 3" width="0.15in" height="0.90in"><path d="M1 1L1 4L1.5 4L1.5 1Z" fill="#fff" stroke="#000" stroke-width="1" vector-effect="non-scaling-stroke"/></svg></td><td>½″ × 3″ finished</td><td>Cut <b>365</b>: rectangle 3½″ × 1″</td><td class="small">Jan, Feb, Mar, Apr, May, Jun, Jul, Aug, Sep, Oct, Nov, Dec</td></tr></tbody></table>
+        <p class="small muted">The numbered templates on the next pages are one per day: pin each to its piece, or write the numeral on the back of the cut piece with a fabric pen.</p>
+        <h2>Not data (same every day)</h2>
+        <table class="grid"><thead><tr><th>Fabric</th><th>Cut</th><th>From</th></tr></thead><tbody><tr><td><span class="sw" style="background:rgb(24,24,26)"></span> Black</td><td>7 × 3½″ × 1″</td><td class="small">1 strip 1″ wide</td></tr><tr><td><span class="sw" style="background:rgb(20,24,48)"></span> Midnight</td><td>18 × 3½″ × 1½″</td><td class="small">2 strips 1½″ wide</td></tr><tr><td><span class="sw" style="background:rgb(20,24,48)"></span> Midnight</td><td>14 × 16″ × 1½″</td><td class="small">7 strips 1½″ wide</td></tr><tr><td><span class="sw" style="background:rgb(244,236,216)"></span> Cream</td><td>21 × 1½″ × 1½″</td><td class="small">1 strip 1½″ wide</td></tr><tr><td><span class="sw" style="background:rgb(140,34,38)"></span> Barn Red</td><td>2 × 40½″ × 3½″</td><td class="small">pieced strips</td></tr><tr><td><span class="sw" style="background:rgb(140,34,38)"></span> Barn Red</td><td>2 × 25½″ × 3½″</td><td class="small">2 strips 3½″ wide</td></tr></tbody></table>
+        <h2>Fabric per range</h2>
+        <p class="small">You won't know how much of each range you need until the year is done. The app's Print yardage gives a worst case per range from the sample year. Ranges: <span class="sw" style="background:rgb(28,36,72)"></span> under 10 °F Navy · <span class="sw" style="background:rgb(48,104,176)"></span> 10 to 20 °F Blue · <span class="sw" style="background:rgb(150,196,232)"></span> 20 to 30 °F Sky · <span class="sw" style="background:rgb(96,196,208)"></span> 30 to 40 °F Aqua · <span class="sw" style="background:rgb(176,222,196)"></span> 40 to 50 °F Mint · <span class="sw" style="background:rgb(72,150,72)"></span> 50 to 60 °F Green · <span class="sw" style="background:rgb(180,200,60)"></span> 60 to 70 °F Chartreuse · <span class="sw" style="background:rgb(248,216,72)"></span> 70 to 80 °F Yellow · <span class="sw" style="background:rgb(236,128,40)"></span> 80 to 90 °F Orange · <span class="sw" style="background:rgb(196,40,44)"></span> 90 to 100 °F Red · <span class="sw" style="background:rgb(140,34,38)"></span> 100 °F and up Barn Red.</p>
+        <h2>How the three sheets work together</h2>
+        <ul class="small"><li><b>Templates</b> (next pages): one per day, numeral in big type.</li><li><b>Quilt map</b>: color a day in when its value comes in. That colored piece says which fabric the template goes on.</li><li><b>Workbook</b>: write the value and circle the range, if you'd rather keep numbers than colors.</li></ul><div class="foot"><span>RRQuilts · Make</span><span>Sheet 1</span></div></section><section class="sheet"><div class="head"><span class="t">Cut ahead: templates, page 1 of 23</span><span class="r">Jan 1 to Jan 16 · true size, print at 100%</span></div><svg viewBox="0 0 7.5 9.4" width="7.5in" height="9.4in" font-family="Helvetica, Arial, sans-serif"><g transform="translate(0 0)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">1</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 1</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 1 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(3.62 0)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">2</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 2</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 2 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(0 1.12)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">3</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 3</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 3 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(3.62 1.12)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">4</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 4</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 4 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(0 2.24)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">5</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 5</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 5 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(3.62 2.24)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">6</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 6</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 6 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(0 3.3600000000000003)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">7</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 7</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 7 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(3.62 3.3600000000000003)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">8</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 8</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 8 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(0 4.48)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">9</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 9</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 9 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(3.62 4.48)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">10</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 10</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 10 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(0 5.6000000000000005)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">11</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 11</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 11 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(3.62 5.6000000000000005)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">12</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 12</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 12 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(0 6.720000000000001)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">13</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 13</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 13 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(3.62 6.720000000000001)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">14</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 14</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 14 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(0 7.840000000000001)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">15</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 15</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 15 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(3.62 7.840000000000001)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">16</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 16</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 16 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g></svg><div class="foot"><span>Check: this line is 1″ long <span style="display:inline-block;width:1in;border-top:2px solid #000;vertical-align:middle"></span></span><span>Sheet 2</span></div></section><section class="sheet"><div class="head"><span class="t">Cut ahead: templates, page 2 of 23</span><span class="r">Jan 17 to Feb 1 · true size, print at 100%</span></div><svg viewBox="0 0 7.5 9.4" width="7.5in" height="9.4in" font-family="Helvetica, Arial, sans-serif"><g transform="translate(0 0)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">17</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 17</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 17 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(3.62 0)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5000000000000009" font-size="0.42" font-weight="700" dominant-baseline="central">18</text>
+      <text x="1.03" y="0.4000000000000009" font-size="0.15" font-weight="700">Jan 18</text>
+      <text x="1.03" y="0.6200000000000009" font-size="0.12" fill="#444">piece A · day 18 of 365</text>
+      <text x="3.2" y="0.6900000000000017" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(0 1.1200000000000019)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">19</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 19</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 19 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(3.62 1.1200000000000019)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">20</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 20</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 20 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(0 2.240000000000002)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">21</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 21</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 21 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(3.62 2.240000000000002)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5000000000000009" font-size="0.42" font-weight="700" dominant-baseline="central">22</text>
+      <text x="1.03" y="0.4000000000000009" font-size="0.15" font-weight="700">Jan 22</text>
+      <text x="1.03" y="0.6200000000000009" font-size="0.12" fill="#444">piece A · day 22 of 365</text>
+      <text x="3.2" y="0.6900000000000017" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(0 3.360000000000004)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">23</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 23</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 23 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(3.62 3.360000000000004)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">24</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 24</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 24 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(0 4.480000000000004)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">25</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 25</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 25 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(3.62 4.480000000000004)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5000000000000009" font-size="0.42" font-weight="700" dominant-baseline="central">26</text>
+      <text x="1.03" y="0.4000000000000009" font-size="0.15" font-weight="700">Jan 26</text>
+      <text x="1.03" y="0.6200000000000009" font-size="0.12" fill="#444">piece A · day 26 of 365</text>
+      <text x="3.2" y="0.6900000000000017" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(0 5.600000000000006)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">27</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 27</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 27 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(3.62 5.600000000000006)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">28</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 28</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 28 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(0 6.720000000000006)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">29</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 29</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 29 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(3.62 6.720000000000006)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">30</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 30</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 30 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(0 7.840000000000006)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">31</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Jan 31</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 31 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g><g transform="translate(3.62 7.840000000000006)"><path d="M0 0L3.5 0L3.5 1L0 1Z" fill="#fff" stroke="#000" stroke-width="1.1" vector-effect="non-scaling-stroke"/><path d="M0.25 0.75L3.25 0.75L3.25 0.25L0.25 0.25Z" fill="none" stroke="#666" stroke-width=".8" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>
+      <text x="0.33" y="0.5" font-size="0.42" font-weight="700" dominant-baseline="central">1</text>
+      <text x="1.03" y="0.4" font-size="0.15" font-weight="700">Feb 1</text>
+      <text x="1.03" y="0.62" font-size="0.12" fill="#444">piece A · day 32 of 365</text>
+      <text x="3.2" y="0.69" font-size="0.09" fill="#666" text-anchor="end">SA ¼″</text></g></svg><div class="foot"><span>Check: this line is 1″ long <span style="display:inline-block;width:1in;border-top:2px solid #000;vertical-align:middle"></span></span><span>Sheet 3</span></div></section></body></html>
