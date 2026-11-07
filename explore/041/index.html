@@ -1,0 +1,115 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calendar journal</title><style>
+:root { --ink:#1d2640; --soft:#5b6378; --rule:#c9c2b0; --red:#a8322a; --paper:#fffdf6; --desk:#e7e1d2; --hand:#1b4fa0; }
+* { box-sizing:border-box; }
+@page { size: letter; margin: 0; }
+html, body { margin:0; background:var(--desk); color:var(--ink); font-family: Georgia, 'Iowan Old Style', 'Times New Roman', serif; font-size: 10pt; }
+a { color: inherit; }
+.desk { display:flex; flex-wrap:wrap; justify-content:center; gap:0.35in; padding:0.35in 16px; }
+.sheet { width:8.5in; height:11in; padding:0.5in; background:var(--paper); box-shadow:0 2px 10px rgba(0,0,0,.18); position:relative; overflow:hidden; display:flex; flex-direction:column; }
+.sheet.land { width:11in; height:8.5in; }
+@media print {
+  html, body { background:#fff; }
+  .desk { display:block; padding:0; }
+  .sheet { box-shadow:none; break-after:page; background:#fff; }
+  .noprint { display:none !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+h1, h2, h3 { font-weight: normal; margin:0; }
+.mast { display:flex; align-items:flex-end; justify-content:space-between; border-bottom:2px solid var(--ink); padding-bottom:4pt; margin-bottom:8pt; }
+.mast h1 { font-size: 30pt; letter-spacing: .02em; line-height:1; }
+.mast h1 small { font-size: 13pt; color: var(--red); letter-spacing:.15em; text-transform:uppercase; margin-left: 8pt; }
+.mast .meta { text-align:right; font-size:8.5pt; color:var(--soft); line-height:1.35; }
+.foot { margin-top:auto; padding-top:6pt; border-top:1px solid var(--rule); font-size:7.5pt; color:var(--soft); display:flex; justify-content:space-between; }
+.sw { display:inline-flex; align-items:center; justify-content:center; width:var(--s); height:var(--s); background:var(--c); color:var(--t); font: bold calc(var(--s) * 0.36) / 1 Arial, Helvetica, sans-serif; border:0.6pt solid #333; border-radius:2px; position:relative; letter-spacing:-.02em; }
+.sw.on::after { content:''; position:absolute; inset:-35%; border:1.4pt solid var(--hand); border-radius:50%; transform: rotate(-8deg) scale(1.05, .9); }
+.key { display:flex; flex-wrap:wrap; gap:4pt 10pt; font-size:7.5pt; line-height:1.2; }
+.ki { display:flex; gap:4pt; align-items:center; }
+.hand { font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', 'Comic Neue', cursive; color: var(--hand); }
+svg.block path { stroke:#222; }
+svg.block path.hi { stroke: var(--red); stroke-width: 2.5px; vector-effect: non-scaling-stroke; }
+svg.block text { text-anchor:middle; dominant-baseline:central; font-family: Arial, Helvetica, sans-serif; }
+svg.block text.num { font-weight:bold; }
+svg.map .edge { fill:#fff; stroke:#999; }
+svg.map path { stroke:#666; }
+svg.map .other { fill:#eee; }
+svg.map .data { fill:#fff; }
+svg.map .mark { fill:var(--red); stroke:#000; }
+table { border-collapse: collapse; }
+.tag { font: bold 7pt Arial, sans-serif; letter-spacing:.08em; text-transform: uppercase; color: var(--red); }
+.box { display:inline-block; width:8pt; height:8pt; border:0.8pt solid var(--ink); vertical-align:-1pt; margin-right:2pt; background:#fff; }
+.box.x { background: linear-gradient(45deg, transparent 42%, var(--hand) 42%, var(--hand) 58%, transparent 58%), linear-gradient(-45deg, transparent 42%, var(--hand) 42%, var(--hand) 58%, transparent 58%), #fff; }
+.back { font: 10pt Arial, sans-serif; padding: 10px 16px 0; }
+.lede { font-size:11pt; line-height:1.45; margin:4pt 0 8pt; }
+.hero { margin:0 0 8pt; } .hero figcaption { font-size:7.5pt; color:var(--soft); }
+.toc { display:grid; grid-template-columns:1fr 1fr; gap:6pt; margin-bottom:8pt; }
+.toc a { text-decoration:none; border:1pt solid var(--ink); border-left:5pt solid var(--red); padding:5pt 8pt; display:flex; flex-direction:column; gap:2pt; }
+.toc b { font-size:12pt; font-weight:normal; } .toc span { font-size:8pt; color:var(--soft); line-height:1.3; }
+.qa { display:grid; grid-template-columns:1.25in 1fr; gap:3pt 10pt; font-size:8.5pt; line-height:1.35; margin:2pt 0 6pt; }
+.qa dt { font-weight:bold; } .qa dd { margin:0; }
+.bad { font-size:8.5pt; line-height:1.35; margin:2pt 0; padding-left:14pt; }
+
+.intro { font-size:9.5pt; margin:0 0 6pt; line-height:1.4; }
+.sec { font-size:13pt; margin:6pt 0 3pt; }
+.sec span { font-size:8pt; color:var(--soft); }
+.once { width:100%; font-size:8.5pt; margin-bottom:10pt; }
+.once th { font: bold 7pt Arial, sans-serif; letter-spacing:.08em; text-transform:uppercase; color:var(--soft); text-align:left; border-bottom:1pt solid var(--ink); padding:2pt 4pt; }
+.once td { padding:2pt 4pt; border-bottom:0.5pt solid var(--rule); }
+.once td:first-child { display:flex; gap:4pt; align-items:center; }
+.month { border-top:2pt solid var(--ink); padding-top:4pt; margin-bottom:12pt; }
+.mh { display:flex; align-items:baseline; gap:10pt; }
+.mh h2 { font-size:20pt; }
+.mh span { font-size:8.5pt; color:var(--soft); }
+.tps { display:flex; flex-wrap:wrap; gap:6pt 18pt; align-items:flex-end; margin:4pt 0 6pt; }
+.tp { display:flex; gap:10pt; align-items:center; }
+svg.tpl { display:block; overflow:visible; }
+svg.tpl .cutl { fill:#fff; stroke:#000; stroke-width:0.012; }
+svg.tpl .sewl { fill:none; stroke:#000; stroke-width:0.008; stroke-dasharray:0.05 0.04; }
+svg.tpl text { text-anchor:middle; font-family: Arial, sans-serif; }
+svg.tpl .tl { font-size:0.2px; font-weight:bold; }
+svg.tpl .tn { font-size:0.09px; }
+.tc { font-size:8.5pt; }
+.tc span { color:var(--soft); font-size:7.5pt; }
+.past { font-size:8pt; color:var(--soft); }
+.tags { flex:1; }
+.dts { display:grid; grid-template-columns:repeat(7, 1fr); border-top:1px dashed #888; border-left:1px dashed #888; margin-top:3pt; }
+.dh { font: bold 6.5pt Arial, sans-serif; letter-spacing:.1em; text-transform:uppercase; color:var(--soft); padding:2pt 4pt; border-right:1px dashed #888; border-bottom:1px dashed #888; }
+.dh:first-child { color: var(--red); }
+.dt.off { background: repeating-linear-gradient(135deg, transparent 0 5px, #efe9db 5px 6px); }
+.dt { border-right:1px dashed #888; border-bottom:1px dashed #888; height:0.4in; display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1.05; }
+.dt b { font-size:11pt; font-weight:normal; }
+.dt span { font: 6pt Arial, sans-serif; color: var(--soft); text-transform:uppercase; }
+.dt i { font: bold 6.5pt Arial, sans-serif; font-style:normal; }
+.ruler { margin-top:auto; align-self:flex-end; font: 7pt Arial, sans-serif; text-align:center; }
+.ruler div { width:1in; height:1in; border:0.75pt solid #000; }
+</style></head><body>
+<div class="noprint back"><a href="index.html">‹ Calendar journal</a></div>
+<div class="desk"><section class="sheet cover">
+<div class="mast"><h1>Calendar journal<small>spec 041</small></h1><div class="meta">Making a data quilt · printout proposal<br>Data Quilt, High °F, from 2027-01-01</div></div>
+<p class="lede">The year as a planner. Making a data quilt is a daily habit, so its printouts are a calendar you keep by the machine: a month page to write each day's value and circle its fabric, a tear-off slip for each day you cut, and a month spread that puts the block beside its days. Everything is in color, and every color also carries its range code, so it holds up on a black and white printer.</p>
+<figure class="hero"><svg class="block" viewBox="-0.155 -0.155 15.81 3.31" style="width:100%;" stroke-width="0.03875">
+<defs><pattern id="past" width="0.16666666666666666" height="0.16666666666666666" patternUnits="userSpaceOnUse"><rect width="0.16666666666666666" height="0.16666666666666666" fill="#fff"/><path d="M0 0.16666666666666666L0.16666666666666666 0" stroke="#999" stroke-width="0.03875"/></pattern></defs>
+<path d="M0.0000 0.0000L0.0000 3.0000L0.5000 3.0000L0.5000 0.0000Z" fill="rgb(150,196,232)" class="" /><text x="0.25" y="0.249" font-size="0.21" fill="var(--ink)" class="num">1</text><text x="0.25" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M0.5000 0.0000L0.5000 3.0000L1.0000 3.0000L1.0000 0.0000Z" fill="rgb(96,196,208)" class="" /><text x="0.75" y="0.249" font-size="0.21" fill="var(--ink)" class="num">2</text><text x="0.75" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M1.0000 0.0000L1.0000 3.0000L1.5000 3.0000L1.5000 0.0000Z" fill="rgb(96,196,208)" class="" /><text x="1.25" y="0.249" font-size="0.21" fill="var(--ink)" class="num">3</text><text x="1.25" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M1.5000 0.0000L1.5000 3.0000L2.0000 3.0000L2.0000 0.0000Z" fill="rgb(150,196,232)" class="" /><text x="1.75" y="0.249" font-size="0.21" fill="var(--ink)" class="num">4</text><text x="1.75" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M2.0000 0.0000L2.0000 3.0000L2.5000 3.0000L2.5000 0.0000Z" fill="rgb(48,104,176)" class="" /><text x="2.25" y="0.249" font-size="0.21" fill="#fff" class="num">5</text><text x="2.25" y="0.606" font-size="0.147" fill="#fff" class="let">1A</text><path d="M2.5000 0.0000L2.5000 3.0000L3.0000 3.0000L3.0000 0.0000Z" fill="rgb(150,196,232)" class="" /><text x="2.75" y="0.249" font-size="0.21" fill="var(--ink)" class="num">6</text><text x="2.75" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M3.0000 0.0000L3.0000 3.0000L3.5000 3.0000L3.5000 0.0000Z" fill="rgb(96,196,208)" class="" /><text x="3.25" y="0.249" font-size="0.21" fill="var(--ink)" class="num">7</text><text x="3.25" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M3.5000 0.0000L3.5000 3.0000L4.0000 3.0000L4.0000 0.0000Z" fill="rgb(96,196,208)" class="" /><text x="3.75" y="0.249" font-size="0.21" fill="var(--ink)" class="num">8</text><text x="3.75" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M4.0000 0.0000L4.0000 3.0000L4.5000 3.0000L4.5000 0.0000Z" fill="rgb(176,222,196)" class="" /><text x="4.25" y="0.249" font-size="0.21" fill="var(--ink)" class="num">9</text><text x="4.25" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M4.5000 0.0000L4.5000 3.0000L5.0000 3.0000L5.0000 0.0000Z" fill="rgb(96,196,208)" class="" /><text x="4.75" y="0.249" font-size="0.21" fill="var(--ink)" class="num">10</text><text x="4.75" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M5.0000 0.0000L5.0000 3.0000L5.5000 3.0000L5.5000 0.0000Z" fill="rgb(96,196,208)" class="" /><text x="5.25" y="0.249" font-size="0.21" fill="var(--ink)" class="num">11</text><text x="5.25" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M5.5000 0.0000L5.5000 3.0000L6.0000 3.0000L6.0000 0.0000Z" fill="rgb(150,196,232)" class="" /><text x="5.75" y="0.249" font-size="0.21" fill="var(--ink)" class="num">12</text><text x="5.75" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M6.0000 0.0000L6.0000 3.0000L6.5000 3.0000L6.5000 0.0000Z" fill="rgb(150,196,232)" class="" /><text x="6.25" y="0.249" font-size="0.21" fill="var(--ink)" class="num">13</text><text x="6.25" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M6.5000 0.0000L6.5000 3.0000L7.0000 3.0000L7.0000 0.0000Z" fill="#fff" class="" /><text x="6.75" y="0.249" font-size="0.21" fill="var(--ink)" class="num">14</text><text x="6.75" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M7.0000 0.0000L7.0000 3.0000L7.5000 3.0000L7.5000 0.0000Z" fill="#fff" class="" /><text x="7.25" y="0.249" font-size="0.21" fill="var(--ink)" class="num">15</text><text x="7.25" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M7.5000 0.0000L7.5000 3.0000L8.0000 3.0000L8.0000 0.0000Z" fill="#fff" class="" /><text x="7.75" y="0.249" font-size="0.21" fill="var(--ink)" class="num">16</text><text x="7.75" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M8.0000 0.0000L8.0000 3.0000L8.5000 3.0000L8.5000 0.0000Z" fill="#fff" class="" /><text x="8.25" y="0.249" font-size="0.21" fill="var(--ink)" class="num">17</text><text x="8.25" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M8.5000 0.0000L8.5000 3.0000L9.0000 3.0000L9.0000 0.0000Z" fill="#fff" class="" /><text x="8.75" y="0.249" font-size="0.21" fill="var(--ink)" class="num">18</text><text x="8.75" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M9.0000 0.0000L9.0000 3.0000L9.5000 3.0000L9.5000 0.0000Z" fill="#fff" class="" /><text x="9.25" y="0.249" font-size="0.21" fill="var(--ink)" class="num">19</text><text x="9.25" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M9.5000 0.0000L9.5000 3.0000L10.0000 3.0000L10.0000 0.0000Z" fill="#fff" class="" /><text x="9.75" y="0.249" font-size="0.21" fill="var(--ink)" class="num">20</text><text x="9.75" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M10.0000 0.0000L10.0000 3.0000L10.5000 3.0000L10.5000 0.0000Z" fill="#fff" class="" /><text x="10.25" y="0.249" font-size="0.21" fill="var(--ink)" class="num">21</text><text x="10.25" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M10.5000 0.0000L10.5000 3.0000L11.0000 3.0000L11.0000 0.0000Z" fill="#fff" class="" /><text x="10.75" y="0.249" font-size="0.21" fill="var(--ink)" class="num">22</text><text x="10.75" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M11.0000 0.0000L11.0000 3.0000L11.5000 3.0000L11.5000 0.0000Z" fill="#fff" class="" /><text x="11.25" y="0.249" font-size="0.21" fill="var(--ink)" class="num">23</text><text x="11.25" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M11.5000 0.0000L11.5000 3.0000L12.0000 3.0000L12.0000 0.0000Z" fill="#fff" class="" /><text x="11.75" y="0.249" font-size="0.21" fill="var(--ink)" class="num">24</text><text x="11.75" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M12.0000 0.0000L12.0000 3.0000L12.5000 3.0000L12.5000 0.0000Z" fill="#fff" class="" /><text x="12.25" y="0.249" font-size="0.21" fill="var(--ink)" class="num">25</text><text x="12.25" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M12.5000 0.0000L12.5000 3.0000L13.0000 3.0000L13.0000 0.0000Z" fill="#fff" class="" /><text x="12.75" y="0.249" font-size="0.21" fill="var(--ink)" class="num">26</text><text x="12.75" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M13.0000 0.0000L13.0000 3.0000L13.5000 3.0000L13.5000 0.0000Z" fill="#fff" class="" /><text x="13.25" y="0.249" font-size="0.21" fill="var(--ink)" class="num">27</text><text x="13.25" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M13.5000 0.0000L13.5000 3.0000L14.0000 3.0000L14.0000 0.0000Z" fill="#fff" class="" /><text x="13.75" y="0.249" font-size="0.21" fill="var(--ink)" class="num">28</text><text x="13.75" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M14.0000 0.0000L14.0000 3.0000L14.5000 3.0000L14.5000 0.0000Z" fill="#fff" class="" /><text x="14.25" y="0.249" font-size="0.21" fill="var(--ink)" class="num">29</text><text x="14.25" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M14.5000 0.0000L14.5000 3.0000L15.0000 3.0000L15.0000 0.0000Z" fill="#fff" class="" /><text x="14.75" y="0.249" font-size="0.21" fill="var(--ink)" class="num">30</text><text x="14.75" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text><path d="M15.0000 0.0000L15.0000 3.0000L15.5000 3.0000L15.5000 0.0000Z" fill="#fff" class="" /><text x="15.25" y="0.249" font-size="0.21" fill="var(--ink)" class="num">31</text><text x="15.25" y="0.606" font-size="0.147" fill="var(--ink)" class="let">1A</text></svg><figcaption>January so far: 13 days entered, the rest waiting.</figcaption></figure>
+<div class="toc">
+<a href="workbook.html"><b>Workbook</b><span>A month per page. Write the value, circle the range, tick cut and sewn. The year at a glance, Jan and Feb, and a two-value Weeks January (half a month per page).</span></a>
+<a href="as-you-go.html"><b>As you go</b><span>Day slips, four to a page, cut apart like tear-off calendar pages. Jan 11 to 13, Months and Weeks quilts.</span></a>
+<a href="cut-ahead.html"><b>Cut ahead</b><span>Templates in monthly bundles, uncolored, with a day tag for every piece. First pages shown.</span></a>
+<a href="block-by-block.html"><b>Block by block</b><span>A month spread: the block big with letters and numerals on the left, its calendar on the right.</span></a>
+</div>
+<h3 class="sec">How this answers the open questions</h3>
+<dl class="qa">
+<dt>Where Make lives</dt><dd>A third quilt editor tab, <b>Make</b>, beside Design and Print. It prints its own journal pages, so Print stays the design printout.</dd>
+<dt>Done marks</dt><dd>In the file: a done date per day (a format version bump). A journal is a record; it has to travel with the project to another device. The printed boxes mirror it for the quilter who keeps paper.</dd>
+<dt>As you go or Cut ahead</dt><dd>Two views over one calendar, not a saved choice. Both share the workbook month pages; As you go adds slips, Cut ahead adds the monthly bundles. Make remembers the last view on the device.</dd>
+<dt>Cut ahead labels</dt><dd>Counted per shape on the template, and labeled per day by the tear-off day tags beside it. The count says how many to cut; the tag says which day a piece is for.</dd>
+<dt>Joining blocks</dt><dd>Stop at the block. The spread shows where the block sits in the quilt (the small map); joining stays in the quilt's own Print instructions.</dd>
+</dl>
+<h3 class="sec">What it's bad at</h3>
+<ul class="bad">
+<li>Month shaped. A Weeks plan's blocks cross month lines (Wk 1 runs Jan 2 to 8, Wk 5 into February), so cells must name their block; a weeks spread needs a 7-day strip layout instead of a month grid.</li>
+<li>Many ranges make small swatches: 11 temperature ranges are 0.17″ each in a day cell. Fine to circle, too small to judge a fabric by.</li>
+<li>Paper heavy: 12 workbook pages, 24 spread pages, slips on top. Most quilters will print one month at a time.</li>
+<li>A long thin block (Month Strip, 15½″ × 3″) draws small on a portrait page; its numerals are 6 to 7 points.</li>
+</ul>
+<div class="foot"><span>Built from test/fixtures/formats/demo-v10.rrq with the app’s model code.</span><span>Days Jan 1 to 13, 2027 entered for the mockup</span></div>
+</section></div></body></html>
