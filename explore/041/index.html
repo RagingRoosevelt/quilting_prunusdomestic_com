@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Block kits</title>
+<style>
+  * { box-sizing: border-box; }
+  :root { --ink: #1a1a1a; --mute: #666; --line: #ccc; --desk: #e9e6df; --paper: #fff; --env: #d9c9a3; }
+  html { background: var(--desk); }
+  body { margin: 0; font: 11pt/1.45 "Helvetica Neue", Arial, sans-serif; color: var(--ink); }
+  main { max-width: 8.5in; margin: 0.4in auto; background: var(--paper); padding: 0.6in; box-shadow: 0 2px 10px rgba(0,0,0,.18); }
+  h1 { font: 700 30pt/1.1 Georgia, serif; margin: 0; }
+  h2 { font: 700 15pt/1.2 Georgia, serif; margin: 0.35in 0 0.08in; border-bottom: 1.5pt solid var(--ink); padding-bottom: 3pt; }
+  h3 { font: 700 11.5pt/1.2 Georgia, serif; margin: 0.18in 0 0.04in; }
+  .lede { font-size: 12.5pt; color: #333; }
+  .kit { background: var(--env); border-radius: 6pt; padding: 0.2in; position: relative; margin-top: 0.15in; }
+  .kit::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 0.35in; background: linear-gradient(170deg, rgba(0,0,0,.08) 49%, transparent 50%), linear-gradient(190deg, rgba(0,0,0,.08) 49%, transparent 50%); border-radius: 6pt 6pt 0 0; }
+  .kit .tag { font: 700 12pt Georgia, serif; margin-bottom: 0.1in; position: relative; }
+  .stack { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.12in; position: relative; }
+  .stack figure, .row figure { margin: 0; background: #fff; padding: 4pt; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+  .stack img, .row img { width: 100%; display: block; border: 0.5pt solid #ddd; }
+  figcaption { font-size: 8.5pt; color: #333; margin-top: 3pt; line-height: 1.3; }
+  figcaption b { display: block; font-size: 9.5pt; color: var(--ink); }
+  .flow { display: flex; flex-wrap: wrap; gap: 4pt; align-items: center; font-size: 9.5pt; margin: 0.12in 0 0; position: relative; }
+  .flow span { background: #fff; border: 0.75pt solid var(--ink); border-radius: 10pt; padding: 1pt 8pt; }
+  .flow i { font-style: normal; color: var(--mute); }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.15in; margin-top: 0.12in; }
+  ul.sheets { padding-left: 1.1em; }
+  ul.sheets li { margin: 3pt 0; }
+  a { color: #1f4e9c; }
+  .q { border-left: 3pt solid var(--ink); padding: 2pt 0 2pt 10pt; margin: 8pt 0; }
+  .q > b { display: block; }
+  .small { font-size: 9.5pt; color: #444; }
+  @media (max-width: 700px) { main { margin: 0; padding: 16px; box-shadow: none; } .stack { grid-template-columns: repeat(2, 1fr); } .row { grid-template-columns: 1fr; } }
+  @media print { html { background: #fff; } main { box-shadow: none; margin: 0; padding: 0; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Block kits</h1>
+  <p class="lede">One envelope per data block. A month quilt is twelve kits and a setting kit; each kit holds everything
+    that block needs: a cover for the envelope front, the block page (the block with its day numbers and a row per day
+    to write the value and circle the fabric), the cut sheet (one template per day, marked with its day and letter),
+    and a sheet of day labels. You work one envelope at a time. Nothing about March is on the table in January.</p>
+  <p class="small">Built from <code>test/fixtures/formats/demo-v10.rrq</code> with the model code (<code>quiltPieces</code>,
+    <code>templates</code>, <code>cutFor</code>, <code>scaleFill</code>, <code>placesOf</code>, <code>dayOf</code>).
+    Highs for Jan 1 to 13, 2027 were added by the script (lows 12 under); Jan 1 to 10 count as made, Jan 11 to 13 are just entered.</p>
+
+  <h2>A kit, and how its pages fit</h2>
+  <div class="kit">
+    <div class="tag">Kit 1 · January 2027 (Cornered Month Strip, 12″ block)</div>
+    <div class="stack">
+      <figure><a href="kit-01-january-templates.html"><img src="img/cover.png" alt="Kit cover"></a><figcaption><b>1. Cover</b>Front of the envelope: the block, its days, what's inside, the steps, fabrics, a cut-ahead stock count.</figcaption></figure>
+      <figure><a href="kit-01-january-templates.html"><img src="img/block.png" alt="Block page"></a><figcaption><b>2. Block page</b>The core page. Block by block and the workbook in one: a row per day, value, range circles, piece, Cut and Sewn ticks.</figcaption></figure>
+      <figure><a href="kit-01-january-templates.html"><img src="img/templates.png" alt="Templates"></a><figcaption><b>3. Cut sheet</b>True size, one template per day: "Jan 12 · L · fabric ____". Print on freezer paper.</figcaption></figure>
+      <figure><a href="kit-01-january-templates.html"><img src="img/labels.png" alt="Day labels"></a><figcaption><b>4. Day labels</b>Avery 5167: one per piece, "Jan 12 · L", with the value to write in.</figcaption></figure>
+    </div>
+    <div class="flow"><span>Enter or write the day's high</span><i>→</i><span>circle its fabric on the block page</span><i>→</i><span>iron the day's template on that fabric, cut</span><i>→</i><span>stick the day label</span><i>→</i><span>sew it on at its number</span><i>→</i><span>tick Cut, Sewn</span></div>
+  </div>
+  <p class="small">Outside the envelopes: one <b>year page</b> (the quilt with each block's kit number, the setting kit, progress per kit) and one
+    sheet of <b>envelope labels</b> (Avery 5160: an envelope label and a block tag per kit).</p>
+  <div class="row">
+    <figure><a href="as-you-go.html"><img src="img/asyougo.png" alt="As you go"></a><figcaption><b>As you go</b>The same block page, Jan 11 to 13 highlighted with what to cut and sew now; done days faded and ticked, the rest faded.</figcaption></figure>
+    <figure><a href="year.html"><img src="img/year.png" alt="Year page"></a><figcaption><b>Year page</b>Kits on the quilt map, the setting kit's cuts, progress per kit.</figcaption></figure>
+    <figure><a href="year.html"><img src="img/kitlabels.png" alt="Kit labels"></a><figcaption><b>Envelope labels</b>Avery 5160 for the year: Kit N label and Block N tag (Sewn, Pressed, Joined).</figcaption></figure>
+  </div>
+
+  <h2>Sheets</h2>
+  <ul class="sheets">
+    <li><a href="kit-01-january-templates.html">Kit 1, January, with templates</a>: cover, block page, the first 3 template pages, day labels. The months plan with <b>Cornered Month Strip</b> on 12″ blocks swapped in by the script, so every day is its own template.</li>
+    <li><a href="kit-01-january.html">Kit 1, January, as in the demo</a> (Month Strip, 15½″ × 3″): every piece is a 1″ × 3½″ rotary cut, so the cut sheet is a day-stack mat instead of templates.</li>
+    <li><a href="kit-02-february.html">Kit 2, February</a>: the 28-day variant, nothing entered yet; places 29 to 31 show as past the month (the plan's filler, Black).</li>
+    <li><a href="as-you-go.html">As you go: Jan 11 to 13</a> for both January kits.</li>
+    <li><a href="year.html">Year page, setting kit, envelope labels</a>.</li>
+    <li><a href="kit-weeks.html">Weeks plan (bonus)</a>: Wk 1 and Wk 2 block pages, two blocks per week (High and Low), and Wk 2's day labels.</li>
+  </ul>
+
+  <h2>How this answers the open questions</h2>
+  <div class="q"><b>Where Make lives</b>A third tab in the quilt editor, <b>Make</b>, beside Design and Print. It is a list of kits (Jan, Feb, … or Wk 1, Wk 2, …) and opens on the current one, showing its block page. Print from Make prints one kit, a range of kits, or the year page and labels.</div>
+  <div class="q"><b>Done marks: in the file or on the device</b>In the file (a format version bump): one made date per day. A kit can take months to finish and moves between devices; the year page and Block tags are only right if the marks travel with the quilt. Cut is paper only (the Cut tick); Sewn is the mark the app keeps.</div>
+  <div class="q"><b>As you go or Cut ahead: saved, or two views</b>Two views of the same kit page, not a saved choice. As you go is the block page with the new days lit; Cut ahead is printing the kit (templates and labels) before the month starts. One quilter does both in the same month.</div>
+  <div class="q"><b>Cut-ahead pieces: labeled per day or counted per shape</b>Per day. Every template and every label carries its date and letter ("Jan 12 · L"), so a cut piece never loses its place. Counting per shape stays for the setting kit and for the cut-ahead stock line on the cover (how many of each fabric last year's sample used in these days, plus one).</div>
+  <div class="q"><b>Joining blocks, or stop at the block</b>Stop at the block inside a kit. Joining lives outside the envelopes: the year page shows where each block goes (row, column) and the setting kit; each block tag has Joined to tick. A later "assembly" sheet could add joining steps without touching the kits.</div>
+
+  <h2>What this direction is bad at</h2>
+  <ul>
+    <li><b>Paper.</b> A template per day costs paper: Cornered Month Strip at 12″ needs 31 templates per month, 13 of them larger than a sheet (tiled, not drawn in this mockup). Templates of the same shape repeat every month and can't be reused across kits.</li>
+    <li><b>Cutting in bulk.</b> Kits split the work by time, so you can't cut every piece of one fabric in one sitting across the year.</li>
+    <li><b>Labels.</b> Avery 5160 (30 up) doesn't hold a month's 31 days, so day labels moved to 5167 (80 up), which leaves half a sheet blank per kit. 5160 is used for envelope labels and block tags. Label offsets follow the Avery specs but were not test-printed.</li>
+    <li><b>Weeks plans.</b> 53 envelopes is a lot and a week's block page is half empty; weeks would want 4-week kits (one page, four weeks).</li>
+    <li><b>Rotary blocks.</b> When every piece is a rectangle (the demo's Month Strip) templates are pointless; the cut sheet becomes a day-stack mat, and the kit is mostly the block page.</li>
+    <li><b>The quilt as a whole.</b> No total yardage or whole-quilt cutting list here; the year page shows only the setting kit and progress.</li>
+  </ul>
+</main>
+</body>
+</html>
