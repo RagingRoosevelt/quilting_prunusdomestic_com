@@ -1,0 +1,93 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ledger: spec 041 printouts</title><style>
+@page { size: letter; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; background: #9e9e9e; color: #000;
+  font-family: Roboto, -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; }
+.sheets { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 16px; }
+.sheet { background: #fff; width: 8.5in; height: 11in; padding: 0.5in; display: flex;
+  flex-direction: column; font-size: 10pt; box-shadow: 0 2px 8px rgba(0,0,0,.3); overflow: hidden; }
+.sheet header { height: 12mm; border-bottom: 0.3mm solid #000; margin-bottom: 2mm; display: flex;
+  align-items: baseline; gap: 8px; }
+.sheet header .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet header .r { color: #424242; text-align: right; }
+.byline { font-size: 9pt; }
+.content { flex: 1; position: relative; min-height: 0; }
+.sheet footer { height: 6mm; border-top: 0.3mm solid #000; padding-top: 2mm; font-size: 8pt;
+  display: flex; gap: 12px; }
+.sheet footer .t { flex: 1; }
+td:first-child a { white-space: nowrap; }
+table { border-collapse: collapse; width: 100%; font-size: 9pt; }
+th, td { border: 0.2mm solid #888; padding: 1mm 2mm; text-align: left; vertical-align: top; }
+th { font-weight: 500; }
+.ledger td, .ledger th { padding: 0 1.2mm; height: 5.6mm; vertical-align: middle; font-size: 8pt; }
+.ledger th { font-size: 7pt; text-transform: none; color: #000; border-bottom: 0.3mm solid #000; }
+.ledger.dense td { height: 6.1mm; }
+.ledger.tight td { height: 4.15mm; font-size: 7.5pt; }
+.ledger.tight .ch { width: 3.1mm; height: 3.1mm; line-height: 2.7mm; font-size: 5pt; }
+.ledger.tight .box { width: 2.9mm; height: 2.9mm; line-height: 2.5mm; }
+.ledger.tight th { height: 4.5mm; }
+.ledger tr.alt td { background: #f3f3f3; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.ledger td.val { width: 11mm; text-align: right; font-weight: 600; }
+.ledger td.val.blank { background: #fff !important; }
+.ledger td.rng { white-space: nowrap; }
+.ledger td.num { width: 6mm; text-align: right; color: #424242; }
+.ledger td.mk { width: 6mm; text-align: center; }
+.ledger td.pc { white-space: nowrap; }
+.ledger td.past { color: #616161; font-style: italic; }
+.ledger td.done { color: #616161; }
+.rt { font-size: 7pt; }
+.ch { display: inline-block; width: 3.5mm; height: 3.5mm; border: 0.2mm solid #000; margin-right: 0.5mm;
+  font-size: 5.5pt; line-height: 3.1mm; text-align: center; vertical-align: middle;
+  print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.ch.full { font-weight: 700; }
+.box { display: inline-block; width: 3.2mm; height: 3.2mm; border: 0.25mm solid #000; font-size: 7pt;
+  line-height: 2.8mm; text-align: center; vertical-align: middle; }
+.pill { display: inline-flex; align-items: center; gap: 1mm; border: 0.2mm solid #666; border-radius: 999px;
+  padding: 0.3mm 2mm; white-space: nowrap; font-size: 8pt; }
+.sw { display: inline-block; width: 2.6mm; height: 2.6mm; border: 0.2mm solid #000;
+  print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.chip { display: inline-block; width: 4mm; height: 4mm; border: 0.2mm solid #000; vertical-align: middle;
+  print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.key { display: flex; flex-wrap: wrap; gap: 1mm 3mm; font-size: 7.5pt; margin: 0 0 2mm; }
+.kitem { white-space: nowrap; }
+.kitem i { color: #424242; font-style: normal; }
+.cap { font-size: 8pt; color: #424242; margin: 1mm 0; }
+h2 { font-size: 10.5pt; font-weight: 600; margin: 2.5mm 0 1.5mm; }
+h3 { font-size: 9.5pt; font-weight: 600; margin: 2mm 0 1mm; }
+.row { display: flex; gap: 4mm; align-items: flex-start; }
+.col { flex: 1; min-width: 0; }
+.half { height: 50%; max-height: 50%; overflow: hidden; padding-bottom: 3mm; }
+.half + .half { border-top: 0.3mm dashed #000; padding-top: 3mm; }
+.blk text, .tpl text { font-family: inherit; }
+svg { display: block; }
+a { color: inherit; }
+@media print {
+  body { background: none; }
+  .sheets { padding: 0; gap: 0; }
+  .sheet { box-shadow: none; break-after: page; }
+}
+</style></head><body><svg width="0" height="0" style="position:absolute"><defs><pattern id="hatch" patternUnits="userSpaceOnUse" width="0.12" height="0.12" patternTransform="rotate(45)"><rect width="0.12" height="0.12" fill="#fff"/><line x1="0" y1="0" x2="0" y2="0.12" stroke="#888" stroke-width="0.03"/></pattern></defs></svg><div class="sheets"><section class="sheet">
+  <header><div class="t"><b>Ledger: spec 041 printouts</b> · Cover</div><div class="r">Demo v10</div></header>
+  <div class="content">
+<h2 style="font-size:16pt;margin-top:4mm">Ledger</h2>
+<p>The printout you already know, with days added. Same sheets, same fonts, same pill labels and true-size templates as Print today; what's new is a ruled table with one line per day. It's dense on purpose: few pages, little ink, and it reads in black and white because every range fabric has a number printed in its swatch (the same fabric numbers the pills already use).</p>
+<table style="margin:3mm 0"><thead><tr><th>Sheet</th><th>What it is</th><th>Pages</th></tr></thead><tbody>
+<tr><td><a href="as-you-go.html"><b>As you go</b></a></td><td>Jan 11 to 13 entered at once (Weeks, two values): the days' table, what to cut from which fabric, a true-size template, the block with these days shaded and where it sits in the quilt.</td><td>1</td></tr>
+<tr><td><a href="cut-ahead.html"><b>Cut ahead</b></a></td><td>Months quilt: every day piece counted per shape, uncolored, plus what fabric to have on hand and the pieces that aren't days. Then the <b>workbook</b>: a ruled line per day, two months per page, values written in or circled. A Weeks workbook page with two values at the end.</td><td>1 + 6 + 1</td></tr>
+<tr><td><a href="block-by-block.html"><b>Block by block</b></a></td><td>Half-page sections, two blocks per page: Wk 1 and Wk 2 (each week is two blocks, High and Low), then January and February of the Months quilt.</td><td>2</td></tr>
+</tbody></table>
+<h3>What it reuses</h3>
+<p class="cap" style="font-size:9pt;color:#000">The sheet frame (header, footer, 10 pt type, 0.3 mm rules), the rotary chart's columns and wording (<i>Finished, Cut, How, Pieces</i>; <i>3 strips 1″ wide → 120 cuts</i>), fabric pills and fabric numbers, <code>TemplatePiece</code>'s template drawing (cut line, dashed sewing line, grain arrow, SA label), template codes 1A, 2A from <code>templates()</code>, cut sizes from <code>cutFor</code>/<code>cutPlan</code>, worst-case counts from <code>dataYardagePieces</code>. New: one table component (the ledger) and a block outline with day numerals (the Design tab already draws numerals). Make would be three new sheet kinds in <code>PrintPreview</code> plus a screen version of the same table.</p>
+<h3>How this answers the open questions</h3>
+<table><tbody>
+<tr><td><b>Where Make lives</b></td><td>A third quilt editor tab, <b>Make</b>, beside Design and Print. Its screen is the ledger table (the workbook) with the day's steps under the row you typed in; its Print button prints these same sheets. Print keeps its sections and gains <i>Workbook</i> and <i>Block by block</i> for quilts with data.</td></tr>
+<tr><td><b>Done marks</b></td><td>In the file: a made date per day, with a format version bump. The ledger's Made column is the record a year-long project needs, and it has to travel with the quilt to another device. The printed box is the paper copy of the same mark.</td></tr>
+<tr><td><b>As you go / Cut ahead</b></td><td>Two views, not a saved choice. They are the same ledger: As you go prints the rows you just entered with their cuts; Cut ahead prints all rows blank plus the cut list. Many quilters do both (cut strips ahead, choose fabric daily).</td></tr>
+<tr><td><b>Cut ahead labels</b></td><td>Counted per shape only. One pile per shape, as the cutting chart does today. The workbook is the bridge from pile to day: the pieces column says which code each day takes. Labeling 365 pieces by day is a lot of paper for little gain.</td></tr>
+<tr><td><b>Joining blocks</b></td><td>Stop at the block. The steps end at "sew it in Wk 2, place 3"; the quilt map shows where the block goes. Joining blocks stays in the ordinary printout (the quilt picture and key).</td></tr>
+</tbody></table>
+<h3>What this is bad at</h3>
+<p class="cap" style="font-size:9pt;color:#000">It looks like a spreadsheet; nobody pins it on the wall. Eleven ranges make a long row of chips to circle, and four values (A to D) would need landscape or a second line per day. A month block in a half page is cramped (4 mm rows). It shows little of the quilt itself: the picture is still the Picture sheet's job. And it assumes the quilter is happy reading codes (1A, #5) instead of looking at colors.</p>
+<p class="cap">Built from test/fixtures/formats/demo-v10.rrq with the real model code (test/vitest/__tests__/zz-explore-041.spec.ts). Entries are made up: Jan 1 to 14 entered, Jan 1 to 10 marked made.</p></div>
+  <footer><div class="t">Ledger: spec 041 printouts · Ledger mockup for spec 041 · <a href="index.html">all sheets</a></div><div>1 of 1</div></footer>
+</section></div></body></html>
