@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>A. Free canvas</title>
+<link rel="stylesheet" href="proto.css" />
+<style>
+  .tile { touch-action: none; }
+  .tile svg { width: 44px; height: 44px; }
+  .tiles { grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); }
+  #counts { font-size: 12px; }
+  #hint { position: absolute; left: 0; right: 0; top: 45%; text-align: center; color: var(--muted); pointer-events: none; padding: 0 16px; }
+  .toolbar.right { left: auto; right: 8px; }
+  .selbox { fill: var(--accent-soft); stroke: var(--accent); stroke-dasharray: 4 3; }
+  #selPanel button { min-width: 40px; }
+  @media (max-width: 760px) {
+    .side.right { order: 3; }
+    .side { gap: 8px; }
+    /* tray as a sideways strip: swipe sideways to browse, drag down onto the stage to place */
+    .tiles { display: flex; overflow-x: auto; }
+    .tile { flex: none; width: 64px; touch-action: pan-x; }
+    #paintHint { display: none; }
+  }
+</style>
+</head>
+<body>
+<header class="proto">
+  <a href="index.html">← All prototypes</a>
+  <h1>A. Free canvas</h1>
+  <span class="what">Drag shapes from the tray, edges snap together, save a group as a stamp.</span>
+</header>
+<div class="layout">
+  <div class="side">
+    <div>
+      <h2>Scale</h2>
+      <div class="row" id="scaleRow"></div>
+    </div>
+    <div>
+      <h2>Shapes</h2>
+      <div class="tiles" id="tray"></div>
+    </div>
+    <div>
+      <h2>Stamps</h2>
+      <div class="tiles" id="stampTray"></div>
+    </div>
+    <div>
+      <h2>Colors</h2>
+      <div class="swatches" id="palette"></div>
+      <div class="row" style="margin-top:6px">
+        <button id="paintBtn" aria-pressed="false">Paint mode</button>
+      </div>
+      <p class="hint" id="paintHint">A color paints the selection, or with nothing selected starts paint mode: tap pieces to paint them. New pieces take this color.</p>
+    </div>
+    <div id="counts" class="note">No pieces yet.</div>
+  </div>
+  <div class="stage" id="stage">
+    <svg id="svg">
+      <defs>
+        <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="6" height="6" fill="rgba(211,47,47,0.12)" />
+          <line x1="0" y1="0" x2="0" y2="6" stroke="#d32f2f" stroke-width="2" />
+        </pattern>
+      </defs>
+      <g id="world"></g>
+      <g id="overlay"></g>
+    </svg>
+    <div id="hint">Drag a shape from the tray onto here, or tap a shape and then tap here.</div>
+    <div class="toolbar">
+      <button id="undoBtn" title="Undo (Ctrl+Z)">Undo</button>
+      <button id="redoBtn" title="Redo (Ctrl+Shift+Z)">Redo</button>
+      <button id="panBtn" aria-pressed="false" title="Drag on empty space pans instead of box select">Pan</button>
+    </div>
+    <div class="toolbar right">
+      <button id="zoomOut">−</button><button id="zoomIn">+</button><button id="fitBtn">Fit</button>
+    </div>
+  </div>
+  <div class="side right">
+    <div id="selPanel"></div>
+    <div class="hint">
+      <span class="kbd">R</span> turn 15°, <span class="kbd">Shift R</span> back,
+      <span class="kbd">T</span> next snap, <span class="kbd">M</span> mirror,
+      <span class="kbd">Del</span> delete, <span class="kbd">Ctrl D</span> duplicate,
+      <span class="kbd">Ctrl A</span> all, <span class="kbd">Ctrl Z</span> undo,
+      <span class="kbd">Esc</span> clear.
+      Shift-click adds to the selection. Drag on empty space to box select (wholly inside).
+      Right drag or the Pan button pans, wheel or pinch zooms.
+    </div>
+    <div class="questions">
+      <h2>Questions this raises</h2>
+      <ul>
+        <li>Should a snap be allowed to turn the piece (here up to 45°), or only slide it, leaving turns to the buttons?</li>
+        <li>Which turn should R do: 15° steps, or "next snap" that keeps the shared edge? A hexagon has only one way to sit on an edge, a diamond or a group has several.</li>
+        <li>On touch, should a drag on empty space pan or box select? Here it box selects and Pan is a toggle.</li>
+        <li>Overlaps are only marked. Should a release that overlaps be refused or pushed to the nearest free snap?</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<script src="epp-core.js"></script>
+<script>
+(function () {
+  'use strict';
+  const E = window.EPP;
+  const $ = (id) => document.getElementById(id);
+  const svg = $('svg'), world = $('world'), overlay = $('overlay'), stage = $('stage');
+  const COLOR_NAMES = ['yellow', 'orange', 'red', 'navy', 'blue', 'green', 'purple', 'cream', 'charcoal', 'white'];
+  const colorName = (f) => COLOR_NAMES[E.PALETTE.indexOf(f)] ?? f;
+
+  // ---- state ----
+  let items = [];               // { id, kind, shape|stamp, x, y, rot, mirror, scale, fill }
+  let sel = new Set();
+  let nextId = 1;
+  const view = { z: 50, tx: 0, ty: 0 };
+  let color = E.PALETTE[4];
+  let paint = false, pan = false;
+  let newScale = 1;
+  let armed = null;             // { kind, shape|stamp } waiting for a tap on the stage
+  let undo = [], redo = [];
+  let drag = null;              // current gesture
+  let ghost = null;             // { snap, polys } shown while dragging
+  let note = '';
+
+  const snapshot = () => JSON.stringify({ items, sel: [...sel] });
+  function restore(s) { const o = JSON.parse(s); items = o.items; sel = new Set(o.sel); }
+  function edit(fn) { const before = snapshot(); fn(); undo.push(before); redo = []; render(); }
+  const byId = (id) => items.find((it) => it.id === id);
+  const selected = () => items.filter((it) => sel.has(it.id));
+  const others = () => items.filter((it) => !sel.has(it.id));
+  const leavesOf = (list) => list.flatMap((it) => E.expand(it).map((l) => l.poly));
+
+  // ---- coordinates ----
+  function toWorld(cx, cy) {
+    const r = svg.getBoundingClientRect();
+    return [(cx - r.left - view.tx) / view.z, (cy - r.top - view.ty) / view.z];
+  }
+  function overStage(cx, cy) {
+    const r = svg.getBoundingClientRect();
+    return cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom;
+  }
+  const reach = () => 28 / view.z; // about a fingertip on screen
+
+  // ---- tray ----
+  function thumb(item) {
+    const polys = E.expand(item);
+    const [x0, y0, x1, y1] = E.bounds(polys.map((l) => l.poly));
+    const pad = 0.15 * Math.max(x1 - x0, y1 - y0);
+    const vb = [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad].map((v) => v.toFixed(3)).join(' ');
+    return `<svg viewBox="${vb}">${polys.map((l) => `<path d="${E.pathD(l.poly)}" fill="${l.fill}" stroke="#555" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join('')}</svg>`;
+  }
+  function buildTray() {
+    $('scaleRow').innerHTML = [1, 2, 3, 4].map((s) => `<button data-s="${s}" aria-pressed="${s === newScale}">${s}</button>`).join('');
+    $('tray').innerHTML = Object.entries(E.SHAPES).map(([k, s]) =>
+      `<div class="tile${armed && armed.shape === k ? ' on' : ''}" data-kind="shape" data-ref="${k}">${thumb({ kind: 'shape', shape: k, fill: color })}<span>${s.name}</span></div>`).join('');
+    $('stampTray').innerHTML = Object.entries(E.STAMPS).map(([k, s]) =>
+      `<div class="tile${armed && armed.stamp === k ? ' on' : ''}" data-kind="stamp" data-ref="${k}">${thumb({ kind: 'stamp', stamp: k })}<span>${s.name}</span></div>`).join('');
+    $('palette').innerHTML = E.PALETTE.map((c) => `<div class="swatch${c === color ? ' on' : ''}" data-c="${c}" title="${colorName(c)}" style="background:${c}"></div>`).join('');
+    $('paintBtn').setAttribute('aria-pressed', paint);
+    $('panBtn').setAttribute('aria-pressed', pan);
+  }
+  $('scaleRow').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-s]'); if (!b) return;
+    newScale = +b.dataset.s; buildTray();
+  });
+  $('palette').addEventListener('click', (e) => {
+    const s = e.target.closest('[data-c]'); if (!s) return;
+    color = s.dataset.c;
+    // with a selection the swatch paints it, without one it starts paint mode
+    if (sel.size) edit(() => selected().forEach((it) => paintItem(it, null)));
+    else paint = true;
+    buildTray(); render();
+  });
+  $('paintBtn').onclick = () => { paint = !paint; buildTray(); render(); };
+  $('panBtn').onclick = () => { pan = !pan; buildTray(); };
+
+  const newItem = (ref, p) => ref.kind === 'shape'
+    ? { id: nextId++, kind: 'shape', shape: ref.shape, x: p[0], y: p[1], rot: 0, mirror: false, scale: newScale, fill: color }
+    : { id: nextId++, kind: 'stamp', stamp: ref.stamp, x: p[0], y: p[1], rot: 0, mirror: false, scale: newScale };
+
+  function trayDown(e) {
+    const t = e.target.closest('.tile'); if (!t) return;
+    e.preventDefault();
+    const ref = t.dataset.kind === 'shape' ? { kind: 'shape', shape: t.dataset.ref } : { kind: 'stamp', stamp: t.dataset.ref };
+    drag = { type: 'tray', ref, x0: e.clientX, y0: e.clientY, before: snapshot() };
+  }
+  $('tray').addEventListener('pointerdown', trayDown);
+  $('stampTray').addEventListener('pointerdown', trayDown);
+
+  // ---- painting ----
+  /** Paint an item: a shape takes the color, a stamp recolors the slot of the tapped leaf (or all slots). */
+  function paintItem(it, leafIndex) {
+    if (it.kind === 'shape') { it.fill = color; return; }
+    const leaves = E.expand(it);
+    const slots = leafIndex == null ? [...new Set(leaves.map((l) => l.slot).filter(Boolean))] : [leaves[leafIndex]?.slot].filter(Boolean);
+    it.coloring = Object.assign({}, it.coloring, Object.fromEntries(slots.map((s) => [s, color])));
+  }
+
+  // ---- transforms of the selection ----
+  function selCenter(list = selected()) {
+    const [x0, y0, x1, y1] = E.bounds(leavesOf(list));
+    return [(x0 + x1) / 2, (y0 + y1) / 2];
+  }
+  function turnSel(d) {
+    if (!sel.size) return;
+    edit(() => {
+      const c = selCenter();
+      for (const it of selected()) {
+        const p = E.add(E.rot(E.sub([it.x, it.y], c), E.rad(d)), c);
+        it.x = p[0]; it.y = p[1]; it.rot = (it.rot + d) % 360;
+      }
+    });
+  }
+  function mirrorSel() {
+    if (!sel.size) return;
+    edit(() => {
+      const c = selCenter();
+      for (const it of selected()) { it.x = 2 * c[0] - it.x; it.mirror = !it.mirror; it.rot = -it.rot; }
+    });
+  }
+  function commonScale() {
+    const s = [...new Set(selected().map((it) => it.scale))];
+    return s.length === 1 ? s[0] : null;
+  }
+  function scaleSel(delta) {
+    const s = commonScale(); if (s == null) return;
+    const n = Math.min(4, Math.max(1, s + delta)); if (n === s) return;
+    edit(() => {
+      const c = selCenter(), k = n / s;
+      for (const it of selected()) { const p = E.add(E.mul(E.sub([it.x, it.y], c), k), c); it.x = p[0]; it.y = p[1]; it.scale = n; }
+    });
+  }
+  function deleteSel() { if (sel.size) edit(() => { items = others(); sel.clear(); }); }
+  function duplicateSel() {
+    if (!sel.size) return;
+    edit(() => {
+      const [x0, , x1] = E.bounds(leavesOf(selected()));
+      const copies = selected().map((it) => ({ ...JSON.parse(JSON.stringify(it)), id: nextId++, x: it.x + (x1 - x0) + 0.5 }));
+      items.push(...copies); sel = new Set(copies.map((c) => c.id));
+    });
+  }
+  const applyS = (s) => { for (const it of selected()) Object.assign(it, E.snapItem(it, s)); };
+
+  /** Placement key of a set of polygons, to drop candidates that look the same. */
+  const geomKey = (polys) => polys.map((p) => p.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).sort().join(' ')).sort().join('|');
+
+  /**
+   * Turn to the next snap: find an edge the selection shares with a neighbor, then try every other
+   * equal outside edge of the selection on that spot, in turn order. Drops look-alikes and overlaps.
+   */
+  function nextSnap(dir = 1) {
+    if (!sel.size) return;
+    const mov = leavesOf(selected()), stat = leavesOf(others());
+    const mE = E.outerEdges(mov), sE = E.outerEdges(stat);
+    let contact = null;
+    for (const [a, b] of mE) {
+      if (sE.some(([c, d]) => E.onSegment(E.lerp(a, b, 0.5), c, d) && E.onSegment(a, c, d) && E.onSegment(b, c, d))) { contact = [a, b]; break; }
+    }
+    if (!contact) {
+      const s = E.snap(mov, stat, 3);
+      if (s) { edit(() => applyS(s)); note = 'Not touching anything, so it snapped to the nearest edge.'; }
+      else { turnSel(15 * dir); note = 'Nothing nearby to snap to, turned 15°.'; }
+      render(); return;
+    }
+    const [A, B] = contact, L = E.dist(A, B);
+    const here = geomKey(mov), seen = new Set([here]);
+    const cands = [];
+    for (const [a, b] of mE) {
+      if (Math.abs(E.dist(a, b) - L) > 1e-4) continue;
+      let r = E.angleOf(E.sub(B, A)) - E.angleOf(E.sub(b, a));
+      r = ((r % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+      if (r < 1e-6 || r > 2 * Math.PI - 1e-6) continue;
+      const t = E.sub(A, E.rot(a, r));
+      const s = { rot: r > Math.PI ? r - 2 * Math.PI : r, dx: t[0], dy: t[1] };
+      const polys = mov.map((p) => p.map((q) => E.applySnap(s, q)));
+      const key = geomKey(polys);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const bad = polys.some((p) => stat.some((q) => E.overlaps(p, q)));
+      cands.push({ s, r, bad });
+    }
+    cands.sort((x, y) => (dir > 0 ? x.r - y.r : y.r - x.r));
+    const pick = cands.find((c) => !c.bad) ?? cands[0];
+    if (!pick) { note = 'Only one way fits on this edge.'; render(); return; }
+    note = pick.bad ? 'Every other turn overlaps a neighbor.' : `${cands.filter((c) => !c.bad).length + 1} ways fit on this edge.`;
+    edit(() => applyS(pick.s));
+  }
+
+  // ---- stamps ----
+  function saveStamp() {
+    if (!sel.size) return;
+    const name = prompt('Stamp name', 'My stamp');
+    if (!name) return;
+    edit(() => {
+      const list = selected().map(({ id, ...rest }) => rest);
+      const { id, center } = E.makeStamp(name, list);
+      items = others();
+      const it = { id: nextId++, kind: 'stamp', stamp: id, x: center[0], y: center[1], rot: 0, mirror: false, scale: 1 };
+      items.push(it); sel = new Set([it.id]);
+    });
+    buildTray();
+  }
+  /** A placed stamp back to its pieces, with this placement's fills. */
+  function breakApart() {
+    const stamps = selected().filter((it) => it.kind === 'stamp');
+    if (!stamps.length) return;
+    edit(() => {
+      const added = [];
+      for (const s of stamps) {
+        const st = E.STAMPS[s.stamp]; if (!st) continue;
+        const fills = Object.assign({}, st.colorings?.[s.colorIndex ?? 0]?.fills, s.coloring);
+        for (const pc of st.pieces) {
+          const p = E.place(s, [pc.x ?? 0, pc.y ?? 0]);
+          const it = { ...JSON.parse(JSON.stringify(pc)), id: nextId++, x: p[0], y: p[1],
+            rot: (s.rot ?? 0) + (s.mirror ? -(pc.rot ?? 0) : (pc.rot ?? 0)),
+            scale: (s.scale ?? 1) * (pc.scale ?? 1), mirror: !!s.mirror !== !!pc.mirror };
+          if (it.kind === 'shape') { it.fill = (pc.slot && fills[pc.slot]) || pc.fill || '#ccc'; delete it.slot; }
+          added.push(it);
+        }
+      }
+      items = items.filter((it) => !stamps.includes(it)).concat(added);
+      sel = new Set(added.map((a) => a.id));
+    });
+  }
+
+  // ---- render ----
+  function overlapping(allLeaves) {
+    const flat = [];
+    allLeaves.forEach((ls, i) => ls.forEach((l, j) => flat.push({ i, j, poly: l.poly, b: E.bounds([l.poly]) })));
+    const bad = new Set();
+    for (let a = 0; a < flat.length; a++) for (let b = a + 1; b < flat.length; b++) {
+      const P = flat[a], Q = flat[b];
+      if (P.i === Q.i) continue;
+      if (P.b[2] < Q.b[0] || Q.b[2] < P.b[0] || P.b[3] < Q.b[1] || Q.b[3] < P.b[1]) continue;
+      if (E.overlaps(P.poly, Q.poly)) { bad.add(P.i + ':' + P.j); bad.add(Q.i + ':' + Q.j); }
+    }
+    return bad;
+  }
+  function render() {
+    $('hatch').setAttribute('patternTransform', `scale(${1 / view.z}) rotate(45)`);
+    world.setAttribute('transform', `translate(${view.tx},${view.ty}) scale(${view.z})`);
+    overlay.setAttribute('transform', world.getAttribute('transform'));
+    const all = items.map((it) => E.expand(it));
+    const bad = overlapping(all);
+    let h = '';
+    items.forEach((it, i) => {
+      const on = sel.has(it.id);
+      h += `<g data-id="${it.id}" style="cursor:${paint ? 'crosshair' : 'move'}">`;
+      all[i].forEach((l, j) => {
+        h += `<path data-leaf="${j}" d="${E.pathD(l.poly)}" fill="${l.fill}" stroke="${on ? '#1976d2' : '#444'}" stroke-width="${on ? 1.5 : 1}" vector-effect="non-scaling-stroke"/>`;
+      });
+      if (it.kind === 'stamp' || on) {
+        for (const [a, b] of E.outerEdges(all[i].map((l) => l.poly))) h += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${on ? '#1976d2' : '#222'}" stroke-width="${on ? 3 : 2}" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+      }
+      all[i].forEach((l, j) => {
+        if (bad.has(i + ':' + j)) h += `<path d="${E.pathD(l.poly)}" fill="url(#hatch)" stroke="#d32f2f" stroke-width="2" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+      });
+      h += '</g>';
+    });
+    world.innerHTML = h;
+    let o = '';
+    if (ghost) {
+      for (const p of ghost.polys) o += `<path d="${E.pathD(p)}" fill="none" stroke="#1976d2" stroke-dasharray="5 4" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+      const [c, d] = ghost.snap.target;
+      o += `<line x1="${c[0]}" y1="${c[1]}" x2="${d[0]}" y2="${d[1]}" stroke="#2e7d32" stroke-width="6" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+    }
+    if (drag && drag.type === 'box' && drag.moved) {
+      const [x0, y0] = drag.w0, [x1, y1] = drag.w1;
+      o += `<rect class="selbox" x="${Math.min(x0, x1)}" y="${Math.min(y0, y1)}" width="${Math.abs(x1 - x0)}" height="${Math.abs(y1 - y0)}" vector-effect="non-scaling-stroke"/>`;
+    }
+    overlay.innerHTML = o;
+    $('hint').style.display = items.length ? 'none' : '';
+    $('undoBtn').disabled = !undo.length; $('redoBtn').disabled = !redo.length;
+    renderSel(bad.size > 0);
+    renderCounts();
+  }
+  function renderCounts() {
+    const c = E.counts(items);
+    const total = c.reduce((s, e) => s + e.n, 0);
+    $('counts').textContent = total
+      ? `${total} piece${total > 1 ? 's' : ''}: ` + c.map((e) => `${e.n} ${E.SHAPES[e.shape]?.name.toLowerCase() ?? e.shape}${e.scale !== 1 ? ' x' + e.scale : ''}${e.reverse ? ' reversed' : ''} ${colorName(e.fill)}`).join(', ')
+      : 'No pieces yet.';
+  }
+  function renderSel(anyBad) {
+    const list = selected();
+    const n = list.length, sc = commonScale();
+    let h = '<h2>Selection</h2>';
+    if (!n) h += '<p class="hint">Nothing selected. Tap a piece, Shift-click to add more, or drag a box on empty space.</p>';
+    else {
+      const stamps = list.filter((it) => it.kind === 'stamp').length;
+      h += `<p class="hint">${n} piece${n > 1 ? 's' : ''}${stamps ? `, ${stamps} of them stamps` : ''}. Moves, turns and snaps as one.</p>
+      <div class="row"><button data-a="turnL" title="Shift R">↺ 15°</button><button data-a="turnR" title="R">↻ 15°</button><button data-a="next" title="T">Turn to next snap</button></div>
+      <div class="row" style="margin-top:6px"><button data-a="mirror" title="M">Mirror</button>
+        <span>Scale</span><button data-a="sm" ${sc == null || sc <= 1 ? 'disabled' : ''}>−</button><b>${sc ?? 'mixed'}</b><button data-a="sp" ${sc == null || sc >= 4 ? 'disabled' : ''}>+</button></div>
+      <div class="row" style="margin-top:6px"><button data-a="dup" title="Ctrl D">Duplicate</button><button data-a="del" title="Delete">Delete</button></div>
+      <div class="row" style="margin-top:6px"><button data-a="stamp">Save as stamp</button>${stamps ? '<button data-a="break">Break apart</button>' : ''}</div>`;
+    }
+    if (note) h += `<p class="note">${note}</p>`;
+    if (anyBad) h += '<p class="hint warn">Red hatching: pieces overlap.</p>';
+    $('selPanel').innerHTML = h;
+  }
+  $('selPanel').addEventListener('click', (e) => {
+    const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
+    note = '';
+    ({ turnL: () => turnSel(-15), turnR: () => turnSel(15), next: () => nextSnap(1), mirror: mirrorSel, sm: () => scaleSel(-1), sp: () => scaleSel(1),
+      dup: duplicateSel, del: deleteSel, stamp: saveStamp, break: breakApart })[a]();
+  });
+
+  // ---- view ----
+  function zoomAt(k, cx, cy) {
+    const r = svg.getBoundingClientRect();
+    const px = cx - r.left, py = cy - r.top;
+    const z = Math.min(400, Math.max(8, view.z * k));
+    view.tx = px - ((px - view.tx) * z) / view.z; view.ty = py - ((py - view.ty) * z) / view.z; view.z = z;
+    render();
+  }
+  function fit() {
+    const r = svg.getBoundingClientRect();
+    if (!items.length) { view.z = 50; view.tx = r.width / 2; view.ty = r.height / 2; render(); return; }
+    const [x0, y0, x1, y1] = E.bounds(leavesOf(items));
+    view.z = Math.min(200, Math.max(8, Math.min(r.width / (x1 - x0 + 2), r.height / (y1 - y0 + 2))));
+    view.tx = r.width / 2 - ((x0 + x1) / 2) * view.z; view.ty = r.height / 2 - ((y0 + y1) / 2) * view.z;
+    render();
+  }
+  svg.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY); }, { passive: false });
+  $('zoomIn').onclick = () => { const r = svg.getBoundingClientRect(); zoomAt(1.25, r.left + r.width / 2, r.top + r.height / 2); };
+  $('zoomOut').onclick = () => { const r = svg.getBoundingClientRect(); zoomAt(0.8, r.left + r.width / 2, r.top + r.height / 2); };
+  $('fitBtn').onclick = fit;
+  $('undoBtn').onclick = () => doUndo(false);
+  $('redoBtn').onclick = () => doUndo(true);
+  function doUndo(back) {
+    const from = back ? redo : undo, to = back ? undo : redo;
+    if (!from.length) return;
+    to.push(snapshot()); restore(from.pop()); note = ''; render();
+  }
+
+  // ---- pointer gestures on the stage ----
+  const touches = new Map();
+  svg.addEventListener('contextmenu', (e) => e.preventDefault());
+  svg.addEventListener('pointerdown', (e) => {
+    touches.set(e.pointerId, [e.clientX, e.clientY]);
+    if (touches.size === 2) { // pinch: drop any one-finger gesture
+      if (drag && drag.type === 'move' && drag.moved) restore(drag.before);
+      const [p, q] = [...touches.values()];
+      drag = { type: 'pinch', d0: E.dist(p, q), z0: view.z, m0: E.lerp(p, q, 0.5), t0: [view.tx, view.ty] };
+      ghost = null; render(); return;
+    }
+    if (drag) return;
+    const g = e.target.closest('[data-id]');
+    const w = toWorld(e.clientX, e.clientY);
+    note = '';
+    if (e.button === 2 || e.button === 1 || (pan && !g)) { drag = { type: 'pan', x0: e.clientX, y0: e.clientY, t0: [view.tx, view.ty] }; return; }
+    if (g) {
+      const it = byId(+g.dataset.id);
+      if (paint) {
+        const leaf = e.target.dataset.leaf;
+        edit(() => paintItem(it, leaf == null ? null : +leaf));
+        return;
+      }
+      const add = e.shiftKey || e.ctrlKey || e.metaKey;
+      if (add) { sel.has(it.id) ? sel.delete(it.id) : sel.add(it.id); render(); return; }
+      if (!sel.has(it.id)) sel = new Set([it.id]);
+      drag = { type: 'move', w0: w, before: snapshot(), start: selected().map((s) => ({ id: s.id, x: s.x, y: s.y })), moved: false };
+      render(); return;
+    }
+    if (armed) { // tap tray then tap stage
+      edit(() => { const it = newItem(armed, w); items.push(it); sel = new Set([it.id]); });
+      armed = null; buildTray(); return;
+    }
+    drag = { type: 'box', w0: w, w1: w, add: e.shiftKey, moved: false, x0: e.clientX, y0: e.clientY };
+  });
+
+  /** Offset the moving selection by d from its start, and find the snap. */
+  function moveTo(d) {
+    for (const s of drag.start) { const it = byId(s.id); it.x = s.x + d[0]; it.y = s.y + d[1]; }
+    const mov = leavesOf(selected());
+    const [x0, y0, x1, y1] = E.bounds(mov), m = reach() + 4;
+    const stat = leavesOf(others()).filter((p) => { const b = E.bounds([p]); return b[2] > x0 - m && b[0] < x1 + m && b[3] > y0 - m && b[1] < y1 + m; });
+    const s = stat.length ? E.snap(mov, stat, reach(), E.rad(45)) : null;
+    ghost = s ? { snap: s, polys: mov.map((p) => p.map((q) => E.applySnap(s, q))) } : null;
+  }
+  window.addEventListener('pointermove', (e) => {
+    if (touches.has(e.pointerId)) touches.set(e.pointerId, [e.clientX, e.clientY]);
+    if (!drag) return;
+    if (drag.type === 'pinch') {
+      if (touches.size < 2) return;
+      const [p, q] = [...touches.values()];
+      const r = svg.getBoundingClientRect(), m = E.lerp(p, q, 0.5);
+      const z = Math.min(400, Math.max(8, drag.z0 * E.dist(p, q) / drag.d0));
+      const mx = drag.m0[0] - r.left, my = drag.m0[1] - r.top;
+      view.tx = mx - ((mx - drag.t0[0]) * z) / drag.z0 + (m[0] - drag.m0[0]);
+      view.ty = my - ((my - drag.t0[1]) * z) / drag.z0 + (m[1] - drag.m0[1]);
+      view.z = z; render(); return;
+    }
+    if (drag.type === 'pan') { view.tx = drag.t0[0] + e.clientX - drag.x0; view.ty = drag.t0[1] + e.clientY - drag.y0; render(); return; }
+    if (drag.type === 'tray') {
+      // once the pointer reaches the stage, the new piece exists and drags like any other
+      if (!overStage(e.clientX, e.clientY)) return;
+      const w = toWorld(e.clientX, e.clientY);
+      const it = newItem(drag.ref, w); items.push(it); sel = new Set([it.id]);
+      drag = { type: 'move', w0: w, before: drag.before, start: [{ id: it.id, x: it.x, y: it.y }], moved: true, fromTray: true };
+      moveTo([0, 0]); render(); return;
+    }
+    const w = toWorld(e.clientX, e.clientY);
+    if (drag.type === 'move') {
+      const d = E.sub(w, drag.w0);
+      if (!drag.moved && E.len(d) * view.z < 3) return;
+      drag.moved = true; moveTo(d); render(); return;
+    }
+    if (drag.type === 'box') {
+      drag.w1 = w; drag.moved = drag.moved || Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 4; render();
+    }
+  });
+  function endGesture(e) {
+    touches.delete(e.pointerId);
+    if (!drag) return;
+    if (drag.type === 'pinch') { if (touches.size === 0) drag = null; return; }
+    const d = drag; drag = null;
+    if (d.type === 'tray') { // a tap on a tile arms it
+      if (Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 6) {
+        const same = armed && armed.kind === d.ref.kind && (armed.shape ?? armed.stamp) === (d.ref.shape ?? d.ref.stamp);
+        armed = same ? null : d.ref; paint = false; buildTray(); render();
+      }
+      return;
+    }
+    if (d.type === 'move') {
+      if (d.moved) {
+        if (d.fromTray && !overStage(e.clientX, e.clientY)) { // dropped back off the stage
+          restore(d.before); ghost = null; render(); return;
+        }
+        if (ghost) applyS(ghost.snap);
+        undo.push(d.before); redo = [];
+      }
+      ghost = null; render(); return;
+    }
+    if (d.type === 'box') {
+      if (!d.moved) { if (!d.add) sel.clear(); render(); return; }
+      const [ax, ay] = d.w0, [bx, by] = d.w1;
+      const x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), y0 = Math.min(ay, by), y1 = Math.max(ay, by);
+      if (!d.add) sel.clear();
+      for (const it of items) {
+        const pts = E.expand(it).flatMap((l) => l.poly);
+        if (pts.every(([x, y]) => x >= x0 && x <= x1 && y >= y0 && y <= y1)) sel.add(it.id);
+      }
+      render();
+    }
+  }
+  window.addEventListener('pointerup', endGesture);
+  window.addEventListener('pointercancel', endGesture);
+
+  // ---- keyboard ----
+  window.addEventListener('keydown', (e) => {
+    if (e.target.matches('input, textarea')) return;
+    const k = e.key.toLowerCase(), mod = e.ctrlKey || e.metaKey;
+    note = '';
+    if (mod && k === 'z') { e.preventDefault(); doUndo(e.shiftKey); }
+    else if (mod && k === 'y') { e.preventDefault(); doUndo(true); }
+    else if (mod && k === 'd') { e.preventDefault(); duplicateSel(); }
+    else if (mod && k === 'a') { e.preventDefault(); sel = new Set(items.map((it) => it.id)); render(); }
+    else if (mod) return;
+    else if (k === 'r') turnSel(e.shiftKey ? -15 : 15);
+    else if (k === 't') nextSnap(e.shiftKey ? -1 : 1);
+    else if (k === 'm') mirrorSel();
+    else if (k === 'delete' || k === 'backspace') { e.preventDefault(); deleteSel(); }
+    else if (k === 'escape') { sel.clear(); paint = false; armed = null; buildTray(); render(); }
+  });
+
+  window.addEventListener('resize', render);
+  buildTray();
+  fit();
+  window.__epp = { get items() { return items; }, get sel() { return sel; }, view }; // for tests
+})();
+</script>
+</body>
+</html>

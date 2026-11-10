@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grow from an edge</title>
+<link rel="stylesheet" href="proto.css">
+<style>
+  .strip {
+    position: absolute; left: 0; right: 0; bottom: 0; background: rgba(255, 255, 255, 0.96);
+    border-top: 1px solid var(--line); padding: 6px 8px; display: none; flex-direction: column; gap: 6px;
+  }
+  .strip.open { display: flex; }
+  .strip .opts { position: relative; display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+  .strip .tile { flex: none; width: 76px; }
+  .strip .tile.bad { opacity: 0.45; }
+  .strip .tile.bad.on { opacity: 1; border-color: var(--warn); background: rgba(211, 47, 47, 0.1); }
+  .counts { font-size: 12px; border-collapse: collapse; width: 100%; }
+  .counts td { padding: 2px 4px; border-bottom: 1px solid var(--line); }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--line); vertical-align: middle; }
+  #stage svg .edge { stroke: var(--accent); stroke-opacity: 0.35; stroke-width: 7px; stroke-linecap: round; pointer-events: none; }
+  #stage svg .edge.on { stroke-opacity: 0.9; stroke: #ff9800; }
+  #stage svg .hit { stroke: transparent; stroke-width: 24px; stroke-linecap: round; cursor: pointer; }
+  #stage svg .piece { stroke: #333; stroke-width: 1.2px; cursor: pointer; }
+  #stage svg .piece.sel { stroke: var(--accent); stroke-width: 3px; }
+  #stage svg .ghost { fill-opacity: 0.55; stroke: #333; stroke-dasharray: 4 3; stroke-width: 1.5px; cursor: pointer; }
+  #stage svg .ghost.bad { fill: rgba(211, 47, 47, 0.45); stroke: var(--warn); }
+  #msg { min-height: 1.4em; }
+  .side > * { flex: none; }
+  @media (max-width: 760px) { .stage { order: -1; height: 62vh; } }
+</style>
+</head>
+<body>
+<header class="proto">
+  <a href="index.html">← All prototypes</a>
+  <h1>B. Grow from an edge</h1>
+  <span class="what">Tap a free edge, pick a shape that fits, tap again to attach. No dragging.</span>
+</header>
+<div class="layout">
+  <div class="side">
+    <section>
+      <h2>Start with</h2>
+      <div class="tiles" id="starts"></div>
+      <div class="row" style="margin-top:6px">
+        <label>Scale <select id="startScale"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+        <button id="restart">Start over</button>
+      </div>
+    </section>
+    <section>
+      <h2>Color</h2>
+      <div class="swatches" id="swatches"></div>
+      <div class="hint">New pieces use this color. With a piece selected, a tap paints it.</div>
+    </section>
+    <section>
+      <div class="row">
+        <button id="undo">Undo</button><button id="redo">Redo</button>
+      </div>
+    </section>
+    <section id="selBox" hidden>
+      <h2>Selected piece</h2>
+      <div class="row">
+        <button id="del">Delete</button>
+        <button id="fill">Fill the gap</button>
+        <button id="desel">Done</button>
+      </div>
+    </section>
+    <section>
+      <h2>Save</h2>
+      <div class="row">
+        <input id="stampName" value="My block" style="flex:1;min-width:0">
+        <button id="saveStamp">Save as stamp</button>
+      </div>
+    </section>
+    <div id="msg" class="note"></div>
+    <section>
+      <h2>Templates</h2>
+      <table class="counts" id="counts"></table>
+    </section>
+    <div class="questions">
+      <h2>Questions this raises</h2>
+      <ul>
+        <li>A piece that would overlap is shown red and refused. Should it be allowed with a warning instead, for designs that are fixed later?</li>
+        <li>Only shapes whose edge fits on the tapped edge are offered. Should a bigger piece be allowed to hang past a short edge too?</li>
+        <li>Repeat round adds the same piece to every free edge of the same length. Is that enough for rings, or do quilters want "every other edge"?</li>
+        <li>Is tap twice (preview, then attach) clear on a phone, or should one tap attach and Undo fix mistakes?</li>
+      </ul>
+    </div>
+  </div>
+  <div class="stage" id="stage">
+    <svg id="svg"></svg>
+    <div class="toolbar">
+      <button id="zin">+</button><button id="zout">−</button><button id="fit">Fit</button>
+    </div>
+    <div class="strip" id="strip">
+      <div class="row">
+        <b id="stripTitle" style="flex:1;white-space:nowrap">Attach</b>
+        <button id="prev" title="Other edge of the shape">‹</button>
+        <span id="variant" class="hint"></span>
+        <button id="next" title="Other edge of the shape">›</button>
+        <button id="attach" class="on">Attach</button>
+        <button id="round">Repeat round</button>
+        <button id="closeStrip">✕</button>
+      </div>
+      <div class="opts" id="opts"></div>
+    </div>
+  </div>
+</div>
+<script src="epp-core.js"></script>
+<script>
+'use strict';
+const E = EPP;
+const $ = (id) => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+
+// ---- state ----
+let items = [];
+let undoStack = [], redoStack = [];
+let paint = E.PALETTE[0];
+let startShape = 'hexagon';
+let sel = -1;            // selected piece index
+let target = null;       // { a, b, len } free edge segment being grown from
+let options = [];        // [{ key, shape, scale, variants: [...] }]
+let optIdx = -1, varIdx = 0;
+const view = { cx: 0, cy: 0, k: 60 }; // px per unit
+
+const polysOf = (its) => its.map((it) => E.expand(it)[0].poly);
+
+// ---- free edges: parts of each edge not covered by another piece (core outerEdges drops part-covered edges) ----
+function freeParts(a, b, polys, skip = -1) {
+  const L = E.dist(a, b), u = E.mul(E.sub(b, a), 1 / L);
+  const cov = [];
+  polys.forEach((q, j) => {
+    if (j === skip) return;
+    for (const [c, d] of E.edgesOf(q)) {
+      const off = (p) => Math.abs((p[0] - a[0]) * u[1] - (p[1] - a[1]) * u[0]);
+      if (off(c) > 1e-4 || off(d) > 1e-4) continue;
+      const tc = (c[0] - a[0]) * u[0] + (c[1] - a[1]) * u[1], td = (d[0] - a[0]) * u[0] + (d[1] - a[1]) * u[1];
+      const lo = Math.max(0, Math.min(tc, td)), hi = Math.min(L, Math.max(tc, td));
+      if (hi - lo > 1e-4) cov.push([lo, hi]);
+    }
+  });
+  cov.sort((x, y) => x[0] - y[0]);
+  const out = [];
+  let t = 0;
+  for (const [lo, hi] of cov) { if (lo - t > 1e-3) out.push([t, lo]); t = Math.max(t, hi); }
+  if (L - t > 1e-3) out.push([t, L]);
+  return out.map(([s, e]) => ({ a: E.add(a, E.mul(u, s)), b: E.add(a, E.mul(u, e)), len: e - s }));
+}
+function freeEdges(polys) {
+  const out = [];
+  polys.forEach((p, i) => { for (const [a, b] of E.edgesOf(p)) out.push(...freeParts(a, b, polys, i)); });
+  return out;
+}
+
+// ---- placements onto a target edge ----
+function localPoly(shape, scale, mirror) {
+  let v = E.SHAPES[shape].verts.map(([x, y]) => [(mirror ? -x : x) * scale, y * scale]);
+  return mirror ? v.reverse() : v;
+}
+/** Item putting edge j of the (scaled, mirrored) shape onto the target, k units from its far end. */
+function placeOn(shape, scale, mirror, j, k, tgt) {
+  const lv = localPoly(shape, scale, mirror);
+  const A = lv[j], B = lv[(j + 1) % lv.length];
+  const Le = E.dist(A, B);
+  const u = E.mul(E.sub(tgt.a, tgt.b), 1 / tgt.len); // new piece walks the shared edge the other way
+  const A2 = E.add(tgt.b, E.mul(u, k));
+  const r = E.angleOf(u) - E.angleOf(E.sub(B, A));
+  const t = E.sub(A2, E.rot(A, r));
+  return { kind: 'shape', shape, x: t[0], y: t[1], rot: E.deg(r), scale, mirror, fill: paint, _j: j, _k: k };
+}
+const r3 = (v) => Math.round(v * 1000) / 1000 + 0; // + 0 turns -0 into 0
+const polyKey = (poly) => poly.map(([x, y]) => `${r3(x)},${r3(y)}`).sort().join(' ');
+const clean = ({ _j, _k, ...it }) => it;
+
+function optionsFor(tgt) {
+  const polys = polysOf(items);
+  const out = [];
+  for (const shape of Object.keys(E.SHAPES)) {
+    const mirrors = E.isChiral(shape) ? [false, true] : [false];
+    for (let scale = 1; scale <= 4; scale++) {
+      const seen = new Set(), variants = [];
+      for (const mirror of mirrors) {
+        const lv = localPoly(shape, scale, mirror);
+        lv.forEach((A, j) => {
+          const Le = E.dist(A, lv[(j + 1) % lv.length]);
+          const n = tgt.len - Le;
+          if (n < -1e-4 || Math.abs(n - Math.round(n)) > 1e-4) return; // fits, at whole-unit steps
+          for (let k = 0; k <= Math.round(n); k++) {
+            const it = placeOn(shape, scale, mirror, j, k, tgt);
+            const poly = E.expand(it)[0].poly;
+            const key = polyKey(poly);
+            if (seen.has(key)) continue;
+            seen.add(key);
+            variants.push({ item: it, poly, bad: polys.some((q) => E.overlaps(poly, q)) });
+          }
+        });
+      }
+      if (variants.length) {
+        variants.sort((x, y) => x.bad - y.bad); // good fits first
+        out.push({ shape, scale, variants });
+      }
+    }
+  }
+  return out;
+}
+
+// ---- edits ----
+function commit(next, note = '') {
+  undoStack.push(items); redoStack = [];
+  items = next;
+  say(note);
+  render();
+}
+function say(t) { $('msg').textContent = t; $('msg').hidden = !t; }
+function restart() {
+  const scale = +$('startScale').value;
+  commit([{ kind: 'shape', shape: startShape, x: 0, y: 0, rot: 0, scale, mirror: false, fill: paint }]);
+  sel = -1; closeStrip(); fitView();
+  $('stage').scrollIntoView({ block: 'nearest' }); // phone: the stage sits above the panel
+}
+function current() { return options[optIdx]?.variants[varIdx]; }
+function attach() {
+  const v = current();
+  if (!v) return;
+  if (v.bad) { say('That piece would overlap another, so it was not attached.'); return; }
+  commit(items.concat(clean({ ...v.item, fill: paint })));
+  closeStrip();
+}
+function repeatRound() {
+  const v = current();
+  if (!v) return;
+  const { shape, scale, mirror, _j, _k } = v.item;
+  let next = items.slice(), added = 0;
+  for (const e of freeEdges(polysOf(items))) {
+    if (Math.abs(e.len - target.len) > 1e-4) continue;
+    const it = placeOn(shape, scale, mirror, _j, _k, e);
+    const poly = E.expand(it)[0].poly;
+    if (polysOf(next).some((q) => E.overlaps(poly, q))) continue;
+    next.push(clean({ ...it, fill: paint }));
+    added++;
+  }
+  if (!added) { say('No free edge of that length has room for it.'); return; }
+  commit(next, `Added ${added} piece${added > 1 ? 's' : ''}.`);
+  closeStrip();
+}
+/** Holes that are exactly one shape, touching the selected piece. */
+function fillGap() {
+  const polys = polysOf(items);
+  const edges = E.edgesOf(polys[sel]).flatMap(([a, b]) => freeParts(a, b, polys, sel));
+  const covered = (poly) => E.edgesOf(poly).every(([a, b]) => freeParts(a, b, polys).length === 0);
+  let next = items.slice(), added = 0;
+  for (const e of edges) {
+    const hit = optionsFor(e).flatMap((o) => o.variants).find((v) => !v.bad && covered(v.poly) &&
+      !polysOf(next).some((q) => E.overlaps(v.poly, q)));
+    if (hit) { next.push(clean({ ...hit.item, fill: paint })); added++; }
+  }
+  if (!added) { say('No hole next to this piece is exactly one shape.'); return; }
+  commit(next, `Filled ${added} gap${added > 1 ? 's' : ''}.`);
+}
+function undo() { if (!undoStack.length) return; redoStack.push(items); items = undoStack.pop(); sel = -1; closeStrip(); render(); }
+function redo() { if (!redoStack.length) return; undoStack.push(items); items = redoStack.pop(); sel = -1; closeStrip(); render(); }
+
+// ---- strip ----
+function openStrip(tgt) {
+  target = tgt; sel = -1;
+  options = optionsFor(tgt);
+  // Prefer the shape and scale picked last time, else the first that fits.
+  const last = options.findIndex((o) => o.shape === lastPick.shape && o.scale === lastPick.scale && o.variants.some((v) => !v.bad));
+  optIdx = last >= 0 ? last : options.findIndex((o) => o.variants.some((v) => !v.bad));
+  varIdx = 0;
+  render();
+}
+function closeStrip() { target = null; options = []; optIdx = -1; $('opts').innerHTML = ''; }
+const lastPick = { shape: 'hexagon', scale: 1 };
+function pick(i) {
+  if (!options[i]) return;
+  if (i === optIdx) { attach(); return; } // second tap attaches
+  optIdx = i; varIdx = 0;
+  lastPick.shape = options[i].shape; lastPick.scale = options[i].scale;
+  render();
+}
+function cycle(d) {
+  const o = options[optIdx];
+  if (!o) return;
+  varIdx = (varIdx + d + o.variants.length) % o.variants.length;
+  render();
+}
+function miniSvg(shape, scale, mirror = false) {
+  const p = localPoly(shape, 1, mirror);
+  const [x0, y0, x1, y1] = E.bounds([p]);
+  const s = Math.max(x1 - x0, y1 - y0) * 1.15;
+  return `<svg viewBox="${(x0 + x1) / 2 - s / 2} ${(y0 + y1) / 2 - s / 2} ${s} ${s}"><path d="${E.pathD(p)}" fill="${paint}" stroke="#333" stroke-width="${s / 40}"/></svg>`;
+}
+
+// ---- render ----
+function vb() {
+  const r = $('svg').getBoundingClientRect();
+  const w = r.width / view.k, h = r.height / view.k;
+  return [view.cx - w / 2, view.cy - h / 2, w, h];
+}
+function fitView() {
+  const polys = polysOf(items);
+  const [x0, y0, x1, y1] = E.bounds(polys);
+  const r = $('svg').getBoundingClientRect();
+  const stripH = target ? 150 : 0; // keep the design clear of the open strip
+  view.k = Math.min(120, Math.max(8, Math.min(r.width / (x1 - x0 + 3), (r.height - stripH) / (y1 - y0 + 3))));
+  view.cx = (x0 + x1) / 2;
+  view.cy = (y0 + y1) / 2 + stripH / 2 / view.k;
+  render();
+}
+function render() {
+  const svg = $('svg');
+  const polys = polysOf(items);
+  let h = '';
+  items.forEach((it, i) => {
+    h += `<path class="piece${i === sel ? ' sel' : ''}" data-piece="${i}" d="${E.pathD(polys[i])}" fill="${it.fill}" vector-effect="non-scaling-stroke"/>`;
+  });
+  const v = current();
+  if (v) h += `<path class="ghost${v.bad ? ' bad' : ''}" data-ghost="1" d="${E.pathD(v.poly)}" fill="${paint}" vector-effect="non-scaling-stroke"/>`;
+  freeEdges(polys).forEach((e, i) => {
+    const on = target && E.dist(e.a, target.a) < 1e-4 && E.dist(e.b, target.b) < 1e-4;
+    const d = `M${e.a[0]},${e.a[1]}L${e.b[0]},${e.b[1]}`;
+    h += `<path class="edge${on ? ' on' : ''}" d="${d}" vector-effect="non-scaling-stroke"/>`;
+    h += `<path class="hit" data-edge="${i}" d="${d}" vector-effect="non-scaling-stroke"/>`;
+  });
+  svg.innerHTML = h;
+  svg.setAttribute('viewBox', vb().join(' '));
+  svg._edges = freeEdges(polys);
+
+  // strip
+  $('strip').classList.toggle('open', !!target);
+  if (target) {
+    const o = options[optIdx];
+    $('stripTitle').textContent = options.length ? `${+target.len.toFixed(2)} unit${target.len > 1.001 ? 's' : ''}` : 'Nothing fits this edge';
+    $('opts').innerHTML = options.map((op, i) =>
+      `<div class="tile${i === optIdx ? ' on' : ''}${op.variants.every((x) => x.bad) ? ' bad' : ''}" data-opt="${i}">${miniSvg(op.shape, op.scale)}${E.SHAPES[op.shape].name}${op.scale > 1 ? ' ×' + op.scale : ''}</div>`).join('');
+    $('variant').textContent = o ? `${varIdx + 1} of ${o.variants.length}` : '';
+    $('prev').disabled = $('next').disabled = !o || o.variants.length < 2;
+    $('attach').disabled = !v || v.bad;
+    $('round').disabled = !v;
+    const t = $('opts').querySelector('.tile.on');
+    const box = $('opts');
+    if (t && (t.offsetLeft < box.scrollLeft || t.offsetLeft + t.offsetWidth > box.scrollLeft + box.clientWidth)) box.scrollLeft = t.offsetLeft - 8;
+  }
+
+  // side
+  $('selBox').hidden = sel < 0;
+  $('undo').disabled = !undoStack.length;
+  $('redo').disabled = !redoStack.length;
+  $('starts').innerHTML = Object.keys(E.SHAPES).map((s) =>
+    `<div class="tile${s === startShape ? ' on' : ''}" data-start="${s}">${miniSvg(s, 1)}${E.SHAPES[s].name}</div>`).join('');
+  $('swatches').innerHTML = E.PALETTE.map((c) => `<div class="swatch${c === paint ? ' on' : ''}" data-c="${c}" style="background:${c}"></div>`).join('');
+  $('counts').innerHTML = E.counts(items).map((c) =>
+    `<tr><td><span class="dot" style="background:${c.fill}"></span></td><td>${E.SHAPES[c.shape]?.name ?? c.shape}${c.scale > 1 ? ' ×' + c.scale : ''}${c.reverse ? ' (reversed)' : ''}</td><td style="text-align:right">${c.n}</td></tr>`).join('')
+    + `<tr><td></td><td><b>Pieces</b></td><td style="text-align:right"><b>${items.length}</b></td></tr>`;
+}
+
+// ---- input: tap vs pan on the stage ----
+const svg = $('svg');
+let down = null;
+svg.addEventListener('pointerdown', (e) => {
+  down = { x: e.clientX, y: e.clientY, cx: view.cx, cy: view.cy, el: e.target, moved: false };
+  try { svg.setPointerCapture(e.pointerId); } catch (_) { /* synthetic events */ }
+});
+svg.addEventListener('pointermove', (e) => {
+  if (!down) return;
+  const dx = e.clientX - down.x, dy = e.clientY - down.y;
+  if (!down.moved && Math.hypot(dx, dy) > 6) down.moved = true;
+  if (down.moved) {
+    view.cx = down.cx - dx / view.k; view.cy = down.cy - dy / view.k;
+    svg.setAttribute('viewBox', vb().join(' '));
+  }
+});
+svg.addEventListener('pointerup', () => {
+  if (!down) return;
+  const { el, moved } = down;
+  down = null;
+  if (moved) return;
+  const ds = el.dataset || {};
+  if (ds.edge != null) openStrip(svg._edges[+ds.edge]);
+  else if (ds.ghost) { if (options[optIdx].variants.length > 1) cycle(1); else attach(); }
+  else if (ds.piece != null) { sel = +ds.piece === sel ? -1 : +ds.piece; closeStrip(); render(); }
+  else { sel = -1; closeStrip(); render(); }
+});
+svg.addEventListener('pointercancel', () => { down = null; });
+svg.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const r = svg.getBoundingClientRect();
+  const [x0, y0] = vb();
+  const px = x0 + (e.clientX - r.left) / view.k, py = y0 + (e.clientY - r.top) / view.k;
+  const f = Math.exp(-e.deltaY * 0.0015);
+  view.k = Math.min(400, Math.max(4, view.k * f));
+  view.cx = px + (view.cx - px) / f; view.cy = py + (view.cy - py) / f;
+  svg.setAttribute('viewBox', vb().join(' '));
+}, { passive: false });
+
+$('zin').onclick = () => { view.k *= 1.25; render(); };
+$('zout').onclick = () => { view.k /= 1.25; render(); };
+$('fit').onclick = fitView;
+$('opts').onclick = (e) => { const t = e.target.closest('[data-opt]'); if (t) pick(+t.dataset.opt); };
+$('starts').onclick = (e) => { const t = e.target.closest('[data-start]'); if (t) { startShape = t.dataset.start; render(); } };
+$('swatches').onclick = (e) => {
+  const t = e.target.closest('[data-c]');
+  if (!t) return;
+  paint = t.dataset.c;
+  if (sel >= 0) { const s = sel; commit(items.map((it, i) => (i === s ? { ...it, fill: paint } : it))); sel = s; }
+  render();
+};
+$('prev').onclick = () => cycle(-1);
+$('next').onclick = () => cycle(1);
+$('attach').onclick = attach;
+$('round').onclick = repeatRound;
+$('closeStrip').onclick = () => { closeStrip(); render(); };
+$('restart').onclick = restart;
+$('undo').onclick = undo;
+$('redo').onclick = redo;
+$('del').onclick = () => { const s = sel; sel = -1; commit(items.filter((_, i) => i !== s)); };
+$('fill').onclick = () => { const s = sel; fillGap(); sel = s < items.length ? s : -1; render(); };
+$('desel').onclick = () => { sel = -1; render(); };
+$('saveStamp').onclick = () => {
+  if (!items.length) return;
+  const name = $('stampName').value.trim() || 'My block';
+  E.makeStamp(name, items); // makeStamp saves too
+  E.save();
+  say(`Saved stamp "${name}" with ${items.length} pieces. Other pages can place it.`);
+};
+document.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT') return;
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  else if ((e.ctrlKey || e.metaKey) && e.key === 'y') { e.preventDefault(); redo(); }
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && sel >= 0) $('del').click();
+  else if (e.key === 'Escape') { sel = -1; closeStrip(); render(); }
+});
+window.addEventListener('resize', render);
+
+items = [{ kind: 'shape', shape: 'hexagon', x: 0, y: 0, rot: 0, scale: 1, mirror: false, fill: paint }];
+say('Tap a blue edge to grow the design.');
+fitView();
+</script>
+</body>
+</html>

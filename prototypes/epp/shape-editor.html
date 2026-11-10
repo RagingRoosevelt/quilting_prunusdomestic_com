@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>D. Shape editor</title>
+<link rel="stylesheet" href="proto.css" />
+<style>
+  .side { width: 320px; }
+  .side.right { width: 280px; }
+  @media (max-width: 760px) { .side, .side.right { width: 100%; } }
+  .tabs { display: flex; gap: 4px; }
+  .tabs button { flex: 1; }
+  table.edges { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.edges th { text-align: left; font-weight: 500; color: var(--muted); font-size: 11px; }
+  table.edges td { padding: 2px 0; white-space: nowrap; }
+  table.edges button { padding: 2px 7px; }
+  table.edges .len { display: inline-block; min-width: 34px; text-align: center; font-weight: 600; }
+  table.edges input { width: 62px; padding: 3px 4px; }
+  table.edges select { width: 30px; padding: 3px 0; }
+  .bad { color: var(--warn); }
+  .good { color: var(--ok); }
+  .checks { list-style: none; margin: 0; padding: 0; font-size: 13px; }
+  .checks li { margin-bottom: 3px; }
+  .saved { display: flex; flex-direction: column; gap: 6px; }
+  .saved .item { display: flex; gap: 6px; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 4px; }
+  .saved .item svg { width: 40px; height: 40px; flex: none; }
+  .saved .item div { flex: 1; min-width: 0; font-size: 12px; }
+  .tiles .tile svg { width: 40px; height: 40px; }
+  .tiles { grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); }
+  #preview { width: 100%; height: 260px; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+  .stage .hintbar { position: absolute; left: 8px; right: 8px; bottom: 8px; font-size: 12px; background: rgba(255,255,255,0.9); padding: 4px 8px; border-radius: 6px; }
+  input[type=text] { width: 100%; cursor: text; }
+  input[type=color] { padding: 0 2px; width: 32px; height: 26px; }
+</style>
+</head>
+<body>
+<header class="proto"><a href="index.html">← All prototypes</a><h1>D. Shape editor</h1>
+  <span class="what">Make your own EPP shape from edges and angles, or by drawing on a grid.</span></header>
+<div class="layout">
+  <div class="side">
+    <div>
+      <h2>Start from</h2>
+      <div class="tiles" id="starters"></div>
+    </div>
+    <div class="tabs">
+      <button id="tabEdges" aria-pressed="true">Edges and angles</button>
+      <button id="tabGrid" aria-pressed="false">Draw on a grid</button>
+    </div>
+    <div id="paneEdges">
+      <table class="edges">
+        <thead><tr><th>Edge</th><th>Length</th><th>Corner after</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="row" style="margin-top:6px">
+        <button id="addEdge">+ Edge</button>
+        <button id="closeIt">Close it</button>
+      </div>
+      <div class="hint" id="closeHint"></div>
+    </div>
+    <div id="paneGrid" hidden>
+      <div class="row">
+        <button id="gTri" aria-pressed="true">Triangle grid</button>
+        <button id="gSq" aria-pressed="false">Square grid</button>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <button id="gUndo">Undo corner</button>
+        <button id="gClear">Clear</button>
+      </div>
+      <div class="hint" id="gridNote"></div>
+    </div>
+    <div>
+      <h2>Checks</h2>
+      <ul class="checks" id="checks"></ul>
+    </div>
+    <div>
+      <h2>Name and fill</h2>
+      <input type="text" id="name" placeholder="My shape" />
+      <div class="swatches" id="swatches" style="margin-top:6px"></div>
+    </div>
+    <div class="row">
+      <button id="save" class="on">Save shape</button>
+      <button id="saveCopy" hidden>Save as copy</button>
+      <button id="newShape" hidden>New</button>
+    </div>
+    <div class="hint" id="saveMsg"></div>
+    <div>
+      <h2>Your shapes</h2>
+      <div class="saved" id="saved"></div>
+    </div>
+    <div class="questions">
+      <h2>Questions this raises</h2>
+      <ul>
+        <li>Should a shape store its edges and angles (exact) or its corners (as drawn)? A grid drawing gives edges like 1.73 that the table can't hold.</li>
+        <li>Is "whole units only" right? A 45° kite or a √2 edge is common in real EPP sets. Should half units, or edges that match another shape's edge, also count?</li>
+        <li>When a shape is mirror-different, should the app make the reverse template automatically, or ask?</li>
+        <li>Does one base unit per project work, or does each shape need its own true size (like 1 in hexagons with 1.5 in diamonds)?</li>
+      </ul>
+    </div>
+  </div>
+  <div class="stage">
+    <svg id="svg"></svg>
+    <div class="toolbar"><span class="note" id="modeNote"></span></div>
+    <div class="hintbar" id="hintbar"></div>
+  </div>
+  <div class="side right">
+    <div>
+      <h2>True size</h2>
+      <div class="row">
+        <span class="hint">Scale</span>
+        <span id="scales"></span>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <span class="hint">Base unit</span>
+        <select id="unit">
+          <option value="0.5">1/2 in</option><option value="0.75">3/4 in</option>
+          <option value="1" selected>1 in</option><option value="1.25">1 1/4 in</option>
+          <option value="1.5">1 1/2 in</option><option value="2">2 in</option>
+        </select>
+      </div>
+    </div>
+    <svg id="preview"></svg>
+    <div class="hint" id="previewInfo"></div>
+  </div>
+</div>
+<script src="epp-core.js"></script>
+<script>
+'use strict';
+const E = window.EPP;
+const $ = (id) => document.getElementById(id);
+const SVGNS = 'http://www.w3.org/2000/svg';
+const S3 = Math.sqrt(3) / 2;
+const QUICK = [60, 90, 108, 120, 135, 150];
+const whole = (L) => Math.abs(L - Math.round(L)) < 1e-3 && Math.round(L) >= 1;
+const fmt = (x) => String(+x.toFixed(2));
+const norm180 = (a) => { a = ((a % 360) + 360) % 360; return a > 180 ? a - 360 : a; };
+
+// ---- state ----
+const st = {
+  mode: 'edges',
+  lengths: [1, 1, 1, 1, 1, 1], angles: [120, 120, 120, 120, 120, 120],
+  grid: 'tri', gpts: [], gclosed: false,
+  name: 'Hexagon', fill: E.PALETTE[0], scale: 1, unit: 1, editingId: null, starter: 'hexagon',
+};
+
+// ---- geometry ----
+function walk(lengths, angles) {
+  let p = [0, 0], h = 0;
+  const pts = [p];
+  lengths.forEach((L, i) => {
+    p = E.add(p, [L * Math.cos(E.rad(h)), L * Math.sin(E.rad(h))]);
+    pts.push(p);
+    h += 180 - angles[i];
+  });
+  return { pts, heading: h };
+}
+const cross3 = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+function segHit(a, b, c, d) {
+  const d1 = cross3(c, d, a), d2 = cross3(c, d, b), d3 = cross3(a, b, c), d4 = cross3(a, b, d);
+  if (d1 * d2 < -1e-9 && d3 * d4 < -1e-9) {
+    const t = d1 / (d1 - d2);
+    return E.lerp(a, b, t);
+  }
+  for (const [p, s, t] of [[a, c, d], [b, c, d], [c, a, b], [d, a, b]]) if (E.onSegment(p, s, t, 1e-6)) return p;
+  return null;
+}
+/** Crossing points between non-adjacent segments of a path (closed: last wraps to first). */
+function crossings(pts, closed) {
+  const segs = [];
+  for (let i = 0; i < pts.length - 1; i++) segs.push([pts[i], pts[i + 1], i]);
+  if (closed && pts.length > 2) segs.push([pts[pts.length - 1], pts[0], pts.length - 1]);
+  const n = segs.length, out = [];
+  for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) {
+    if (closed && i === 0 && j === n - 1) continue;
+    const p = segHit(segs[i][0], segs[i][1], segs[j][0], segs[j][1]);
+    if (p) out.push({ p, i, j });
+  }
+  return out;
+}
+/** Corners (any orientation) → lengths and inside angles, clockwise on screen. */
+function polyToEdges(verts) {
+  const v = E.orient(verts), n = v.length;
+  const lengths = [], angles = [];
+  for (let i = 0; i < n; i++) {
+    const a = v[i], b = v[(i + 1) % n], c = v[(i + 2) % n];
+    const e1 = E.sub(b, a), e2 = E.sub(c, b);
+    const L = E.len(e1);
+    lengths.push(Math.abs(L - Math.round(L)) < 1e-6 ? Math.round(L) : L);
+    const t = E.deg(Math.atan2(e1[0] * e2[1] - e1[1] * e2[0], e1[0] * e2[0] + e1[1] * e2[1]));
+    const ang = 180 - t;
+    angles.push(Math.abs(ang - Math.round(ang)) < 1e-6 ? Math.round(ang) : ang);
+  }
+  return { lengths, angles };
+}
+/** Mirror check from the edge sequence: the same shape if the reversed sequence is a rotation of it. */
+function chiral(lengths, angles) {
+  const n = lengths.length;
+  const S = lengths.map((L, i) => [L, angles[i]]);
+  const R = S.map((_, m) => [lengths[n - 1 - m], angles[(((n - 2 - m) % n) + n) % n]]);
+  const same = (x, y) => Math.abs(x[0] - y[0]) < 1e-3 && Math.abs(x[1] - y[1]) < 1e-2;
+  for (let k = 0; k < n; k++) if (S.every((s, i) => same(s, R[(i + k) % n]))) return false;
+  return true;
+}
+// self-check
+console.assert(!chiral([1, 1, 1, 1], [90, 90, 90, 90]), 'square is not chiral');
+console.assert(chiral([2, 1, 2, 1], [60, 120, 60, 120]), 'parallelogram is chiral');
+
+// ---- grids ----
+function lattice(p, grid) {
+  if (grid === 'sq') return [Math.round(p[0]), Math.round(p[1])];
+  const j0 = Math.round(p[1] / S3);
+  let best = null;
+  for (let j = j0 - 1; j <= j0 + 1; j++) {
+    const i0 = Math.round(p[0] - j / 2);
+    for (let i = i0 - 1; i <= i0 + 1; i++) {
+      const q = [i + j / 2, j * S3];
+      if (!best || E.dist(p, q) < E.dist(p, best)) best = q;
+    }
+  }
+  return best;
+}
+function gridDots(grid, box) {
+  const [x0, y0, x1, y1] = box, out = [];
+  if (grid === 'sq') {
+    for (let y = Math.ceil(y0); y <= y1; y++) for (let x = Math.ceil(x0); x <= x1; x++) out.push([x, y]);
+  } else {
+    for (let j = Math.ceil(y0 / S3); j * S3 <= y1; j++) for (let i = Math.ceil(x0 - j / 2); i + j / 2 <= x1; i++) out.push([i + j / 2, j * S3]);
+  }
+  return out;
+}
+
+// ---- the current outline, whichever tab ----
+function outline() {
+  if (st.mode === 'edges') {
+    const n = st.lengths.length;
+    const { pts, heading } = walk(st.lengths, st.angles);
+    const core = E.turtle(st.lengths, st.angles.map((a) => 180 - a)); // position gap only
+    const gap = core.gap;
+    const turnOff = norm180(heading);
+    const closes = n >= 3 && gap < 1e-4 && Math.abs(turnOff) < 1e-3;
+    const corners = pts.slice(0, n);
+    return { corners, path: pts, closed: closes, gap, turnOff, lengths: st.lengths.slice(), angles: st.angles.slice() };
+  }
+  const pts = st.gpts, closed = st.gclosed && pts.length >= 3;
+  const lengths = pts.map((p, i) => (i < pts.length - 1 || closed ? E.dist(p, pts[(i + 1) % pts.length]) : null)).filter((x) => x !== null);
+  return { corners: pts, path: closed ? pts.concat([pts[0]]) : pts, closed, gap: closed ? 0 : null, turnOff: 0, lengths, angles: closed ? polyToEdges(pts).angles : [] };
+}
+function checks(o) {
+  const out = [];
+  let ok = true;
+  const n = o.corners.length;
+  if (n < 3) { out.push(['bad', 'Needs at least 3 corners']); return { ok: false, out, xs: [] }; }
+  if (o.closed) out.push(['good', 'Closes']);
+  else {
+    ok = false;
+    if (st.mode === 'grid') out.push(['bad', 'Open. Tap the first corner to close']);
+    else if (o.gap >= 1e-4) out.push(['bad', `Gap of ${o.gap.toFixed(2)} units, the last corner doesn't meet`]);
+    else out.push(['bad', `The ends meet, but the last corner should be ${fmt(st.angles[n - 1] + o.turnOff)}°`]);
+  }
+  const meets = o.closed || (st.mode === 'edges' && o.gap < 1e-4);
+  const xs = crossings(meets ? o.corners : o.path, meets);
+  if (xs.length) { ok = false; out.push(['bad', `Crosses itself: edges ${xs.map((x) => `${x.i + 1} and ${x.j + 1}`).join(', ')}`]); }
+  else out.push(['good', "Doesn't cross itself"]);
+  const badE = o.lengths.map((L, i) => [L, i]).filter(([L]) => !whole(L));
+  if (badE.length) { ok = false; out.push(['bad', 'Not whole units: ' + badE.map(([L, i]) => `edge ${i + 1} is ${fmt(L)}`).join(', ')]); }
+  else out.push(['good', 'Every edge is a whole unit']);
+  if (o.closed && E.area(o.corners) < 0 && st.mode === 'edges') out.push(['hint', 'These angles run outside the shape. It still works, it just turns the other way.']);
+  return { ok, out, xs };
+}
+
+// ---- close it: refit the last edge and the two last corners ----
+function closeFix() {
+  const n = st.lengths.length;
+  if (n < 3) return { msg: 'Needs at least 3 edges.' };
+  const { pts } = walk(st.lengths.slice(0, n - 1), st.angles.slice(0, n - 1));
+  let h = 0;
+  for (let i = 0; i < n - 2; i++) h += 180 - st.angles[i];
+  const v = E.mul(pts[n - 1], -1), L = E.len(v);
+  if (L < 1e-6) return { msg: 'The other edges already close. Remove the last edge.' };
+  const hl = E.deg(Math.atan2(v[1], v[0]));
+  const a1 = 180 - norm180(hl - h), a2 = 180 - norm180(-hl);
+  if (!whole(L)) return { msg: `Closing needs a last edge of ${fmt(L)} units. Change another edge or angle.` };
+  if (Math.round(L) > 6) return { msg: `Closing needs a last edge of ${Math.round(L)} units, more than 6.` };
+  return { L: Math.round(L), a1, a2, msg: `Sets edge ${n} to ${Math.round(L)}, corners to ${fmt(a1)}° and ${fmt(a2)}°.` };
+}
+
+// ---- tab conversion ----
+function toGrid() {
+  const o = outline();
+  let pts = o.closed ? o.corners : o.path.slice();
+  if (!pts.length) { st.gpts = []; st.gclosed = false; return; }
+  const c = lattice(E.centroid(pts.length >= 3 ? pts : pts.concat([pts[0]])), st.grid);
+  pts = pts.map((p) => E.sub(p, c));
+  const snapped = pts.map((p) => lattice(p, st.grid));
+  const moved = pts.some((p, i) => E.dist(p, snapped[i]) > 1e-3);
+  st.gpts = snapped.filter((p, i) => i === 0 || E.dist(p, snapped[i - 1]) > 1e-6);
+  st.gclosed = o.closed && st.gpts.length >= 3;
+  $('gridNote').textContent = moved ? "Some corners weren't on this grid and moved to the nearest point." : '';
+}
+function toEdges() {
+  const p = st.gpts;
+  if (p.length < 2) return;
+  if (st.gclosed && p.length >= 3) { Object.assign(st, polyToEdges(p)); return; }
+  const lengths = [], angles = [];
+  for (let i = 0; i < p.length - 1; i++) {
+    const L = E.dist(p[i], p[i + 1]);
+    lengths.push(Math.abs(L - Math.round(L)) < 1e-6 ? Math.round(L) : L);
+    if (i < p.length - 2) {
+      const e1 = E.sub(p[i + 1], p[i]), e2 = E.sub(p[i + 2], p[i + 1]);
+      angles.push(Math.round((180 - E.deg(Math.atan2(e1[0] * e2[1] - e1[1] * e2[0], e1[0] * e2[0] + e1[1] * e2[1]))) * 1e6) / 1e6);
+    } else angles.push(120);
+  }
+  st.lengths = lengths; st.angles = angles;
+}
+
+// ---- svg helpers ----
+function el(tag, attrs, parent) {
+  const e = document.createElementNS(SVGNS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function text(parent, x, y, s, size, attrs = {}) {
+  const t = el('text', { x, y, 'font-size': size, 'text-anchor': 'middle', 'dominant-baseline': 'central', ...attrs }, parent);
+  t.textContent = s;
+  return t;
+}
+function thumb(verts, fill) {
+  const s = el('svg', {});
+  const [x0, y0, x1, y1] = E.bounds([verts]);
+  const m = Math.max(x1 - x0, y1 - y0) * 0.08;
+  s.setAttribute('viewBox', `${x0 - m} ${y0 - m} ${x1 - x0 + 2 * m} ${y1 - y0 + 2 * m}`);
+  el('path', { d: E.pathD(verts), fill, stroke: '#333', 'stroke-width': Math.max(x1 - x0, y1 - y0) * 0.03 }, s);
+  return s;
+}
+
+// ---- main render ----
+const svg = $('svg');
+let view = [-5, -4, 10, 8];
+function render() {
+  const o = outline();
+  const c = checks(o);
+  st.valid = c.ok;
+  // view
+  if (st.mode === 'edges') {
+    let [x0, y0, x1, y1] = E.bounds([o.path]);
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = Math.max(x1 - x0 + 2, 4), h = Math.max(y1 - y0 + 2, 4);
+    view = [cx - w / 2, cy - h / 2, w, h];
+  } else {
+    const [x0, y0, x1, y1] = E.bounds([st.gpts.length ? st.gpts : [[0, 0]]]);
+    const bx0 = Math.min(-5, x0 - 1), by0 = Math.min(-3.5, y0 - 1), bx1 = Math.max(5, x1 + 1), by1 = Math.max(3.5, y1 + 1);
+    view = [bx0, by0, bx1 - bx0, by1 - by0];
+  }
+  svg.setAttribute('viewBox', view.join(' '));
+  svg.textContent = '';
+  const k = Math.max(view[2], view[3]) / 12; // label size step
+  if (st.mode === 'grid') {
+    for (const p of gridDots(st.grid, [view[0], view[1], view[0] + view[2], view[1] + view[3]])) el('circle', { cx: p[0], cy: p[1], r: 0.05 * k, fill: '#999' }, svg);
+  }
+  if (o.closed) el('path', { d: E.pathD(o.corners), fill: st.fill, 'fill-opacity': 0.85, stroke: 'none' }, svg);
+  // edges
+  const segs = [];
+  for (let i = 0; i < o.path.length - 1; i++) segs.push([o.path[i], o.path[i + 1], o.lengths[i]]);
+  const cen = o.corners.length >= 3 ? E.centroid(o.corners) : o.corners[0] || [0, 0];
+  segs.forEach(([a, b, L], i) => {
+    const okL = whole(L);
+    el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: okL ? '#333' : 'var(--warn)', 'stroke-width': 0.05 * k, 'stroke-linecap': 'round' }, svg);
+    const m = E.lerp(a, b, 0.5), d = E.sub(b, a), nr = E.mul([d[1], -d[0]], 1 / E.len(d));
+    const out = E.dist(E.add(m, nr), cen) > E.dist(E.sub(m, nr), cen) ? nr : E.mul(nr, -1);
+    const lp = E.add(m, E.mul(out, 0.32 * k));
+    text(svg, lp[0], lp[1], fmt(L), 0.3 * k, { fill: okL ? '#222' : 'var(--warn)', 'font-weight': 600 });
+    if (st.mode === 'edges') { const ip = E.add(m, E.mul(out, -0.28 * k)); text(svg, ip[0], ip[1], '#' + (i + 1), 0.2 * k, { fill: '#666' }); }
+  });
+  // corner angles (inside), on edges tab
+  if (st.mode === 'edges') {
+    const n = st.lengths.length;
+    for (let i = 0; i < n - (o.closed ? 0 : 1); i++) {
+      const p = o.path[i + 1], prev = o.path[i], next = o.path[(i + 2) % o.path.length] ?? o.path[1];
+      const bis = E.add(E.mul(E.sub(prev, p), 1 / E.dist(prev, p)), E.mul(E.sub(next, p), 1 / Math.max(E.dist(next, p), 1e-9)));
+      let dir = E.len(bis) < 1e-6 ? E.sub(cen, p) : bis;
+      if (st.angles[i] > 180) dir = E.mul(dir, -1);
+      const q = E.add(p, E.mul(dir, (0.45 * k) / Math.max(E.len(dir), 1e-9)));
+      text(svg, q[0], q[1], fmt(st.angles[i]) + '°', 0.2 * k, { fill: '#1565c0' });
+    }
+  }
+  // gap
+  if (!o.closed && st.mode === 'edges' && o.path.length > 1) {
+    const a = o.path[o.path.length - 1], b = o.path[0];
+    el('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: 'var(--warn)', 'stroke-width': 0.035 * k, 'stroke-dasharray': `${0.12 * k} ${0.08 * k}` }, svg);
+  }
+  for (const x of c.xs) el('circle', { cx: x.p[0], cy: x.p[1], r: 0.16 * k, fill: 'none', stroke: 'var(--warn)', 'stroke-width': 0.05 * k }, svg);
+  // corners
+  o.corners.forEach((p, i) => {
+    const first = i === 0 && st.mode === 'grid' && !st.gclosed && st.gpts.length >= 3;
+    el('circle', { cx: p[0], cy: p[1], r: (first ? 0.16 : 0.1) * k, fill: first ? '#fff' : '#333', stroke: first ? 'var(--ok)' : 'none', 'stroke-width': 0.05 * k }, svg);
+  });
+  if (st.mode === 'edges' && o.path.length) el('circle', { cx: 0, cy: 0, r: 0.13 * k, fill: 'none', stroke: 'var(--ok)', 'stroke-width': 0.04 * k }, svg);
+
+  // side panel
+  $('checks').innerHTML = '';
+  for (const [cls, s] of c.out) { const li = document.createElement('li'); li.className = cls; li.textContent = (cls === 'good' ? '✓ ' : cls === 'bad' ? '✗ ' : '') + s; $('checks').appendChild(li); }
+  if (c.ok) {
+    const { lengths, angles } = polyToEdges(o.corners);
+    const li = document.createElement('li');
+    li.textContent = chiral(lengths, angles) ? '↔ Mirror-different: needs reverse templates' : '↔ Same as its mirror: no reverse templates';
+    $('checks').appendChild(li);
+  }
+  $('save').disabled = !c.ok;
+  $('saveCopy').hidden = $('newShape').hidden = !st.editingId;
+  $('saveCopy').disabled = !c.ok;
+  $('save').textContent = st.editingId ? 'Update shape' : 'Save shape';
+  $('tabEdges').setAttribute('aria-pressed', st.mode === 'edges');
+  $('tabGrid').setAttribute('aria-pressed', st.mode === 'grid');
+  $('paneEdges').hidden = st.mode !== 'edges';
+  $('paneGrid').hidden = st.mode !== 'grid';
+  $('gTri').setAttribute('aria-pressed', st.grid === 'tri');
+  $('gSq').setAttribute('aria-pressed', st.grid === 'sq');
+  $('modeNote').textContent = st.editingId ? 'Editing ' + (E.SHAPES[st.editingId]?.name ?? '') : 'New shape';
+  $('hintbar').textContent = st.mode === 'edges'
+    ? 'The green ring is where the first edge starts. Each corner shows its inside angle.'
+    : st.gclosed ? 'Drag a corner to move it. Clear to start over.' : 'Tap grid points to add corners in order. Tap the first corner to close.';
+  if (st.mode === 'edges') renderRows();
+  const f = st.mode === 'edges' && !o.closed ? closeFix() : null;
+  $('closeIt').disabled = !f || f.L == null;
+  $('closeHint').textContent = f ? f.msg : '';
+  document.querySelectorAll('#starters .tile').forEach((t) => t.classList.toggle('on', t.dataset.id === st.starter));
+  renderPreview(o, c.ok || (o.closed && !c.xs.length));
+}
+
+function renderRows() {
+  const tb = $('rows');
+  tb.innerHTML = '';
+  st.lengths.forEach((L, i) => {
+    const tr = document.createElement('tr');
+    const okL = whole(L);
+    tr.innerHTML = `<td>#${i + 1}</td>
+      <td><button data-a="minus">−</button><span class="len ${okL ? '' : 'bad'}">${fmt(L)}</span><button data-a="plus">+</button></td>
+      <td><input type="number" min="1" max="359" step="any" value="${fmt(st.angles[i])}" aria-label="Corner after edge ${i + 1}"><select aria-label="Quick angle"><option value=""></option>${QUICK.map((q) => `<option>${q}</option>`).join('')}</select>°</td>
+      <td><button data-a="del" ${st.lengths.length <= 3 ? 'disabled' : ''} aria-label="Remove edge">×</button></td>`;
+    tr.querySelector('[data-a=minus]').onclick = () => { st.lengths[i] = Math.max(1, Math.round(L) - (whole(L) ? 1 : 0)); edited(); };
+    tr.querySelector('[data-a=plus]').onclick = () => { st.lengths[i] = Math.min(6, whole(L) ? Math.round(L) + 1 : Math.ceil(L)); edited(); };
+    tr.querySelector('[data-a=del]').onclick = () => { st.lengths.splice(i, 1); st.angles.splice(i, 1); edited(); };
+    const inp = tr.querySelector('input');
+    inp.onchange = () => { const v = parseFloat(inp.value); if (v > 0 && v < 360) st.angles[i] = v; edited(); };
+    const sel = tr.querySelector('select');
+    sel.onchange = () => { if (sel.value) { st.angles[i] = +sel.value; edited(); } };
+    tb.appendChild(tr);
+  });
+}
+
+function renderPreview(o, show) {
+  const pv = $('preview');
+  pv.textContent = '';
+  $('scales').innerHTML = '';
+  [1, 2, 3, 4].forEach((s) => {
+    const b = document.createElement('button');
+    b.textContent = s;
+    b.setAttribute('aria-pressed', st.scale === s);
+    b.onclick = () => { st.scale = s; render(); };
+    $('scales').appendChild(b);
+  });
+  if (!show) { pv.setAttribute('viewBox', '0 0 1 1'); $('previewInfo').textContent = 'The preview shows once the outline closes without crossing.'; return; }
+  const kin = st.unit * st.scale;
+  const poly = E.orient(o.corners.map((p) => E.mul(p, kin)));
+  const cut = E.offsetPoly(poly, 0.375);
+  const [x0, y0, x1, y1] = E.bounds([cut]);
+  const pad = 0.3, vx = x0 - pad, vy = y0 - pad, vw = x1 - x0 + 2 * pad, vh = y1 - y0 + 2 * pad;
+  pv.setAttribute('viewBox', `${vx} ${vy} ${vw} ${vh}`);
+  const sw = Math.max(vw, vh) / 200;
+  for (let x = Math.ceil(vx); x <= vx + vw; x++) el('line', { x1: x, y1: vy, x2: x, y2: vy + vh, stroke: '#ddd', 'stroke-width': sw }, pv);
+  for (let y = Math.ceil(vy); y <= vy + vh; y++) el('line', { x1: vx, y1: y, x2: vx + vw, y2: y, stroke: '#ddd', 'stroke-width': sw }, pv);
+  el('path', { d: E.pathD(cut), fill: st.fill, 'fill-opacity': 0.35, stroke: '#555', 'stroke-width': sw * 1.5, 'stroke-dasharray': `${sw * 6} ${sw * 4}` }, pv);
+  el('path', { d: E.pathD(poly), fill: '#fff', stroke: '#222', 'stroke-width': sw * 2 }, pv);
+  const [px0, py0, px1, py1] = E.bounds([poly]);
+  const edgesIn = [...new Set(o.lengths.map((L) => fmt(L * kin)))].join(', ');
+  $('previewInfo').innerHTML = `1 square = 1 in. Edges ${edgesIn} in.<br>Paper template ${fmt(px1 - px0)} × ${fmt(py1 - py0)} in (white).<br>Fabric with 3/8 in seam allowance ${fmt(x1 - x0)} × ${fmt(y1 - y0)} in (dashed).`;
+}
+
+function edited() { st.starter = null; render(); }
+
+// ---- grid pointer ----
+let drag = null;
+function svgPoint(ev) {
+  const m = svg.getScreenCTM().inverse();
+  const p = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(m);
+  return [p.x, p.y];
+}
+svg.addEventListener('pointerdown', (ev) => {
+  if (st.mode !== 'grid') return;
+  const p = svgPoint(ev), k = Math.max(view[2], view[3]) / 12;
+  const hit = st.gpts.findIndex((q) => E.dist(p, q) < 0.35 * k);
+  if (hit >= 0) { drag = { i: hit, moved: false }; svg.setPointerCapture(ev.pointerId); return; }
+  if (st.gclosed) return;
+  const q = lattice(p, st.grid);
+  if (E.dist(p, q) > 0.45) return;
+  st.gpts.push(q); $('gridNote').textContent = ''; edited();
+});
+svg.addEventListener('pointermove', (ev) => {
+  if (!drag) return;
+  const q = lattice(svgPoint(ev), st.grid);
+  if (E.dist(q, st.gpts[drag.i]) > 1e-6) { st.gpts[drag.i] = q; drag.moved = true; edited(); }
+});
+function endDrag() {
+  if (drag && drag.i === 0 && !drag.moved && !st.gclosed && st.gpts.length >= 3) { st.gclosed = true; edited(); }
+  drag = null;
+}
+svg.addEventListener('pointerup', endDrag);
+svg.addEventListener('pointercancel', () => { drag = null; });
+
+// ---- controls ----
+$('tabEdges').onclick = () => { if (st.mode === 'edges') return; toEdges(); st.mode = 'edges'; render(); };
+$('tabGrid').onclick = () => { if (st.mode === 'grid') return; toGrid(); st.mode = 'grid'; render(); };
+function setGrid(g) {
+  if (st.grid === g) return;
+  st.grid = g;
+  if (st.gpts.length) { toEdges(); st.mode = 'edges'; toGrid(); st.mode = 'grid'; }
+  render();
+}
+$('gTri').onclick = () => setGrid('tri');
+$('gSq').onclick = () => setGrid('sq');
+$('gUndo').onclick = () => { if (st.gclosed) st.gclosed = false; else st.gpts.pop(); edited(); };
+$('gClear').onclick = () => { st.gpts = []; st.gclosed = false; $('gridNote').textContent = ''; edited(); };
+$('addEdge').onclick = () => { st.lengths.push(1); st.angles.push(120); edited(); };
+$('closeIt').onclick = () => {
+  const f = closeFix();
+  if (f.L == null) return;
+  const n = st.lengths.length;
+  st.lengths[n - 1] = f.L; st.angles[n - 2] = f.a1; st.angles[n - 1] = f.a2;
+  edited();
+};
+$('name').oninput = () => { st.name = $('name').value; };
+$('unit').onchange = () => { st.unit = +$('unit').value; render(); };
+
+function loadVerts(verts) {
+  Object.assign(st, polyToEdges(verts));
+  if (st.mode === 'grid') toGrid();
+}
+function renderStarters() {
+  const box = $('starters');
+  box.innerHTML = '';
+  for (const [id, sh] of Object.entries(E.SHAPES)) {
+    if (sh.custom) continue;
+    const t = document.createElement('div');
+    t.className = 'tile'; t.dataset.id = id;
+    t.appendChild(thumb(sh.verts, '#e8e8e8'));
+    t.append(sh.name);
+    t.onclick = () => { st.editingId = null; loadVerts(sh.verts); st.name = 'My ' + sh.name.toLowerCase(); $('name').value = st.name; st.starter = id; render(); };
+    box.appendChild(t);
+  }
+}
+function renderSwatches() {
+  const box = $('swatches');
+  box.innerHTML = '';
+  for (const c of E.PALETTE) {
+    const s = document.createElement('span');
+    s.className = 'swatch' + (c === st.fill ? ' on' : '');
+    s.style.background = c; s.title = c;
+    s.onclick = () => { st.fill = c; $('fillPick').value = c; renderSwatches(); render(); };
+    box.appendChild(s);
+  }
+  if (!$('fillPick')) {
+    const inp = document.createElement('input');
+    inp.type = 'color'; inp.id = 'fillPick'; inp.value = st.fill; inp.title = 'Any color';
+    inp.oninput = () => { st.fill = inp.value; renderSwatches(); render(); };
+    box.after(inp);
+  }
+}
+function saveShape(asCopy) {
+  if (!st.valid) return;
+  const o = outline();
+  const id = !asCopy && st.editingId ? st.editingId : 'shape-' + Math.random().toString(36).slice(2, 8);
+  const name = (st.name || '').trim() || 'My shape';
+  const sh = E.addShape(id, name, o.corners);
+  sh.fill = st.fill;
+  E.save();
+  st.editingId = id;
+  const { lengths, angles } = polyToEdges(sh.verts);
+  $('saveMsg').textContent = `Saved "${name}". ` + (chiral(lengths, angles) ? 'It needs reverse templates when mirrored.' : 'Its mirror is the same shape.');
+  renderSaved(); render();
+}
+$('save').onclick = () => saveShape(false);
+$('saveCopy').onclick = () => saveShape(true);
+$('newShape').onclick = () => { st.editingId = null; st.name = ''; $('name').value = ''; $('saveMsg').textContent = ''; render(); };
+
+function renderSaved() {
+  const box = $('saved');
+  box.innerHTML = '';
+  const list = Object.entries(E.SHAPES).filter(([, s]) => s.custom);
+  if (!list.length) { box.innerHTML = '<span class="hint">None yet.</span>'; return; }
+  for (const [id, sh] of list) {
+    const { lengths, angles } = polyToEdges(sh.verts);
+    const d = document.createElement('div');
+    d.className = 'item';
+    d.appendChild(thumb(sh.verts, sh.fill || '#ccc'));
+    const info = document.createElement('div');
+    info.innerHTML = `<b></b><br><span class="hint">${chiral(lengths, angles) ? 'Needs reverse templates' : 'No reverse needed'}</span>`;
+    info.querySelector('b').textContent = sh.name;
+    d.appendChild(info);
+    const lb = document.createElement('button'); lb.textContent = 'Load';
+    lb.onclick = () => { st.editingId = id; st.name = sh.name; $('name').value = sh.name; st.fill = sh.fill || st.fill; loadVerts(sh.verts); st.starter = null; $('saveMsg').textContent = ''; renderSwatches(); render(); };
+    const db = document.createElement('button'); db.textContent = 'Delete';
+    db.onclick = () => {
+      if (!confirm(`Delete "${sh.name}"?`)) return;
+      delete E.SHAPES[id]; E.save();
+      if (st.editingId === id) st.editingId = null;
+      renderSaved(); render();
+    };
+    d.append(lb, db);
+    box.appendChild(d);
+  }
+}
+
+$('name').value = st.name;
+renderStarters(); renderSwatches(); renderSaved(); render();
+</script>
+</body>
+</html>

@@ -1,0 +1,639 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>E. Stamp editor</title>
+<link rel="stylesheet" href="proto.css" />
+<style>
+  .stage { display: flex; flex-direction: column; }
+  .stage svg#cv { flex: 1; min-height: 0; height: auto; }
+  #strip { flex: none; height: 140px; border-top: 1px solid var(--line); background: #fff; display: flex; flex-direction: column; }
+  #strip .hint { padding: 4px 8px 0; }
+  .stage #strip svg { flex: 1; min-height: 0; height: auto; }
+  #toast { position: absolute; left: 50%; bottom: 150px; transform: translateX(-50%); max-width: 90%;
+    background: #fff; border: 1px solid var(--warn); color: var(--warn); padding: 6px 10px; border-radius: 6px; font-size: 13px; }
+  #toast[hidden] { display: none; }
+  .tile .nm { line-height: 1.2; }
+  .tray .tile { touch-action: none; }
+  .tray .tile svg { width: 40px; height: 40px; }
+  .tiles.disabled { opacity: 0.45; pointer-events: none; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line); display: inline-block; }
+  .crow { display: flex; align-items: center; gap: 6px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; margin-bottom: 4px; }
+  .crow.on { border-color: var(--accent); background: var(--accent-soft); }
+  .crow .nm { flex: 1; }
+  label.field { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
+  label.field input { flex: 1; min-width: 0; color: var(--ink); cursor: text; }
+  .counts { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .counts td { padding: 2px 4px; border-bottom: 1px solid var(--line); }
+  .counts td.n { text-align: right; font-weight: 600; }
+  .apart svg { width: 100%; height: 150px; background: #f6f6f6; border-radius: 6px; }
+  .toolbar button[aria-pressed='true'] { background: var(--accent); }
+  .toolbar .warn { background: #fff; border-radius: 6px; padding: 5px 8px; font-size: 12px; }
+  input[type=color] { width: 32px; height: 26px; padding: 0 2px; }
+</style>
+</head>
+<body>
+<header class="proto">
+  <a href="index.html">← All prototypes</a>
+  <h1>E. Stamp editor</h1>
+  <span class="what">A stamp is a named group of shapes used like one shape, with fill slots and colorings.</span>
+</header>
+<div class="layout">
+  <div class="side" id="left">
+    <section>
+      <h2>Stamps</h2>
+      <div class="tiles" id="stampList"></div>
+      <div class="row" style="margin-top:6px">
+        <button id="newBtn">New stamp</button>
+        <button id="dupBtn">Duplicate</button>
+        <button id="delBtn">Delete</button>
+      </div>
+      <label class="field" style="margin-top:6px">Name <input id="nameIn" /></label>
+      <div id="roNote" class="note" style="margin-top:6px">Built-in stamp. Duplicate it to edit.</div>
+    </section>
+    <section>
+      <h2>Add pieces</h2>
+      <p class="hint" style="margin:0 0 6px">Drag onto the canvas, or tap to add one at the side. Stamps can go inside stamps.</p>
+      <div class="tiles tray" id="tray"></div>
+    </section>
+  </div>
+
+  <div class="stage" id="stage">
+    <svg id="cv"></svg>
+    <div class="toolbar">
+      <button id="fitBtn">Fit</button>
+      <button id="edgeBtn" aria-pressed="false">Snapping edges</button>
+      <button id="turnBtn" title="Turn 30° (R)">Turn</button>
+      <button id="mirBtn">Mirror</button>
+      <button id="rmBtn" title="Delete piece (Del)">Remove</button>
+      <span id="ovl" class="warn" hidden></span>
+    </div>
+    <div id="toast" hidden></div>
+    <div id="strip">
+      <div class="hint">Used like one shape: placed 3 times, snapped by its outside edges, one per coloring.</div>
+      <svg id="stripSvg"></svg>
+    </div>
+  </div>
+
+  <div class="side right" id="right">
+    <section>
+      <h2>Fill slots</h2>
+      <div class="row" id="slots"></div>
+      <p class="hint" id="slotHint" style="margin:6px 0 0"></p>
+      <div id="selBox" style="margin-top:8px"></div>
+    </section>
+    <section>
+      <h2>Colorings</h2>
+      <div id="cols"></div>
+      <div class="row">
+        <button id="colAdd">Add</button>
+        <button id="colDel">Delete</button>
+      </div>
+      <label class="field" style="margin-top:6px">Name <input id="colName" /></label>
+    </section>
+    <section>
+      <h2>Color</h2>
+      <p class="hint" id="palHint" style="margin:0 0 6px"></p>
+      <div class="swatches" id="pal"></div>
+    </section>
+    <section class="apart">
+      <h2>Break apart</h2>
+      <p class="hint" id="apartHint" style="margin:0 0 4px"></p>
+      <svg id="apartSvg"></svg>
+    </section>
+    <section>
+      <h2>Templates per coloring</h2>
+      <div id="counts"></div>
+    </section>
+    <div class="questions">
+      <h2>Questions this raises</h2>
+      <ul>
+        <li>A stamp inside a stamp keeps its own coloring here. Should the outer stamp's slots reach in instead (slot C recolors every inner flower's petals)?</li>
+        <li>Two 1u outside edges in a straight line show as two edges. Should they count as one 2u edge for snapping and labels?</li>
+        <li>Is a fixed fill needed, or is a slot that every coloring keeps the same color enough?</li>
+        <li>When a stamp is edited, should quilts that use it follow at once, or offer the change to accept?</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script src="epp-core.js"></script>
+<script>
+(function () {
+  'use strict';
+  const E = EPP;
+  const $ = (id) => document.getElementById(id);
+  const cv = $('cv');
+  const MAX_DEPTH = 8;
+
+  let curId = 'flower', colIdx = 0, sel = -1, activeSlot = 'A', showEdges = false;
+  let view = null, drag = null, ghost = null, hint = null;
+
+  const cur = () => E.STAMPS[curId];
+  const ro = () => !!cur().builtin;
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const newId = () => 'stamp-' + Math.random().toString(36).slice(2, 8);
+  const nameOf = (id) => E.STAMPS[id]?.name ?? id;
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const fillsNow = () => cur().colorings[colIdx]?.fills ?? {};
+  const selPiece = () => cur().pieces[sel];
+
+  function slotsOf(st) {
+    const s = new Set();
+    st.colorings.forEach((c) => Object.keys(c.fills).forEach((k) => s.add(k)));
+    st.pieces.forEach((p) => p.kind === 'shape' && p.slot && s.add(p.slot));
+    return [...s].sort();
+  }
+  function ink(fill) {
+    let h = (fill || '#ccc').replace('#', '');
+    if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+    const n = parseInt(h, 16);
+    const l = 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+    return l > 140 ? '#222' : '#fff';
+  }
+  function inPoly(p, poly) {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if ((yi > p[1]) !== (yj > p[1]) && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  }
+  const boxHit = (A, B) => A[0] < B[2] && B[0] < A[2] && A[1] < B[3] && B[1] < A[3];
+  const pathEl = (l, extra = '') =>
+    `<path d="${E.pathD(l.poly)}" fill="${l.fill}" stroke="#444" stroke-width="1" vector-effect="non-scaling-stroke" ${extra}/>`;
+  function miniSvg(leaves, pad = 0.2) {
+    const b = E.bounds(leaves.map((l) => l.poly));
+    return `<svg viewBox="${b[0] - pad} ${b[1] - pad} ${b[2] - b[0] + 2 * pad} ${b[3] - b[1] + 2 * pad}">${leaves.map((l) => pathEl(l)).join('')}</svg>`;
+  }
+  const stampLeaves = (id, ci = 0) => E.expand({ kind: 'stamp', stamp: id, x: 0, y: 0, rot: 0, scale: 1, colorIndex: ci });
+
+  // ---- nesting checks ----
+  function depthOf(id, stack = []) {
+    const st = E.STAMPS[id];
+    if (!st || stack.includes(id)) return 0;
+    let d = 1;
+    for (const p of st.pieces) if (p.kind === 'stamp') d = Math.max(d, 1 + depthOf(p.stamp, stack.concat(id)));
+    return d;
+  }
+  function findPath(from, to, stack = []) {
+    if (from === to) return stack.concat(to);
+    const st = E.STAMPS[from];
+    if (!st || stack.includes(from)) return null;
+    for (const p of st.pieces) if (p.kind === 'stamp') {
+      const r = findPath(p.stamp, to, stack.concat(from));
+      if (r) return r;
+    }
+    return null;
+  }
+  /** Adds a piece unless it would make a loop or nest too deep. Returns true when added. */
+  function tryAdd(pc) {
+    if (pc.kind === 'stamp') {
+      const path = findPath(pc.stamp, curId);
+      if (path) {
+        toast(`Refused, that makes a loop: ${[curId, ...path].map(nameOf).join(' → ')}. A stamp can't hold itself.`);
+        return false;
+      }
+    }
+    cur().pieces.push(pc);
+    const deep = Math.max(...Object.keys(E.STAMPS).map((id) => depthOf(id)));
+    if (deep > MAX_DEPTH) {
+      cur().pieces.pop();
+      toast(`Refused: stamps can nest ${MAX_DEPTH} levels deep, this would make ${deep}.`);
+      return false;
+    }
+    sel = cur().pieces.length - 1;
+    return true;
+  }
+
+  let toastT = 0;
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toastT);
+    toastT = setTimeout(() => (t.hidden = true), 4500);
+  }
+
+  // ---- canvas ----
+  function pieceLeaves(fills) {
+    return cur().pieces.map((pc, i) => ({ pc, i, leaves: E.expand(pc, fills) }));
+  }
+  function fit() {
+    const all = pieceLeaves(fillsNow()).flatMap((p) => p.leaves.map((l) => l.poly));
+    let [x0, y0, x1, y1] = E.bounds(all);
+    const m = 1.5, w = Math.max(x1 - x0 + 2 * m, 6), h = Math.max(y1 - y0 + 2 * m, 6);
+    view = [(x0 + x1) / 2 - w / 2, (y0 + y1) / 2 - h / 2, w, h];
+  }
+  function toWorld(e) {
+    const pt = cv.createSVGPoint();
+    pt.x = e.clientX; pt.y = e.clientY;
+    const q = pt.matrixTransform(cv.getScreenCTM().inverse());
+    return [q.x, q.y];
+  }
+
+  function render() {
+    const fills = fillsNow();
+    const items = pieceLeaves(fills);
+    if (ghost) items.push({ pc: ghost, i: -2, leaves: E.expand(ghost, fills) });
+    // overlaps between different pieces
+    const bad = new Set();
+    const boxes = items.map((it) => it.leaves.map((l) => E.bounds([l.poly])));
+    for (let a = 0; a < items.length; a++) for (let b = a + 1; b < items.length; b++) {
+      outer: for (let x = 0; x < items[a].leaves.length; x++) for (let y = 0; y < items[b].leaves.length; y++) {
+        if (boxHit(boxes[a][x], boxes[b][y]) && E.overlaps(items[a].leaves[x].poly, items[b].leaves[y].poly)) {
+          bad.add(items[a].i); bad.add(items[b].i); break outer;
+        }
+      }
+    }
+    const nBad = [...bad].filter((i) => i >= 0).length;
+    $('ovl').hidden = !nBad;
+    $('ovl').textContent = `${nBad} pieces overlap`;
+
+    let s = '';
+    for (const it of items) {
+      const isSel = it.i === sel, isBad = bad.has(it.i);
+      s += `<g data-i="${it.i}" style="cursor:${ro() ? 'pointer' : 'move'}" ${it.i === -2 ? 'opacity="0.7"' : ''}>`;
+      for (const l of it.leaves) s += pathEl(l, isBad ? 'stroke="#d32f2f" stroke-width="2.5"' : '');
+      if (it.pc.kind === 'shape' && it.leaves[0]) {
+        const l = it.leaves[0], c = E.centroid(l.poly), sc = l.scale;
+        const label = it.pc.slot ? it.pc.slot : 'fixed';
+        s += `<text x="${c[0]}" y="${c[1]}" font-size="${(it.pc.slot ? 0.42 : 0.2) * sc}" text-anchor="middle" dominant-baseline="central" fill="${ink(l.fill)}" pointer-events="none" font-weight="600">${label}</text>`;
+      } else if (it.pc.kind === 'stamp' && it.leaves.length) {
+        const b = E.bounds(it.leaves.map((l) => l.poly));
+        const st = E.STAMPS[it.pc.stamp];
+        const cn = st?.colorings?.[it.pc.colorIndex ?? 0]?.name ?? '';
+        s += `<text x="${(b[0] + b[2]) / 2}" y="${b[3] + 0.3}" font-size="0.3" text-anchor="middle" fill="#333" pointer-events="none">${esc(nameOf(it.pc.stamp))}${cn ? ', ' + esc(cn) : ''}</text>`;
+      }
+      if (isSel) for (const l of it.leaves) s += `<path d="${E.pathD(l.poly)}" fill="none" stroke="#1976d2" stroke-width="3" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+      s += '</g>';
+    }
+    if (showEdges) {
+      const polys = items.filter((it) => it.i >= 0).flatMap((it) => it.leaves.map((l) => l.poly));
+      for (const [a, b] of E.outerEdges(polys)) {
+        const L = E.dist(a, b), m = E.lerp(a, b, 0.5);
+        let n = [(b[1] - a[1]) / L, -(b[0] - a[0]) / L];
+        if (polys.some((p) => inPoly(E.add(m, E.mul(n, 0.05)), p))) n = E.mul(n, -1);
+        const t = E.add(m, E.mul(n, 0.22));
+        s += `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#e91e63" stroke-width="4" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+        s += `<text x="${t[0]}" y="${t[1]}" font-size="0.22" text-anchor="middle" dominant-baseline="central" fill="#c2185b" pointer-events="none">${+L.toFixed(2)}</text>`;
+      }
+    }
+    if (hint) {
+      for (const [p, q] of [hint.target, hint.moving]) s += `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#2e7d32" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+    }
+    cv.setAttribute('viewBox', view.join(' '));
+    cv.innerHTML = s;
+  }
+
+  // ---- preview strip: three placements snapped side by side ----
+  function sideBySide(id, n) {
+    const st = E.STAMPS[id];
+    const placed = [];
+    let staticL = [];
+    for (let i = 0; i < n; i++) {
+      const item = { kind: 'stamp', stamp: id, x: 0, y: 0, rot: 0, scale: 1, colorIndex: i % st.colorings.length };
+      const leaves = E.expand(item);
+      if (i > 0) {
+        const prev = placed[i - 1];
+        const mE = E.outerEdges(leaves.map((l) => l.poly)), sE = E.outerEdges(staticL.map((l) => l.poly));
+        const cands = new Map();
+        for (const [a, b] of mE) for (const [c, d] of sE) {
+          const La = E.dist(a, b);
+          if (Math.abs(La - E.dist(c, d)) > 1e-4) continue;
+          const u = E.mul(E.sub(b, a), 1 / La), v = E.mul(E.sub(c, d), 1 / La);
+          if (u[0] * v[0] + u[1] * v[1] < 0.9999) continue;
+          const t = E.sub(d, a);
+          if (t[0] < prev.x + 0.3) continue;
+          const key = t.map((x) => x.toFixed(3)).join();
+          if (!cands.has(key)) cands.set(key, { t, score: Math.abs(t[1]) + 0.2 * (t[0] - prev.x) });
+        }
+        const sBoxes = staticL.map((l) => E.bounds([l.poly]));
+        let best = null;
+        for (const c of [...cands.values()].sort((p, q) => p.score - q.score)) {
+          const moved = leaves.map((l) => l.poly.map((p) => E.add(p, c.t)));
+          const clash = moved.some((P) => { const bp = E.bounds([P]); return staticL.some((l, k) => boxHit(bp, sBoxes[k]) && E.overlaps(P, l.poly)); });
+          if (!clash) { best = c.t; break; }
+        }
+        if (!best) {
+          const b0 = E.bounds(staticL.map((l) => l.poly)), b1 = E.bounds(leaves.map((l) => l.poly));
+          best = [b0[2] - b1[0] + 0.5, 0];
+        }
+        item.x = best[0]; item.y = best[1];
+      }
+      placed.push(item);
+      staticL = staticL.concat(E.expand(item));
+    }
+    return staticL;
+  }
+  function renderStrip() {
+    const leaves = cur().pieces.length ? sideBySide(curId, 3) : [];
+    const svg = $('stripSvg');
+    if (!leaves.length) { svg.innerHTML = ''; return; }
+    const b = E.bounds(leaves.map((l) => l.poly)), p = 0.3;
+    svg.setAttribute('viewBox', `${b[0] - p} ${b[1] - p} ${b[2] - b[0] + 2 * p} ${b[3] - b[1] + 2 * p}`);
+    svg.innerHTML = leaves.map((l) => pathEl(l)).join('');
+  }
+
+  // ---- panels ----
+  function renderLeft() {
+    $('stampList').innerHTML = Object.values(E.STAMPS).map((st) =>
+      `<div class="tile ${st.id === curId ? 'on' : ''}" data-stamp="${st.id}">${miniSvg(stampLeaves(st.id))}<span class="nm">${esc(st.name)}${st.builtin ? '' : ' ✎'}</span></div>`).join('');
+    const tray = Object.entries(E.SHAPES).map(([id, sh]) =>
+      `<div class="tile" data-tray="shape:${id}">${miniSvg([{ poly: sh.verts, fill: fillsNow()[activeSlot] || '#ddd' }])}<span class="nm">${esc(sh.name)}</span></div>`)
+      .concat(Object.values(E.STAMPS).map((st) =>
+        `<div class="tile" data-tray="stamp:${st.id}">${miniSvg(stampLeaves(st.id))}<span class="nm">${esc(st.name)}</span></div>`));
+    $('tray').innerHTML = tray.join('');
+    $('tray').classList.toggle('disabled', ro());
+    $('nameIn').value = cur().name;
+    $('nameIn').disabled = ro();
+    $('roNote').hidden = !ro();
+    $('delBtn').disabled = ro();
+    for (const id of ['turnBtn', 'mirBtn', 'rmBtn']) $(id).disabled = ro() || sel < 0;
+  }
+
+  function renderRight() {
+    const st = cur(), fills = fillsNow(), slots = slotsOf(st), pc = selPiece();
+    if (!slots.includes(activeSlot)) activeSlot = slots[0] ?? 'A';
+    $('slots').innerHTML = slots.map((s) =>
+      `<button class="chip ${s === activeSlot ? 'on' : ''}" data-act="slot" data-v="${s}"><span class="dot" style="background:${fills[s] || '#ccc'}"></span>${s}</button>`).join('')
+      + `<button data-act="addslot" ${ro() ? 'disabled' : ''}>+ slot</button>`;
+    $('slotHint').textContent = pc && pc.kind === 'shape' && !ro()
+      ? 'Tap a slot to give the selected piece that slot.'
+      : 'Tap a piece on the canvas, then a slot. A slot on its own picks what Color edits.';
+
+    let sb = '';
+    if (pc && pc.kind === 'shape') {
+      const fixed = !pc.slot;
+      sb = `<div class="note">Selected: ${esc(E.SHAPES[pc.shape]?.name ?? pc.shape)}, ${fixed ? 'fixed fill' : 'slot ' + pc.slot}</div>
+        <div class="row" style="margin-top:6px"><button data-act="fixed" aria-pressed="${fixed}" ${ro() ? 'disabled' : ''}>Fixed fill</button>
+        <span class="hint">Same color in every coloring.</span></div>`;
+    } else if (pc && pc.kind === 'stamp') {
+      const inner = E.STAMPS[pc.stamp];
+      sb = `<div class="note">Selected: ${esc(nameOf(pc.stamp))}, a stamp inside this one. It keeps its own coloring.</div>
+        <div class="row" style="margin-top:6px">${(inner?.colorings ?? []).map((c, k) =>
+          `<button class="chip ${k === (pc.colorIndex ?? 0) ? 'on' : ''}" data-act="inner" data-v="${k}" ${ro() ? 'disabled' : ''}>${Object.values(c.fills).map((f) => `<span class="dot" style="background:${f}"></span>`).join('')}${esc(c.name)}</button>`).join('')}</div>`;
+    }
+    $('selBox').innerHTML = sb;
+
+    $('cols').innerHTML = st.colorings.map((c, k) =>
+      `<div class="crow ${k === colIdx ? 'on' : ''}" data-act="col" data-v="${k}"><span class="nm">${esc(c.name)}</span>${slots.map((s) => `<span class="dot" title="${s}" style="background:${c.fills[s] || '#ccc'}"></span>`).join('')}</div>`).join('');
+    $('colName').value = st.colorings[colIdx]?.name ?? '';
+    $('colName').disabled = ro();
+    $('colAdd').disabled = ro();
+    $('colDel').disabled = ro() || st.colorings.length < 2;
+
+    const fixedSel = pc && pc.kind === 'shape' && !pc.slot;
+    const target = fixedSel ? pc.fill : fills[activeSlot];
+    $('palHint').textContent = ro() ? 'Duplicate the stamp to change colors.'
+      : fixedSel ? 'Fixed fill of the selected piece.' : `Slot ${activeSlot} in "${st.colorings[colIdx]?.name}".`;
+    $('pal').innerHTML = E.PALETTE.map((c) => `<span class="swatch ${c === target ? 'on' : ''}" data-act="color" data-v="${c}" style="background:${c}"></span>`).join('')
+      + `<input type="color" data-act="pick" value="${/^#[0-9a-f]{6}$/i.test(target || '') ? target : '#888888'}" ${ro() ? 'disabled' : ''} title="Any color" />`;
+
+    // break apart: pieces pulled apart from the middle
+    const leaves = stampLeaves(curId, colIdx);
+    const bb = E.bounds(leaves.map((l) => l.poly)), c0 = [(bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2];
+    const ex = leaves.map((l) => {
+      const c = E.centroid(l.poly), dv = E.mul(E.sub(c, c0), 0.25);
+      return { ...l, poly: l.poly.map((p) => E.add(p, dv)) };
+    });
+    $('apartHint').textContent = `Breaks into ${leaves.length} pieces in "${st.colorings[colIdx]?.name}". They keep their fills and stop being one stamp.`;
+    $('apartSvg').outerHTML = miniSvg(ex, 0.3).replace('<svg', '<svg id="apartSvg"');
+
+    $('counts').innerHTML = st.colorings.map((c, k) => {
+      const rows = E.counts([{ kind: 'stamp', stamp: curId, x: 0, y: 0, rot: 0, scale: 1, colorIndex: k }]);
+      return `<div style="margin-bottom:6px"><b style="font-size:12px">${esc(c.name)}</b><table class="counts">${rows.map((r) =>
+        `<tr><td><span class="dot" style="background:${r.fill}"></span></td><td>${esc(E.SHAPES[r.shape]?.name ?? r.shape)}${r.scale !== 1 ? ' ×' + +r.scale.toFixed(2) : ''}${r.reverse ? ' (reversed)' : ''}</td><td class="n">${r.n}</td></tr>`).join('')}</table></div>`;
+    }).join('');
+  }
+
+  function renderAll() { renderLeft(); renderRight(); render(); renderStrip(); }
+  function commit() { E.save(); renderAll(); }
+
+  function openStamp(id) {
+    curId = id; colIdx = 0; sel = -1; activeSlot = slotsOf(cur())[0] ?? 'A';
+    fit(); renderAll();
+  }
+
+  // ---- left panel actions ----
+  $('stampList').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-stamp]');
+    if (t) openStamp(t.dataset.stamp);
+  });
+  $('newBtn').onclick = () => {
+    const id = newId();
+    E.STAMPS[id] = { id, name: 'New stamp', pieces: [{ kind: 'shape', shape: 'hexagon', x: 0, y: 0, rot: 0, scale: 1, slot: 'A' }],
+      colorings: [{ name: 'Main', fills: { A: E.PALETTE[0] } }] };
+    E.save(); openStamp(id);
+  };
+  $('dupBtn').onclick = () => {
+    const st = clone(cur()), id = newId();
+    delete st.builtin;
+    Object.assign(st, { id, name: st.name + ' copy' });
+    E.STAMPS[id] = st;
+    E.save(); openStamp(id);
+  };
+  $('delBtn').onclick = () => {
+    const users = Object.values(E.STAMPS).filter((s) => s.pieces.some((p) => p.kind === 'stamp' && p.stamp === curId));
+    if (users.length) return toast(`Used in ${users.map((u) => u.name).join(', ')}. Remove it there first.`);
+    if (!confirm(`Delete "${cur().name}"?`)) return;
+    delete E.STAMPS[curId];
+    E.save(); openStamp('flower');
+  };
+  $('nameIn').addEventListener('input', (e) => { if (ro()) return; cur().name = e.target.value || 'Untitled'; E.save(); renderLeft(); renderStrip(); });
+
+  // ---- tray: drag in or tap ----
+  function makePiece(spec, x, y) {
+    const [k, id] = spec.split(':');
+    return k === 'shape'
+      ? { kind: 'shape', shape: id, x, y, rot: 0, scale: 1, slot: activeSlot }
+      : { kind: 'stamp', stamp: id, x, y, rot: 0, scale: 1, colorIndex: 0 };
+  }
+  const othersPolys = (skip) => pieceLeaves(fillsNow()).filter((p) => p.i !== skip).flatMap((p) => p.leaves.map((l) => l.poly));
+  function snapped(pc, skip, reach = 0.6) {
+    const st = othersPolys(skip);
+    if (!st.length) return { pc, s: null };
+    const s = E.snap(E.expand(pc).map((l) => l.poly), st, reach);
+    return { pc: s ? E.snapItem(pc, s) : pc, s };
+  }
+  $('tray').addEventListener('pointerdown', (e) => {
+    const t = e.target.closest('[data-tray]');
+    if (!t || ro()) return;
+    e.preventDefault();
+    t.setPointerCapture(e.pointerId);
+    drag = { type: 'tray', spec: t.dataset.tray, x: e.clientX, y: e.clientY, moved: false };
+  });
+  $('tray').addEventListener('pointermove', (e) => {
+    if (drag?.type !== 'tray') return;
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) drag.moved = true;
+    if (!drag.moved) return;
+    const r = cv.getBoundingClientRect();
+    const over = e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom;
+    if (over) {
+      const w = toWorld(e);
+      const { pc, s } = snapped(makePiece(drag.spec, w[0], w[1]), -1);
+      ghost = pc; hint = s;
+    } else { ghost = null; hint = null; }
+    render();
+  });
+  function endTray(e) {
+    if (drag?.type !== 'tray') return;
+    const d = drag; drag = null;
+    if (e.type === 'pointerup' && d.moved && ghost) {
+      if (tryAdd(ghost)) commit();
+    } else if (e.type === 'pointerup' && !d.moved) {
+      // tap: add right of what's there, then snap from further away
+      const polys = othersPolys(-1);
+      const b = E.bounds(polys);
+      const pc = makePiece(d.spec, 0, 0);
+      const pb = E.bounds(E.expand(pc).map((l) => l.poly));
+      pc.x = polys.length ? b[2] - pb[0] + 0.1 : 0; pc.y = polys.length ? (b[1] + b[3]) / 2 : 0;
+      if (tryAdd(snapped(pc, -1, 3).pc)) { fit(); commit(); }
+    }
+    ghost = null; hint = null; render();
+  }
+  $('tray').addEventListener('pointerup', endTray);
+  $('tray').addEventListener('pointercancel', endTray);
+
+  // ---- canvas: select, move with snapping, pan, zoom ----
+  cv.addEventListener('pointerdown', (e) => {
+    const g = e.target.closest('g[data-i]');
+    cv.setPointerCapture(e.pointerId);
+    const w = toWorld(e);
+    if (g && +g.dataset.i >= 0) {
+      sel = +g.dataset.i;
+      const pc = selPiece();
+      drag = ro() ? null : { type: 'piece', off: [w[0] - pc.x, w[1] - pc.y], moved: false };
+      renderLeft(); renderRight(); render();
+    } else {
+      drag = { type: 'pan', start: w, x: e.clientX, y: e.clientY, moved: false };
+    }
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const w = toWorld(e);
+    if (drag.type === 'pan') {
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 4) drag.moved = true;
+      view[0] += drag.start[0] - w[0]; view[1] += drag.start[1] - w[1];
+      cv.setAttribute('viewBox', view.join(' '));
+    } else if (drag.type === 'piece') {
+      drag.moved = true;
+      const pc = selPiece();
+      pc.x = w[0] - drag.off[0]; pc.y = w[1] - drag.off[1];
+      hint = snapped(pc, sel).s;
+      render();
+    }
+  });
+  function endCanvas() {
+    if (!drag) return;
+    if (drag.type === 'piece' && drag.moved) {
+      const r = snapped(selPiece(), sel);
+      cur().pieces[sel] = r.pc;
+      hint = null;
+      commit();
+    } else if (drag.type === 'pan' && !drag.moved && sel >= 0) {
+      sel = -1; renderAll();
+    }
+    drag = null;
+  }
+  cv.addEventListener('pointerup', endCanvas);
+  cv.addEventListener('pointercancel', endCanvas);
+  cv.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const w = toWorld(e), k = Math.exp(e.deltaY * 0.0015);
+    view = [w[0] - (w[0] - view[0]) * k, w[1] - (w[1] - view[1]) * k, view[2] * k, view[3] * k];
+    cv.setAttribute('viewBox', view.join(' '));
+  }, { passive: false });
+
+  function turn() { if (ro() || sel < 0) return; selPiece().rot = (selPiece().rot ?? 0) + 30; commit(); }
+  function mirror() { if (ro() || sel < 0) return; selPiece().mirror = !selPiece().mirror; commit(); }
+  function remove() { if (ro() || sel < 0) return; cur().pieces.splice(sel, 1); sel = -1; commit(); }
+  $('fitBtn').onclick = () => { fit(); render(); };
+  $('edgeBtn').onclick = () => { showEdges = !showEdges; $('edgeBtn').setAttribute('aria-pressed', showEdges); render(); };
+  $('turnBtn').onclick = turn;
+  $('mirBtn').onclick = mirror;
+  $('rmBtn').onclick = remove;
+  document.addEventListener('keydown', (e) => {
+    if (e.target.matches('input')) return;
+    if (e.key === 'Delete' || e.key === 'Backspace') remove();
+    else if (e.key === 'r' || e.key === 'R') turn();
+  });
+
+  // ---- right panel actions ----
+  $('right').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-act]');
+    if (!t) return;
+    const st = cur(), v = t.dataset.v, pc = selPiece();
+    switch (t.dataset.act) {
+      case 'slot':
+        activeSlot = v;
+        if (pc && pc.kind === 'shape' && !ro()) { pc.slot = v; delete pc.fill; return commit(); }
+        break;
+      case 'addslot': {
+        if (ro()) return;
+        const used = slotsOf(st);
+        let k = 0;
+        while (used.includes(String.fromCharCode(65 + k))) k++;
+        const s = String.fromCharCode(65 + k);
+        st.colorings.forEach((c) => (c.fills[s] = E.PALETTE[(k + 2) % E.PALETTE.length]));
+        activeSlot = s;
+        if (pc && pc.kind === 'shape') { pc.slot = s; delete pc.fill; }
+        return commit();
+      }
+      case 'fixed':
+        if (ro() || !pc) return;
+        if (pc.slot) { pc.fill = fillsNow()[pc.slot] || E.PALETTE[0]; delete pc.slot; }
+        else { pc.slot = activeSlot; delete pc.fill; }
+        return commit();
+      case 'inner':
+        if (ro() || !pc) return;
+        pc.colorIndex = +v;
+        return commit();
+      case 'col':
+        colIdx = +v;
+        break;
+      case 'color':
+        if (ro()) return;
+        setColor(v);
+        return;
+      default:
+        return;
+    }
+    renderAll();
+  });
+  function setColor(c) {
+    const pc = selPiece();
+    if (pc && pc.kind === 'shape' && !pc.slot) pc.fill = c;
+    else cur().colorings[colIdx].fills[activeSlot] = c;
+    commit();
+  }
+  $('right').addEventListener('change', (e) => { if (e.target.dataset.act === 'pick' && !ro()) setColor(e.target.value); });
+  $('colAdd').onclick = () => {
+    const st = cur();
+    st.colorings.push({ name: `Coloring ${st.colorings.length + 1}`, fills: { ...fillsNow() } });
+    colIdx = st.colorings.length - 1;
+    commit();
+  };
+  $('colDel').onclick = () => {
+    const st = cur();
+    if (st.colorings.length < 2) return;
+    st.colorings.splice(colIdx, 1);
+    colIdx = Math.min(colIdx, st.colorings.length - 1);
+    commit();
+  };
+  $('colName').addEventListener('input', (e) => {
+    if (ro()) return;
+    cur().colorings[colIdx].name = e.target.value || 'Untitled';
+    E.save();
+    // keep focus in the field: only refresh what shows the name
+    $('cols').querySelector('.crow.on .nm').textContent = cur().colorings[colIdx].name;
+  });
+  $('colName').addEventListener('change', () => renderAll());
+
+  window.addEventListener('resize', () => render());
+  openStamp('flower');
+})();
+</script>
+</body>
+</html>

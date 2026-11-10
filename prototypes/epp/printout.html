@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>H. Printout</title>
+<link rel="stylesheet" href="proto.css" />
+<style id="page-size"></style>
+<style>
+  .stage { overflow: auto; background: #9e9e9e; }
+  .ptool {
+    position: sticky; top: 0; left: 0; z-index: 1; display: flex; gap: 8px; align-items: center;
+    padding: 6px 10px; background: #fff; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--muted);
+  }
+  .ptool span { flex: 1; }
+  .ptool button { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .sheets { padding: 16px; display: flex; flex-direction: column; align-items: safe center; gap: 16px; min-width: fit-content; }
+  .sheet {
+    background: #fff; color: #000; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3); padding: 10mm;
+    display: flex; flex-direction: column; flex: none; font-size: 10pt; overflow: hidden;
+  }
+  .sheet header { height: 9mm; border-bottom: 0.3mm solid #000; margin-bottom: 2mm; display: flex; align-items: flex-end; padding-bottom: 1mm; white-space: nowrap; overflow: hidden; }
+  .sheet .content { flex: 1; min-height: 0; position: relative; }
+  .sheet footer { height: 5mm; border-top: 0.3mm solid #000; margin-top: 2mm; padding-top: 1mm; font-size: 8pt; display: flex; justify-content: space-between; }
+  .stage .sheet svg { display: block; overflow: visible; width: auto; height: auto; touch-action: auto; user-select: auto; }
+  .sheet h3 { font-size: 11pt; margin: 3mm 0 1mm; }
+  .sheet p { margin: 1mm 0; }
+  .sheet table { border-collapse: collapse; width: 100%; font-size: 9pt; }
+  .sheet th, .sheet td { border: 0.2mm solid #888; padding: 1mm 2mm; text-align: left; vertical-align: top; }
+  .sheet td.n, .sheet th.n { text-align: right; }
+  .sheet small { color: #555; }
+  .chip { display: inline-block; width: 4mm; height: 4mm; border: 0.2mm solid #000; vertical-align: middle; margin-right: 1.5mm; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .legend { display: grid; grid-template-columns: repeat(auto-fill, minmax(55mm, 1fr)); gap: 1.5mm 4mm; margin-top: 3mm; }
+  .stamps { display: flex; flex-direction: column; gap: 4mm; }
+  .stamp { display: flex; gap: 5mm; align-items: flex-start; break-inside: avoid; }
+  .frames { display: flex; flex-wrap: wrap; gap: 3mm; }
+  .frame { text-align: center; font-size: 8pt; }
+  .frame svg { border: 0.2mm solid #bbb; }
+  .scale-note { position: absolute; right: 0; bottom: 0; text-align: right; font-size: 7pt; }
+  .scale-note div { border: 0.3mm solid #000; margin-left: auto; }
+  fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+  label { display: flex; gap: 6px; align-items: center; }
+  label.sub { margin-left: 22px; font-size: 13px; }
+  .grid2 { display: grid; grid-template-columns: auto 1fr; gap: 6px 8px; align-items: center; }
+  @media print {
+    header.proto, .side, .ptool { display: none !important; }
+    html, body { height: auto; background: #fff; }
+    .layout { display: block; height: auto; }
+    .stage { overflow: visible; height: auto; background: none; }
+    .sheets { zoom: 1 !important; padding: 0; gap: 0; display: block; }
+    .sheet { box-shadow: none; break-after: page; margin: 0; }
+    .sheet:last-child { break-after: auto; }
+    .sheet * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<header class="proto">
+  <a href="index.html">← All prototypes</a>
+  <h1>H. Printout</h1>
+  <span class="what">Paper and fabric templates at true size, counts per fabric, a stamp sheet and a sewing order.</span>
+</header>
+<div class="layout">
+  <div class="side">
+    <div>
+      <h2>Sizes</h2>
+      <div class="grid2">
+        <span>Base unit</span>
+        <select id="base">
+          <option value="12.7|in">1/2 in</option><option value="19.05|in">3/4 in</option>
+          <option value="25.4|in" selected>1 in</option><option value="38.1|in">1 1/2 in</option>
+          <option value="50.8|in">2 in</option><option value="20|cm">2 cm</option><option value="30|cm">3 cm</option>
+        </select>
+        <span>Seam allowance</span>
+        <select id="sa">
+          <option value="6.35" selected>1/4 in</option><option value="9.525">3/8 in</option><option value="10">1 cm</option>
+        </select>
+        <span>Paper</span>
+        <select id="paper"><option value="letter">Letter</option><option value="a4">A4</option></select>
+      </div>
+      <p class="hint">The base unit is the length of one edge. The sample quilt uses 1 and 2 unit edges, and its Tumbling Block is at Scale 2.</p>
+    </div>
+    <div>
+      <h2>What to print</h2>
+      <fieldset id="what">
+        <label><input type="checkbox" value="picture" checked> Quilt picture</label>
+        <label><input type="checkbox" value="table" checked> Fabric and counts table</label>
+        <label><input type="checkbox" value="stamps" checked> Stamp sheet</label>
+        <label><input type="checkbox" value="order" checked> Sewing order</label>
+        <label><input type="checkbox" value="paper" checked> Paper templates</label>
+        <label class="sub"><input type="radio" name="howmany" value="used" checked> The count used</label>
+        <label class="sub"><input type="radio" name="howmany" value="one"> One of each</label>
+        <label class="sub"><input type="radio" name="howmany" value="sheet"> A full sheet of each</label>
+        <label><input type="checkbox" value="fabric" checked> Fabric templates</label>
+      </fieldset>
+    </div>
+    <div class="note" id="summary"></div>
+    <div class="questions">
+      <h2>Questions this raises</h2>
+      <ul>
+        <li>Should papers for mirrored pieces print flipped (as here), or the same shape with "R" so you glue the fabric to the other side?</li>
+        <li>For the count used, is a fabric number on each paper useful, or is the template letter enough?</li>
+        <li>Is a sewing order by distance from the middle good enough, or should the quilter set it by tapping?</li>
+        <li>Fabric amounts: fat quarters and yards only, or also "pieces per fat quarter" for each template?</li>
+      </ul>
+    </div>
+  </div>
+  <div class="stage" id="stage">
+    <div class="ptool"><span id="count"></span><button id="print">Print</button></div>
+    <div class="sheets" id="sheets"></div>
+  </div>
+</div>
+<script src="epp-core.js"></script>
+<script>
+'use strict';
+const E = EPP;
+const TITLE = 'Garden sampler';
+const NAMES = { '#f4d35e': 'Yellow', '#ee964b': 'Orange', '#f95738': 'Red', '#0d3b66': 'Navy', '#5fa8d3': 'Sky',
+  '#9bc53d': 'Green', '#7d5ba6': 'Purple', '#faf0ca': 'Cream', '#3a3a3a': 'Charcoal', '#ffffff': 'White' };
+const PAPERS = { letter: [215.9, 279.4, 'Letter'], a4: [210, 297, 'A4'] };
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+// ---- the sample quilt: 3 Hexagon Flowers (2 colorings) with a path, a star, a Tumbling Block, parallelograms ----
+function sampleQuilt() {
+  const hex = E.SHAPES.hexagon.verts;
+  const across = E.edgesOf(hex).map(([a, b]) => E.mul(E.lerp(a, b, 0.5), 2));
+  const centers = [[0, 0], E.mul(across[0], 4), E.mul(across[1], 4)];
+  const key = (p) => p.map((v) => Math.round(v * 1000)).join(',');
+  const flowerCells = new Map();
+  for (const c of centers) for (const p of [c, ...across.map((a) => E.add(c, a))]) flowerCells.set(key(p), p);
+  const path = new Map();
+  for (const p of flowerCells.values()) for (const a of across) {
+    const q = E.add(p, a);
+    if (!flowerCells.has(key(q))) path.set(key(q), q);
+  }
+  const items = centers.map((c, i) => ({ kind: 'stamp', stamp: 'flower', x: c[0], y: c[1], rot: 0, scale: 1, colorIndex: i === 2 ? 1 : 0 }));
+  for (const p of path.values()) items.push({ kind: 'shape', shape: 'hexagon', x: p[0], y: p[1], rot: 0, scale: 1, fill: '#9bc53d' });
+  const [x0, y0, x1, y1] = E.bounds(items.flatMap((it) => E.expand(it).map((l) => l.poly)));
+  items.push({ kind: 'stamp', stamp: 'star', x: x1 + 2.4, y: y0 + 2, rot: 0, scale: 1 });
+  items.push({ kind: 'stamp', stamp: 'tumbling', x: x1 + 2.4, y: y0 + 6.6, rot: 30, scale: 2 });
+  const fills = ['#7d5ba6', '#7d5ba6', '#f95738', '#f95738', '#7d5ba6', '#7d5ba6'];
+  fills.forEach((f, i) => items.push({ kind: 'shape', shape: 'parallelogram', x: x0 + 1.6 + i * 2.9, y: y1 + 1.1, rot: 0, scale: 1, mirror: i % 2 === 1, fill: f }));
+  return items;
+}
+const ITEMS = sampleQuilt();
+const UNITS = ITEMS.map((it, i) => ({ item: it, i, leaves: E.expand(it) }));
+const LEAVES = UNITS.flatMap((u) => u.leaves.map((l) => ({ ...l, unit: u.i })));
+// Self-check: the sample has no overlapping pieces.
+for (let i = 0; i < LEAVES.length; i++) for (let j = i + 1; j < LEAVES.length; j++)
+  if (E.overlaps(LEAVES[i].poly, LEAVES[j].poly)) console.warn('sample overlap', i, j);
+
+// Fabrics numbered by first use.
+const FABRICS = [];
+for (const l of LEAVES) if (!FABRICS.includes(l.fill)) FABRICS.push(l.fill);
+const fabNo = (f) => FABRICS.indexOf(f) + 1;
+const fabName = (f) => NAMES[f] ?? f;
+
+// Templates: one per shape, scale and reverse (a stamp is never a template). Counts per fill from the core.
+const TEMPLATES = [];
+for (const c of E.counts(ITEMS)) {
+  let t = TEMPLATES.find((x) => x.shape === c.shape && x.scale === c.scale && x.reverse === c.reverse);
+  if (!t) TEMPLATES.push((t = { shape: c.shape, scale: c.scale, reverse: c.reverse, byFill: new Map(), total: 0 }));
+  t.byFill.set(c.fill, (t.byFill.get(c.fill) ?? 0) + c.n);
+  t.total += c.n;
+}
+TEMPLATES.sort((a, b) => a.shape.localeCompare(b.shape) || a.scale - b.scale || a.reverse - b.reverse);
+TEMPLATES.forEach((t, i) => (t.letter = String.fromCharCode(65 + i)));
+
+// ---- units and formatting ----
+let opt = {};
+function fmtLen(mm, sys = opt.sys) {
+  if (sys === 'cm') return `${+(mm / 10).toFixed(1)} cm`;
+  const eighths = Math.round((mm / 25.4) * 8), w = Math.floor(eighths / 8);
+  let f = eighths % 8, d = 8;
+  while (f && f % 2 === 0) { f /= 2; d /= 2; }
+  return `${w || !f ? w : ''}${w && f ? ' ' : ''}${f ? `${f}/${d}` : ''} in`;
+}
+function polyMm(t) {
+  let v = E.SHAPES[t.shape].verts;
+  if (t.reverse) v = E.orient(v.map(([x, y]) => [-x, y]));
+  return v.map((p) => E.mul(p, t.scale * opt.baseMm));
+}
+function sizeText(t) {
+  const v = E.SHAPES[t.shape].verts;
+  const ls = [...new Set(E.edgesOf(v).map(([a, b]) => Math.round(E.dist(a, b) * 1000) / 1000))].sort((a, b) => b - a);
+  return ls.map((L) => fmtLen(L * t.scale * opt.baseMm)).join(' and ') + ' sides';
+}
+const tname = (t) => `${E.SHAPES[t.shape].name}${t.scale !== 1 ? ` (Scale ${t.scale})` : ''}`;
+
+// ---- sewing order inside a stamp: the middle piece first, then neighbors by shared edges ----
+const boxMid = (polys) => { const b = E.bounds(polys); return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; };
+const shares = (p, q) => E.edgesOf(p).some(([a, b]) => E.edgesOf(q).some(([c, d]) => E.onSegment(E.lerp(a, b, 0.5), c, d)));
+function sewOrder(leaves) {
+  const mid = boxMid(leaves.map((l) => l.poly));
+  const d = leaves.map((l) => E.dist(E.centroid(l.poly), mid));
+  const done = [d.indexOf(Math.min(...d))];
+  while (done.length < leaves.length) {
+    let best = -1, bs = -1;
+    leaves.forEach((l, i) => {
+      if (done.includes(i)) return;
+      const n = done.filter((j) => shares(l.poly, leaves[j].poly)).length;
+      const s = n * 100 - d[i];
+      if (n && s > bs) { bs = s; best = i; }
+    });
+    if (best < 0) best = leaves.findIndex((_, i) => !done.includes(i)); // not joined by an edge
+    done.push(best);
+  }
+  return done;
+}
+
+// ---- SVG pieces ----
+function svgFit(polys, wMm, hMm, inner) {
+  const [x0, y0, x1, y1] = E.bounds(polys);
+  const pad = 0.15;
+  return `<svg width="${wMm}mm" height="${hMm}mm" viewBox="${x0 - pad} ${y0 - pad} ${x1 - x0 + 2 * pad} ${y1 - y0 + 2 * pad}">${inner}</svg>`;
+}
+function stampLeaves(id, colorIndex = 0) { return E.expand({ kind: 'stamp', stamp: id, x: 0, y: 0, rot: 0, scale: 1, colorIndex }); }
+function textAt(p, s, fs, extra = '') {
+  return `<text x="${p[0].toFixed(3)}" y="${(p[1] + fs * 0.35).toFixed(3)}" font-size="${fs}" text-anchor="middle" font-family="system-ui,sans-serif" ${extra}>${esc(s)}</text>`;
+}
+function scaleSquareHtml() {
+  const s = opt.sys === 'cm' ? 20 : 25.4;
+  return `<div class="scale-note"><div style="width:${s}mm;height:${s}mm"></div>${fmtLen(s)} square</div>`;
+}
+
+// ---- sheets ----
+function sheetSize() { return PAPERS[opt.paper]; }
+function contentSize() { const [W, H] = sheetSize(); return [W - 20, H - 20 - 9 - 2 - 5 - 3]; }
+
+function pictureSheet() {
+  const [cw, ch] = contentSize();
+  const polys = LEAVES.map((l) => l.poly);
+  const [x0, y0, x1, y1] = E.bounds(polys);
+  const qw = (x1 - x0) * opt.baseMm, qh = (y1 - y0) * opt.baseMm;
+  const legendH = Math.ceil(FABRICS.length / Math.max(1, Math.floor(cw / 59))) * 6 + 16;
+  const k = Math.min(1, cw / qw, (ch - legendH) / qh);
+  const sw = 0.25 / (opt.baseMm * k);
+  const outline = E.outerEdges(polys).map(([a, b]) => `M${a[0]},${a[1]}L${b[0]},${b[1]}`).join('');
+  const inner = LEAVES.map((l) => `<path d="${E.pathD(l.poly)}" fill="${l.fill}" stroke="#000" stroke-width="${sw}"/>`).join('')
+    + `<path d="${outline}" fill="none" stroke="#000" stroke-width="${sw * 3}" stroke-linecap="round"/>`
+    + LEAVES.map((l) => textAt(E.centroid(l.poly), fabNo(l.fill), 0.32 * Math.sqrt(l.scale), `fill="${['#0d3b66', '#3a3a3a', '#7d5ba6'].includes(l.fill) ? '#fff' : '#000'}"`)).join('');
+  const svg = `<svg width="${qw * k}mm" height="${qh * k}mm" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" style="margin:0 auto">${inner}</svg>`;
+  const legend = FABRICS.map((f) => `<div><span class="chip" style="background:${f}"></span><b>${fabNo(f)}</b> ${fabName(f)} <small>${((n) => `${n} piece${n === 1 ? '' : 's'}`)(LEAVES.filter((l) => l.fill === f).length)}</small></div>`).join('');
+  return { heading: 'Quilt picture', html: `${svg}<p style="text-align:center">${fmtLen(qw)} × ${fmtLen(qh)} finished. ${k < 0.999 ? `Scaled to ${Math.round(k * 100)}%.` : 'True size.'} Numbers are fabrics.</p><div class="legend">${legend}</div>` };
+}
+
+function amountText(sqmm) {
+  if (opt.sys === 'cm') {
+    const cm2 = sqmm / 100;
+    if (cm2 <= 2750 * 2) return `${cm2 <= 2750 ? 1 : 2} fat quarter${cm2 <= 2750 ? '' : 's'}`;
+    return `${Math.ceil(cm2 / 11000 * 10) / 10} m`;
+  }
+  const in2 = sqmm / 645.16;
+  if (in2 <= 378 * 2) return `${in2 <= 378 ? 1 : 2} fat quarter${in2 <= 378 ? '' : 's'}`;
+  const e = Math.ceil((in2 / 1512) * 8);
+  return fmtLen((e / 8) * 914.4 / 36, 'in').replace(' in', ' yd');
+}
+function tableSheet() {
+  const cutArea = (t) => Math.abs(E.area(E.offsetPoly(polyMm(t), opt.saMm)));
+  const head = TEMPLATES.map((t) => `<th class="n">${t.letter}<br><small>${esc(E.SHAPES[t.shape].name)}${t.reverse ? ' R' : ''}<br>${esc(sizeText(t).replace(' sides', ''))}</small></th>`).join('');
+  const rows = FABRICS.map((f) => {
+    const sq = TEMPLATES.reduce((s, t) => s + (t.byFill.get(f) ?? 0) * cutArea(t), 0) * 1.2;
+    const n = TEMPLATES.reduce((s, t) => s + (t.byFill.get(f) ?? 0), 0);
+    const area = opt.sys === 'cm' ? `${Math.round(sq / 100)} cm²` : `${Math.round(sq / 645.16)} sq in`;
+    return `<tr><td><span class="chip" style="background:${f}"></span><b>${fabNo(f)}</b> ${fabName(f)}</td>${TEMPLATES.map((t) => `<td class="n">${t.byFill.get(f) ?? ''}</td>`).join('')}<td class="n">${n}</td><td>${amountText(sq)}<br><small>${area}</small></td></tr>`;
+  }).join('');
+  const tot = `<tr><th>Papers</th>${TEMPLATES.map((t) => `<th class="n">${t.total}</th>`).join('')}<th class="n">${LEAVES.length}</th><th></th></tr>`;
+  const fq = opt.sys === 'cm' ? 'A fat quarter is 50 × 55 cm. Meters are for 110 cm wide fabric.' : 'A fat quarter is 18 × 21 in. Yards are for 42 in wide fabric.';
+  return { heading: 'Fabric and counts', html: `<table><tr><th>Fabric</th>${head}<th class="n">Pieces</th><th>About</th></tr>${rows}${tot}</table>
+    <p><small>Fabric amount: each fabric template's area with the ${fmtLen(opt.saMm, opt.saMm === 10 ? 'cm' : 'in')} seam allowance, times its count, times 1.2 for waste. Rough, it doesn't plan the cutting. ${fq} R is a reversed template, the mirror image of the one before it, for mirrored pieces.</small></p>` };
+}
+
+function placementsOf(id) { return UNITS.filter((u) => u.item.kind === 'stamp' && u.item.stamp === id); }
+const usedStamps = () => [...new Set(ITEMS.filter((it) => it.kind === 'stamp').map((it) => it.stamp))];
+
+function stampSheet() {
+  const blocks = usedStamps().map((id) => {
+    const st = E.STAMPS[id], pl = placementsOf(id);
+    const leaves = stampLeaves(id, pl[0].item.colorIndex ?? 0);
+    const order = sewOrder(leaves);
+    const inner = leaves.map((l) => `<path d="${E.pathD(l.poly)}" fill="${l.fill}" stroke="#000" stroke-width="0.03"/>`).join('')
+      + order.map((pi, k) => textAt(E.centroid(leaves[pi].poly), k + 1, 0.4, 'font-weight="700" stroke="#fff" stroke-width="0.06" paint-order="stroke"')).join('');
+    const byCol = new Map();
+    for (const u of pl) byCol.set(u.item.colorIndex ?? 0, (byCol.get(u.item.colorIndex ?? 0) ?? 0) + 1);
+    const cols = [...byCol].map(([ci, n]) => {
+      const c = st.colorings[ci];
+      const slots = Object.entries(c.fills).map(([s, f]) => `${s} = <span class="chip" style="background:${f}"></span>${fabNo(f)} ${fabName(f)}`).join(', ');
+      return `<li><b>${esc(c.name)}</b> × ${n}: ${slots}</li>`;
+    }).join('');
+    const slotCount = {};
+    for (const p of st.pieces) slotCount[p.slot ?? 'fixed'] = (slotCount[p.slot ?? 'fixed'] ?? 0) + 1;
+    const sc = pl[0].item.scale ?? 1;
+    const pieceText = Object.entries(slotCount).map(([s, n]) => `${n} in ${s}`).join(', ');
+    return `<div class="stamp">${svgFit(leaves.map((l) => l.poly), 38, 38, inner)}<div><h3 style="margin-top:0">${esc(st.name)}${sc !== 1 ? ` <small>at Scale ${sc}</small>` : ''}</h3>
+      <p>Placed ${pl.length} time${pl.length === 1 ? '' : 's'}. ${leaves.length} pieces (${pieceText}). Numbers are the sewing order.</p><ul style="margin:1mm 0;padding-left:5mm">${cols}</ul></div></div>`;
+  }).join('');
+  const loose = UNITS.filter((u) => u.item.kind === 'shape');
+  const looseBy = {};
+  for (const u of loose) { const n = E.SHAPES[u.item.shape].name; looseBy[n] = (looseBy[n] ?? 0) + 1; }
+  return { heading: 'Stamp sheet', html: `<div class="stamps">${blocks}</div><h3>Loose pieces</h3><p>${Object.entries(looseBy).map(([n, c]) => `${c} ${n}${c === 1 ? '' : 's'}`).join(', ')}. They count like stamp pieces in the table and templates.</p>` };
+}
+
+function orderSheets() {
+  const [cw, ch] = contentSize();
+  const f = 22;
+  const per = Math.max(1, Math.floor((cw + 3) / (f + 3)));
+  const within = usedStamps().map((id) => {
+    const pl = placementsOf(id);
+    const leaves = stampLeaves(id, pl[0].item.colorIndex ?? 0);
+    const order = sewOrder(leaves);
+    const polys = leaves.map((l) => l.poly);
+    const frames = order.map((pi, k) => {
+      const inner = leaves.map((l, i) => {
+        const at = order.indexOf(i);
+        if (at > k) return `<path d="${E.pathD(l.poly)}" fill="none" stroke="#bbb" stroke-width="0.03" stroke-dasharray="0.08 0.06"/>`;
+        return `<path d="${E.pathD(l.poly)}" fill="${l.fill}" stroke="#000" stroke-width="${at === k ? 0.1 : 0.03}"/>`;
+      }).join('') + textAt(E.centroid(leaves[pi].poly), k + 1, 0.45, 'font-weight="700" stroke="#fff" stroke-width="0.06" paint-order="stroke"');
+      return `<div class="frame">${svgFit(polys, f, f, inner)}${k === 0 ? 'Start' : `Add ${k + 1}`}</div>`;
+    }).join('');
+    return `<h3>${esc(E.STAMPS[id].name)}</h3><div class="frames" style="max-width:${per * (f + 3)}mm">${frames}</div>`;
+  }).join('');
+  // Joining: every placed stamp and loose piece, from the middle out.
+  const all = LEAVES.map((l) => l.poly);
+  const [x0, y0, x1, y1] = E.bounds(all);
+  const mid = [(x0 + x1) / 2, (y0 + y1) / 2];
+  const cen = UNITS.map((u) => boxMid(u.leaves.map((l) => l.poly)));
+  const seq = UNITS.map((u) => u.i).sort((a, b) => E.dist(cen[a], mid) - E.dist(cen[b], mid));
+  const k = Math.min(cw / (x1 - x0), (ch - 30) / (y1 - y0));
+  const inner = UNITS.map((u) => {
+    const stamp = u.item.kind === 'stamp';
+    const pieces = u.leaves.map((l) => `<path d="${E.pathD(l.poly)}" fill="${l.fill}" fill-opacity="0.45" stroke="#888" stroke-width="0.02"/>`).join('');
+    const out = stamp ? `<path d="${E.outerEdges(u.leaves.map((l) => l.poly)).map(([a, b]) => `M${a[0]},${a[1]}L${b[0]},${b[1]}`).join('')}" stroke="#000" stroke-width="0.07" fill="none"/>` : '';
+    return pieces + out;
+  }).join('') + seq.map((ui, n) => textAt(cen[ui], n + 1, UNITS[ui].item.kind === 'stamp' ? 0.6 : 0.42, 'font-weight="700" stroke="#fff" stroke-width="0.08" paint-order="stroke"')).join('');
+  const join = `<svg width="${(x1 - x0) * k}mm" height="${(y1 - y0) * k}mm" viewBox="${x0} ${y0} ${x1 - x0} ${y1 - y0}" style="margin:0 auto">${inner}</svg>
+    <p>Sew each stamp first (page before). Then join in number order: each stamp or loose piece goes on the ones already joined. Stamps have a bold outline and start nearest the middle.</p>`;
+  return [
+    { heading: 'Sewing order: inside each stamp', html: `<p>Start with the middle piece. Each next piece shares the most edges with the ones already sewn. The new piece is drawn bold.</p>${within}` },
+    { heading: 'Sewing order: joining', html: join },
+  ];
+}
+
+// Shelf packing of template boxes; every page starts with room for the scale square at the bottom right.
+function pack(items, fillPage) {
+  const [cw, ch] = contentSize();
+  const sq = (opt.sys === 'cm' ? 20 : 25.4) + 5, gap = 2;
+  const pages = [];
+  let page, x, y, rowH;
+  const newPage = () => { page = []; pages.push(page); x = 0; y = 0; rowH = 0; };
+  const fits = (it) => {
+    let nx = x, ny = y, nr = rowH;
+    if (nx + it.w > cw && nx > 0) { nx = 0; ny += nr + gap; nr = 0; }
+    const blocked = nx + it.w > cw - sq - gap && ny + it.h > ch - sq - gap; // the scale square corner
+    if (blocked && nx > 0) { nx = 0; ny += nr + gap; nr = 0; }
+    return ny + it.h <= ch && !(nx + it.w > cw - sq - gap && ny + it.h > ch - sq - gap) ? [nx, ny, nr] : null;
+  };
+  const put = (it) => {
+    let r = page && fits(it);
+    if (!r) { newPage(); r = fits(it) ?? [0, 0, 0]; }
+    [x, y, rowH] = r;
+    page.push({ it, x, y });
+    x += it.w + gap; rowH = Math.max(rowH, it.h);
+  };
+  if (!fillPage) items.forEach(put);
+  else for (const group of items) { // one page per template, filled
+    newPage();
+    let r;
+    while ((r = fits(group))) { [x, y, rowH] = r; page.push({ it: group, x, y }); x += group.w + gap; rowH = Math.max(rowH, group.h); }
+  }
+  return pages;
+}
+function packedSheets(heading, items, fillPage) {
+  const [cw, ch] = contentSize();
+  return pack(items, fillPage).map((pg) => ({
+    heading,
+    html: `<svg width="${cw}mm" height="${ch}mm" viewBox="0 0 ${cw} ${ch}">${pg.map(({ it, x, y }) => `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)})">${it.draw()}</g>`).join('')}</svg>${scaleSquareHtml()}`,
+  }));
+}
+const FS = 2.6; // label font, mm
+const textW = (s) => s.length * FS * 0.55;
+function labelLines(lines, x, y) {
+  return lines.map((s, i) => `<text x="${x}" y="${y + (i + 1) * FS * 1.25}" font-size="${i ? FS * 0.9 : FS}" font-family="system-ui,sans-serif"${i ? '' : ' font-weight="700"'}>${esc(s)}</text>`).join('');
+}
+function wrapList(parts, max = 30) {
+  const out = []; let cur = '';
+  for (const p of parts) { if (cur && (cur + ', ' + p).length > max) { out.push(cur + ','); cur = p; } else cur = cur ? cur + ', ' + p : p; }
+  if (cur) out.push(cur);
+  return out;
+}
+
+function paperItem(t, label, caption) {
+  const poly = polyMm(t);
+  const [x0, y0, x1, y1] = E.bounds([poly]);
+  const w0 = x1 - x0, h0 = y1 - y0;
+  const capH = caption ? caption.length * FS * 1.25 + 1 : 0;
+  const w = Math.max(w0, caption ? Math.max(...caption.map(textW)) : 0) + 0.6;
+  const p = poly.map(([x, y]) => [x - x0 + 0.3, y - y0 + 0.3]);
+  const fs = Math.min(4, Math.max(1.6, Math.min(w0, h0) * 0.28));
+  return { w, h: h0 + 0.6 + capH, draw: () => `<path d="${E.pathD(p)}" fill="none" stroke="#000" stroke-width="0.3"/>${textAt(E.centroid(p), label, fs, 'font-weight="700"')}${caption ? labelLines(caption, 0, h0 + 0.6) : ''}` };
+}
+function paperSheets() {
+  const items = [];
+  for (const t of TEMPLATES) {
+    const cap = [`${t.letter}  ${tname(t)}${t.reverse ? ', reverse' : ''}`, sizeText(t) + ', no seam', `Papers: ${t.total}`];
+    if (opt.howmany === 'used') for (const [f, n] of t.byFill) for (let i = 0; i < n; i++) items.push(paperItem(t, `${t.letter}${fabNo(f)}`));
+    else if (opt.howmany === 'one') items.push(paperItem(t, t.letter, cap));
+    else items.push(paperItem(t, t.letter));
+  }
+  const note = opt.howmany === 'used' ? 'Paper templates (letter and fabric)' : opt.howmany === 'one' ? 'Paper templates, one of each' : 'Paper templates, a sheet of each';
+  return packedSheets(note, items, opt.howmany === 'sheet');
+}
+function fabricItem(t) {
+  const poly = polyMm(t);
+  const out = E.offsetPoly(poly, opt.saMm);
+  const [x0, y0, x1, y1] = E.bounds([out]);
+  const w0 = x1 - x0, h0 = y1 - y0;
+  const cuts = [...t.byFill].map(([f, n]) => `${n} of ${fabNo(f)} ${fabName(f)}`);
+  const sa = fmtLen(opt.saMm, opt.saMm === 10 ? 'cm' : 'in');
+  const lines = [`${t.letter}  ${tname(t)}`, sizeText(t), `${sa} seam allowance`, ...(t.reverse ? ['REVERSE: mirror of the one before'] : []), ...wrapList(['Cut ' + cuts[0], ...cuts.slice(1)])];
+  const w = Math.max(w0, ...lines.map(textW)) + 0.6;
+  const mv = ([x, y]) => [x - x0 + 0.3, y - y0 + 0.3];
+  const p = poly.map(mv), o = out.map(mv);
+  const c = E.centroid(p);
+  // Grain arrow along the first edge (straight grain on an edge).
+  const dir = E.sub(p[1], p[0]), u = E.mul(dir, 1 / E.len(dir));
+  const L = Math.min(w0, h0) * 0.28;
+  const a = E.add(c, E.mul(u, -L)), b = E.add(c, E.mul(u, L));
+  const head = (tip, s) => { const back = E.add(tip, E.mul(u, -2 * s)), n = [-u[1] * 1.2, u[0] * 1.2]; return `M${E.add(back, n)}L${tip}L${E.sub(back, n)}`; };
+  const fs = Math.min(5, Math.max(1.8, Math.min(w0, h0) * 0.2));
+  return {
+    w, h: h0 + 0.6 + lines.length * FS * 1.25 + 1,
+    draw: () => `<path d="${E.pathD(o)}" fill="#f5f5f5" stroke="#000" stroke-width="0.35"/>
+      <path d="${E.pathD(p)}" fill="#fff" stroke="#000" stroke-width="0.25" stroke-dasharray="1.4 0.9"/>
+      <path d="M${a}L${b}${head(b, 1)}${head(a, -1).replace(/^M/, 'M')}" fill="none" stroke="#000" stroke-width="0.3"/>
+      ${textAt(E.add(c, [0, -Math.min(w0, h0) * 0.18]), t.letter + (t.reverse ? ' R' : ''), fs, 'font-weight="700"')}
+      ${labelLines(lines, 0, h0 + 0.6)}`,
+  };
+}
+const fabricSheets = () => packedSheets('Fabric templates (cut on the solid line, sew on the dashed line)', TEMPLATES.map(fabricItem));
+
+// ---- render ----
+function readOpts() {
+  const [b, sys] = $('base').value.split('|');
+  const what = new Set([...document.querySelectorAll('#what input[type=checkbox]:checked')].map((i) => i.value));
+  opt = { baseMm: +b, sys, saMm: +$('sa').value, paper: $('paper').value, what, howmany: document.querySelector('input[name=howmany]:checked').value };
+  document.querySelectorAll('input[name=howmany]').forEach((r) => (r.disabled = !what.has('paper')));
+}
+function render() {
+  readOpts();
+  const [W, H, pname] = sheetSize();
+  $('page-size').textContent = `@page { size: ${W}mm ${H}mm; margin: 0; }`;
+  const sheets = [];
+  if (opt.what.has('picture')) sheets.push(pictureSheet());
+  if (opt.what.has('table')) sheets.push(tableSheet());
+  if (opt.what.has('stamps')) sheets.push(stampSheet());
+  if (opt.what.has('order')) sheets.push(...orderSheets());
+  if (opt.what.has('paper')) sheets.push(...paperSheets());
+  if (opt.what.has('fabric')) sheets.push(...fabricSheets());
+  const [x0, y0, x1, y1] = E.bounds(LEAVES.map((l) => l.poly));
+  const size = `${fmtLen((x1 - x0) * opt.baseMm)} × ${fmtLen((y1 - y0) * opt.baseMm)}`;
+  $('sheets').innerHTML = sheets.map((s, i) => `<section class="sheet" style="width:${W}mm;height:${H}mm">
+    <header><b>${TITLE}</b>&nbsp;· ${size} · ${esc(s.heading)}</header><div class="content">${s.html}</div>
+    <footer><span>RRQuilts EPP prototype · print at 100% scale</span><span>Page ${i + 1} of ${sheets.length}</span></footer></section>`).join('')
+    || '<p style="color:#fff">Nothing to print. Tick something under What to print.</p>';
+  const hasSquare = opt.what.has('paper') || opt.what.has('fabric');
+  $('count').textContent = `${sheets.length} page${sheets.length === 1 ? '' : 's'} · ${pname} · print at 100% scale${hasSquare ? ', then check a scale square with a ruler' : ''}.`;
+  $('summary').textContent = `${LEAVES.length} pieces from ${TEMPLATES.length} templates (${TEMPLATES.map((t) => t.letter).join(', ')}) in ${FABRICS.length} fabrics. ${UNITS.filter((u) => u.item.kind === 'stamp').length} stamps placed.`;
+  fit();
+}
+function fit() {
+  const W = sheetSize()[0] * 96 / 25.4;
+  $('sheets').style.zoom = Math.min(1, ($('stage').clientWidth - 32) / W);
+}
+$('print').onclick = () => window.print();
+document.querySelector('.side').addEventListener('change', render);
+window.addEventListener('resize', fit);
+render();
+</script>
+</body>
+</html>

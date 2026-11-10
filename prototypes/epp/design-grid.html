@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>C. On a grid</title>
+<link rel="stylesheet" href="proto.css" />
+<style>
+  .counts { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .counts td { padding: 2px 4px; border-bottom: 1px solid var(--line); }
+  .counts .sw { width: 14px; height: 14px; border-radius: 3px; display: inline-block; box-shadow: 0 0 0 1px var(--line); vertical-align: middle; }
+  .counts td.n { text-align: right; font-weight: 600; }
+  #stampName { width: 100%; }
+  .grid-line { stroke: rgba(0, 0, 0, 0.13); stroke-width: 1; vector-effect: non-scaling-stroke; fill: none; }
+  .piece { stroke: #333; stroke-width: 1.2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+  .ghost { stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; opacity: 0.6; pointer-events: none; stroke-dasharray: 5 3; }
+  @media (max-width: 760px) { .stage { order: -1; flex: none; height: 60vh; } }
+  .ghost.remove { stroke: var(--warn); fill: none !important; opacity: 0.9; }
+</style>
+</head>
+<body>
+<header class="proto">
+  <a href="index.html">← All prototypes</a>
+  <h1>C. On a grid</h1>
+  <span class="what">Pick a grid, then tap or drag to place shapes that sit on it.</span>
+</header>
+<div class="layout">
+  <div class="side">
+    <section>
+      <h2>Grid</h2>
+      <div class="row" id="grids"></div>
+      <div class="hint" id="gridHint"></div>
+    </section>
+    <section>
+      <h2>Tool</h2>
+      <div class="row" id="tools"></div>
+    </section>
+    <section id="placeBox">
+      <h2>Shape</h2>
+      <div class="tiles" id="tray"></div>
+      <div class="row" style="margin-top:6px">
+        <span id="sizeBox" class="row"><span class="hint">Size</span>
+          <button data-scale="1">1</button><button data-scale="2">2</button></span>
+        <button id="turn" title="Turn (R)">Turn: auto</button>
+      </div>
+      <div class="hint">Auto picks the turn from where you point in the cell. Tap a piece with the same shape to take it off.</div>
+    </section>
+    <section>
+      <h2>Color</h2>
+      <div class="swatches" id="palette"></div>
+    </section>
+    <section>
+      <h2>Pieces</h2>
+      <table class="counts" id="counts"></table>
+      <div class="row" style="margin-top:6px">
+        <button id="undo">Undo</button><button id="clear">Clear</button>
+      </div>
+    </section>
+    <section>
+      <h2>Save as stamp</h2>
+      <div class="row"><input id="stampName" placeholder="Stamp name" value="Grid block" /></div>
+      <div class="row" style="margin-top:6px"><button id="saveStamp">Save all pieces</button></div>
+      <div class="hint" id="saved"></div>
+    </section>
+    <div class="questions">
+      <h2>Questions this raises</h2>
+      <ul>
+        <li>When the grid changes, pieces stay where they are even if they no longer sit on it. Should they stay, be moved, or be taken off?</li>
+        <li>Placing over pieces replaces them here. Would quilters rather be stopped, or have shapes stack?</li>
+        <li>Is a turn picked from where you point enough, or should each turn of a diamond be its own tile in the tray?</li>
+        <li>Once saved as a stamp, the grid is gone. Should a grid design stay a grid block you can reopen on its grid?</li>
+      </ul>
+    </div>
+  </div>
+  <div class="stage" id="stage">
+    <svg id="svg">
+      <g id="gridG"></g><g id="piecesG"></g><path id="ghost" class="ghost" d="" />
+    </svg>
+    <div class="toolbar">
+      <button id="zin">+</button><button id="zout">−</button><button id="fit">Fit</button>
+    </div>
+  </div>
+</div>
+<script src="epp-core.js"></script>
+<script>
+(function () {
+  'use strict';
+  const E = EPP, S3 = Math.sqrt(3), W8 = 1 + Math.SQRT2;
+  const $ = (id) => document.getElementById(id);
+  const svg = $('svg'), NS = 'http://www.w3.org/2000/svg';
+
+  // ---- grids ----
+  // Lattice grids: a shape fits when every corner is a lattice point. Cell grids: fixed cells.
+  const GRIDS = {
+    hex: { name: 'Hexagons', hint: 'Hexagon cells, edge 1.',
+      kinds: [{ shape: 'hexagon', rot: 0, o: [0, 0], b1: [1.5, S3 / 2], b2: [0, S3] }] },
+    tri: { name: 'Triangles', hint: 'Shapes made of whole triangles. Size 2 covers 4 cells.',
+      b1: [1, 0], b2: [0.5, S3 / 2], rots: [0, 60, 120, 180, 240, 300], lines: [[0, S3 / 2], [60, S3 / 2], [120, S3 / 2]] },
+    sq: { name: 'Squares', hint: 'Squares. Size 2 covers 4 cells.',
+      b1: [1, 0], b2: [0, 1], rots: [0, 90, 180, 270], lines: [[0, 1], [90, 1]] },
+    oct: { name: 'Octagons and squares', hint: 'Octagons with square gaps between them.',
+      kinds: [{ shape: 'octagon', rot: 0, o: [0, 0], b1: [W8, 0], b2: [0, W8] },
+        { shape: 'square', rot: 45, o: [W8 / 2, W8 / 2], b1: [W8, 0], b2: [0, W8] }] },
+  };
+
+  const st = { grid: 'tri', tool: 'place', shape: 'triangle', scale: 1, lock: null, fill: E.PALETTE[0],
+    items: [], undo: [], view: { cx: 0, cy: 0, s: 44 } };
+
+  const solve = (b1, b2, p) => { // p = u*b1 + v*b2
+    const det = b1[0] * b2[1] - b1[1] * b2[0];
+    return [(p[0] * b2[1] - p[1] * b2[0]) / det, (b1[0] * p[1] - b1[1] * p[0]) / det];
+  };
+  function nearestLattice(b1, b2, p) {
+    const [u, v] = solve(b1, b2, p);
+    let best = null, bd = Infinity;
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const q = E.add(E.mul(b1, Math.round(u) + i), E.mul(b2, Math.round(v) + j));
+      const d = E.dist(q, p);
+      if (d < bd) { bd = d; best = q; }
+    }
+    return best;
+  }
+  const isInt = (x) => Math.abs(x - Math.round(x)) < 1e-6;
+  const polyKey = (poly) => poly.map((p) => p.map((c) => c.toFixed(3)).join(',')).sort().join(';');
+  const polyOf = (it) => E.expand(it)[0]?.poly ?? [];
+
+  const chiral = {};
+  const isChiral = (id) => (chiral[id] ??= E.isChiral(id));
+  const varCache = {};
+  /** Distinct turns (and mirrors) of a shape whose corners sit on a lattice grid. */
+  function variants(gid, id, scale) {
+    const key = gid + '|' + id + '|' + scale;
+    if (varCache[key]) return varCache[key];
+    const g = GRIDS[gid], out = [];
+    for (const mirror of isChiral(id) ? [false, true] : [false]) for (const rot of g.rots) {
+      const V = polyOf({ kind: 'shape', shape: id, x: 0, y: 0, rot, scale, mirror });
+      if (!V.length || !V.every((p) => solve(g.b1, g.b2, E.sub(p, V[0])).every(isInt))) continue;
+      const k = polyKey(V);
+      if (!out.some((o) => o.key === k)) out.push({ rot, mirror, V, key: k });
+    }
+    return (varCache[key] = out);
+  }
+  function shapesFor(gid) {
+    const g = GRIDS[gid];
+    if (g.kinds) return [...new Set(g.kinds.map((k) => k.shape))];
+    return Object.keys(E.SHAPES).filter((id) => variants(gid, id, 1).length);
+  }
+  const hasScale = () => !GRIDS[st.grid].kinds;
+  function turns() {
+    const g = GRIDS[st.grid];
+    return g.kinds ? g.kinds.filter((k) => k.shape === st.shape).map((k) => ({ rot: k.rot })) : variants(st.grid, st.shape, st.scale);
+  }
+
+  /** The piece the current shape would make at world point p. */
+  function candidate(p) {
+    const g = GRIDS[st.grid];
+    let best = null, bd = Infinity;
+    const consider = (x, y, rot, mirror, scale) => {
+      const d = E.dist([x, y], p);
+      if (d < bd) { bd = d; best = { kind: 'shape', shape: st.shape, x, y, rot, scale, fill: st.fill, ...(mirror ? { mirror: true } : {}) }; }
+    };
+    if (g.kinds) {
+      for (const k of g.kinds) if (k.shape === st.shape) {
+        const L = E.add(nearestLattice(k.b1, k.b2, E.sub(p, k.o)), k.o);
+        consider(L[0], L[1], k.rot, false, 1);
+      }
+    } else {
+      let vs = variants(st.grid, st.shape, st.scale);
+      if (st.lock != null && vs.length) vs = [vs[st.lock % vs.length]];
+      for (const v of vs) {
+        // corner 0 on a lattice point, centroid (the item origin) as near p as can be
+        const t = E.sub(nearestLattice(g.b1, g.b2, E.add(p, v.V[0])), v.V[0]);
+        consider(t[0], t[1], v.rot, v.mirror, st.scale);
+      }
+    }
+    return best;
+  }
+
+  // ---- edits ----
+  const snapshot = () => st.undo.push(JSON.stringify(st.items));
+  function findSame(it) {
+    const k = polyKey(polyOf(it));
+    return st.items.findIndex((o) => o.shape === it.shape && polyKey(polyOf(o)) === k);
+  }
+  /** Place, replacing what is under it (except pieces from this stroke). */
+  function placeItem(it, keep) {
+    if (findSame(it) >= 0) return false;
+    const P = polyOf(it);
+    if (st.items.some((o) => keep.has(o) && E.overlaps(P, polyOf(o)))) return false;
+    st.items = st.items.filter((o) => !E.overlaps(P, polyOf(o)));
+    st.items.push(it);
+    keep.add(it);
+    return true;
+  }
+  function inPoly(p, poly) {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, yi] = poly[i], [xj, yj] = poly[j];
+      if ((yi > p[1]) !== (yj > p[1]) && p[0] < ((xj - xi) * (p[1] - yi)) / (yj - yi) + xi) c = !c;
+    }
+    return c;
+  }
+  const hit = (p) => { for (let i = st.items.length - 1; i >= 0; i--) if (inPoly(p, polyOf(st.items[i]))) return i; return -1; };
+
+  // ---- strokes ----
+  let stroke = null;
+  function strokeAt(p, first) {
+    if (st.tool === 'place') {
+      const c = candidate(p);
+      if (!c) return;
+      if (first) stroke.mode = findSame(c) >= 0 ? 'remove' : 'add';
+      if (stroke.mode === 'remove') { const i = findSame(c); if (i >= 0) st.items.splice(i, 1); }
+      else placeItem(c, stroke.keep);
+    } else {
+      const i = hit(p);
+      if (i < 0) return;
+      if (st.tool === 'erase') st.items.splice(i, 1);
+      else if (st.items[i].fill !== st.fill) st.items[i] = { ...st.items[i], fill: st.fill };
+    }
+    drawPieces();
+  }
+
+  // ---- view ----
+  function size() { const r = svg.getBoundingClientRect(); return [r.width || 1, r.height || 1, r]; }
+  function toWorld(ev) {
+    const [w, h, r] = size(), v = st.view;
+    return [v.cx + (ev.clientX - r.left - w / 2) / v.s, v.cy + (ev.clientY - r.top - h / 2) / v.s];
+  }
+  function viewRect() { const [w, h] = size(), v = st.view; return [v.cx - w / 2 / v.s, v.cy - h / 2 / v.s, v.cx + w / 2 / v.s, v.cy + h / 2 / v.s]; }
+  function zoomAt(sx, sy, f) {
+    const [w, h] = size(), v = st.view;
+    const wx = v.cx + (sx - w / 2) / v.s, wy = v.cy + (sy - h / 2) / v.s;
+    v.s = Math.min(300, Math.max(6, v.s * f));
+    v.cx = wx - (sx - w / 2) / v.s; v.cy = wy - (sy - h / 2) / v.s;
+    drawView();
+  }
+  function fit() {
+    const [w, h] = size();
+    if (!st.items.length) { st.view = { cx: 0, cy: 0, s: 44 }; return drawView(); }
+    const [x0, y0, x1, y1] = E.bounds(st.items.map(polyOf));
+    st.view = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, s: Math.min(120, Math.max(6, Math.min(w / (x1 - x0 + 2), h / (y1 - y0 + 2)))) };
+    drawView();
+  }
+
+  // ---- drawing ----
+  function el(tag, attrs) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
+  function drawGrid() {
+    const G = $('gridG'), g = GRIDS[st.grid], [x0, y0, x1, y1] = viewRect();
+    G.textContent = '';
+    const corners = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]];
+    let d = '';
+    if (g.lines) {
+      const c = [(x0 + x1) / 2, (y0 + y1) / 2], diag = E.dist([x0, y0], [x1, y1]);
+      for (const [a, sp] of g.lines) {
+        const dir = [Math.cos(E.rad(a)), Math.sin(E.rad(a))], n = [-dir[1], dir[0]];
+        const pr = corners.map((q) => (q[0] * n[0] + q[1] * n[1]) / sp);
+        const k0 = Math.floor(Math.min(...pr)), k1 = Math.ceil(Math.max(...pr));
+        if (k1 - k0 > 400) continue;
+        for (let k = k0; k <= k1; k++) {
+          const o = E.mul(n, k * sp), q = E.add(o, E.mul(dir, (c[0] - o[0]) * dir[0] + (c[1] - o[1]) * dir[1]));
+          const a1 = E.sub(q, E.mul(dir, diag)), a2 = E.add(q, E.mul(dir, diag));
+          d += `M${a1[0].toFixed(3)},${a1[1].toFixed(3)}L${a2[0].toFixed(3)},${a2[1].toFixed(3)}`;
+        }
+      }
+    } else {
+      let n = 0;
+      for (const k of g.kinds) {
+        const uv = corners.map((q) => solve(k.b1, k.b2, E.sub(q, k.o)));
+        const us = uv.map((t) => t[0]), vs = uv.map((t) => t[1]);
+        const verts = E.SHAPES[k.shape].verts.map((p) => E.rot(p, E.rad(k.rot)));
+        for (let u = Math.floor(Math.min(...us)) - 1; u <= Math.ceil(Math.max(...us)) + 1; u++)
+          for (let v = Math.floor(Math.min(...vs)) - 1; v <= Math.ceil(Math.max(...vs)) + 1; v++) {
+            if (++n > 4000) break;
+            const c = E.add(k.o, E.add(E.mul(k.b1, u), E.mul(k.b2, v)));
+            if (c[0] < x0 - 2 || c[0] > x1 + 2 || c[1] < y0 - 2 || c[1] > y1 + 2) continue;
+            d += E.pathD(verts.map((p) => E.add(p, c)));
+          }
+      }
+    }
+    G.appendChild(el('path', { d, class: 'grid-line' }));
+  }
+  function drawPieces() {
+    const G = $('piecesG');
+    G.textContent = '';
+    for (const it of st.items) G.appendChild(el('path', { d: E.pathD(polyOf(it)), fill: it.fill, class: 'piece' }));
+    drawCounts();
+  }
+  function drawView() {
+    const [x0, y0, x1, y1] = viewRect();
+    svg.setAttribute('viewBox', `${x0} ${y0} ${x1 - x0} ${y1 - y0}`);
+    drawGrid();
+  }
+  function showGhost(p) {
+    const g = $('ghost');
+    if (!p || st.tool !== 'place') { g.setAttribute('d', ''); return; }
+    const c = candidate(p);
+    if (!c) { g.setAttribute('d', ''); return; }
+    const removing = stroke ? stroke.mode === 'remove' : findSame(c) >= 0;
+    g.setAttribute('d', E.pathD(polyOf(c)));
+    g.setAttribute('fill', st.fill);
+    g.classList.toggle('remove', removing);
+  }
+  function drawCounts() {
+    const T = $('counts');
+    T.textContent = '';
+    const rows = E.counts(st.items);
+    if (!rows.length) { T.innerHTML = '<tr><td class="hint">No pieces yet</td></tr>'; return; }
+    for (const r of rows) {
+      const tr = document.createElement('tr');
+      const extra = (r.scale !== 1 ? ' size ' + r.scale : '') + (r.reverse ? ' reversed' : '');
+      tr.innerHTML = `<td><span class="sw" style="background:${r.fill}"></span></td><td>${E.SHAPES[r.shape]?.name ?? r.shape}${extra}</td><td class="n">${r.n}</td>`;
+      T.appendChild(tr);
+    }
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td></td><td>All</td><td class="n">${st.items.length}</td>`;
+    T.appendChild(tr);
+  }
+  function thumb(id) {
+    const v = E.SHAPES[id].verts, [x0, y0, x1, y1] = E.bounds([v]), m = Math.max(x1 - x0, y1 - y0) * 0.1;
+    return `<svg viewBox="${x0 - m} ${y0 - m} ${x1 - x0 + 2 * m} ${y1 - y0 + 2 * m}"><path d="${E.pathD(v)}" fill="${st.fill}" stroke="#333" stroke-width="${(x1 - x0) / 30}"/></svg>`;
+  }
+
+  // ---- side panel ----
+  function renderSide() {
+    const gs = $('grids');
+    gs.textContent = '';
+    for (const [id, g] of Object.entries(GRIDS)) {
+      const b = document.createElement('button');
+      b.textContent = g.name;
+      b.setAttribute('aria-pressed', id === st.grid);
+      b.onclick = () => { st.grid = id; st.lock = null; if (!hasScale()) st.scale = 1; if (!shapesFor(id).includes(st.shape)) st.shape = shapesFor(id)[0]; renderSide(); drawView(); };
+      gs.appendChild(b);
+    }
+    $('gridHint').textContent = GRIDS[st.grid].hint;
+    const ts = $('tools');
+    ts.textContent = '';
+    for (const [id, name] of [['place', 'Place'], ['paint', 'Paint'], ['erase', 'Erase'], ['pan', 'Move view']]) {
+      const b = document.createElement('button');
+      b.textContent = name;
+      b.setAttribute('aria-pressed', id === st.tool);
+      b.onclick = () => { st.tool = id; renderSide(); showGhost(null); };
+      ts.appendChild(b);
+    }
+    const tray = $('tray');
+    tray.textContent = '';
+    for (const id of shapesFor(st.grid)) {
+      const t = document.createElement('div');
+      t.className = 'tile' + (id === st.shape ? ' on' : '');
+      t.innerHTML = thumb(id) + E.SHAPES[id].name;
+      t.onclick = () => { st.shape = id; st.lock = null; st.tool = 'place'; renderSide(); };
+      tray.appendChild(t);
+    }
+    $('sizeBox').style.display = hasScale() ? '' : 'none';
+    document.querySelectorAll('[data-scale]').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.scale === st.scale));
+    const tv = turns();
+    $('turn').disabled = tv.length < 2;
+    $('turn').textContent = st.lock == null ? 'Turn: auto' : `Turn: ${tv[st.lock % tv.length].rot}°${tv[st.lock % tv.length].mirror ? ' reversed' : ''}`;
+    const pal = $('palette');
+    pal.textContent = '';
+    for (const c of E.PALETTE) {
+      const s = document.createElement('div');
+      s.className = 'swatch' + (c === st.fill ? ' on' : '');
+      s.style.background = c;
+      s.onclick = () => { st.fill = c; if (st.tool === 'erase' || st.tool === 'pan') st.tool = 'paint'; renderSide(); };
+      pal.appendChild(s);
+    }
+    $('undo').disabled = !st.undo.length;
+  }
+  document.querySelectorAll('[data-scale]').forEach((b) => (b.onclick = () => { st.scale = +b.dataset.scale; st.lock = null; renderSide(); }));
+  function turn() {
+    const n = turns().length;
+    if (n < 2) return;
+    st.lock = st.lock == null ? 0 : st.lock + 1 >= n ? null : st.lock + 1;
+    renderSide();
+    if (lastHover) showGhost(lastHover);
+  }
+  $('turn').onclick = turn;
+  $('undo').onclick = () => { if (st.undo.length) { st.items = JSON.parse(st.undo.pop()); drawPieces(); renderSide(); } };
+  $('clear').onclick = () => { if (st.items.length) { snapshot(); st.items = []; drawPieces(); renderSide(); } };
+  $('saveStamp').onclick = () => {
+    if (!st.items.length) { $('saved').textContent = 'Place some pieces first.'; return; }
+    const name = $('stampName').value.trim() || 'Grid block';
+    const { id } = E.makeStamp(name, st.items);
+    E.save();
+    $('saved').textContent = `Saved "${name}" (${st.items.length} pieces, ${E.STAMPS[id].colorings[0] ? Object.keys(E.STAMPS[id].colorings[0].fills).length : 0} fill slots).`;
+  };
+  $('zin').onclick = () => { const [w, h] = size(); zoomAt(w / 2, h / 2, 1.25); };
+  $('zout').onclick = () => { const [w, h] = size(); zoomAt(w / 2, h / 2, 0.8); };
+  $('fit').onclick = fit;
+  addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'r' || e.key === 'R') turn();
+    if ((e.ctrlKey || e.metaKey) && e.key === 'z') $('undo').onclick();
+  });
+
+  // ---- pointers: one finger draws, two fingers (or Move view, or middle button) pan and zoom ----
+  const ptrs = new Map();
+  let pan = null, pinch = null, lastHover = null;
+  svg.addEventListener('pointerdown', (e) => {
+    svg.setPointerCapture(e.pointerId);
+    ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptrs.size === 2) {
+      if (stroke) { st.items = JSON.parse(st.undo.pop()); stroke = null; drawPieces(); renderSide(); }
+      pan = null;
+      const [a, b] = [...ptrs.values()];
+      pinch = { d: E.dist(a, b), m: E.lerp(a, b, 0.5) };
+      showGhost(null);
+      return;
+    }
+    if (ptrs.size > 2) return;
+    if (st.tool === 'pan' || e.button === 1) { pan = [e.clientX, e.clientY]; return; }
+    if (e.button !== 0) return;
+    snapshot();
+    const before = st.undo[st.undo.length - 1];
+    stroke = { keep: new Set(), changed: () => JSON.stringify(st.items) !== before };
+    strokeAt(toWorld(e), true);
+    showGhost(toWorld(e));
+  });
+  svg.addEventListener('pointermove', (e) => {
+    if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pinch && ptrs.size === 2) {
+      const [a, b] = [...ptrs.values()], r = size()[2];
+      const d = E.dist(a, b), m = E.lerp(a, b, 0.5);
+      st.view.cx -= (m[0] - pinch.m[0]) / st.view.s; st.view.cy -= (m[1] - pinch.m[1]) / st.view.s;
+      zoomAt(m[0] - r.left, m[1] - r.top, d / pinch.d);
+      pinch = { d, m };
+      return;
+    }
+    if (pan) {
+      st.view.cx -= (e.clientX - pan[0]) / st.view.s; st.view.cy -= (e.clientY - pan[1]) / st.view.s;
+      pan = [e.clientX, e.clientY];
+      drawView();
+      return;
+    }
+    const p = toWorld(e);
+    if (stroke) strokeAt(p, false);
+    lastHover = p;
+    showGhost(p);
+  });
+  function up(e) {
+    ptrs.delete(e.pointerId);
+    if (ptrs.size < 2) pinch = null;
+    if (!ptrs.size) {
+      pan = null;
+      if (stroke) { if (!stroke.changed()) st.undo.pop(); stroke = null; renderSide(); }
+      if (e.pointerType !== 'mouse') showGhost(null);
+    }
+  }
+  svg.addEventListener('pointerup', up);
+  svg.addEventListener('pointercancel', up);
+  svg.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !stroke) { lastHover = null; showGhost(null); } });
+  svg.addEventListener('wheel', (e) => { e.preventDefault(); const r = size()[2]; zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+  svg.addEventListener('contextmenu', (e) => e.preventDefault());
+  addEventListener('resize', drawView);
+
+  // self-check: every listed shape places with corners on its grid
+  for (const gid of ['tri', 'sq']) for (const id of shapesFor(gid)) console.assert(variants(gid, id, 2).length > 0, gid + ' ' + id);
+
+  renderSide();
+  drawPieces();
+  drawView();
+  window.__grid = { st, candidate, shapesFor, variants };
+})();
+</script>
+</body>
+</html>

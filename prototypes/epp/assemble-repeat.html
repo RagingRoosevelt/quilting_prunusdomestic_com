@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>G. Repeat a stamp</title>
+<link rel="stylesheet" href="proto.css" />
+<style>
+  [hidden] { display: none !important; }
+  .toolbar button[aria-pressed='true'] { background: var(--accent); }
+  .stage svg .pc { stroke: #333; stroke-width: 1px; vector-effect: non-scaling-stroke; }
+  .stage svg .pc.tap { cursor: pointer; }
+  .stage svg .pc.path { stroke: #555; }
+  .stage svg .region { fill: none; stroke: var(--accent); stroke-width: 2px; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; pointer-events: none; }
+  .stage svg .flash { animation: flash 0.4s; }
+  @keyframes flash { from { opacity: 0.4; } to { opacity: 1; } }
+  label.sl { display: grid; grid-template-columns: 74px 1fr 28px; align-items: center; gap: 6px; font-size: 13px; }
+  label.sl input { padding: 0; }
+  .counts { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .counts td { padding: 2px 4px; border-bottom: 1px solid var(--line); }
+  .counts td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; box-shadow: 0 0 0 1px var(--line); vertical-align: -2px; }
+  .big { font-size: 15px; font-weight: 600; }
+  @media (max-width: 760px) { .stage { order: -1; height: 60vh; } }
+</style>
+</head>
+<body>
+<header class="proto">
+  <a href="index.html">← All prototypes</a>
+  <h1>G. Repeat a stamp</h1>
+  <span class="what">Fill an area with copies of a stamp and a path, then recolor single copies.</span>
+</header>
+<div class="layout">
+  <div class="side">
+    <section>
+      <h2>Stamp</h2>
+      <div class="tiles" id="stamps"></div>
+    </section>
+    <section>
+      <h2>How copies meet</h2>
+      <div class="row" id="variants"></div>
+      <p class="note" id="info"></p>
+    </section>
+    <section id="pathSec">
+      <h2>Path</h2>
+      <div class="swatches" id="pathColors"></div>
+      <div class="row" style="margin-top:6px" id="widthRow">
+        <span class="hint">Ring width</span>
+        <button data-w="1" class="on">1 hex</button><button data-w="2">2 hexes</button>
+      </div>
+      <div class="row" style="margin-top:6px" id="spacing"></div>
+      <p class="hint" id="pathHint"></p>
+    </section>
+    <section>
+      <h2>Fill</h2>
+      <div class="row" id="modes">
+        <button data-m="grid" class="on">Rows × columns</button>
+        <button data-m="rect">Rectangle</button>
+        <button data-m="hex">Hexagon</button>
+      </div>
+      <div id="gridCtl" style="margin-top:8px;display:grid;gap:4px">
+        <label class="sl">Columns <input type="range" id="cols" min="1" max="12" value="4" /><span id="colsV">4</span></label>
+        <label class="sl">Rows <input type="range" id="rows" min="1" max="12" value="3" /><span id="rowsV">3</span></label>
+      </div>
+      <div id="rectCtl" style="margin-top:8px" hidden>
+        <p class="hint">Turn on <b>Draw area</b> on the stage, then drag out a rectangle.</p>
+      </div>
+      <div id="hexCtl" style="margin-top:8px" hidden>
+        <label class="sl">Size <input type="range" id="hexR" min="3" max="20" value="9" /><span id="hexRV">9</span></label>
+      </div>
+      <div class="row" id="edgeRow" style="margin-top:6px" hidden>
+        <span class="hint">Pieces at the edge</span>
+        <button data-e="drop" class="on">Drop</button><button data-e="keep">Keep whole</button>
+      </div>
+    </section>
+    <section>
+      <h2>Colorings</h2>
+      <p class="hint">Tap a copy to switch it to the next coloring.</p>
+      <div class="row">
+        <button id="scatter">Scatter colorings</button>
+        <label class="hint">Seed <input id="seed" type="number" value="1" style="width:64px" /></label>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <label class="hint"><input type="checkbox" id="avoid" checked /> Avoid same neighbors</label>
+        <button id="resetCol">All the same</button>
+      </div>
+      <p class="hint" id="colList"></p>
+    </section>
+    <section>
+      <h2>Size and counts</h2>
+      <div class="row"><label class="hint">Base unit <input id="base" type="number" value="1" min="0.25" step="0.25" style="width:70px" /> in</label></div>
+      <p class="big" id="size"></p>
+      <table class="counts" id="counts"></table>
+    </section>
+    <div class="questions">
+      <h2>Questions this raises</h2>
+      <ul>
+        <li>Should the path count as its own part of the stamp (one flower plus its 6 path hexes), or stay a separate fill?</li>
+        <li>At the quilt edge, do quilters want half pieces trimmed to a straight edge, or whole pieces appliquéd onto a border?</li>
+        <li>Stars and other non-hexagon stamps leave gaps. Is filling those gaps worth doing, or should the app only offer repeats that close up?</li>
+        <li>Are made up colorings (Mix 1, Mix 2) useful, or should scatter only use colorings saved with the stamp?</li>
+      </ul>
+    </div>
+  </div>
+  <div class="stage" id="stage">
+    <svg id="svg" viewBox="-10 -10 20 20"><g id="g"></g></svg>
+    <div class="toolbar">
+      <button id="fit">Fit</button>
+      <button id="draw" aria-pressed="false" hidden>Draw area</button>
+    </div>
+  </div>
+</div>
+<script src="epp-core.js"></script>
+<script>
+'use strict';
+const E = EPP;
+const $ = (id) => document.getElementById(id);
+
+// ---- hexagon lattice: axial coords on the hexagon's across-edge vectors ----
+const ACROSS = E.edgesOf(E.SHAPES.hexagon.verts).map(([a, b]) => E.mul(E.lerp(a, b, 0.5), 2));
+const e1 = ACROSS[0], e2 = ACROSS[1]; // 60° apart, so e1 - e2 is a neighbor too
+const NB = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]];
+const toW = ([q, r]) => [q * e1[0] + r * e2[0], q * e1[1] + r * e2[1]];
+const detE = e1[0] * e2[1] - e1[1] * e2[0];
+const toA = ([x, y]) => [(x * e2[1] - y * e2[0]) / detE, (e1[0] * y - e1[1] * x) / detE];
+const hexDist = ([q, r]) => (q * r >= 0 ? Math.abs(q) + Math.abs(r) : Math.max(Math.abs(q), Math.abs(r)));
+const keyA = (p) => p[0] + ',' + p[1];
+const ball = (w) => { const o = []; for (let q = -w; q <= w; q++) for (let r = -w; r <= w; r++) if (hexDist([q, r]) <= w) o.push([q, r]); return o; };
+const mod = (a, n) => ((a % n) + n) % n;
+function inLat(d, L) {
+  const [a, b] = L.u, [c, dd] = L.v;
+  return mod(d[0] * dd - d[1] * c, L.det) === 0 && mod(a * d[1] - b * d[0], L.det) === 0;
+}
+const n2A = (p) => { const w = toW(p); return w[0] * w[0] + w[1] * w[1]; };
+const dotA = (p, q) => { const a = toW(p), b = toW(q); return a[0] * b[0] + a[1] * b[1]; };
+function reduceA(u, v) {
+  for (let k = 0; k < 50; k++) {
+    if (n2A(u) > n2A(v)) [u, v] = [v, u];
+    const m = Math.round(dotA(u, v) / n2A(u));
+    if (m === 0) break;
+    v = [v[0] - m * u[0], v[1] - m * u[1]];
+  }
+  return [u, v];
+}
+
+/** The stamp's hexagons as lattice cells, or null when it is not a plain hexagon stamp. */
+function hexCells(leaves) {
+  if (!leaves.length) return null;
+  const c0 = E.centroid(leaves[0].poly), hv = E.SHAPES.hexagon.verts, seen = new Set(), cells = [];
+  for (const l of leaves) {
+    if (l.shape !== 'hexagon' || Math.abs(l.scale - 1) > 1e-6) return null;
+    const c = E.centroid(l.poly);
+    if (!l.poly.every((p) => hv.some((h) => E.dist(E.sub(p, c), h) < 1e-4))) return null; // turned 30°
+    const a = toA(E.sub(c, c0)), q = Math.round(a[0]), r = Math.round(a[1]);
+    if (Math.abs(a[0] - q) > 1e-4 || Math.abs(a[1] - r) > 1e-4 || seen.has(q + ',' + r)) return null;
+    seen.add(q + ',' + r); cells.push([q, r]);
+  }
+  return { cells, c0 };
+}
+
+/** Smallest lattice (fewest cells per repeat) that keeps copies apart by `sep` cells. */
+function hexSearch(cells, sep, onlyD) {
+  const diffs = new Map();
+  for (const s of cells) for (const t of cells) for (const n of ball(sep)) {
+    const d = [s[0] - t[0] + n[0], s[1] - t[1] + n[1]];
+    if (d[0] || d[1]) diffs.set(keyA(d), d);
+  }
+  const D0 = onlyD ?? cells.length, D1 = onlyD ?? cells.length * 8 + 80;
+  // With a path (sep > 0) returns a list: the tightest fit, then evenly spaced ones (all six nearest
+  // copies at one distance) costing a few more path hexes.
+  const even = (b) => { const a = n2A(b.u), c = n2A(b.v), d = Math.min(n2A([b.u[0] + b.v[0], b.u[1] + b.v[1]]), n2A([b.u[0] - b.v[0], b.u[1] - b.v[1]])); return Math.abs(a - c) < 1e-6 && Math.abs(a - d) < 1e-6; };
+  const found = [];
+  for (let D = D0; D <= D1; D++) {
+    if (found.length && D > found[0].L.det + cells.length) break;
+    let best = null;
+    for (let a = 1; a <= D; a++) {
+      if (D % a) continue;
+      const c = D / a;
+      for (let b = 0; b < a; b++) {
+        const L = { u: [a, 0], v: [b, c], det: D };
+        let ok = true;
+        for (const d of diffs.values()) if (inLat(d, L)) { ok = false; break; }
+        if (!ok) continue;
+        const [u, v] = reduceA(L.u, L.v);
+        const score = n2A(u) + n2A(v);
+        if (!best || score < best.score - 1e-9) best = { L, u, v, score };
+      }
+    }
+    if (best && !sep) return best;
+    if (best && (!found.length || even(best))) found.push(best);
+  }
+  return sep ? found : null;
+}
+
+// ---- other stamps: translations found by meeting outside edges ----
+const shiftP = (polys, t) => polys.map((p) => p.map((q) => E.add(q, t)));
+function boxOf(p) { return E.bounds([p]); }
+function anyOverlap(A, B) {
+  for (const p of A) {
+    const bp = boxOf(p);
+    for (const q of B) {
+      const bq = boxOf(q);
+      if (bp[2] < bq[0] + 1e-6 || bq[2] < bp[0] + 1e-6 || bp[3] < bq[1] + 1e-6 || bq[3] < bp[1] + 1e-6) continue;
+      if (E.overlaps(p, q)) return true;
+    }
+  }
+  return false;
+}
+const cross = (a, b) => a[0] * b[1] - a[1] * b[0];
+function genericSearch(leaves) {
+  const polys = leaves.map((l) => l.poly), outer = E.outerEdges(polys);
+  const area = polys.reduce((s, p) => s + Math.abs(E.area(p)), 0);
+  let cands = [];
+  const addC = (t) => {
+    if (E.len(t) < 1e-6) return;
+    if (t[0] < -1e-9 || (Math.abs(t[0]) < 1e-9 && t[1] < 0)) t = E.mul(t, -1);
+    if (cands.some((c) => E.dist(c, t) < 1e-4)) return;
+    if (!anyOverlap(polys, shiftP(polys, t))) cands.push(t);
+  };
+  for (const [a, b] of outer) for (const [c, d] of outer) {
+    if (E.len(E.add(E.sub(b, a), E.sub(d, c))) < 1e-6) addC(E.sub(d, a)); // a meets d, b meets c
+  }
+  const base = cands.slice();
+  for (const s of base) for (const t of base) { addC(E.add(s, t)); addC(E.sub(s, t)); }
+  cands = cands.sort((x, y) => E.len(x) - E.len(y)).slice(0, 30);
+  let best = null;
+  for (let i = 0; i < cands.length; i++) for (let j = i + 1; j < cands.length; j++) {
+    const t1 = cands[i], t2 = cands[j], det = Math.abs(cross(t1, t2));
+    if (det < area - 1e-6) continue;
+    const gapless = Math.abs(det - area) < 1e-4;
+    const score = (gapless ? 0 : 1e6) + det * 100 + E.len(t1) + E.len(t2);
+    if (best && score >= best.score) continue;
+    let ok = true;
+    for (let p = -3; p <= 3 && ok; p++) for (let q = -3; q <= 3 && ok; q++) {
+      if (!p && !q) continue;
+      if (anyOverlap(polys, shiftP(polys, E.add(E.mul(t1, p), E.mul(t2, q))))) ok = false;
+    }
+    if (ok) best = { t1, t2, det, area, gapless, score };
+  }
+  return best;
+}
+
+// ---- state ----
+const S = {
+  stamp: 'flower', variant: null, variants: [], pathColor: '#9bc53d', width: 1,
+  mode: 'grid', cols: 4, rows: 3, hexR: 9, rect: null, edge: 'drop', base: 1,
+  colorMap: {}, // stamp id -> {position key: coloring index}
+};
+const cache = {};
+
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+/** The stamp's own colorings, then a few made up from the palette so there is something to cycle. */
+function colorings(id) {
+  const st = E.STAMPS[id], list = (st.colorings || []).slice();
+  const slots = [...new Set(st.pieces.map((p) => p.slot).filter(Boolean))].sort();
+  const r = rng(id.length * 97 + 13);
+  for (let k = 1; list.length < 4 && k < 10; k++) {
+    const pal = E.PALETTE.slice(0, 8).sort(() => r() - 0.5);
+    list.push({ name: 'Mix ' + k, made: true, fills: Object.fromEntries(slots.map((s, i) => [s, pal[i % pal.length]])) });
+  }
+  return list;
+}
+
+function analyse(id) {
+  if (cache[id]) return cache[id];
+  const leaves = E.expand({ kind: 'stamp', stamp: id, x: 0, y: 0, rot: 0, scale: 1 });
+  const hc = hexCells(leaves), out = { leaves, hex: hc, variants: [] };
+  if (hc) {
+    const n = hc.cells.length;
+    const touch = hexSearch(hc.cells, 0, n);
+    if (touch) out.variants.push({ id: 'touch', name: 'Touching', res: touch, sep: 0, path: false,
+      info: `Copies share edges, no gaps. ${n} hexagons per copy.` });
+    else {
+      const g = hexSearch(hc.cells, 0);
+      if (g) out.variants.push({ id: 'gaps', name: 'Closest fit', res: g, sep: 0, path: true,
+        info: `This stamp can't touch on all sides. Closest fit leaves ${g.L.det - n} hole${g.L.det - n === 1 ? '' : 's'} per copy, filled with path.` });
+    }
+    for (const w of [1, 2]) {
+      for (const rg of hexSearch(hc.cells, w)) out.variants.push({ id: `ring${w}-${rg.L.det}`, name: 'With a path ring', ring: true, w, res: rg, sep: w, path: true,
+        spacing: `${rg.L.det - n} per copy`,
+        info: `${w === 1 ? 'One hexagon' : 'Two hexagons'} of path between copies. Each copy brings ${rg.L.det - n} path hexagons.` });
+    }
+  } else {
+    const g = genericSearch(leaves);
+    if (g) out.variants.push({ id: 'gen', name: g.gapless ? 'Touching' : 'Closest fit', res: g, path: false,
+      info: g.gapless ? 'Copies meet edge to edge with no gaps.' : 'No gap free repeat found. Copies meet edge to edge but leave gaps.' });
+  }
+  return (cache[id] = out);
+}
+
+// ---- placements ----
+/** Lattice offsets as world vectors plus integer combos for rows and columns. */
+function frame(an, v) {
+  if (an.hex) {
+    const u = v.res.u, w = v.res.v;
+    return { kind: 'hex', U: toW(u), V: toW(w), uA: u, vA: w };
+  }
+  return { kind: 'gen', U: v.res.t1, V: v.res.t2 };
+}
+/** Pick the most level lattice vector as "across" and a second one going down. */
+function rowsCols(f) {
+  const combos = [[1, 0], [0, 1], [1, 1], [1, -1]];
+  const W = (c) => E.add(E.mul(f.U, c[0]), E.mul(f.V, c[1]));
+  const L0 = Math.min(E.len(f.U), E.len(f.V));
+  let a = null;
+  for (const c of combos) {
+    let w = W(c), cc = c;
+    if (w[0] < -1e-9) { w = E.mul(w, -1); cc = [-c[0], -c[1]]; }
+    if (E.len(w) > 1.8 * L0 + 1e-6) continue; // √3 longer still counts: hex lattices are level that way
+    const ang = Math.abs(Math.atan2(w[1], w[0]));
+    if (!a || ang < a.ang - 1e-6) a = { c: cc, ang, w };
+  }
+  let b = null;
+  for (const c of combos) for (const sg of [1, -1]) {
+    const cc = [c[0] * sg, c[1] * sg], w = W(cc);
+    if (Math.abs(a.c[0] * cc[1] - a.c[1] * cc[0]) !== 1 || w[1] <= 1e-9) continue;
+    if (!b || E.len(w) < E.len(b.w) - 1e-9) b = { c: cc, w };
+  }
+  return { a, b };
+}
+
+function build() {
+  const an = analyse(S.stamp), st = E.STAMPS[S.stamp];
+  const v = an.variants.find((x) => x.id === S.variant);
+  const out = { copies: [], path: [], region: null, info: v ? v.info : "Can't make this stamp repeat. No two copies fit side by side without overlapping." };
+  if (!v) return out;
+  const f = frame(an, v), cols = colorings(S.stamp), cmap = (S.colorMap[S.stamp] ||= {});
+  const combos = []; // [i, j] in U, V
+  let region = null;
+  if (S.mode === 'grid') {
+    const { a, b } = rowsCols(f);
+    for (let j = 0; j < S.rows; j++) {
+      const down = E.add(E.mul(f.U, b.c[0] * j), E.mul(f.V, b.c[1] * j));
+      const m = Math.round(E.len(a.w) ? (down[0] * a.w[0] + down[1] * a.w[1]) / (a.w[0] ** 2 + a.w[1] ** 2) : 0);
+      for (let i = 0; i < S.cols; i++) combos.push([(i - m) * a.c[0] + j * b.c[0], (i - m) * a.c[1] + j * b.c[1]]);
+    }
+  } else {
+    region = S.mode === 'hex'
+      ? Array.from({ length: 6 }, (_, k) => [S.hexR * Math.cos((Math.PI / 3) * k), S.hexR * Math.sin((Math.PI / 3) * k)])
+      : S.rect;
+    if (!region) region = [[-8, -6], [8, -6], [8, 6], [-8, 6]];
+    // stamp copies centered on the region; range of combos covering it
+    const [x0, y0, x1, y1] = E.bounds([region]), ext = E.bounds(an.leaves.map((l) => l.poly));
+    const pad = Math.max(ext[2] - ext[0], ext[3] - ext[1]);
+    const dt = cross(f.U, f.V), corners = [[x0 - pad, y0 - pad], [x1 + pad, y0 - pad], [x1 + pad, y1 + pad], [x0 - pad, y1 + pad]];
+    const ij = corners.map((p) => [cross(p, f.V) / dt, cross(f.U, p) / dt]);
+    const imin = Math.floor(Math.min(...ij.map((c) => c[0]))), imax = Math.ceil(Math.max(...ij.map((c) => c[0])));
+    const jmin = Math.floor(Math.min(...ij.map((c) => c[1]))), jmax = Math.ceil(Math.max(...ij.map((c) => c[1])));
+    out.origin = [(x0 + x1) / 2, (y0 + y1) / 2];
+    for (let i = imin; i <= imax; i++) for (let j = jmin; j <= jmax; j++) combos.push([i, j]);
+  }
+  out.region = region;
+  const org = out.origin || [0, 0];
+  if (f.kind === 'hex' && region) {
+    // snap the lattice origin to a cell so path hexes line up with the stamp's
+    const a = toA(E.sub(org, an.hex.c0));
+    out.origin = E.add(an.hex.c0, toW([Math.round(a[0]), Math.round(a[1])]));
+    out.origin = E.sub(out.origin, an.hex.c0);
+  }
+  const O = out.origin || [0, 0];
+  const keep = (polys) => {
+    if (!region) return true;
+    const pts = polys.flat();
+    if (S.edge === 'drop') return pts.every((p) => inside(p, region, 1e-6));
+    // shrunk a little so a piece touching the outline only at a corner stays out
+    return polys.some((p) => p.some((q) => inside(E.lerp(E.centroid(p), q, 0.95), region, 0)));
+  };
+  const occupied = new Set();
+  for (const c of combos) {
+    const t = E.add(O, E.add(E.mul(f.U, c[0]), E.mul(f.V, c[1])));
+    const key = Math.round(t[0] * 1000) + ',' + Math.round(t[1] * 1000);
+    const ci = (cmap[key] ?? 0) % cols.length, fills = cols[ci].fills;
+    const items = [];
+    for (const pc of st.pieces) {
+      const it = { ...pc, x: (pc.x ?? 0) + t[0], y: (pc.y ?? 0) + t[1] };
+      if (pc.kind !== 'stamp') { it.fill = pc.slot && fills[pc.slot] ? fills[pc.slot] : pc.fill ?? '#ccc'; delete it.slot; }
+      const leaves = E.expand(it);
+      if (keep(leaves.map((l) => l.poly))) items.push({ item: it, leaves });
+    }
+    if (f.kind === 'hex') {
+      const ta = E.add(E.mul(f.uA, c[0]), E.mul(f.vA, c[1]));
+      for (const s of an.hex.cells) occupied.add(keyA([s[0] + ta[0], s[1] + ta[1]]));
+    }
+    if (items.length) out.copies.push({ key, t, ci, items, full: items.length === st.pieces.length });
+  }
+  // path hexagons: every free cell near a copy (rows × columns) or inside the area
+  if (f.kind === 'hex' && v.path) {
+    const c0 = E.add(an.hex.c0, O), seen = new Set();
+    const addPath = (cell) => {
+      const k = keyA(cell);
+      if (seen.has(k) || occupied.has(k)) return;
+      seen.add(k);
+      if (region && cellIsCovered(cell, an.hex.cells, v.res.L)) return;
+      const p = E.add(c0, toW(cell));
+      const it = { kind: 'shape', shape: 'hexagon', x: p[0], y: p[1], rot: 0, scale: 1, fill: S.pathColor };
+      const leaves = E.expand(it);
+      if (keep(leaves.map((l) => l.poly))) out.path.push({ item: it, leaves });
+    };
+    if (!region) {
+      const reach = v.ring ? v.w : 1;
+      for (const k of occupied) { const [q, r] = k.split(',').map(Number); for (const n of ball(reach)) addPath([q + n[0], r + n[1]]); }
+    } else {
+      const [x0, y0, x1, y1] = E.bounds([region]);
+      const corners = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map((p) => toA(E.sub(p, c0)));
+      const qs = corners.map((c) => c[0]), rs = corners.map((c) => c[1]);
+      for (let q = Math.floor(Math.min(...qs)) - 1; q <= Math.ceil(Math.max(...qs)) + 1; q++)
+        for (let r = Math.floor(Math.min(...rs)) - 1; r <= Math.ceil(Math.max(...rs)) + 1; r++) addPath([q, r]);
+    }
+  }
+  return out;
+}
+/** In the area fill a cell belongs to a copy when it's a stamp cell shifted by a lattice vector. */
+function cellIsCovered(cell, cells, L) {
+  return cells.some((s) => inLat([cell[0] - s[0], cell[1] - s[1]], L));
+}
+function inside(p, poly, eps) {
+  // eps > 0 lets points on the outline count as inside
+  let c = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const a = poly[i], b = poly[j];
+    if (eps > 0 && E.onSegment(p, a, b, 1e-4)) return true;
+    if ((a[1] > p[1]) !== (b[1] > p[1]) && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1]) + a[0]) c = !c;
+  }
+  return c;
+}
+
+// ---- drawing ----
+const svg = $('svg'), g = $('g');
+let view = { x: -10, y: -10, w: 20, h: 20 };
+let last = null;
+function setView() { svg.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`); }
+function fit() {
+  if (!last) return;
+  const polys = last.copies.flatMap((c) => c.items.flatMap((i) => i.leaves.map((l) => l.poly)))
+    .concat(last.path.flatMap((p) => p.leaves.map((l) => l.poly)));
+  if (last.region) polys.push(last.region);
+  const [x0, y0, x1, y1] = E.bounds(polys), pad = Math.max(x1 - x0, y1 - y0) * 0.06 + 0.5;
+  view = { x: x0 - pad, y: y0 - pad, w: x1 - x0 + 2 * pad, h: y1 - y0 + 2 * pad };
+  setView();
+}
+function render(refit) {
+  last = build();
+  let h = '';
+  for (const p of last.path) for (const l of p.leaves) h += `<path class="pc path" d="${E.pathD(l.poly)}" fill="${p.item.fill}"/>`;
+  for (const c of last.copies) for (const it of c.items) for (const l of it.leaves)
+    h += `<path class="pc tap" data-k="${c.key}" d="${E.pathD(l.poly)}" fill="${l.fill}"/>`;
+  if (last.region) h += `<path class="region" d="${E.pathD(last.region)}"/>`;
+  g.innerHTML = h;
+  if (refit) fit();
+  side();
+}
+function side() {
+  const an = analyse(S.stamp), v = an.variants.find((x) => x.id === S.variant);
+  $('info').textContent = last.info;
+  $('info').classList.toggle('warn', !v);
+  const pathOn = !!(v && v.path);
+  $('pathColors').style.opacity = pathOn ? 1 : 0.4;
+  $('widthRow').hidden = !(v && v.ring);
+  $('pathHint').textContent = !an.hex ? 'Path works for hexagon stamps only.' : pathOn ? '' : 'Pick "With a path ring" to add a path.';
+  $('edgeRow').hidden = S.mode === 'grid';
+  $('draw').hidden = S.mode !== 'rect';
+  const cols = colorings(S.stamp);
+  $('colList').textContent = 'Colorings: ' + cols.map((c) => c.name + (c.made ? '*' : '')).join(', ') + (cols.some((c) => c.made) ? '. * made up here.' : '');
+  // counts and size
+  const items = last.copies.flatMap((c) => c.items.map((i) => i.item)).concat(last.path.map((p) => p.item));
+  const all = last.copies.flatMap((c) => c.items.flatMap((i) => i.leaves.map((l) => l.poly))).concat(last.path.flatMap((p) => p.leaves.map((l) => l.poly)));
+  const [x0, y0, x1, y1] = E.bounds(all), b = S.base;
+  const full = last.copies.filter((c) => c.full).length, part = last.copies.length - full;
+  $('size').textContent = items.length ? `${fmt((x1 - x0) * b)} × ${fmt((y1 - y0) * b)} in` : 'Nothing placed';
+  const rows = E.counts(items);
+  const total = rows.reduce((s, r) => s + r.n, 0);
+  $('counts').innerHTML =
+    `<tr><td colspan="2">${full} whole cop${full === 1 ? 'y' : 'ies'}${part ? `, ${part} cut by the edge` : ''}</td><td></td></tr>` +
+    rows.map((r) => `<tr><td><span class="dot" style="background:${r.fill}"></span></td><td>${E.SHAPES[r.shape]?.name ?? r.shape}${r.scale !== 1 ? ' ×' + r.scale : ''}${r.reverse ? ' (reversed)' : ''}${r.fill === S.pathColor && pathOn ? ' (path)' : ''}</td><td>${r.n}</td></tr>`).join('') +
+    `<tr><td></td><td><b>Pieces</b></td><td><b>${total}</b></td></tr>`;
+}
+const fmt = (n) => (Math.round(n * 10) / 10).toString();
+
+// ---- side panel ----
+function thumb(id) {
+  const leaves = E.expand({ kind: 'stamp', stamp: id, x: 0, y: 0, rot: 0, scale: 1 });
+  const [x0, y0, x1, y1] = E.bounds(leaves.map((l) => l.poly)), s = Math.max(x1 - x0, y1 - y0) * 0.08;
+  return `<svg viewBox="${x0 - s} ${y0 - s} ${x1 - x0 + 2 * s} ${y1 - y0 + 2 * s}">${leaves.map((l) => `<path d="${E.pathD(l.poly)}" fill="${l.fill}" stroke="#333" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join('')}</svg>`;
+}
+function stampTiles() {
+  $('stamps').innerHTML = Object.values(E.STAMPS).map((st) =>
+    `<div class="tile${st.id === S.stamp ? ' on' : ''}" data-id="${st.id}">${thumb(st.id)}${st.name}</div>`).join('');
+}
+function variantButtons() {
+  const an = analyse(S.stamp);
+  const rings = an.variants.filter((v) => v.ring && v.w === S.width);
+  const shown = an.variants.filter((v) => !v.ring).concat(rings.slice(0, 1));
+  if (!an.variants.some((v) => v.id === S.variant)) S.variant = rings[0]?.id ?? shown[0]?.id ?? null;
+  const cur = an.variants.find((v) => v.id === S.variant);
+  $('variants').innerHTML = shown.map((v) => `<button data-v="${v.id}" class="${cur && (v.id === cur.id || (v.ring && cur.ring)) ? 'on' : ''}">${v.name}</button>`).join('');
+  $('spacing').innerHTML = rings.length > 1 && cur?.ring ? '<span class="hint">Path hexes</span>' + rings.map((v) => `<button data-v="${v.id}" class="${v.id === cur.id ? 'on' : ''}">${v.spacing}</button>`).join('') : '';
+}
+$('stamps').addEventListener('click', (e) => {
+  const t = e.target.closest('.tile'); if (!t) return;
+  S.stamp = t.dataset.id; S.variant = null;
+  stampTiles(); variantButtons(); render(true);
+});
+$('spacing').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.variant = b.dataset.v; variantButtons(); render(true);
+});
+$('variants').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.variant = b.dataset.v; variantButtons(); render(true);
+});
+$('pathColors').innerHTML = E.PALETTE.map((c) => `<span class="swatch${c === S.pathColor ? ' on' : ''}" data-c="${c}" style="background:${c}" title="${c}"></span>`).join('');
+$('pathColors').addEventListener('click', (e) => {
+  const s = e.target.closest('.swatch'); if (!s) return;
+  S.pathColor = s.dataset.c;
+  [...$('pathColors').children].forEach((x) => x.classList.toggle('on', x === s));
+  render(false);
+});
+$('widthRow').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.width = +b.dataset.w;
+  [...$('widthRow').querySelectorAll('button')].forEach((x) => x.classList.toggle('on', x === b));
+  const v = analyse(S.stamp).variants.find((x) => x.ring && x.w === S.width);
+  if (v) S.variant = v.id;
+  variantButtons(); render(true);
+});
+$('modes').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.mode = b.dataset.m;
+  [...$('modes').children].forEach((x) => x.classList.toggle('on', x === b));
+  $('gridCtl').hidden = S.mode !== 'grid'; $('rectCtl').hidden = S.mode !== 'rect'; $('hexCtl').hidden = S.mode !== 'hex';
+  if (S.mode !== 'rect') setDraw(false);
+  render(true);
+});
+$('edgeRow').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.edge = b.dataset.e;
+  [...$('edgeRow').querySelectorAll('button')].forEach((x) => x.classList.toggle('on', x === b));
+  render(false);
+});
+for (const [id, k] of [['cols', 'cols'], ['rows', 'rows'], ['hexR', 'hexR']]) {
+  $(id).addEventListener('input', () => { S[k] = +$(id).value; $(id + 'V').textContent = $(id).value; render(true); });
+}
+$('base').addEventListener('input', () => { const b = parseFloat($('base').value); if (b > 0) { S.base = b; side(); } });
+$('resetCol').addEventListener('click', () => { S.colorMap[S.stamp] = {}; render(false); });
+$('scatter').addEventListener('click', () => {
+  const r = rng(+$('seed').value || 1), n = colorings(S.stamp).length, cmap = (S.colorMap[S.stamp] = {});
+  const an = analyse(S.stamp), v = an.variants.find((x) => x.id === S.variant);
+  if (!v || !last) return;
+  const f = frame(an, v);
+  // the six nearest copies: ±U, ±V and the shorter of ±(U+V), ±(U−V)
+  const third = E.len(E.add(f.U, f.V)) < E.len(E.sub(f.U, f.V)) ? E.add(f.U, f.V) : E.sub(f.U, f.V);
+  const nbs = [f.U, f.V, third].flatMap((w) => [w, E.mul(w, -1)]);
+  const k = (t) => Math.round(t[0] * 1000) + ',' + Math.round(t[1] * 1000);
+  const order = last.copies.slice().sort((a, b) => a.t[1] - b.t[1] || a.t[0] - b.t[0]);
+  for (const c of order) {
+    let pick = Math.floor(r() * n);
+    if ($('avoid').checked) {
+      const used = new Set(nbs.map((w) => cmap[k(E.add(c.t, w))]).filter((x) => x !== undefined));
+      const free = [...Array(n).keys()].filter((i) => !used.has(i));
+      if (free.length) pick = free[Math.floor(r() * free.length)];
+    }
+    cmap[c.key] = pick;
+  }
+  $('seed').value = (+$('seed').value || 1) + 1;
+  render(false);
+});
+
+// ---- stage: pan, zoom, pinch, tap, draw area ----
+let drawOn = false;
+function setDraw(on) { drawOn = on; $('draw').setAttribute('aria-pressed', on); }
+$('draw').addEventListener('click', () => setDraw(!drawOn));
+$('fit').addEventListener('click', fit);
+const toWorld = (e) => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const q = p.matrixTransform(svg.getScreenCTM().inverse()); return [q.x, q.y]; };
+const pts = new Map();
+let gesture = null;
+svg.addEventListener('pointerdown', (e) => {
+  try { svg.setPointerCapture(e.pointerId); } catch (_) { /* synthetic */ }
+  pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pts.size === 2) {
+    const [a, b] = [...pts.values()];
+    gesture = { kind: 'pinch', d: Math.hypot(a[0] - b[0], a[1] - b[1]), view: { ...view }, mid: toWorld({ clientX: (a[0] + b[0]) / 2, clientY: (a[1] + b[1]) / 2 }) };
+    return;
+  }
+  gesture = { kind: drawOn ? 'draw' : 'pan', start: [e.clientX, e.clientY], w0: toWorld(e), view: { ...view }, moved: false, target: e.target };
+});
+svg.addEventListener('pointermove', (e) => {
+  if (!pts.has(e.pointerId) || !gesture) return;
+  pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (gesture.kind === 'pinch' && pts.size === 2) {
+    const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), k = gesture.d / Math.max(d, 1);
+    const v = gesture.view, m = gesture.mid;
+    view = { x: m[0] - (m[0] - v.x) * k, y: m[1] - (m[1] - v.y) * k, w: v.w * k, h: v.h * k };
+    setView(); return;
+  }
+  if (Math.hypot(e.clientX - gesture.start[0], e.clientY - gesture.start[1]) > 5) gesture.moved = true;
+  if (!gesture.moved) return;
+  if (gesture.kind === 'pan') {
+    const r = svg.getBoundingClientRect(), s = Math.max(gesture.view.w / r.width, gesture.view.h / r.height);
+    view = { ...gesture.view, x: gesture.view.x - (e.clientX - gesture.start[0]) * s, y: gesture.view.y - (e.clientY - gesture.start[1]) * s };
+    setView();
+  } else if (gesture.kind === 'draw') {
+    const a = gesture.w0, b = toWorld(e);
+    S.rect = [[Math.min(a[0], b[0]), Math.min(a[1], b[1])], [Math.max(a[0], b[0]), Math.min(a[1], b[1])], [Math.max(a[0], b[0]), Math.max(a[1], b[1])], [Math.min(a[0], b[0]), Math.max(a[1], b[1])]];
+    render(false);
+  }
+});
+function end(e) {
+  pts.delete(e.pointerId);
+  if (!gesture) return;
+  if (gesture.kind === 'pinch') { if (!pts.size) gesture = null; return; }
+  if (!gesture.moved) {
+    const k = gesture.target?.dataset?.k;
+    if (k) {
+      const cmap = (S.colorMap[S.stamp] ||= {}), n = colorings(S.stamp).length;
+      cmap[k] = ((cmap[k] ?? 0) + 1) % n;
+      render(false);
+      g.querySelectorAll(`[data-k="${k}"]`).forEach((el) => el.classList.add('flash'));
+    }
+  }
+  gesture = null;
+}
+svg.addEventListener('pointerup', end);
+svg.addEventListener('pointercancel', (e) => { pts.delete(e.pointerId); gesture = null; });
+svg.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const m = toWorld(e), k = Math.exp(e.deltaY * 0.0015);
+  view = { x: m[0] - (m[0] - view.x) * k, y: m[1] - (m[1] - view.y) * k, w: view.w * k, h: view.h * k };
+  setView();
+}, { passive: false });
+
+stampTiles(); variantButtons(); render(true);
+</script>
+</body>
+</html>

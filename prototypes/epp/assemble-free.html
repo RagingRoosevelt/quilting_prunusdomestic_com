@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>F. Free layout</title>
+<link rel="stylesheet" href="proto.css" />
+<style>
+  .stage svg { cursor: default; }
+  .status { position: absolute; left: 8px; bottom: 8px; right: 8px; display: flex; gap: 10px; flex-wrap: wrap;
+    font-size: 12px; pointer-events: none; }
+  .status span { background: rgba(255,255,255,0.92); padding: 2px 8px; border-radius: 6px; }
+  .tile { touch-action: pan-y; }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+  .btns button { padding: 5px 4px; }
+  table.counts { width: 100%; border-collapse: collapse; font-size: 12px; }
+  table.counts td { padding: 2px 4px; border-bottom: 1px solid var(--line); }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--line); vertical-align: middle; }
+  label.inline { display: flex; align-items: center; gap: 6px; }
+  input[type=range] { flex: 1; padding: 0; }
+  [hidden] { display: none !important; }
+  .toolbar button.on { background: var(--accent); }
+  #done { background: var(--ok); color: #fff; border-color: var(--ok); }
+  @media (max-width: 760px) { .side:not(.right) { max-height: 46vh; } }
+</style>
+</head>
+<body>
+<header class="proto">
+  <a href="index.html">← All prototypes</a>
+  <h1>F. Free layout</h1>
+  <span class="what">Place shapes and stamps, select several, move and turn them as one, see overlaps and the trim.</span>
+</header>
+<div class="layout">
+  <div class="side">
+    <section>
+      <h2>Add</h2>
+      <div class="row" style="margin-bottom:6px">
+        <button id="fShapes" class="on">Shapes</button><button id="fStamps">Stamps</button>
+      </div>
+      <label class="inline">Scale <input id="scale" type="range" min="1" max="4" step="1" value="1" /> <b id="scaleV">1</b></label>
+      <label class="inline" id="colorRow" style="margin-top:6px" hidden>Coloring <select id="coloring"></select></label>
+      <div class="tiles" id="tiles" style="margin-top:8px"></div>
+      <p class="hint">Drag a tile onto the quilt, or tap a tile and then tap the quilt. Esc stops placing.</p>
+    </section>
+    <section>
+      <h2>Paint</h2>
+      <div class="swatches" id="swatches"></div>
+      <div class="row" style="margin-top:6px">
+        <button data-scope="this" class="on">This</button><button data-scope="sel">Selection</button><button data-scope="all">All of this stamp</button>
+      </div>
+      <p class="hint">Use the Paint tool, then tap a piece. In a stamp the slot under the tap is painted. All of this stamp means every placement of it (or every piece of this shape).</p>
+    </section>
+  </div>
+  <div class="stage" id="stage">
+    <svg id="svg" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <pattern id="hatch" width="1" height="1" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect id="hatchBg" width="1" height="1" fill="rgba(211,47,47,0.15)" /><line id="hatchLine" x1="0" y1="0" x2="0" y2="1" stroke="#d32f2f" />
+        </pattern>
+      </defs>
+      <g id="world"></g>
+    </svg>
+    <div class="toolbar">
+      <button id="tSelect" class="on">Select</button><button id="tPaint">Paint</button>
+      <button id="undo">Undo</button><button id="redo">Redo</button>
+      <button id="fit">Fit</button><button id="snapBtn" class="on">Snap</button>
+      <button id="done" hidden>Done</button>
+    </div>
+    <div class="status"><span id="sizeS"></span><span id="overS"></span><span id="noteS" hidden></span></div>
+  </div>
+  <div class="side right">
+    <section>
+      <h2>Selection</h2>
+      <p class="hint" id="selInfo">Nothing selected.</p>
+      <div class="btns">
+        <button id="bAll">Select all</button><button id="bSame">Select same</button>
+        <button id="bTurnL">Turn left 30°</button><button id="bTurnR">Turn right 30°</button>
+        <button id="bMirX">Mirror across</button><button id="bMirY">Mirror up/down</button>
+        <button id="bSmaller">Smaller</button><button id="bBigger">Bigger</button>
+        <button id="bCopy">Copy</button><button id="bPaste">Paste</button>
+        <button id="bDup">Duplicate</button><button id="bDel">Delete</button>
+        <button id="bStamp">Make stamp</button><button id="bBreak">Break apart</button>
+      </div>
+      <p class="hint">Click, Shift or Ctrl click to add. Drag a box on empty space (Alt: touched). On touch, long-press a piece, then tap more. Drag the round handle to turn, the square to scale. Arrows nudge. Right drag, Space drag or one finger on empty space pans.</p>
+    </section>
+    <section>
+      <h2>Edge</h2>
+      <div class="row"><button id="eNone" class="on">No trimming</button><button id="eStraight">Straight trim</button></div>
+      <p class="hint" id="edgeHint">The edge is wherever the outer pieces end.</p>
+    </section>
+    <section>
+      <h2>Size</h2>
+      <label class="inline">Base unit <select id="unit">
+        <option value="0.5">1/2 in</option><option value="0.75">3/4 in</option><option value="1" selected>1 in</option>
+        <option value="1.25">1 1/4 in</option><option value="1.5">1 1/2 in</option><option value="2">2 in</option>
+      </select></label>
+      <p id="sizeInfo" style="margin:6px 0 0"></p>
+    </section>
+    <details>
+      <summary><b>Counts</b> <span class="hint" id="countSum"></span></summary>
+      <table class="counts" id="counts"></table>
+    </details>
+    <div class="questions">
+      <h2>Questions this raises</h2>
+      <ul>
+        <li>While dragging, a selection may turn up to 30° to snap. Should it only slide, and turn by the handle alone?</li>
+        <li>Paint "All of this stamp" colors every placement here. Should it change the stamp's coloring instead, so new placements follow?</li>
+        <li>Is a straight trim that starts at the inset bounding box enough, or must it find the largest filled rectangle? Should its sides snap to piece corners?</li>
+        <li>Overlaps are allowed while arranging. Should printing warn about them, or refuse?</li>
+      </ul>
+    </div>
+  </div>
+</div>
+<script src="epp-core.js"></script>
+<script>
+'use strict';
+const E = EPP, SH = E.SHAPES, ST = E.STAMPS;
+const $ = (id) => document.getElementById(id);
+const svg = $('svg'), world = $('world');
+
+// ---- state ----
+let items = [], sel = new Set(), trim = null, trimMode = 'none', nextId = 1;
+let tool = 'select', filter = 'shapes', armed = null, paintFill = E.PALETTE[2], scope = 'this';
+let multi = false, snapOn = true, clip = null, lastWorld = null, drag = null, ghost = null, snapEdge = null;
+const view = { x: -5, y: -5, z: 40 };
+const undoS = [], redoS = [];
+
+const docOf = () => JSON.stringify({ items, trim, trimMode });
+const mark = () => ({ doc: docOf(), sel: [...sel] });
+function commit(m) { if (m.doc !== docOf()) { undoS.push(m); redoS.length = 0; } }
+function act(fn) { const m = mark(); fn(); commit(m); render(); }
+function applyMark(m) {
+  const o = JSON.parse(m.doc);
+  items = o.items; trim = o.trim; trimMode = o.trimMode;
+  sel = new Set(m.sel.filter((id) => items.some((i) => i.id === id)));
+}
+function undo() { const m = undoS.pop(); if (!m) return; redoS.push(mark()); applyMark(m); render(); }
+function redo() { const m = redoS.pop(); if (!m) return; undoS.push(mark()); applyMark(m); render(); }
+
+let noteTimer;
+function note(t) { const n = $('noteS'); n.textContent = t; n.hidden = false; clearTimeout(noteTimer); noteTimer = setTimeout(() => (n.hidden = true), 2500); }
+
+// ---- geometry helpers ----
+const polysOf = (list) => list.flatMap((it) => E.expand(it).map((l) => l.poly));
+const selItems = () => items.filter((i) => sel.has(i.id));
+const center = (b) => [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+const rectPoly = (b) => [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]];
+const boxNear = (b, q, m) => q[2] > b[0] - m && q[0] < b[2] + m && q[3] > b[1] - m && q[1] < b[3] + m;
+function turnItem(it, c, a) {
+  const p = E.add(E.rot(E.sub([it.x, it.y], c), E.rad(a)), c);
+  return { ...it, x: p[0], y: p[1], rot: (it.rot || 0) + a };
+}
+function mirrorItem(it, c, upDown) {
+  const m = { ...it, x: 2 * c[0] - it.x, mirror: !it.mirror, rot: -(it.rot || 0) };
+  return upDown ? turnItem(m, c, 180) : m; // up/down = across, then a half turn
+}
+const scaleItem = (it, c, k) => ({ ...it, x: c[0] + (it.x - c[0]) * k, y: c[1] + (it.y - c[1]) * k, scale: (it.scale || 1) * k });
+
+/** Snap moving items onto the others by the moving set's outside edges (EPP.snap). */
+function snapMove(mov, others, reach = 0.6, maxTurn = Math.PI / 6) {
+  if (!snapOn) return { items: mov, edge: null };
+  const mp = polysOf(mov), b = E.bounds(mp), m = reach + 0.5;
+  // only static pieces near the moving ones: far edges can't be within reach anyway
+  const sp = polysOf(others).filter((p) => boxNear(b, E.bounds([p]), m));
+  const s = sp.length ? E.snap(mp, sp, reach, maxTurn) : null;
+  return s ? { items: mov.map((it) => E.snapItem(it, s)), edge: s.target } : { items: mov, edge: null };
+}
+/** Replace the selected items with `fn(item)` results, keeping order. */
+const mapSel = (fn) => { items = items.map((it) => (sel.has(it.id) ? fn(it) : it)); };
+
+function newItem(spec, w) {
+  const scale = +$('scale').value;
+  return spec.kind === 'shape'
+    ? { id: nextId++, kind: 'shape', shape: spec.id, x: w[0], y: w[1], rot: 0, mirror: false, scale, fill: paintFill }
+    : { id: nextId++, kind: 'stamp', stamp: spec.id, x: w[0], y: w[1], rot: 0, mirror: false, scale, colorIndex: +$('coloring').value || 0 };
+}
+function placeAt(spec, w) {
+  act(() => {
+    const it = snapMove([newItem(spec, w)], items).items[0];
+    items.push(it);
+    sel = new Set([it.id]);
+  });
+}
+
+// ---- break apart (placed stamp to its pieces) ----
+function breakItem(it) {
+  const st = ST[it.stamp];
+  if (!st) return [it];
+  const col = { ...(st.colorings?.[it.colorIndex || 0]?.fills || {}), ...(it.coloring || {}) };
+  return st.pieces.map((pc) => {
+    const p = E.place(it, [pc.x || 0, pc.y || 0]);
+    const out = {
+      ...pc, id: nextId++, x: p[0], y: p[1],
+      rot: it.mirror ? (it.rot || 0) - (pc.rot || 0) : (it.rot || 0) + (pc.rot || 0),
+      mirror: !!pc.mirror !== !!it.mirror, scale: (it.scale || 1) * (pc.scale || 1),
+    };
+    if (pc.kind === 'shape') { out.fill = (pc.slot && col[pc.slot]) || pc.fill || '#ccc'; delete out.slot; }
+    return out;
+  });
+}
+const leafSig = (list) => list.flatMap((it) => E.expand(it)).map((l) => E.centroid(l.poly).map((v) => v.toFixed(3)).join(',') + l.fill).sort().join('|');
+
+// ---- actions ----
+function selectAll() { sel = new Set(items.map((i) => i.id)); render(); }
+function selectSame() {
+  const keys = new Set(selItems().map((i) => i.kind + ':' + (i.shape || i.stamp)));
+  if (!keys.size) return note('Select a piece first');
+  sel = new Set(items.filter((i) => keys.has(i.kind + ':' + (i.shape || i.stamp))).map((i) => i.id));
+  render();
+}
+function turnSel(a) { if (!sel.size) return; const c = center(E.bounds(polysOf(selItems()))); act(() => mapSel((it) => turnItem(it, c, a))); }
+function mirrorSel(upDown) { if (!sel.size) return; const c = center(E.bounds(polysOf(selItems()))); act(() => mapSel((it) => mirrorItem(it, c, upDown))); }
+/** Scale factor so the smallest piece becomes scale n, or null with a note if a piece leaves 1 to 4. */
+function scaleFactor(n) {
+  const s = selItems().map((i) => i.scale || 1), mn = Math.min(...s), mx = Math.max(...s), k = n / mn;
+  if (n < 1 || mx * k > 4 + 1e-9) { note('Each piece must stay scale 1 to 4'); return null; }
+  return k;
+}
+function scaleSel(dir) {
+  if (!sel.size) return;
+  const k = scaleFactor(Math.min(...selItems().map((i) => i.scale || 1)) + dir);
+  if (!k) return;
+  const c = center(E.bounds(polysOf(selItems())));
+  act(() => mapSel((it) => scaleItem(it, c, k)));
+}
+function nudge(dx, dy) { if (sel.size) act(() => mapSel((it) => ({ ...it, x: it.x + dx, y: it.y + dy }))); }
+function delSel() { if (sel.size) act(() => { items = items.filter((i) => !sel.has(i.id)); sel = new Set(); }); }
+function copySel() {
+  if (!sel.size) return note('Nothing selected');
+  clip = { items: JSON.parse(JSON.stringify(selItems())), c: center(E.bounds(polysOf(selItems()))) };
+  note(`Copied ${clip.items.length}`);
+}
+function paste() {
+  if (!clip) return note('Nothing copied');
+  const at = lastWorld || E.add(clip.c, [1, 1]), d = E.sub(at, clip.c);
+  act(() => {
+    const add = clip.items.map((it) => ({ ...it, id: nextId++, x: it.x + d[0], y: it.y + d[1] }));
+    items.push(...add);
+    sel = new Set(add.map((i) => i.id));
+  });
+}
+function duplicate() { if (!sel.size) return; copySel(); paste(); }
+function makeStampSel() {
+  if (!sel.size) return note('Select pieces first');
+  const name = prompt('Stamp name', 'My stamp ' + (Object.values(ST).filter((s) => !s.builtin).length + 1));
+  if (!name) return;
+  act(() => {
+    const { id, center: c } = E.makeStamp(name, selItems().map(({ id: _, ...r }) => r));
+    items = items.filter((i) => !sel.has(i.id));
+    const it = { id: nextId++, kind: 'stamp', stamp: id, x: c[0], y: c[1], rot: 0, mirror: false, scale: 1, colorIndex: 0 };
+    items.push(it);
+    sel = new Set([it.id]);
+  });
+  buildTiles();
+}
+function breakSel() {
+  const stamps = selItems().filter((i) => i.kind === 'stamp');
+  if (!stamps.length) return note('No placed stamps selected');
+  act(() => {
+    const out = [];
+    for (const it of items) {
+      if (!sel.has(it.id) || it.kind !== 'stamp') { out.push(it); continue; }
+      const parts = breakItem(it);
+      console.assert(leafSig([it]) === leafSig(parts), 'break apart moved a piece', it);
+      sel.delete(it.id);
+      parts.forEach((p) => sel.add(p.id));
+      out.push(...parts);
+    }
+    items = out;
+  });
+}
+function paintAt(it, k) {
+  const leaf = E.expand(it)[k];
+  const slot = it.kind === 'stamp' && leaf.path.length === 1 ? leaf.slot : null; // shortcut: slots of nested stamps aren't paintable here
+  const same = (t) => t.kind === it.kind && (t.shape || t.stamp) === (it.shape || it.stamp);
+  const targets = scope === 'this' ? [it] : scope === 'sel' ? (sel.has(it.id) ? selItems() : [it]) : items.filter(same);
+  act(() => {
+    const ids = new Set(targets.map((t) => t.id));
+    items = items.map((t) => {
+      if (!ids.has(t.id)) return t;
+      if (t.kind === 'shape') return { ...t, fill: paintFill };
+      if (slot && t.stamp === it.stamp) return { ...t, coloring: { ...(t.coloring || {}), [slot]: paintFill } };
+      return t;
+    });
+  });
+}
+
+// ---- view ----
+function setView() {
+  const W = svg.clientWidth || 1, H = svg.clientHeight || 1;
+  svg.setAttribute('viewBox', `${view.x} ${view.y} ${W / view.z} ${H / view.z}`);
+}
+function toWorld(cx, cy) { const r = svg.getBoundingClientRect(); return [view.x + (cx - r.left) / view.z, view.y + (cy - r.top) / view.z]; }
+function zoomAt(cx, cy, f) {
+  const w = toWorld(cx, cy);
+  view.z = Math.min(400, Math.max(5, view.z * f));
+  const r = svg.getBoundingClientRect();
+  view.x = w[0] - (cx - r.left) / view.z; view.y = w[1] - (cy - r.top) / view.z;
+  render();
+}
+function fit() {
+  const ps = polysOf(items); if (trim) ps.push(rectPoly([trim.x0, trim.y0, trim.x1, trim.y1]));
+  const b = E.bounds(ps), W = svg.clientWidth || 1, H = svg.clientHeight || 1;
+  view.z = Math.min(W / (b[2] - b[0] + 4), H / (b[3] - b[1] + 6));
+  const c = center(b);
+  view.x = c[0] - W / 2 / view.z; view.y = c[1] - H / 2 / view.z;
+  render();
+}
+
+// ---- render ----
+const fmt = (n) => (Math.round(n * 100) / 100).toString();
+function render() {
+  setView();
+  const z = view.z, px = (n) => n / z;
+  // hatch spacing stays 7 screen px at any zoom
+  $('hatch').setAttribute('width', px(7)); $('hatch').setAttribute('height', px(7));
+  $('hatchBg').setAttribute('width', px(7)); $('hatchBg').setAttribute('height', px(7));
+  $('hatchLine').setAttribute('y2', px(7)); $('hatchLine').setAttribute('stroke-width', px(2));
+  const leaves = items.flatMap((it) => E.expand(it).map((l, k) => Object.assign(l, { id: it.id, k })));
+  leaves.forEach((l) => (l.b = E.bounds([l.poly])));
+  // overlaps: pairs of leaves whose (slightly shrunk) polygons cross
+  const over = new Set(); let pairs = 0;
+  for (let i = 0; i < leaves.length; i++) for (let j = i + 1; j < leaves.length; j++) {
+    if (!boxNear(leaves[i].b, leaves[j].b, 0) || !E.overlaps(leaves[i].poly, leaves[j].poly)) continue;
+    over.add(i); over.add(j); pairs++;
+  }
+  const tb = trimMode === 'straight' && trim ? [trim.x0, trim.y0, trim.x1, trim.y1] : null;
+  const tp = tb && rectPoly(tb);
+  let h = '';
+  leaves.forEach((l) => {
+    const out = tp && !(boxNear(tb, l.b, 0) && E.overlaps(l.poly, tp));
+    h += `<path d="${E.pathD(l.poly)}" fill="${l.fill}" stroke="#555" stroke-width="1" vector-effect="non-scaling-stroke" data-id="${l.id}" data-k="${l.k}"${out ? ' opacity="0.25"' : ''}/>`;
+  });
+  leaves.forEach((l, i) => { if (over.has(i)) h += `<path d="${E.pathD(l.poly)}" fill="url(#hatch)" pointer-events="none"/>`; });
+  leaves.forEach((l) => { if (sel.has(l.id)) h += `<path d="${E.pathD(l.poly)}" fill="rgba(25,118,210,0.22)" stroke="#1976d2" stroke-width="2" vector-effect="non-scaling-stroke" pointer-events="none"/>`; });
+  if (tb) {
+    h += `<rect x="${tb[0]}" y="${tb[1]}" width="${tb[2] - tb[0]}" height="${tb[3] - tb[1]}" fill="none" stroke="#222" stroke-width="2" stroke-dasharray="8 5" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+    const c = center(tb), s = px(14);
+    [['x0', tb[0], c[1]], ['x1', tb[2], c[1]], ['y0', c[0], tb[1]], ['y1', c[0], tb[3]]].forEach(([k, x, y]) => {
+      h += `<rect data-h="trim:${k}" x="${x - s / 2}" y="${y - s / 2}" width="${s}" height="${s}" fill="#222" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke" style="cursor:${k[0] === 'x' ? 'ew' : 'ns'}-resize"/>`;
+    });
+  }
+  if (sel.size && tool === 'select') {
+    const b = E.bounds(leaves.filter((l) => sel.has(l.id)).map((l) => l.poly)), pad = px(6), c = center(b);
+    const x0 = b[0] - pad, y0 = b[1] - pad, x1 = b[2] + pad, y1 = b[3] + pad, ry = y0 - px(28);
+    h += `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="none" stroke="#1976d2" stroke-width="1.5" stroke-dasharray="5 4" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+    h += `<line x1="${c[0]}" y1="${y0}" x2="${c[0]}" y2="${ry}" stroke="#1976d2" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
+    h += `<circle data-h="rot" cx="${c[0]}" cy="${ry}" r="${px(9)}" fill="#fff" stroke="#1976d2" stroke-width="2" vector-effect="non-scaling-stroke" style="cursor:grab"/>`;
+    h += `<rect data-h="scale" x="${x1 - px(8)}" y="${y1 - px(8)}" width="${px(16)}" height="${px(16)}" fill="#fff" stroke="#1976d2" stroke-width="2" vector-effect="non-scaling-stroke" style="cursor:nwse-resize"/>`;
+  }
+  if (snapEdge) h += `<line x1="${snapEdge[0][0]}" y1="${snapEdge[0][1]}" x2="${snapEdge[1][0]}" y2="${snapEdge[1][1]}" stroke="#2e7d32" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+  if (drag?.type === 'box' && drag.moved) {
+    const b = [Math.min(drag.start[0], drag.cur[0]), Math.min(drag.start[1], drag.cur[1]), Math.max(drag.start[0], drag.cur[0]), Math.max(drag.start[1], drag.cur[1])];
+    h += `<rect x="${b[0]}" y="${b[1]}" width="${b[2] - b[0]}" height="${b[3] - b[1]}" fill="rgba(25,118,210,0.08)" stroke="#1976d2" stroke-width="1" stroke-dasharray="${drag.alt ? '2 3' : 'none'}" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+  }
+  if (ghost) for (const l of ghost.flatMap((it) => E.expand(it))) h += `<path d="${E.pathD(l.poly)}" fill="${l.fill}" opacity="0.6" stroke="#1976d2" stroke-width="1.5" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+  world.innerHTML = h;
+
+  // panels
+  const unit = +$('unit').value, b = E.bounds(leaves.map((l) => l.poly));
+  const size = leaves.length ? `${fmt((b[2] - b[0]) * unit)} × ${fmt((b[3] - b[1]) * unit)} in` : 'Empty';
+  const tsize = tb ? `${fmt((tb[2] - tb[0]) * unit)} × ${fmt((tb[3] - tb[1]) * unit)} in` : null;
+  $('sizeS').textContent = tsize ? `Trimmed ${tsize}` : `Size ${size}`;
+  $('sizeInfo').innerHTML = `Pieces reach ${size}` + (tsize ? `<br>Trimmed to ${tsize}` : '');
+  $('overS').textContent = pairs ? `Overlaps: ${pairs}` : 'No overlaps';
+  $('overS').className = pairs ? 'warn' : '';
+  const ss = selItems(), nStamp = ss.filter((i) => i.kind === 'stamp').length;
+  $('selInfo').textContent = ss.length ? `${ss.length} selected (${ss.length - nStamp} shapes, ${nStamp} stamps)` : 'Nothing selected.';
+  $('done').hidden = !multi;
+  $('undo').disabled = !undoS.length; $('redo').disabled = !redoS.length;
+  $('eNone').classList.toggle('on', trimMode === 'none'); $('eStraight').classList.toggle('on', trimMode === 'straight');
+  $('edgeHint').textContent = trimMode === 'none' ? 'The edge is wherever the outer pieces end.' : 'Drag the black squares to move each side. Pieces fully outside are faded.';
+  const cs = E.counts(items);
+  $('countSum').textContent = `${leaves.length} pieces, ${cs.length} kinds`;
+  $('counts').innerHTML = cs.map((c) => `<tr><td>${SH[c.shape]?.name ?? c.shape}${c.reverse ? ' (reversed)' : ''}</td><td>×${fmt(c.scale)}</td><td><span class="dot" style="background:${c.fill}"></span></td><td>${c.n}</td></tr>`).join('');
+}
+
+// ---- picker ----
+function thumb(leaves) {
+  const b = E.bounds(leaves.map((l) => l.poly)), w = b[2] - b[0], hh = b[3] - b[1], m = Math.max(w, hh) * 0.08;
+  return `<svg viewBox="${b[0] - m} ${b[1] - m} ${w + 2 * m} ${hh + 2 * m}">${leaves.map((l) => `<path d="${E.pathD(l.poly)}" fill="${l.fill}" stroke="#555" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join('')}</svg>`;
+}
+function buildTiles() {
+  const list = filter === 'shapes'
+    ? Object.entries(SH).map(([id, s]) => ({ kind: 'shape', id, name: s.name, leaves: E.expand({ kind: 'shape', shape: id, x: 0, y: 0, fill: paintFill }) }))
+    : Object.entries(ST).map(([id, s]) => ({ kind: 'stamp', id, name: s.name, leaves: E.expand({ kind: 'stamp', stamp: id, x: 0, y: 0, colorIndex: 0 }) }));
+  $('tiles').innerHTML = list.map((t, i) => `<div class="tile${armed && armed.id === t.id ? ' on' : ''}" data-i="${i}">${thumb(t.leaves)}${t.name}</div>`).join('');
+  $('tiles').querySelectorAll('.tile').forEach((el) => el.addEventListener('pointerdown', (e) => {
+    const t = list[+el.dataset.i];
+    drag = { type: 'pick', spec: { kind: t.kind, id: t.id }, sx: e.clientX, sy: e.clientY, moved: false };
+    if (t.kind === 'stamp') fillColorings(t.id);
+  }));
+  $('colorRow').hidden = filter !== 'stamps';
+  if (filter === 'stamps' && !colorFor) fillColorings(list[0]?.id);
+}
+let colorFor = null;
+function fillColorings(id) {
+  if (colorFor === id) return;
+  colorFor = id;
+  $('coloring').innerHTML = (ST[id]?.colorings || []).map((c, i) => `<option value="${i}">${ST[id].name}: ${c.name}</option>`).join('');
+}
+function arm(spec) {
+  armed = armed && armed.id === spec.id ? null : spec;
+  if (armed) setTool('select');
+  buildTiles();
+  note(armed ? 'Tap the quilt to place' : 'Placing stopped');
+}
+const overStage = (cx, cy) => { const r = svg.getBoundingClientRect(); return cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom; };
+document.addEventListener('pointermove', (e) => {
+  if (drag?.type !== 'pick') return;
+  if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 6) drag.moved = true;
+  if (!drag.moved) return;
+  if (overStage(e.clientX, e.clientY)) {
+    const w = toWorld(e.clientX, e.clientY), r = snapMove([newItem(drag.spec, w)], items);
+    nextId--; // the preview item doesn't keep its id
+    ghost = r.items; snapEdge = r.edge;
+  } else { ghost = null; snapEdge = null; }
+  render();
+});
+document.addEventListener('pointerup', (e) => {
+  if (drag?.type !== 'pick') return;
+  const d = drag; drag = null; ghost = null; snapEdge = null;
+  if (!d.moved) arm(d.spec);
+  else if (overStage(e.clientX, e.clientY)) placeAt(d.spec, toWorld(e.clientX, e.clientY));
+  else render();
+});
+document.addEventListener('pointercancel', () => { if (drag?.type === 'pick') { drag = null; ghost = null; render(); } });
+
+// ---- stage pointer ----
+const pts = new Map();
+let spaceDown = false, pressTimer = null;
+svg.addEventListener('contextmenu', (e) => e.preventDefault());
+svg.addEventListener('pointerdown', (e) => {
+  try { svg.setPointerCapture(e.pointerId); } catch (_) { /* synthetic pointers */ }
+  pts.set(e.pointerId, [e.clientX, e.clientY]);
+  clearTimeout(pressTimer);
+  if (pts.size === 2) { // pinch: drop whatever one finger started
+    if (drag?.orig) items = drag.orig;
+    const [a, b] = [...pts.values()];
+    drag = { type: 'pinch', d: Math.hypot(a[0] - b[0], a[1] - b[1]) };
+    render(); return;
+  }
+  const w = toWorld(e.clientX, e.clientY); lastWorld = w;
+  const hEl = e.target.closest('[data-h]'), pEl = e.target.closest('[data-id]');
+  const base = { sx: e.clientX, sy: e.clientY, start: w, moved: false };
+  if (e.button === 1 || e.button === 2 || spaceDown) { drag = { type: 'pan', ...base, last: [e.clientX, e.clientY] }; return; }
+  if (hEl) {
+    const h = hEl.dataset.h, m = mark();
+    if (h.startsWith('trim:')) { drag = { type: 'trim', side: h.slice(5), mark: m, ...base }; return; }
+    const c = center(E.bounds(polysOf(selItems())));
+    drag = { type: h, c, mark: m, orig: items, ...base };
+    return;
+  }
+  if (pEl) {
+    const id = +pEl.dataset.id, it = items.find((i) => i.id === id);
+    if (tool === 'paint') { paintAt(it, +pEl.dataset.k); return; }
+    if (multi || e.shiftKey || e.ctrlKey || e.metaKey) { sel.has(id) ? sel.delete(id) : sel.add(id); }
+    else if (!sel.has(id)) sel = new Set([id]);
+    if (e.pointerType !== 'mouse' && !multi) {
+      pressTimer = setTimeout(() => {
+        if (drag?.type !== 'move' || drag.moved) return;
+        multi = true; sel.add(id); drag = null; navigator.vibrate?.(20);
+        note('Tap pieces to add or remove. Done ends it.'); render();
+      }, 500);
+    }
+    drag = sel.has(id) ? { type: 'move', mark: mark(), orig: items, ...base } : null;
+    render(); return;
+  }
+  if (armed) { placeAt(armed, w); return; }
+  if (e.pointerType !== 'mouse' && !multi) { drag = { type: 'pan', ...base, last: [e.clientX, e.clientY] }; return; }
+  drag = { type: 'box', ...base, cur: w, alt: e.altKey, add: e.shiftKey || e.ctrlKey || e.metaKey || multi };
+});
+svg.addEventListener('pointermove', (e) => {
+  const w = toWorld(e.clientX, e.clientY); lastWorld = w;
+  if (!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (!drag) return;
+  if (drag.type === 'pinch') {
+    if (pts.size < 2) return;
+    const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+    zoomAt((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, d / drag.d); drag.d = d; return;
+  }
+  if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 4) return;
+  drag.moved = true; clearTimeout(pressTimer);
+  const others = () => drag.orig.filter((i) => !sel.has(i.id));
+  if (drag.type === 'pan') {
+    view.x -= (e.clientX - drag.last[0]) / view.z; view.y -= (e.clientY - drag.last[1]) / view.z;
+    drag.last = [e.clientX, e.clientY]; render();
+  } else if (drag.type === 'move') {
+    const d = E.sub(w, drag.start);
+    const mov = drag.orig.filter((i) => sel.has(i.id)).map((it) => ({ ...it, x: it.x + d[0], y: it.y + d[1] }));
+    const r = snapMove(mov, others());
+    const byId = new Map(r.items.map((i) => [i.id, i]));
+    items = drag.orig.map((i) => byId.get(i.id) || i); snapEdge = r.edge; render();
+  } else if (drag.type === 'rot') {
+    let a = E.deg(E.angleOf(E.sub(w, drag.c)) - E.angleOf(E.sub(drag.start, drag.c)));
+    if (e.shiftKey) a = Math.round(a / 15) * 15;
+    const mov = drag.orig.filter((i) => sel.has(i.id)).map((it) => turnItem(it, drag.c, a));
+    // near a turn that keeps a shared edge, settle on it, otherwise turn freely
+    const r = e.shiftKey ? { items: mov, edge: null } : snapMove(mov, others(), 0.35, E.rad(8));
+    const byId = new Map(r.items.map((i) => [i.id, i]));
+    items = drag.orig.map((i) => byId.get(i.id) || i); snapEdge = r.edge; render();
+  } else if (drag.type === 'scale') {
+    const ss = drag.orig.filter((i) => sel.has(i.id)).map((i) => i.scale || 1), mn = Math.min(...ss);
+    const raw = E.dist(w, drag.c) / Math.max(1e-6, E.dist(drag.start, drag.c));
+    const n = Math.max(1, Math.min(4, Math.round(mn * raw)));
+    if (n === drag.n) return;
+    drag.n = n;
+    const k = n === mn ? 1 : scaleFactor(n);
+    if (!k) return;
+    items = drag.orig.map((i) => (sel.has(i.id) ? scaleItem(i, drag.c, k) : i)); render();
+  } else if (drag.type === 'trim') {
+    const k = drag.side, v = k[0] === 'x' ? w[0] : w[1];
+    if (k === 'x0') trim.x0 = Math.min(v, trim.x1 - 1); if (k === 'x1') trim.x1 = Math.max(v, trim.x0 + 1);
+    if (k === 'y0') trim.y0 = Math.min(v, trim.y1 - 1); if (k === 'y1') trim.y1 = Math.max(v, trim.y0 + 1);
+    render();
+  } else if (drag.type === 'box') { drag.cur = w; render(); }
+});
+function endDrag(e) {
+  if (!pts.delete(e.pointerId)) return; // a picker drag ends in the document handler
+  clearTimeout(pressTimer);
+  const d = drag;
+  if (!d || (d.type === 'pinch' && pts.size)) return;
+  drag = null; snapEdge = null;
+  if (d.type === 'box') {
+    if (!d.moved) { if (!d.add) sel = new Set(); }
+    else {
+      const b = [Math.min(d.start[0], d.cur[0]), Math.min(d.start[1], d.cur[1]), Math.max(d.start[0], d.cur[0]), Math.max(d.start[1], d.cur[1])], bp = rectPoly(b);
+      const inside = (p) => p[0] >= b[0] && p[0] <= b[2] && p[1] >= b[1] && p[1] <= b[3];
+      if (!d.add) sel = new Set();
+      for (const it of items) {
+        const ps = polysOf([it]);
+        const hit = d.alt ? ps.some((p) => p.some(inside) || E.overlaps(p, bp)) : ps.every((p) => p.every(inside));
+        if (hit) sel.add(it.id);
+      }
+    }
+  } else if (d.mark) commit(d.mark);
+  render();
+}
+svg.addEventListener('pointerup', endDrag);
+svg.addEventListener('pointercancel', (e) => { if (drag?.orig) items = drag.orig; drag = null; pts.delete(e.pointerId); render(); });
+svg.addEventListener('pointerleave', () => { if (!drag) lastWorld = null; });
+svg.addEventListener('wheel', (e) => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+
+// ---- keys ----
+document.addEventListener('keydown', (e) => {
+  if (e.target.closest('input, select, textarea')) return;
+  const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (e.key === ' ') { spaceDown = true; e.preventDefault(); return; }
+  if (mod && k === 'a') { e.preventDefault(); selectAll(); }
+  else if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  else if (mod && k === 'y') { e.preventDefault(); redo(); }
+  else if (mod && k === 'c') { e.preventDefault(); copySel(); }
+  else if (mod && k === 'v') { e.preventDefault(); paste(); }
+  else if (mod && k === 'd') { e.preventDefault(); duplicate(); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); delSel(); }
+  else if (e.key === 'Escape') { sel = new Set(); multi = false; armed = null; buildTiles(); render(); }
+  else if (e.key.startsWith('Arrow')) {
+    e.preventDefault();
+    const s = e.shiftKey ? 0.25 : 1, dx = { ArrowLeft: -s, ArrowRight: s }[e.key] || 0, dy = { ArrowUp: -s, ArrowDown: s }[e.key] || 0;
+    nudge(dx, dy);
+  }
+});
+document.addEventListener('keyup', (e) => { if (e.key === ' ') spaceDown = false; });
+
+// ---- panel wiring ----
+function setTool(t) { tool = t; $('tSelect').classList.toggle('on', t === 'select'); $('tPaint').classList.toggle('on', t === 'paint'); render(); }
+$('tSelect').onclick = () => setTool('select');
+$('tPaint').onclick = () => { armed = null; buildTiles(); setTool('paint'); };
+$('undo').onclick = undo; $('redo').onclick = redo; $('fit').onclick = fit;
+$('snapBtn').onclick = () => { snapOn = !snapOn; $('snapBtn').classList.toggle('on', snapOn); };
+$('done').onclick = () => { multi = false; render(); };
+$('fShapes').onclick = () => { filter = 'shapes'; armed = null; $('fShapes').classList.add('on'); $('fStamps').classList.remove('on'); buildTiles(); };
+$('fStamps').onclick = () => { filter = 'stamps'; armed = null; $('fStamps').classList.add('on'); $('fShapes').classList.remove('on'); buildTiles(); };
+$('scale').oninput = () => ($('scaleV').textContent = $('scale').value);
+$('swatches').innerHTML = E.PALETTE.map((c) => `<span class="swatch" data-c="${c}" style="background:${c}"></span>`).join('');
+$('swatches').onclick = (e) => {
+  const c = e.target.dataset.c; if (!c) return;
+  paintFill = c; setTool('paint');
+  $('swatches').querySelectorAll('.swatch').forEach((s) => s.classList.toggle('on', s.dataset.c === c));
+  if (filter === 'shapes') buildTiles();
+};
+document.querySelectorAll('[data-scope]').forEach((b) => (b.onclick = () => {
+  scope = b.dataset.scope; document.querySelectorAll('[data-scope]').forEach((x) => x.classList.toggle('on', x === b));
+}));
+$('bAll').onclick = selectAll; $('bSame').onclick = selectSame;
+$('bTurnL').onclick = () => turnSel(-30); $('bTurnR').onclick = () => turnSel(30);
+$('bMirX').onclick = () => mirrorSel(false); $('bMirY').onclick = () => mirrorSel(true);
+$('bSmaller').onclick = () => scaleSel(-1); $('bBigger').onclick = () => scaleSel(1);
+$('bCopy').onclick = copySel; $('bPaste').onclick = () => { lastWorld = null; paste(); };
+$('bDup').onclick = () => { lastWorld = null; duplicate(); };
+$('bDel').onclick = delSel; $('bStamp').onclick = makeStampSel; $('bBreak').onclick = breakSel;
+$('eNone').onclick = () => act(() => (trimMode = 'none'));
+$('eStraight').onclick = () => act(() => {
+  trimMode = 'straight';
+  if (!trim) { const b = E.bounds(polysOf(items)); trim = { x0: b[0] + 1, y0: b[1] + 1, x1: b[2] - 1, y1: b[3] - 1 }; }
+});
+$('unit').onchange = render;
+window.addEventListener('resize', render);
+
+// ---- demo: three joined Hexagon Flowers and two loose hexagons ----
+(function demo() {
+  const A = E.edgesOf(SH.hexagon.verts).map(([a, b]) => E.mul(E.lerp(a, b, 0.5), 2)); // neighbor centers, 60° apart
+  const u = E.add(E.mul(A[0], 2), A[1]), v = E.add(E.mul(A[1], 2), A[2]); // flower tiling steps
+  [[0, 0], u, v].forEach((p, i) => items.push({ id: nextId++, kind: 'stamp', stamp: 'flower', x: p[0], y: p[1], rot: 0, mirror: false, scale: 1, colorIndex: i === 1 ? 1 : 0 }));
+  const b = E.bounds(polysOf(items));
+  items.push({ id: nextId++, kind: 'shape', shape: 'hexagon', x: b[2] + 2.5, y: b[1] + 1, rot: 0, mirror: false, scale: 1, fill: '#9bc53d' });
+  items.push({ id: nextId++, kind: 'shape', shape: 'hexagon', x: b[2] + 3, y: b[3] - 1, rot: 10, mirror: false, scale: 1, fill: '#7d5ba6' });
+})();
+buildTiles();
+$('swatches').querySelector(`[data-c="${paintFill}"]`).classList.add('on');
+requestAnimationFrame(fit);
+</script>
+</body>
+</html>

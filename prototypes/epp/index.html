@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>EPP prototypes</title>
+<link rel="stylesheet" href="proto.css" />
+<style>
+  main { max-width: 900px; margin: 0 auto; padding: 16px; }
+  section { margin-bottom: 20px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  .card { display: block; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: inherit; text-decoration: none; }
+  .card:hover { border-color: var(--accent); }
+  .card b { display: block; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<header class="proto"><h1>English paper piecing: prototypes for 0.9.0</h1>
+  <span class="what">Try ways of working, not finished features. Specs 027, 050, 051.</span></header>
+<main>
+  <p class="hint">Each page is standalone. Stamps and shapes you save are shared between pages when
+    they're served from one place (see README.md), otherwise each page starts from the built-in
+    starters.</p>
+
+  <section>
+    <h2>Designing blocks</h2>
+    <div class="cards">
+      <a class="card" href="design-free.html"><b>A. Free canvas</b>Drag shapes from a tray; edges snap together; turn, mirror, scale; save a group as a stamp.</a>
+      <a class="card" href="design-grow.html"><b>B. Grow from an edge</b>Tap any free edge, pick a shape that fits it, and it's attached. No dragging, made for touch.</a>
+      <a class="card" href="design-grid.html"><b>C. On a grid</b>Pick a grid (hexagons, triangles, squares, octagons) and tap to place shapes that sit on it.</a>
+      <a class="card" href="shape-editor.html"><b>D. Shape editor</b>Make your own EPP shape from edge lengths and corner angles, or by drawing on a grid.</a>
+    </div>
+  </section>
+
+  <section>
+    <h2>Rosettes and stamps</h2>
+    <div class="cards">
+      <a class="card" href="stamp-editor.html"><b>E. Stamp editor</b>A stamp's pieces with fill slots (A, B, C) and several colorings, stamps inside stamps, break apart.</a>
+    </div>
+  </section>
+
+  <section>
+    <h2>Assembling blocks</h2>
+    <div class="cards">
+      <a class="card" href="assemble-free.html"><b>F. Free layout</b>Place shapes and stamps, select several, move and turn them as one, snap by the outside edges, see overlaps and the trim.</a>
+      <a class="card" href="assemble-repeat.html"><b>G. Repeat a stamp</b>Fill an area with a stamp and a path shape, then recolor single placements.</a>
+    </div>
+  </section>
+
+  <section>
+    <h2>Printout</h2>
+    <div class="cards">
+      <a class="card" href="printout.html"><b>H. Printout</b>Paper and fabric templates at true size, counts per fabric, a stamp sheet, and a sewing order.</a>
+    </div>
+  </section>
+</main>
+</body>
+</html>
