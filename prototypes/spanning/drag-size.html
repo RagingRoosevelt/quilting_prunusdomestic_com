@@ -10,7 +10,7 @@
     <header class="proto">
       <a href="index.html">← Spanning blocks</a>
       <h1>D. Drag and slider</h1>
-      <span class="what">Tap the quilt to set a block at the slider’s size, or press and drag to grow it: the slider follows the size you drag.</span>
+      <span class="what">Tap the quilt to set a block at the slider’s size, or press and drag to grow one block: the slider follows the size you drag, then goes back.</span>
     </header>
     <div class="layout">
       <aside class="side">
@@ -49,7 +49,6 @@
           <h2>Questions this raises</h2>
           <ol class="hint">
             <li>Pressing shows a block at the slider’s size. Once you drag, the drag decides the size, and it can go smaller than the slider. Should a drag never go below the slider’s size instead?</li>
-            <li>After a drag the slider keeps the size you dragged, so the next tap places the same size. Is that what you’d expect, or should it go back?</li>
             <li>A drag grows from the space you press on, which stays a corner (as B). Should it grow from the middle instead?</li>
             <li>With two ways to choose the size, does each earn its place (the slider for many of one size, the drag for one-offs), or is one enough?</li>
           </ol>
@@ -228,12 +227,15 @@
       });
       svg.addEventListener('pointerup', (e) => {
         if (!pressed) return;
+        // A drag sized this block only: the slider goes back to its size from before.
+        if (pressed.moved) showSize(pressed.k);
         pressed = null;
         if (hover && block) S.place(m, hover, block);
         hover = e.pointerType === 'touch' ? null : spanNear(S.worldAt(svg, e));
         draw();
       });
       svg.addEventListener('pointercancel', () => {
+        if (pressed?.moved) showSize(pressed.k);
         pressed = null;
         hover = null;
         draw();
@@ -242,7 +244,7 @@
         const p = S.worldAt(svg, e);
         if (tool === 'set') {
           if (e.button !== 0) return;
-          pressed = { start: S.cellAt(m.L, p) ?? S.nearestCell(m.L, p), moved: false };
+          pressed = { start: S.cellAt(m.L, p) ?? S.nearestCell(m.L, p), moved: false, k };
           svg.setPointerCapture(e.pointerId);
           hover = spanNear(p);
           return draw();

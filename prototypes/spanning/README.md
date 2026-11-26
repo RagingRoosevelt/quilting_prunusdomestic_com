@@ -9,7 +9,8 @@ from the network. Open `index.html` in a browser (file:// works).
 - Form: HTML mockups to compare.
 - Directions: select then Merge, drag with Set, and a size slider (1U, 2U, 3U …) where dragging a
   block over the quilt lights the spaces it will cover. Then (same day) a fourth: drag with Set and
-  the size slider together, the slider following the size a drag grows to.
+  the size slider together, the slider following the size a drag grows to and going back to its
+  own size once the block is placed.
 - Layouts: every block layout.
 - Spans: any area made of several spaces that is the space's own shape scaled up (squares,
   rectangles, triangles, diamonds).
