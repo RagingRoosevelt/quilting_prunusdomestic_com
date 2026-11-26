@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spanning blocks: size slider</title>
+    <link rel="stylesheet" href="proto.css" />
+  </head>
+  <body>
+    <header class="proto">
+      <a href="index.html">← Spanning blocks</a>
+      <h1>C. Size slider</h1>
+      <span class="what">Choose the block size (1U, 2U, 3U …), then drag a block onto the quilt: the spaces it will cover light up.</span>
+    </header>
+    <div class="layout">
+      <aside class="side">
+        <section>
+          <h2>Layout</h2>
+          <select id="layout"></select>
+          <div id="layoutNote" class="hint"></div>
+        </section>
+        <section>
+          <h2>Block size</h2>
+          <div class="sizes">
+            <button id="smaller" aria-label="Smaller">−</button>
+            <input id="size" type="range" min="1" max="6" step="1" value="1" aria-label="Block size" />
+            <button id="bigger" aria-label="Bigger">+</button>
+            <output id="sizeOut">1U</output>
+          </div>
+          <div class="ticks" id="ticks"></div>
+          <div class="hint" id="sizeHint"></div>
+        </section>
+        <section>
+          <h2>Tool</h2>
+          <div class="row" id="tools">
+            <button data-tool="set" class="on">Set</button>
+            <button data-tool="split">Split</button>
+            <button data-tool="erase">Erase</button>
+          </div>
+          <div class="hint" id="toolHint"></div>
+        </section>
+        <section>
+          <h2>Blocks</h2>
+          <div class="tiles" id="blocks"></div>
+          <div class="hint">Drag a block onto the quilt, or click one, then click on the quilt.</div>
+        </section>
+        <div class="status" id="status"></div>
+        <section class="questions">
+          <h2>Questions this raises</h2>
+          <ol class="hint">
+            <li>The size is a setting you choose first, so placing many medallions of one size is quick. Should Set remember the size per block, or keep one size for all?</li>
+            <li>The lit spaces snap to the nearest spot where a block of that size fits. Should it snap to where the pointer is the block’s middle (as here) or its corner?</li>
+            <li>Covering placed blocks replaces them (orange). Should it refuse instead?</li>
+            <li>Would a size slider also suit the app’s Set tool for 1U blocks, so the same control covers both?</li>
+          </ol>
+        </section>
+      </aside>
+      <main class="stage">
+        <svg id="quilt"></svg>
+        <div class="toolbar">
+          <button id="undo">Undo</button>
+          <button id="clear">Clear quilt</button>
+        </div>
+        <div class="readout" id="readout"></div>
+      </main>
+    </div>
+    <script src="span-core.js"></script>
+    <script>
+      const S = window.SPAN;
+      const svg = document.getElementById('quilt');
+      const sizeIn = document.getElementById('size');
+      let m = S.model('straight');
+      let tool = 'set';
+      let block = null;
+      let k = 1;
+      let hover = null; // the span under the pointer
+      let carry = null; // a block dragged from the palette: { id, ghost }
+
+      const HINTS = {
+        set: 'Drag a block onto the quilt; the lit spaces show where it lands.',
+        split: 'Tap a spanning block to split it: the block stays in its first space.',
+        erase: 'Tap a block to take it out.',
+      };
+
+      function setLayout(id) {
+        m = S.model(id);
+        block = S.blocksFor(m.L.shape)[0].id;
+        S.layoutPicker(document.getElementById('layout'), id, setLayout);
+        document.getElementById('layoutNote').textContent = m.L.note ?? '';
+        const tiles = S.palette(document.getElementById('blocks'), m.L.shape, block, pick);
+        for (const [id, tile] of tiles) {
+          tile.classList.add('drag');
+          tile.addEventListener('pointerdown', (e) => startCarry(e, id, tile));
+        }
+        const max = S.maxK(m.L);
+        sizeIn.max = String(max);
+        sizeIn.disabled = max === 1;
+        setSize(Math.min(k, max));
+        document.getElementById('ticks').replaceChildren(
+          ...Array.from({ length: max }, (_, i) => Object.assign(document.createElement('span'), { textContent: `${i + 1}U` })),
+        );
+        draw();
+      }
+      function pick(id) {
+        block = id;
+        for (const t of document.querySelectorAll('#blocks .tile')) t.classList.toggle('on', t.dataset.block === id);
+        setTool('set');
+      }
+      function setTool(t) {
+        tool = t;
+        for (const b of document.querySelectorAll('#tools button')) b.classList.toggle('on', b.dataset.tool === t);
+        document.getElementById('toolHint').textContent = HINTS[t];
+        hover = null;
+        draw();
+      }
+      function setSize(n) {
+        k = Math.max(1, Math.min(n, S.maxK(m.L)));
+        sizeIn.value = String(k);
+        document.getElementById('sizeOut').textContent = `${k}U`;
+        const words = { square: 'a square', rect: 'a 2:1 rectangle', tri: 'a triangle', diamond: 'a diamond', hex: 'a hexagon' }[m.L.shape];
+        document.getElementById('sizeHint').textContent =
+          m.L.shape === 'hex'
+            ? 'Hexagons can’t join into a bigger hexagon: every block is 1U.'
+            : `A ${k}U block covers ${S.plural(k * k, 'space')}, ${words} ${k} spaces across.`;
+        hover = null;
+        draw();
+      }
+
+      /** The span of the chosen size nearest the pointer (one the pointer is over first). */
+      function spanNear(p) {
+        const [x0, y0, x1, y1] = m.L.bounds;
+        if (p[0] < x0 - 20 || p[0] > x1 + 20 || p[1] < y0 - 20 || p[1] > y1 + 20) return null;
+        const all = S.spansOf(m.L, k);
+        const over = all.filter((s) => S.inside(s.poly, p));
+        const pool = over.length ? over : all;
+        const d = (s) => {
+          const c = S.centroid(s.poly);
+          return Math.hypot(c[0] - p[0], c[1] - p[1]);
+        };
+        return pool.reduce((best, s) => (!best || d(s) < d(best) ? s : best), null);
+      }
+
+      function draw() {
+        let preview;
+        const st = document.getElementById('status');
+        st.className = 'status';
+        st.textContent = '';
+        const b = carry?.id ?? block;
+        if (hover && b && tool === 'set') {
+          const replaced = S.overlapping(m, hover).filter((p) => p.block || p.span.k > 1);
+          preview = { poly: hover.poly, frame: hover.frame, block: b, tone: replaced.length ? 'replace' : 'ok' };
+          st.textContent = `${hover.k}U · ${S.plural(hover.cells.length, 'space')}` + (replaced.length ? ` · replaces ${S.plural(replaced.length, 'block')}` : '');
+          st.className = 'status ' + (replaced.length ? 'bad' : 'ok');
+        }
+        S.render(svg, m, { preview, lit: preview ? hover.cells : undefined });
+        const spans = m.placements.filter((p) => p.span.k > 1).length;
+        document.getElementById('readout').textContent =
+          `${S.plural(m.placements.length, 'block')} · ${spans} spanning · up to ${S.maxK(m.L)}U here`;
+      }
+
+      // Dragging a block from the palette.
+      function startCarry(e, id, tile) {
+        if (e.button !== 0) return;
+        pick(id);
+        const ghost = S.blockIcon(S.blockById(id));
+        ghost.classList.add('ghost');
+        carry = { id, ghost, moved: false, x: e.clientX, y: e.clientY };
+        tile.setPointerCapture(e.pointerId);
+        tile.onpointermove = (ev) => {
+          if (!carry) return;
+          if (!carry.moved && Math.hypot(ev.clientX - carry.x, ev.clientY - carry.y) < 6) return;
+          if (!carry.moved) document.body.append(carry.ghost);
+          carry.moved = true;
+          Object.assign(carry.ghost.style, { left: `${ev.clientX}px`, top: `${ev.clientY}px` });
+          const r = svg.getBoundingClientRect();
+          const over = ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom;
+          hover = over ? spanNear(S.worldAt(svg, ev)) : null;
+          draw();
+        };
+        tile.onpointerup = () => {
+          const c = carry;
+          carry = null;
+          c?.ghost.remove();
+          tile.onpointermove = tile.onpointerup = null;
+          if (c?.moved && hover) S.place(m, hover, c.id);
+          hover = null;
+          draw();
+        };
+      }
+
+      // Pointing and clicking on the quilt (mouse), and Split and Erase.
+      svg.addEventListener('pointermove', (e) => {
+        if (carry || tool !== 'set' || e.pointerType === 'touch') return;
+        hover = spanNear(S.worldAt(svg, e));
+        draw();
+      });
+      svg.addEventListener('pointerleave', () => {
+        if (carry) return;
+        hover = null;
+        draw();
+      });
+      svg.addEventListener('pointerdown', (e) => {
+        const p = S.worldAt(svg, e);
+        if (tool === 'set') {
+          const s = spanNear(p);
+          if (s && block) S.place(m, s, block);
+          hover = e.pointerType === 'touch' ? null : spanNear(p);
+          return draw();
+        }
+        const c = S.cellAt(m.L, p);
+        const here = c && S.placementAt(m, c.id);
+        if (!here) return;
+        if (tool === 'split') S.split(m, here.id);
+        else S.erase(m, here.id);
+        draw();
+      });
+
+      sizeIn.oninput = () => setSize(Number(sizeIn.value));
+      document.getElementById('smaller').onclick = () => setSize(k - 1);
+      document.getElementById('bigger').onclick = () => setSize(k + 1);
+      document.getElementById('undo').onclick = () => S.undo(m) && draw();
+      document.getElementById('clear').onclick = () => {
+        m = S.model(m.L.id);
+        draw();
+      };
+      for (const b of document.querySelectorAll('#tools button')) b.onclick = () => setTool(b.dataset.tool);
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+          e.preventDefault();
+          S.undo(m) && draw();
+        }
+        if (e.target === document.body && (e.key === '+' || e.key === '=')) setSize(k + 1);
+        if (e.target === document.body && e.key === '-') setSize(k - 1);
+      });
+
+      setLayout('straight');
+      setTool('set');
+    </script>
+  </body>
+</html>

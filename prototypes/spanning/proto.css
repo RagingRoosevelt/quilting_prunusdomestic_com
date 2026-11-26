@@ -1,0 +1,83 @@
+/* Shared look for the spanning blocks prototypes (not app code; from the EPP prototypes). */
+:root {
+  --bg: #fafafa;
+  --panel: #ffffff;
+  --ink: #222;
+  --muted: #6b6b6b;
+  --line: rgba(128, 128, 128, 0.3);
+  --accent: #1976d2;
+  --accent-soft: rgba(25, 118, 210, 0.14);
+  --warn: #d32f2f;
+  --ok: #2e7d32;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  font: 14px/1.4 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+header.proto {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 8px 16px; background: var(--accent); color: #fff;
+}
+header.proto a { color: #fff; text-decoration: none; opacity: 0.85; }
+header.proto h1 { font-size: 16px; margin: 0; font-weight: 600; }
+header.proto .what { font-size: 12px; opacity: 0.85; }
+.layout { display: flex; height: calc(100vh - 44px); min-height: 0; }
+.side {
+  width: 280px; flex: none; overflow: auto; padding: 12px; background: var(--panel);
+  border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px;
+}
+.side.right { border-right: 0; border-left: 1px solid var(--line); }
+.stage { flex: 1; min-width: 0; position: relative; overflow: hidden; background: #f0f0f0; }
+.stage svg { width: 100%; height: 100%; display: block; touch-action: none; user-select: none; }
+h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0 0 6px; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+button, select, input {
+  font: inherit; padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px;
+  background: #fff; color: inherit; cursor: pointer;
+}
+button.on, button[aria-pressed='true'] { background: var(--accent); color: #fff; border-color: var(--accent); }
+button:disabled { opacity: 0.45; cursor: default; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; }
+.tile {
+  border: 1px solid var(--line); border-radius: 8px; padding: 4px; background: #fff; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; font-size: 11px; text-align: center;
+}
+.tile.on { border-color: var(--accent); background: var(--accent-soft); }
+.tile svg { width: 56px; height: 56px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 4px; }
+.swatch { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); cursor: pointer; }
+.swatch.on { box-shadow: 0 0 0 2px var(--accent); }
+.hint { font-size: 12px; color: var(--muted); }
+.note { font-size: 12px; padding: 6px 8px; border-radius: 6px; background: var(--accent-soft); }
+.warn { color: var(--warn); }
+.kbd { font: 11px ui-monospace, monospace; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; background: #fff; }
+.toolbar { position: absolute; left: 8px; top: 8px; display: flex; gap: 4px; flex-wrap: wrap; }
+.toolbar button { background: rgba(255, 255, 255, 0.92); }
+.questions { border-top: 1px solid var(--line); padding-top: 8px; }
+.questions li { margin-bottom: 4px; }
+@media (max-width: 760px) {
+  .layout { flex-direction: column; height: auto; }
+  .side { width: 100%; border-right: 0; border-bottom: 1px solid var(--line); }
+  .stage { flex: none; height: 70vh; }
+}
+.status { font-size: 13px; padding: 6px 8px; border-radius: 6px; background: #f4f4f4; min-height: 2.6em; }
+.status.ok { background: rgba(46, 125, 50, 0.12); }
+.status.bad { background: rgba(211, 47, 47, 0.1); }
+.sizes { display: flex; align-items: center; gap: 8px; }
+.sizes input[type='range'] { flex: 1; padding: 0; }
+.sizes output { font-weight: 600; min-width: 2.5em; text-align: right; }
+.ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); padding: 0 4px; }
+.ghost {
+  position: fixed; pointer-events: none; z-index: 10; width: 56px; height: 56px; opacity: 0.85;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35)); transform: translate(-50%, -50%);
+}
+.stage .readout {
+  position: absolute; right: 8px; bottom: 8px; font-size: 12px; padding: 4px 8px;
+  background: rgba(255, 255, 255, 0.92); border-radius: 6px;
+}
+.tile.drag { cursor: grab; touch-action: none; }
+/* The picked block's tile: its name stays readable. */
+.tile.on { color: inherit; }

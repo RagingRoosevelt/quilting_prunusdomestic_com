@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spanning blocks: drag with Set</title>
+    <link rel="stylesheet" href="proto.css" />
+  </head>
+  <body>
+    <header class="proto">
+      <a href="index.html">← Spanning blocks</a>
+      <h1>B. Drag with Set</h1>
+      <span class="what">Pick a block, press on a space and drag: the block grows to cover the spaces you drag over.</span>
+    </header>
+    <div class="layout">
+      <aside class="side">
+        <section>
+          <h2>Layout</h2>
+          <select id="layout"></select>
+          <div id="layoutNote" class="hint"></div>
+        </section>
+        <section>
+          <h2>Tool</h2>
+          <div class="row" id="tools">
+            <button data-tool="set" class="on">Set</button>
+            <button data-tool="split">Split</button>
+            <button data-tool="erase">Erase</button>
+          </div>
+          <div class="hint" id="toolHint"></div>
+        </section>
+        <section>
+          <h2>Blocks</h2>
+          <div class="tiles" id="blocks"></div>
+        </section>
+        <div class="status" id="status"></div>
+        <section class="questions">
+          <h2>Questions this raises</h2>
+          <ol class="hint">
+            <li>The block grows from the space you press on, which stays a corner. Should it grow from the middle instead (press the center of the medallion, drag outward)?</li>
+            <li>Dragging over placed blocks replaces them (orange). Should it refuse instead, or only replace empty-looking plain blocks?</li>
+            <li>A plain tap still sets a 1U block, as today. Does a drag that grows the block feel too easy to do by accident, for example when you meant to pan?</li>
+            <li>Tapping a spanning block with Set changes its block and keeps its size. Is that what you’d expect?</li>
+          </ol>
+        </section>
+      </aside>
+      <main class="stage">
+        <svg id="quilt"></svg>
+        <div class="toolbar">
+          <button id="undo">Undo</button>
+          <button id="clear">Clear quilt</button>
+        </div>
+        <div class="readout" id="readout"></div>
+      </main>
+    </div>
+    <script src="span-core.js"></script>
+    <script>
+      const S = window.SPAN;
+      const svg = document.getElementById('quilt');
+      let m = S.model('straight');
+      let tool = 'set';
+      let block = null;
+      let drag = null; // { start: cell, span, moved }
+
+      const HINTS = {
+        set: 'Tap a space for a 1U block, or press and drag across spaces for a bigger one.',
+        split: 'Tap a spanning block to split it: the block stays in its first space.',
+        erase: 'Tap a block to take it out.',
+      };
+
+      function setLayout(id) {
+        m = S.model(id);
+        block = S.blocksFor(m.L.shape)[0].id;
+        S.layoutPicker(document.getElementById('layout'), id, setLayout);
+        document.getElementById('layoutNote').textContent = m.L.note ?? '';
+        S.palette(document.getElementById('blocks'), m.L.shape, block, (b) => {
+          block = b;
+          for (const t of document.querySelectorAll('#blocks .tile')) t.classList.toggle('on', t.dataset.block === b);
+          setTool('set');
+        });
+        draw();
+      }
+      function setTool(t) {
+        tool = t;
+        for (const b of document.querySelectorAll('#tools button')) b.classList.toggle('on', b.dataset.tool === t);
+        document.getElementById('toolHint').textContent = HINTS[t];
+        draw();
+      }
+
+      /** The smallest span holding both spaces, with the first at one of its corners. */
+      function grow(start, cur) {
+        const K = S.maxK(m.L);
+        for (let k = 1; k <= K; k++) {
+          const fit = S.spansOf(m.L, k).filter((s) => s.cells.includes(start.id) && s.cells.includes(cur.id));
+          if (!fit.length) continue;
+          const corner = (s) => Math.min(...s.poly.map((v) => Math.hypot(v[0] - start.mid[0], v[1] - start.mid[1])));
+          return fit.sort((a, b) => corner(a) - corner(b))[0];
+        }
+        return null;
+      }
+
+      function draw() {
+        let preview;
+        const st = document.getElementById('status');
+        st.className = 'status';
+        st.textContent = '';
+        if (drag?.span) {
+          const replaced = S.overlapping(m, drag.span).filter((p) => p.block || p.span.k > 1);
+          preview = { poly: drag.span.poly, frame: drag.span.frame, block, tone: replaced.length ? 'replace' : 'ok' };
+          st.textContent =
+            `${drag.span.k}U · ${S.plural(drag.span.cells.length, 'space')}` +
+            (replaced.length ? ` · replaces ${S.plural(replaced.length, 'block')}` : '');
+          st.className = 'status ' + (replaced.length ? 'bad' : 'ok');
+        } else if (m.L.shape === 'hex') st.textContent = 'Hexagons can’t join into a bigger hexagon: every block is 1U.';
+        S.render(svg, m, { preview, lit: drag?.moved ? drag.span.cells : undefined });
+        const spans = m.placements.filter((p) => p.span.k > 1).length;
+        document.getElementById('readout').textContent =
+          `${S.plural(m.placements.length, 'block')} · ${spans} spanning · up to ${S.maxK(m.L)}U here`;
+      }
+
+      svg.addEventListener('pointerdown', (e) => {
+        const p = S.worldAt(svg, e);
+        const c = S.cellAt(m.L, p);
+        if (!c) return;
+        const here = S.placementAt(m, c.id);
+        if (tool === 'split') {
+          if (here && S.split(m, here.id)) draw();
+          return;
+        }
+        if (tool === 'erase') {
+          if (here) S.erase(m, here.id);
+          draw();
+          return;
+        }
+        if (!block) return;
+        drag = { start: c, span: S.span1(c), moved: false, here };
+        svg.setPointerCapture(e.pointerId);
+        draw();
+      });
+      svg.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        const p = S.worldAt(svg, e);
+        const cur = S.cellAt(m.L, p) ?? S.nearestCell(m.L, p);
+        if (cur.id !== drag.start.id) drag.moved = true;
+        const span = grow(drag.start, cur);
+        if (span) drag.span = span;
+        draw();
+      });
+      svg.addEventListener('pointerup', () => {
+        if (!drag) return;
+        const { span, moved, here } = drag;
+        drag = null;
+        // A tap on a spanning block changes its block, keeping its size.
+        if (!moved && here) S.place(m, here.span, block);
+        else S.place(m, span, block);
+        draw();
+      });
+      svg.addEventListener('pointercancel', () => {
+        drag = null;
+        draw();
+      });
+
+      document.getElementById('undo').onclick = () => S.undo(m) && draw();
+      document.getElementById('clear').onclick = () => {
+        m = S.model(m.L.id);
+        draw();
+      };
+      for (const b of document.querySelectorAll('#tools button')) b.onclick = () => setTool(b.dataset.tool);
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+          e.preventDefault();
+          S.undo(m) && draw();
+        }
+        if (e.key === 'Escape' && drag) {
+          drag = null;
+          draw();
+        }
+      });
+
+      setLayout('straight');
+      setTool('set');
+    </script>
+  </body>
+</html>

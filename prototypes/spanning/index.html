@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spanning blocks prototypes</title>
+    <link rel="stylesheet" href="proto.css" />
+    <style>
+      main { max-width: 820px; margin: 0 auto; padding: 16px; }
+      .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+      .card { display: block; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: inherit; text-decoration: none; }
+      .card:hover { border-color: var(--accent); }
+      .card h3 { margin: 0 0 4px; font-size: 15px; }
+      p, li { max-width: 70ch; }
+    </style>
+  </head>
+  <body>
+    <header class="proto"><h1>Spanning blocks</h1><span class="what">Prototypes for 0.10.0 (spec 057): one block filling several block spaces</span></header>
+    <main>
+      <p>
+        Three ways to make one block cover several spaces, to try side by side. Each page has the same
+        layouts and blocks, Undo, and a list of questions it raises at the bottom of its panel.
+      </p>
+      <div class="cards">
+        <a class="card" href="merge-select.html"><h3>A. Select, then Merge</h3><span class="hint">Select spaces, Merge them into one bigger space, then Set a block in it. Split undoes the merge.</span></a>
+        <a class="card" href="drag-set.html"><h3>B. Drag with Set</h3><span class="hint">Pick a block, press on a space and drag: the block grows over the spaces you drag across.</span></a>
+        <a class="card" href="size-slider.html"><h3>C. Size slider</h3><span class="hint">Choose 1U, 2U, 3U … first, then drag a block onto the quilt; the spaces it will cover light up.</span></a>
+      </div>
+      <h2 style="margin-top: 20px">The rule they share</h2>
+      <p>
+        A block can cover several spaces when together they make the space’s own shape, scaled up a
+        whole number of times (owner, 2026-11-26): a 2 × 2 or 3 × 3 square of squares, a bigger 2:1
+        rectangle of 2:1 rectangles, a triangle of 4 or 9 triangles, a diamond of 2 × 2 diamonds. A
+        block that size is the same block, bigger. Hexagons can’t join into a bigger hexagon, so they
+        stay 1U. With sashing, a spanning block covers the sashing and cornerstones inside it.
+      </p>
+      <h2>Layouts on every page</h2>
+      <ul class="hint">
+        <li>Straight set, with and without sashing; rectangles (2:1 blocks); on point.</li>
+        <li>Triangles (spans point up or down) and 60° diamonds.</li>
+        <li>Hexagons, to show what can’t span.</li>
+      </ul>
+      <h2>Not in these prototypes</h2>
+      <ul class="hint">
+        <li>Borders, printing and yardage (spec 057 User Story 3), and saving.</li>
+        <li>Variable and pieced layouts, and blocks of other shapes than the space (the app’s Set filter decides those).</li>
+      </ul>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Spanning blocks: select, then Merge</title>
+    <link rel="stylesheet" href="proto.css" />
+  </head>
+  <body>
+    <header class="proto">
+      <a href="index.html">← Spanning blocks</a>
+      <h1>A. Select, then Merge</h1>
+      <span class="what">Select spaces that make a bigger copy of one space, Merge them, then Set a block.</span>
+    </header>
+    <div class="layout">
+      <aside class="side">
+        <section>
+          <h2>Layout</h2>
+          <select id="layout"></select>
+          <div id="layoutNote" class="hint"></div>
+        </section>
+        <section>
+          <h2>Tool</h2>
+          <div class="row" id="tools">
+            <button data-tool="select" class="on">Select</button>
+            <button data-tool="set">Set</button>
+            <button data-tool="split">Split</button>
+          </div>
+          <div class="hint" id="toolHint"></div>
+        </section>
+        <section>
+          <div class="row">
+            <button id="merge" disabled>Merge spaces</button>
+            <button id="clearSel" disabled>Clear selection</button>
+          </div>
+          <div class="status" id="status"></div>
+        </section>
+        <section>
+          <h2>Blocks</h2>
+          <div class="tiles" id="blocks"></div>
+          <div class="hint">Set puts the picked block in a space, merged or not.</div>
+        </section>
+        <section class="questions">
+          <h2>Questions this raises</h2>
+          <ol class="hint">
+            <li>Two steps (Merge, then Set) make the merged space a thing of its own. Is an empty merged space useful, for example to plan a medallion before choosing it?</li>
+            <li>Merging over spaces that already hold blocks takes those blocks out. Should it ask first?</li>
+            <li>Split leaves the block in the first space only. Should every space get a copy instead, or should the block go?</li>
+            <li>Selecting a triangle of triangles by dragging a box is awkward. Is tapping each one acceptable, or does this direction need a smarter selection?</li>
+          </ol>
+        </section>
+      </aside>
+      <main class="stage">
+        <svg id="quilt"></svg>
+        <div class="toolbar">
+          <button id="undo">Undo</button>
+          <button id="clear">Clear quilt</button>
+        </div>
+        <div class="readout" id="readout"></div>
+      </main>
+    </div>
+    <script src="span-core.js"></script>
+    <script>
+      const S = window.SPAN;
+      const svg = document.getElementById('quilt');
+      let m = S.model('straight');
+      let tool = 'select';
+      let block = null;
+      let selected = new Set();
+      let drag = null; // { start: [x, y], at: [x, y], add: bool, moved: bool }
+
+      const HINTS = {
+        select: 'Tap spaces to select them, or drag a box across them. Shift adds to the selection.',
+        set: 'Tap a space (or a merged one) to put the picked block in it.',
+        split: 'Tap a merged space to split it back into single spaces.',
+      };
+
+      function setLayout(id) {
+        m = S.model(id);
+        selected = new Set();
+        block = S.blocksFor(m.L.shape)[0].id;
+        S.layoutPicker(document.getElementById('layout'), id, setLayout);
+        document.getElementById('layoutNote').textContent = m.L.note ?? '';
+        S.palette(document.getElementById('blocks'), m.L.shape, block, (b) => {
+          block = b;
+          setTool('set');
+          draw();
+        });
+        draw();
+      }
+      function setTool(t) {
+        tool = t;
+        for (const b of document.querySelectorAll('#tools button')) b.classList.toggle('on', b.dataset.tool === t);
+        document.getElementById('toolHint').textContent = HINTS[t];
+        if (t !== 'select') selected = new Set();
+        draw();
+      }
+
+      /** The span the selection makes, and why not when it doesn't. */
+      function selectionSpan() {
+        if (!selected.size) return { why: `Select spaces that make ${S.SPAN_WORDS[m.L.shape]}.` };
+        if (m.L.shape === 'hex') return { why: 'Hexagons can’t join into a bigger hexagon, so they can’t be merged.' };
+        const span = S.spanFor(m.L, [...selected]);
+        if (!span || span.k === 1)
+          return { why: `${S.plural(selected.size, 'space')} selected. A merged space has to make ${S.SPAN_WORDS[m.L.shape]}.` };
+        // A bigger block it would cut through: only whole ones can go in.
+        const cut = S.overlapping(m, span).filter((p) => p.span.cells.some((c) => !selected.has(c)));
+        if (cut.length) return { why: 'That cuts through a merged space. Select all of it, or split it first.' };
+        const lose = S.overlapping(m, span).filter((p) => p.block).length;
+        return {
+          span,
+          why: `Merge ${S.plural(selected.size, 'space')} into one ${span.k}U space.${lose ? ` The ${S.plural(lose, 'block')} in them come out.` : ''}`,
+        };
+      }
+
+      function draw() {
+        const sel = tool === 'select' ? selectionSpan() : null;
+        let preview;
+        if (drag?.moved) {
+          const [a, b] = [drag.start, drag.at];
+          preview = {
+            poly: [
+              [a[0], a[1]],
+              [b[0], a[1]],
+              [b[0], b[1]],
+              [a[0], b[1]],
+            ],
+            tone: 'ok',
+          };
+        }
+        S.render(svg, m, { selected, preview });
+        const st = document.getElementById('status');
+        st.textContent = sel ? sel.why : '';
+        st.className = 'status' + (sel?.span ? ' ok' : selected.size ? ' bad' : '');
+        document.getElementById('merge').disabled = !sel?.span;
+        document.getElementById('clearSel').disabled = !selected.size;
+        const spans = m.placements.filter((p) => p.span.k > 1).length;
+        document.getElementById('readout').textContent =
+          `${S.plural(m.placements.length, 'placement')} · ${S.plural(spans, 'merged space')} · up to ${S.maxK(m.L)}U here`;
+      }
+
+      svg.addEventListener('pointerdown', (e) => {
+        const p = S.worldAt(svg, e);
+        if (tool === 'select') {
+          drag = { start: p, at: p, add: e.shiftKey, moved: false };
+          svg.setPointerCapture(e.pointerId);
+          return;
+        }
+        const c = S.cellAt(m.L, p);
+        if (!c) return;
+        const here = S.placementAt(m, c.id);
+        if (tool === 'set') {
+          if (!block) return;
+          S.place(m, here ? here.span : S.span1(c), block);
+        } else if (tool === 'split') {
+          if (!here || here.span.k === 1) return void flash('That isn’t a merged space.');
+          S.split(m, here.id);
+        }
+        draw();
+      });
+      svg.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        drag.at = S.worldAt(svg, e);
+        const d = Math.hypot(drag.at[0] - drag.start[0], drag.at[1] - drag.start[1]);
+        if (d > 6) drag.moved = true;
+        if (drag.moved) draw();
+      });
+      svg.addEventListener('pointerup', () => {
+        if (!drag) return;
+        const { start, at, add, moved } = drag;
+        drag = null;
+        if (moved) {
+          // A box: every space whose middle is in it (a whole merged space comes along).
+          const [x0, x1] = [Math.min(start[0], at[0]), Math.max(start[0], at[0])];
+          const [y0, y1] = [Math.min(start[1], at[1]), Math.max(start[1], at[1])];
+          const hit = m.L.cells.filter((c) => c.mid[0] >= x0 && c.mid[0] <= x1 && c.mid[1] >= y0 && c.mid[1] <= y1);
+          if (!add) selected = new Set();
+          for (const c of hit) selected.add(c.id);
+        } else {
+          const c = S.cellAt(m.L, start);
+          if (c) {
+            const here = S.placementAt(m, c.id);
+            const ids = here && here.span.k > 1 ? here.span.cells : [c.id];
+            const on = ids.every((id) => selected.has(id));
+            for (const id of ids) on ? selected.delete(id) : selected.add(id);
+          } else if (!add) selected = new Set();
+        }
+        draw();
+      });
+
+      document.getElementById('merge').onclick = () => {
+        const s = selectionSpan();
+        if (!s.span) return;
+        S.place(m, s.span, null);
+        selected = new Set();
+        draw();
+      };
+      document.getElementById('clearSel').onclick = () => {
+        selected = new Set();
+        draw();
+      };
+      document.getElementById('undo').onclick = () => S.undo(m) && draw();
+      document.getElementById('clear').onclick = () => {
+        m = S.model(m.L.id);
+        selected = new Set();
+        draw();
+      };
+      for (const b of document.querySelectorAll('#tools button')) b.onclick = () => setTool(b.dataset.tool);
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+          e.preventDefault();
+          S.undo(m) && draw();
+        }
+        if (e.key === 'Escape') {
+          selected = new Set();
+          draw();
+        }
+      });
+      function flash(text) {
+        const st = document.getElementById('status');
+        st.textContent = text;
+        st.className = 'status bad';
+      }
+
+      setLayout('straight');
+      setTool('select');
+    </script>
+  </body>
+</html>
