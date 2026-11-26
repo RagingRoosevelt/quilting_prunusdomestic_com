@@ -188,23 +188,37 @@
         };
       }
 
-      // Pointing and clicking on the quilt (mouse), and Split and Erase.
+      // Set on the quilt: press shows the lit spaces, dragging moves them, letting go places.
+      let pressed = false;
       svg.addEventListener('pointermove', (e) => {
-        if (carry || tool !== 'set' || e.pointerType === 'touch') return;
+        if (carry || tool !== 'set' || (e.pointerType === 'touch' && !pressed)) return;
         hover = spanNear(S.worldAt(svg, e));
         draw();
       });
       svg.addEventListener('pointerleave', () => {
-        if (carry) return;
+        if (carry || pressed) return;
+        hover = null;
+        draw();
+      });
+      svg.addEventListener('pointerup', (e) => {
+        if (!pressed) return;
+        pressed = false;
+        if (hover && block) S.place(m, hover, block);
+        hover = e.pointerType === 'touch' ? null : spanNear(S.worldAt(svg, e));
+        draw();
+      });
+      svg.addEventListener('pointercancel', () => {
+        pressed = false;
         hover = null;
         draw();
       });
       svg.addEventListener('pointerdown', (e) => {
         const p = S.worldAt(svg, e);
         if (tool === 'set') {
-          const s = spanNear(p);
-          if (s && block) S.place(m, s, block);
-          hover = e.pointerType === 'touch' ? null : spanNear(p);
+          if (e.button !== 0) return;
+          pressed = true;
+          svg.setPointerCapture(e.pointerId);
+          hover = spanNear(p);
           return draw();
         }
         const c = S.cellAt(m.L, p);
