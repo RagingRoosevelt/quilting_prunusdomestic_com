@@ -44,12 +44,19 @@
           <div class="tiles" id="blocks"></div>
           <div class="hint">Drag a block onto the quilt, or click one, then click on the quilt.</div>
         </section>
+        <section id="dataSection">
+          <h2>Data blocks</h2>
+          <div class="tiles" id="dataBlocks"></div>
+          <div class="hint" id="dataHint"></div>
+        </section>
         <div class="status" id="status"></div>
         <section class="questions">
           <h2>Questions this raises</h2>
           <ol class="hint">
             <li>Pressing shows a block at the slider’s size. Once you drag, the drag decides the size, and it can go smaller than the slider. Should a drag never go below the slider’s size instead?</li>
             <li>A drag grows from the space you press on, which stays a corner (as B). Should it grow from the middle instead?</li>
+            <li>A data block over several spaces still shows one week or month, just bigger. Should it hold one week or month per space it covers instead (a 2U Week Strip showing 4 weeks)?</li>
+            <li>Each data block takes the first week or month not on the quilt yet, and replacing one gives its number to the new block. Is that how you’d expect numbers to go with spanning blocks?</li>
             <li>With two ways to choose the size, does each earn its place (the slider for many of one size, the drag for one-offs), or is one enough?</li>
           </ol>
         </section>
@@ -86,7 +93,11 @@
         block = S.blocksFor(m.L.shape)[0].id;
         S.layoutPicker(document.getElementById('layout'), id, setLayout);
         document.getElementById('layoutNote').textContent = m.L.note ?? '';
-        const tiles = S.palette(document.getElementById('blocks'), m.L.shape, block, pick);
+        const tiles = [
+          ...S.palette(document.getElementById('blocks'), m.L.shape, block, pick),
+          ...S.palette(document.getElementById('dataBlocks'), m.L.shape, block, pick, S.dataBlocksFor(m.L.shape)),
+        ];
+        document.getElementById('dataSection').hidden = !S.dataBlocksFor(m.L.shape).length;
         for (const [id, tile] of tiles) {
           tile.classList.add('drag');
           tile.addEventListener('pointerdown', (e) => startCarry(e, id, tile));
@@ -102,7 +113,7 @@
       }
       function pick(id) {
         block = id;
-        for (const t of document.querySelectorAll('#blocks .tile')) t.classList.toggle('on', t.dataset.block === id);
+        for (const t of document.querySelectorAll('.tiles .tile')) t.classList.toggle('on', t.dataset.block === id);
         setTool('set');
       }
       function setTool(t) {
@@ -126,7 +137,7 @@
         document.getElementById('sizeHint').textContent =
           m.L.shape === 'hex'
             ? 'Hexagons can’t join into a bigger hexagon: every block is 1U.'
-            : `A ${k}U block covers ${S.plural(k * k, 'space')}, ${words} ${k} spaces across.`;
+            : `A ${k}U block covers ${S.plural(k * k, 'space')}, ${words} ${S.plural(k, 'space')} across.`;
       }
 
       /** The smallest span holding both spaces, with the first at one of its corners (as B). */
@@ -162,11 +173,21 @@
         const b = carry?.id ?? block;
         if (hover && b && tool === 'set') {
           const replaced = S.overlapping(m, hover).filter((p) => p.block || p.span.k > 1);
-          preview = { poly: hover.poly, frame: hover.frame, block: b, tone: replaced.length ? 'replace' : 'ok' };
-          st.textContent = `${hover.k}U · ${S.plural(hover.cells.length, 'space')}` + (replaced.length ? ` · replaces ${S.plural(replaced.length, 'block')}` : '');
+          const n = S.nextNumber(m, b, hover);
+          preview = { poly: hover.poly, frame: hover.frame, span: hover, block: b, n, tone: replaced.length ? 'replace' : 'ok' };
+          st.textContent =
+            `${hover.k}U · ${S.plural(hover.cells.length, 'space')}` +
+            (n ? ` · ${S.dataLabel(b, n)}` : '') +
+            (replaced.length ? ` · replaces ${S.plural(replaced.length, 'block')}` : '');
           st.className = 'status ' + (replaced.length ? 'bad' : 'ok');
         }
         S.render(svg, m, { preview, lit: preview ? hover.cells : undefined });
+        const next = S.dataBlocksFor(m.L.shape)
+          .filter((d, i, all) => all.findIndex((x) => x.data === d.data) === i)
+          .map((d) => S.dataLabel(d.id, S.nextNumber(m, d.id)) || `no ${d.data}s left`);
+        document.getElementById('dataHint').textContent =
+          'Each takes the next week or month of a sample year of daily highs, in the app’s temperature colors.' +
+          (next.length ? ` Next: ${next.join(', ')}.` : '');
         const spans = m.placements.filter((p) => p.span.k > 1).length;
         document.getElementById('readout').textContent =
           `${S.plural(m.placements.length, 'block')} · ${spans} spanning · up to ${S.maxK(m.L)}U here`;

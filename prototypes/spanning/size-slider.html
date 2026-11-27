@@ -121,7 +121,7 @@
         document.getElementById('sizeHint').textContent =
           m.L.shape === 'hex'
             ? 'Hexagons can’t join into a bigger hexagon: every block is 1U.'
-            : `A ${k}U block covers ${S.plural(k * k, 'space')}, ${words} ${k} spaces across.`;
+            : `A ${k}U block covers ${S.plural(k * k, 'space')}, ${words} ${S.plural(k, 'space')} across.`;
         hover = null;
         draw();
       }

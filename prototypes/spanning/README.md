@@ -23,4 +23,6 @@ from the network. Open `index.html` in a browser (file:// works).
   the quilt state with Undo, and drawing.
 - `proto.css`: shared look (from the EPP prototypes).
 - `merge-select.html`, `drag-set.html`, `size-slider.html`: one direction each; `drag-size.html`
-  combines the last two. Every page ends with "Questions this raises".
+  combines the last two, with data blocks too (Week Strip, Week Fan, Month Strip as the app's spec 025
+  blocks: each placement takes the next week or month not on the quilt, colored from the app's sample
+  daily highs and temperature scale; square layouts only). Every page ends with "Questions this raises".

@@ -430,11 +430,83 @@
     },
     { id: 'plain-hex', name: 'Plain', shape: 'hex', pieces: [{ poly: UNIT.hex, fill: C.sage }] },
   ];
+  // ---- Data blocks (as the app's spec 025) -----------------------------------------------------
+  // A piece with `day` (0-based) takes that day's color: the day of the week or month the
+  // placement shows (its `n`), from the app's sample year of daily highs and its temperature scale.
+
+  const HIGH = (() => {
+    // The app's sample series (model/data-samples.ts, seed 2027): the same draws, highs kept.
+    let s = 2027;
+    const r = () => (s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32;
+    const season = (d, peak) => Math.cos((2 * Math.PI * (d - peak)) / 365);
+    const out = [];
+    let drift = 0;
+    for (let d = 0; d < 365; d++) {
+      drift = drift * 0.7 + (r() - 0.5) * 8;
+      out.push(Math.round(58 + 24 * season(d, 200) + drift));
+      r(); // low
+      if (r() < 0.3) r(); // mood
+      if (r() >= 0.7) r(); // rain
+    }
+    return out;
+  })();
+  const TEMP_EDGES = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+  const TEMP_COLORS = ['#1c2448', '#3068b0', '#96c4e8', '#60c4d0', '#b0dec4', '#489648', '#b4c83c', '#f8d848', '#ec8028', '#c4282c', '#8c2226'];
+  const tempFill = (v) => TEMP_COLORS[TEMP_EDGES.filter((e) => v >= e).length];
+  const MONTH_DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const DATA = {
+    week: { count: 52, label: (n) => `Wk ${n}`, day: (n, i) => (n - 1) * 7 + i },
+    month: {
+      count: 12,
+      label: (n) => MONTHS[n - 1],
+      day: (n, i) => (i < MONTH_DAYS[n - 1] ? MONTH_DAYS.slice(0, n - 1).reduce((a, b) => a + b, 0) + i : null),
+    },
+  };
+  /** A data piece's color: its day's high, black for places past the month's days (as the app). */
+  const dayFill = (kind, n, i) => {
+    const d = DATA[kind].day(n, i);
+    return d === null ? '#18181a' : tempFill(HIGH[d]);
+  };
+  const bars = (n) => Array.from({ length: n }, (_, i) => ({ poly: sq(i / n, 0, (i + 1) / n, 1), day: i }));
+  /** Seven wedges from the top left corner, day 1 along the top edge (the app's Week Fan). */
+  function fan(n) {
+    const edge = (deg) => {
+      const t = (deg * Math.PI) / 180;
+      return deg <= 45 ? [1, Math.tan(t)] : [1 / Math.tan(t), 1];
+    };
+    return Array.from({ length: n }, (_, i) => {
+      const [a, b] = [(90 * i) / n, (90 * (i + 1)) / n];
+      return { poly: [[0, 0], edge(a), ...(a < 45 && b > 45 ? [[1, 1]] : []), edge(b)], day: i };
+    });
+  }
+  const DATA_BLOCKS = [
+    { id: 'week-strip', name: 'Week Strip', shape: 'square', data: 'week', sample: 20, pieces: bars(7) },
+    { id: 'week-fan', name: 'Week Fan', shape: 'square', data: 'week', sample: 18, pieces: fan(7) },
+    { id: 'month-strip', name: 'Month Strip', shape: 'square', data: 'month', sample: 4, pieces: bars(31) },
+  ];
+
   const blocksFor = (shape) => BLOCKS.filter((b) => b.shape === shape);
-  const blockById = (id) => BLOCKS.find((b) => b.id === id);
+  const dataBlocksFor = (shape) => DATA_BLOCKS.filter((b) => b.shape === shape);
+  const blockById = (id) => BLOCKS.find((b) => b.id === id) ?? DATA_BLOCKS.find((b) => b.id === id);
+  /** The number a data block placed on `span` shows: the first of its kind not on the quilt
+   *  (leaving out what the span replaces). */
+  function nextNumber(m, blockId, span) {
+    const kind = blockById(blockId)?.data;
+    if (!kind) return undefined;
+    const gone = new Set(span ? overlapping(m, span).map((p) => p.id) : []);
+    const used = new Set(m.placements.filter((p) => !gone.has(p.id) && blockById(p.block)?.data === kind).map((p) => p.n));
+    for (let n = 1; n <= DATA[kind].count; n++) if (!used.has(n)) return n;
+    return undefined;
+  }
+  const dataLabel = (blockId, n) => {
+    const kind = blockById(blockId)?.data;
+    return kind && n ? DATA[kind].label(n) : '';
+  };
 
   // ---- The quilt being designed ----------------------------------------------------------------
-  // placements: { id, span, block (id or null: a merged space with nothing set) }.
+  // placements: { id, span, block (id or null: a merged space with nothing set), n (a data
+  // block's week or month) }.
 
   function model(layoutId) {
     const L = layout(layoutId);
@@ -457,9 +529,10 @@
   /** Put `block` (or a merged empty space, null) on `span`, replacing what it touches. */
   function place(m, span, block) {
     snapshot(m);
+    const n = nextNumber(m, block, span);
     const gone = new Set(overlapping(m, span).map((p) => p.id));
     m.placements = m.placements.filter((p) => !gone.has(p.id));
-    m.placements.push({ id: m.next++, span, block });
+    m.placements.push({ id: m.next++, span, block, n });
   }
   /** A spanning placement back to single spaces: its block stays in its first space (the anchor). */
   function split(m, id) {
@@ -467,7 +540,7 @@
     if (!p || p.span.k === 1) return false;
     snapshot(m);
     m.placements = m.placements.filter((x) => x !== p);
-    if (p.block) m.placements.push({ id: m.next++, span: span1(cellById(m.L, p.span.anchor)), block: p.block });
+    if (p.block) m.placements.push({ id: m.next++, span: span1(cellById(m.L, p.span.anchor)), block: p.block, n: p.n });
     return true;
   }
   function erase(m, id) {
@@ -486,9 +559,19 @@
     return e;
   }
   /** A block's pieces drawn on a frame. */
-  function drawBlock(g, block, frame, stroke = 'rgba(0,0,0,0.25)', width = 0.6) {
-    for (const piece of block.pieces)
-      el('polygon', { points: pts(piece.poly.map((p) => at(frame, p))), fill: piece.fill, stroke, 'stroke-width': width }, g);
+  function drawBlock(g, block, frame, n, stroke = 'rgba(0,0,0,0.25)', width = 0.6) {
+    for (const piece of block.pieces) {
+      const fill = piece.day === undefined ? piece.fill : dayFill(block.data, n ?? block.sample, piece.day);
+      el('polygon', { points: pts(piece.poly.map((p) => at(frame, p))), fill, stroke, 'stroke-width': width }, g);
+    }
+  }
+  /** A data placement's week or month, low on the block. */
+  function drawLabel(g, block, n, span) {
+    const text = dataLabel(block, n);
+    if (!text) return;
+    const [x, y] = at(span.frame, [0.5, 0.86]);
+    const e = el('text', { x, y, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-size': 6 + 4 * span.k, 'font-weight': 600, fill: '#1f2f4d', stroke: '#fff', 'stroke-width': 0.4 * (6 + 4 * span.k), 'stroke-linejoin': 'round', 'paint-order': 'stroke' }, g);
+    e.textContent = text;
   }
   /**
    * The quilt: background, sashing, empty spaces, placements, then overlays:
@@ -511,7 +594,8 @@
       const g = el('g', { 'data-placement': p.id }, svg);
       if (p.block) {
         const b = blockById(p.block);
-        drawBlock(g, b, p.span.frame);
+        drawBlock(g, b, p.span.frame, p.n);
+        drawLabel(g, p.block, p.n, p.span);
       } else {
         // A merged space with nothing in it yet.
         el('polygon', { points: pts(p.span.poly), fill: '#ece6d8' }, g);
@@ -539,7 +623,10 @@
     const pv = overlay.preview;
     if (pv) {
       const g = el('g', { opacity: pv.block ? 0.75 : 1 }, svg);
-      if (pv.block) drawBlock(g, blockById(pv.block), pv.frame);
+      if (pv.block) {
+        drawBlock(g, blockById(pv.block), pv.frame, pv.n);
+        if (pv.span) drawLabel(g, pv.block, pv.n, pv.span);
+      }
       const tone = { ok: ['rgba(25,118,210,0.18)', '#1976d2'], replace: ['rgba(245,124,0,0.2)', '#f57c00'], bad: ['rgba(211,47,47,0.18)', '#d32f2f'] }[pv.tone ?? 'ok'];
       el('polygon', { points: pts(pv.poly), fill: pv.block ? 'none' : tone[0], stroke: tone[1], 'stroke-width': 3 }, svg);
     }
@@ -559,7 +646,7 @@
               : { o: [0, 0], u: [1, 0], v: [0, 1] };
     const box = { hex: '-1.1 -1.1 2.2 2.2', tri: '-0.05 -0.05 1.1 0.97', diamond: '-0.05 -0.05 1.6 0.97' }[block.shape] ?? '-0.05 -0.05 1.1 1.1';
     svg.setAttribute('viewBox', box);
-    drawBlock(svg, block, f, 'rgba(0,0,0,0.3)', 0.01);
+    drawBlock(svg, block, f, undefined, 'rgba(0,0,0,0.3)', 0.01);
     return svg;
   }
   /** The SVG point under a pointer event. */
@@ -585,10 +672,10 @@
     sel.onchange = () => onChange(sel.value);
   }
   /** Fill a .tiles box with the blocks for a shape; returns the tiles by block id. */
-  function palette(box, shape, current, onPick) {
+  function palette(box, shape, current, onPick, list = blocksFor(shape)) {
     box.replaceChildren();
     const tiles = new Map();
-    for (const b of blocksFor(shape)) {
+    for (const b of list) {
       const tile = document.createElement('button');
       tile.className = 'tile' + (b.id === current ? ' on' : '');
       tile.dataset.block = b.id;
@@ -611,7 +698,7 @@
 
   window.SPAN = {
     LAYOUTS, layout, spansOf, maxK, spanFor, span1, cellById, cellAt, nearestCell, inside, centroid,
-    BLOCKS, blocksFor, blockById, model, undo, place, split, erase, placementAt, overlapping,
+    BLOCKS, blocksFor, dataBlocksFor, blockById, nextNumber, dataLabel, model, undo, place, split, erase, placementAt, overlapping,
     render, blockIcon, worldAt, layoutPicker, palette, SPAN_WORDS, plural,
   };
 })();
