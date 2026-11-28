@@ -34,6 +34,15 @@ already in the format), spec 007 (block editor), spec 010 (printing), specs 029 
 - Sharing: the reference image is kept with the project; exporting the block as a `.rrqbl` asks
   whether to keep the reference image with it ("it is kept with the project but when exporting a
   rrqbl, the user is asked if they want to keep the reference image with the block or not").
+  Adding an FPP block to My library asks the same ("ask about the reference image on import").
+  Building a pack leaves it out by default, with a choice to include it.
+- No converting: "regular blocks stay as regular blocks. fpp stays as fpp block."
+- Drawing: "fpp blocks will use the same seam line tools as other blocks", plus FPP's own tools: the
+  reference image, sections and patch order, the sewability check.
+- Shape: set when the block is made; "fpp block shape can change as you make a copy of the fpp
+  block" (the copy takes the new shape, the original keeps its own).
+- Transparency (patch colors and reference image) is a view setting for the quilter, not saved with
+  the block: "transparency is a view setting for the user".
 
 ## Today
 
@@ -65,18 +74,25 @@ reference, draw over it, set the patch colors to 50% and the reference to 70%, p
 above the design and still draw and select seams, then hide it.
 
 1. **Given** New block, **Then** FPP is a block type beside the usual one, with a shape (square,
-   triangle, 60° diamond, hexagon) and a finished size, as other blocks have.
+   triangle, 60° diamond, hexagon) and a finished size, as other blocks have. It's drawn with the
+   same seam-line tools as other blocks, plus FPP's own (reference image, sections and sewing
+   order, sewability). An FPP block stays FPP and an ordinary block stays ordinary: there's no
+   converting between them.
+2a. **Given** an FPP block, **When** the quilter makes a copy, **Then** the copy can take another
+   shape; the original keeps its own.
 2. **Given** an FPP block, **Then** its editor has a **Layout** tab with the block's size and shape,
    and the reference image: add or replace the picture, its size, its position over the block, and
    on or off.
 3. **Given** a reference image, **Then** the patch colors and the reference each have their own
-   transparency, and the reference draws above or below the design. Wherever it's drawn, taps and
-   drags go to the design.
+   transparency (a view setting of the quilter's, kept in the app's settings, not with the block),
+   and the reference draws above or below the design. Wherever it's drawn, taps and drags go to the
+   design.
 4. The reference image is saved with the block in the project, and never printed or drawn in
    quilts.
-5. **Given** an FPP block with a reference image, **When** it's exported as a `.rrqbl`, **Then** the
-   quilter is asked whether to include the reference image; without it, the block exports with no
-   reference.
+5. **Given** an FPP block with a reference image, **When** it's exported as a `.rrqbl` or added to
+   My library, **Then** the quilter is asked whether to include the reference image; without it,
+   the block goes with no reference. **When** a pack is built, **Then** reference images are left
+   out unless the quilter chooses to include them.
 
 ### User Story 1 - Split a block into sections and number it (Priority: P1)
 
@@ -131,7 +147,12 @@ automatically; every section shows as sewable.
   block editor's Layout tab (beside the block's size and shape): shown or hidden, its own transparency
   and the patch colors' own transparency, drawn above or below the design; drawing only (all
   interaction goes to the design), saved with the block in the project, never printed or shown in
-  quilts. A `.rrqbl` export MUST ask whether to include it.
+  quilts. A `.rrqbl` export and adding to My library MUST ask whether to include it; packs leave it
+  out by default, with a choice. Transparency is the quilter's view setting (app settings).
+- **FR-007**: An FPP block MUST stay FPP and an ordinary block ordinary (no converting). An FPP
+  block's shape MUST be changeable only by making a copy in another shape.
+- **FR-008**: FPP blocks MUST be drawn with the same seam-line tools as other blocks (spec 007), plus
+  the reference image, sections and sewing order, and the sewability check.
 
 ## Success Criteria
 
