@@ -14,6 +14,20 @@ Related: spec 001 (FR-093 foundation patterns), spec 003 (FR-038: blocks store f
 already in the format), spec 007 (block editor), spec 010 (printing), specs 029 / 030 / 038
 (Foundation paper piecing technique, the hint that suggests it).
 
+## Clarifications
+
+### Session 2026-11-28 (owner)
+
+- A reference image matters most: "an important part of FPP, to me, is the ability to do the FPP
+  design over top of a reference image". It can be turned on and off; the patch colors and the
+  reference image each have their own transparency; and the reference draws above or below the
+  design ("affects only render, not what gets interacted with": taps and drags always reach the
+  design).
+- FPP is a new type of block, not a type of quilt: "I think we should treat FPP as a new type of
+  block, not as a type of quilt".
+- An FPP block has a shape, from the block shapes we have (square, triangle, 60° diamond, hexagon;
+  more as blocks get more shapes), and a size, set as for other blocks.
+
 ## Today
 
 - The format has `block.foundation.sections` (ordered patch ids, `needsReview`), kept in step with
@@ -27,10 +41,30 @@ already in the format), spec 007 (block editor), spec 010 (printing), specs 029 
   unprinted side along the printed lines, in number order.
 - **Section**: a part of the block pieced on one foundation, sewn in a sequence (1, 2, 3…), each new
   piece covering a straight line across what's sewn so far. Sections are then joined (A to B…).
+- **FPP block**: a block of its own type (beside seam-line blocks), with a shape and a finished size
+  like other blocks, sections and sewing numbers, and optionally a reference image it's designed
+  over. It's placed in quilts as any block of its shape is.
+- **Reference image**: a picture the design is drawn over (a pattern, a photo of a quilt), shown at
+  its own transparency, above or below the design, or hidden. It's a drawing aid only.
 - **Sewable**: a section is sewable when every next piece is joined by one straight seam to the pieces
   before it.
 
 ## User Scenarios & Testing
+
+### User Story 0 - Make an FPP block over a reference image (Priority: P1)
+
+**Independent Test**: New block, type FPP, square 8 in: add a photo of a pineapple block as the
+reference, draw over it, set the patch colors to 50% and the reference to 70%, put the reference
+above the design and still draw and select seams, then hide it.
+
+1. **Given** New block, **Then** FPP is a block type beside the usual one, with a shape (square,
+   triangle, 60° diamond, hexagon) and a finished size, as other blocks have.
+2. **Given** an FPP block, **Then** the quilter can add a reference image, place it over the block,
+   and turn it on and off.
+3. **Given** a reference image, **Then** the patch colors and the reference each have their own
+   transparency, and the reference draws above or below the design. Wherever it's drawn, taps and
+   drags go to the design.
+4. The reference image is saved with the block, and never printed or drawn in quilts.
 
 ### User Story 1 - Split a block into sections and number it (Priority: P1)
 
@@ -72,11 +106,18 @@ automatically; every section shows as sewable.
 - **FR-001**: The block editor MUST offer a Foundation view that proposes sections and sewing numbers
   and lets the quilter change them, showing which sections are sewable.
 - **FR-002**: Sections and numbers MUST be saved with the block. The existing foundation field holds
-  each section's sewing order; the join order of sections (A+B, then C) needs a new field, so this
-  feature brings a new project and block file format version with a migration (spec 003).
+  each section's sewing order; the join order of sections (A+B, then C), the FPP block type and its
+  reference image need new fields, so this feature brings a new project and block file format
+  version with a migration (spec 003).
 - **FR-003**: Printing MUST produce mirrored foundation patterns at true size with numbers, seam
   allowance, fill style and page packing, plus oversize cutting sizes.
 - **FR-004**: Blocks that can't be foundation pieced MUST be reported with the reason.
+- **FR-005**: FPP MUST be a block type of its own (not a quilt type), with a shape from the existing
+  block shapes and a finished size set as for other blocks; it's placed in quilts like any block of
+  its shape.
+- **FR-006**: An FPP block MUST support a reference image: shown or hidden, its own transparency
+  and the patch colors' own transparency, drawn above or below the design; drawing only (all
+  interaction goes to the design), saved with the block, never printed or shown in quilts.
 
 ## Success Criteria
 
