@@ -26,7 +26,7 @@ What changed in each version of RRQuilts, newest first.
 
 - Re-color colorways.
 - Colorways that follow another colorway.
-- Highlighting of every piece in a color.
+- Highlighting of every piece in a color, from its swatch.
 - [major] Palette swaps for rosette colorings.
 - A Find tool in English paper piecing quilts.
 - [major] Hand-sized cuts for English paper piecing quilts, with aspect ratios.
@@ -41,7 +41,7 @@ What changed in each version of RRQuilts, newest first.
 ### Fixes
 
 - [major] Auto map in English paper piecing quilts.
-- Faster largest-rectangle cuts that skip narrow gaps.
+- Faster Largest rectangle cuts for English paper piecing quilts, which no longer cross narrow gaps.
 - Fabric photos in English paper piecing files.
 - Own colors and fabrics in rosettes added to My library.
 - The Crab Claws block's corner triangle.
@@ -73,7 +73,7 @@ What changed in each version of RRQuilts, newest first.
 - Colors and rosettes in exported English paper piecing quilts.
 - Shapes and rosettes in imported English paper piecing quilts.
 - Stuffing for 3D designs with a seam sewn twice.
-- Seams that meet within 0.04U count as closed.
+- Seams in 3D English paper piecing that meet within 0.04U count as closed.
 
 ## 0.9.0 (2026-11-24)
 
@@ -87,7 +87,7 @@ What changed in each version of RRQuilts, newest first.
 - Rosettes in block quilts.
 - English paper piecing shapes and rosettes in libraries and packs.
 - Demo projects.
-- An Even edge length tool.
+- An Even edge length tool, for sizing a block by its patches' edges.
 - Project seam allowances.
 - Title, author, license and notes in the new quilt wizard.
 - Older projects open and are upgraded to the new file version.
@@ -133,28 +133,29 @@ What changed in each version of RRQuilts, newest first.
 
 ### New features
 
-- [major] Several blocks on one month, week or day of a data quilt, each showing its own value.
-- [major] A choice of which quilt value each of a block's values shows.
-- Jan 1 as a single day at the start of a Weeks quilt.
-- Leap day choices for week and day quilts, and a 2-day week block variant.
-- [major] A grayscale view for quilts and blocks.
-- [major] Middle-click pick up of blocks, colors and data blocks.
-- Blocks lit from their number or value in a data quilt's list.
-- Erase and Find in data quilts.
+- [major] Data quilts with more than one block per month, week or day, such as one block for the
+  high and one for the low.
+- [major] Data blocks with several values, each showing whichever of the quilt's values you choose.
+- Weeks data quilts that start with Jan 1 on its own, so the last week ends on Dec 31.
+- Leap year options for week and day data quilts.
+- [major] A grayscale view of quilts and blocks, for checking light and dark values.
+- [major] Middle-click pick up of the block, color or data block under the pointer.
+- Highlighting of a data quilt's blocks from its list of numbers and values.
+- Erase and Find tools in data quilts.
 - [major] Older projects, block files, and libraries open and are upgraded. Files saved with this
   version need it or a newer one.
 
 ### Fixes
 
-- In-use marks for blocks used only as their 1-day variant.
+- Data blocks used only as their 1-day variant now show as in use.
 
 ## 0.7.1 (2026-10-23)
 
 ### Fixes
 
 - [major] Dialog buttons hidden under Safari's address bar on iPhones.
-- Undo of a picked day numeral in a data block.
-- The picked color cleared when a day numeral is picked.
+- Undo also takes back a data block's picked day numeral.
+- Picking a day numeral in a data block clears the picked color.
 
 ## 0.7.0 (2026-10-22)
 
@@ -208,7 +209,7 @@ What changed in each version of RRQuilts, newest first.
 - A side by side choice for imported quilts or fabric images already in the project.
 - Tags kept when a pack, library or tagged item is removed.
 - Selecting all of a library's blocks at once, with a count.
-- Shared categories across libraries in the filter.
+- Categories with the same name in different libraries shown once in the block filter.
 - Exact edges as the default for new On-Point, Variable Point and Diamond Point quilts.
 - Close buttons on every dialog, and projects reopening on their last tab.
 - [major] Painted empty block spaces in place of the Plain Block.
