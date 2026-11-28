@@ -72,7 +72,18 @@
       patches: [['top', [top, ur, c, ul], C.gold], ['left', [ul, c, bot, ll], C.dark], ['right', [c, ur, lr, bot], C.teal]],
     };
   }
-  const BLOCKS = [logCabin(), geese(), sawtooth(), kaleidoscope(), pineappleish(), tumbling()].map((b) => ({
+  /** The design made on the design page (g-design.html), kept in this browser, if any. */
+  function custom() {
+    try {
+      const c = JSON.parse(localStorage.getItem('fpp.custom') || 'null');
+      if (!c || !Array.isArray(c.patches) || !c.patches.length) return [];
+      const img = localStorage.getItem('fpp.custom.img');
+      return [{ id: 'custom', name: 'Your design', size: c.size, patches: c.patches.map((p) => [p.id, p.poly, p.color]), ref: img && c.ref ? { ...c.ref, href: img } : null, view: c.view ?? {} }];
+    } catch {
+      return [];
+    }
+  }
+  const BLOCKS = [...custom(), logCabin(), geese(), sawtooth(), kaleidoscope(), pineappleish(), tumbling()].map((b) => ({
     ...b,
     size: Array.isArray(b.size) ? b.size : [b.size, b.size],
     patches: b.patches.map(([id, poly, color]) => ({ id, poly, color })),
@@ -385,12 +396,19 @@
     svg.innerHTML = '';
     const sw = Math.max(w, h) / 300;
     const font = Math.max(w, h) / 22;
+    // A design's reference picture, under the patches or over them (view settings).
+    const v = block.view ?? {};
+    const ref = block.ref && v.showImg !== false && !o.noRef
+      ? el('image', { href: block.ref.href, x: block.ref.x, y: block.ref.y, width: block.ref.w, height: block.ref.h, opacity: v.imgOpacity ?? 0.8, preserveAspectRatio: 'none', 'pointer-events': 'none' })
+      : null;
+    if (ref && !v.above) svg.appendChild(ref);
+    const patchOp = ref ? (v.patchOpacity ?? 0.6) : 1;
     for (const p of block.patches) {
       const si = o.sectionOf?.get(p.id);
       const fill = o.fabric ? p.color : si === undefined ? '#ffffff' : SECTION_TINTS[si % SECTION_TINTS.length];
       const poly = el('polygon', {
         points: pts(p.poly), fill, stroke: '#555', 'stroke-width': sw, 'data-id': p.id,
-        'fill-opacity': o.dim?.has(p.id) ? 0.35 : 1, style: 'cursor:pointer',
+        'fill-opacity': (o.dim?.has(p.id) ? 0.35 : 1) * patchOp, style: 'cursor:pointer',
       });
       svg.appendChild(poly);
     }
@@ -405,6 +423,7 @@
       }
     const ring = (id, color, width) =>
       svg.appendChild(el('polygon', { points: pts(ix.byId.get(id).poly), fill: 'none', stroke: color, 'stroke-width': sw * width, 'stroke-linejoin': 'round', 'pointer-events': 'none' }));
+    if (ref && v.above) svg.appendChild(ref);
     o.hot?.forEach((id) => ring(id, '#2e7d32', 6));
     o.bad?.forEach((id) => ring(id, '#d32f2f', 6));
     if (o.focus) ring(o.focus, '#1976d2', 7);

@@ -17,6 +17,12 @@ works) or serve the folder.
 - `fpp-hyper.js` (`window.FPPH`): Leake et al. (SIGGRAPH 2021), from the paper: the planar mesh
   (edges split at T-junctions), maximal seams and the overlap check, the dual hypergraph, leaf
   plucking (sewing order reversed), counting every order, sections from section lines.
+- `fpp-draw.js` (`window.FPPD`): seam lines to patches (split where they meet, loose ends dropped,
+  faces traced), snapping, and stretching a seam to the seams it meets.
+- `g-design.html`: upload a picture (downscaled by choice, with a preview; source name and pixel
+  size kept), place and size it, show it above or below at its own transparency, draw seams to make
+  patches (coloured from the picture), and open any assistant on the design (kept in localStorage
+  as `fpp.custom`, which `fpp-core.js` puts first in every block list).
 - `a-suggested.html`, `b-paint.html`, `c-sequence.html`, `d-cut.html`, `e-adjust.html`,
   `f-hypergraph.html`: one way each.
 - `proto.css`: shared look (from the spanning and EPP prototypes).

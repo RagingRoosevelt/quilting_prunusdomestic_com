@@ -23,6 +23,8 @@
   function page(o) {
     const state = { block: F.BLOCKS[0], fabric: false, numbering: 'section' };
     const side = $('.side');
+    // Every page links back to the design page.
+    $('header.proto')?.insertBefore(h('a', { href: 'g-design.html' }, '✎ Your design'), $('header.proto h1')?.nextSibling ?? null);
     const svg = $('.stage svg');
 
     side.append(h('h2', {}, 'Block'));
