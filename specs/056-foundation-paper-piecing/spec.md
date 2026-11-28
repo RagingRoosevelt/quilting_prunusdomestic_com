@@ -31,6 +31,9 @@ already in the format), spec 007 (block editor), spec 010 (printing), specs 029 
   it. All of it is controlled from a **Layout** tab in the FPP block editor: "we'll set the block
   size and shape. then the reference image should be able to be sized and positioned as well.
   reference image and its size and position should be controllable from the layout tab."
+- Sharing: the reference image is kept with the project; exporting the block as a `.rrqbl` asks
+  whether to keep the reference image with it ("it is kept with the project but when exporting a
+  rrqbl, the user is asked if they want to keep the reference image with the block or not").
 
 ## Today
 
@@ -69,7 +72,11 @@ above the design and still draw and select seams, then hide it.
 3. **Given** a reference image, **Then** the patch colors and the reference each have their own
    transparency, and the reference draws above or below the design. Wherever it's drawn, taps and
    drags go to the design.
-4. The reference image is saved with the block, and never printed or drawn in quilts.
+4. The reference image is saved with the block in the project, and never printed or drawn in
+   quilts.
+5. **Given** an FPP block with a reference image, **When** it's exported as a `.rrqbl`, **Then** the
+   quilter is asked whether to include the reference image; without it, the block exports with no
+   reference.
 
 ### User Story 1 - Split a block into sections and number it (Priority: P1)
 
@@ -123,7 +130,8 @@ automatically; every section shows as sewable.
 - **FR-006**: An FPP block MUST support a reference image, chosen, sized and positioned in the FPP
   block editor's Layout tab (beside the block's size and shape): shown or hidden, its own transparency
   and the patch colors' own transparency, drawn above or below the design; drawing only (all
-  interaction goes to the design), saved with the block, never printed or shown in quilts.
+  interaction goes to the design), saved with the block in the project, never printed or shown in
+  quilts. A `.rrqbl` export MUST ask whether to include it.
 
 ## Success Criteria
 
