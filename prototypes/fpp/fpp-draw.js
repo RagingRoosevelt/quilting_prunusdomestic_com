@@ -30,7 +30,8 @@
    * Faces of these segments (the block's outline among them): polygons of the closed areas, with
    * the number of loose seam ends dropped.
    */
-  function faces(segs) {
+  /** The seams as a graph: points split where lines meet, loose ends dropped (counted). */
+  function graph(segs) {
     const cuts = segs.map(() => [0, 1]);
     for (let i = 0; i < segs.length; i++)
       for (let j = i + 1; j < segs.length; j++) {
@@ -67,6 +68,11 @@
           again = true;
         }
     }
+    return { pts, adj, loose };
+  }
+
+  function faces(segs) {
+    const { pts, adj, loose } = graph(segs);
     // Neighbors by angle; walk each directed edge's face, turning to the previous neighbor.
     const order = new Map();
     for (const [k, n] of adj) {
@@ -97,6 +103,30 @@
     // Inner faces turn one way; the outside face turns the other.
     const inner = out.filter((p) => area(p) > 1e-9);
     return { faces: inner, loose };
+  }
+
+  /**
+   * Junctions FPP can't sew: inside the block, every place seams meet must be a T (two arms in
+   * one straight line, all other seams on one side of it). An X (two seams crossing) or a Y (three
+   * at angles) can't be pieced. `inside(p)`: whether a point is off the block's outline.
+   */
+  function badJunctions(segs, inside) {
+    const { pts, adj } = graph(segs);
+    const out = [];
+    for (const [k, n] of adj) {
+      const p = pts.get(k);
+      if (!inside(p) || n.size < 3) continue;
+      const dirs = [...n].map((o) => { const q = pts.get(o); const d = sub(q, p); const L = Math.hypot(...d); return [d[0] / L, d[1] / L]; });
+      let t = false;
+      for (let i = 0; i < dirs.length && !t; i++)
+        for (let j = i + 1; j < dirs.length && !t; j++) {
+          if (Math.abs(cross(dirs[i], dirs[j])) > 1e-6 || dirs[i][0] * dirs[j][0] + dirs[i][1] * dirs[j][1] > 0) continue;
+          const side = dirs.filter((_, x) => x !== i && x !== j).map((d) => Math.sign(Math.round(cross(dirs[i], d) * 1e6)));
+          t = side.every((s2) => s2 === side[0]);
+        }
+      if (!t) out.push({ p, kind: n.size === 3 ? 'Y' : 'X' });
+    }
+    return out;
   }
 
   /** The nearest point on any segment to p, within r: [point, distance]. */
@@ -133,5 +163,5 @@
     return p && q ? [p, q] : null;
   }
 
-  window.FPPD = { faces, nearestOn, extend, meet };
+  window.FPPD = { faces, nearestOn, extend, meet, badJunctions };
 })();

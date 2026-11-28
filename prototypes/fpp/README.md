@@ -21,7 +21,10 @@ works) or serve the folder.
   faces traced), snapping, and stretching a seam to the seams it meets.
 - `g-design.html`: upload a picture (downscaled by choice, with a preview; source name and pixel
   size kept), place and size it, show it above or below at its own transparency, draw seams to make
-  patches (coloured from the picture), and open any assistant on the design (kept in localStorage
+  patches (coloured from the picture) with feedback as you draw (the seam being drawn green when it
+  keeps one section, orange when it means sections, red when no straight sectioning works; red
+  seams for cycles and overlaps, red dots for X and Y junctions, live sewing numbers), and open any
+  assistant on the design (kept in localStorage
   as `fpp.custom`, which `fpp-core.js` puts first in every block list).
 - `a-suggested.html`, `b-paint.html`, `c-sequence.html`, `d-cut.html`, `e-adjust.html`,
   `f-hypergraph.html`: one way each.

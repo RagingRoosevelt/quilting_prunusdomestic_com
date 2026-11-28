@@ -47,6 +47,7 @@
           <h2>Tools</h2>
           <div class="row"><button id="tDraw" aria-pressed="true">Draw seam</button><button id="tDelete" aria-pressed="false">Delete seam</button><button id="tMove" aria-pressed="false">Move picture</button></div>
           <div class="row" style="margin-top:6px"><button id="stretch" aria-pressed="true">Stretch to the next seams</button><button id="undo">Undo</button><button id="clear">Clear seams</button></div>
+          <div class="row" style="margin-top:6px"><button id="nums" aria-pressed="true">Sewing numbers</button></div>
           <div class="hint">Drag across the block to draw a seam. Stretched, it runs on to the seams it meets each way, so every end is a T. Off, its ends snap to the nearest seam or corner.</div>
         </div>
         <div>
@@ -59,7 +60,7 @@
           <div class="hint">Your design (and picture) is kept in this browser and shows first in each assistant’s block list.</div>
         </div>
       </div>
-      <div class="stage"><svg id="svg"></svg></div>
+      <div class="stage"><svg id="svg"></svg><div class="readout" id="live" style="display:none"></div></div>
     </div>
     <script src="fpp-core.js"></script>
     <script src="fpp-hyper.js"></script>
@@ -74,7 +75,7 @@
       // --- State (kept in localStorage for the assistant pages) ---
       let st = { size: [10, 10], seams: [], ref: null, src: null, view: { showImg: true, above: false, imgOpacity: 0.8, patchOpacity: 0.4 } };
       let img = null; // data URL of the kept picture
-      let tool = 'draw', stretch = true, history = [], drag = null, patches = [], loose = 0, warn = '';
+      let tool = 'draw', stretch = true, nums = true, history = [], drag = null, patches = [], loose = 0, warn = '';
       try {
         const s = JSON.parse(localStorage.getItem('fpp.design') || 'null');
         if (s) st = { ...st, ...s };
@@ -187,6 +188,7 @@
       $('tDelete').onclick = () => setTool('delete');
       $('tMove').onclick = () => setTool('move');
       $('stretch').onclick = () => { stretch = !stretch; press('stretch', stretch); };
+      $('nums').onclick = () => { nums = !nums; press('nums', nums); render(); };
       $('undo').onclick = () => { const s = history.pop(); if (s) { Object.assign(st, JSON.parse(s)); render(); } };
       $('clear').onclick = () => { save(); st.seams = []; render(); };
       const resize = () => {
@@ -246,6 +248,29 @@
         render();
       });
 
+      // --- Feasibility ---
+      const inside = (p) => p[0] > 1e-6 && p[0] < st.size[0] - 1e-6 && p[1] > 1e-6 && p[1] < st.size[1] - 1e-6;
+      const blockOf = (segs) => {
+        const r = D.faces(segs);
+        return { id: 'custom', size: st.size, patches: r.faces.map((poly, i) => ({ id: `p${i + 1}`, poly, color: '#ccc' })), loose: r.loose };
+      };
+      /** What a design sews as: one section, sections (straight cuts), or not at all; and why. */
+      function verdict(block, segs) {
+        const ids = block.patches.map((p) => p.id);
+        const bad = D.badJunctions(segs, inside);
+        if (ids.length < 2) return { kind: 'one', a: null, bad };
+        const a = H.analyze(block, ids);
+        if (a.ok) return { kind: 'one', a, bad };
+        const p = F.propose(block)[0];
+        return { kind: p ? 'sections' : 'no', a, p, bad };
+      }
+      const TONE = { one: '#2e7d32', sections: '#ef6c00', no: '#d32f2f' };
+      const SAY = {
+        one: 'keeps it one section',
+        sections: 'means it needs sections',
+        no: 'makes it impossible to piece with straight sections',
+      };
+
       // --- Draw and keep ---
       function render() {
         press('showImg', st.view.showImg !== false);
@@ -260,7 +285,11 @@
         const sorted = r.faces.map((poly) => ({ poly, m: mids(poly) })).sort((a, b) => a.m[1] - b.m[1] || a.m[0] - b.m[0]);
         patches = sorted.map((f, i) => ({ id: `p${i + 1}`, poly: f.poly, color: colorAt(f.m, i) }));
         const block = { id: 'custom', name: 'Your design', size: st.size, patches, ref: img && st.ref ? { ...st.ref, href: img } : null, view: st.view };
-        F.draw(svg, block, { fabric: true });
+        const v = verdict(block, allSegs());
+        // Sewing numbers while it sews as one section (as the paper's tool does).
+        const labels = new Map();
+        if (nums && v.kind === 'one' && v.a) v.a.order.forEach((id, i) => labels.set(id, String(i + 1)));
+        F.draw(svg, block, { fabric: true, labels });
         const [w, h] = st.size;
         const sw = Math.max(w, h) / 300;
         const line = (a, b, stroke, width, dash = '') => {
@@ -270,20 +299,48 @@
         };
         st.seams.forEach(([a, b]) => line(a, b, '#111', sw * 2));
         outline().forEach(([a, b]) => line(a, b, '#111', sw * 3));
+        // Seams that stop it being pieced (a cycle or overlapping seams), and X or Y junctions.
+        if (v.a && !v.a.ok) v.a.red.forEach((sm) => sm.forEach((e) => { const pq = v.a.m.edgePts.get(e); if (pq) line(pq[0], pq[1], '#d32f2f', sw * 5); }));
+        v.bad.forEach(({ p }) => {
+          const c = document.createElementNS(NS, 'circle');
+          Object.entries({ cx: p[0], cy: p[1], r: sw * 7, fill: '#d32f2f', stroke: '#fff', 'stroke-width': sw * 1.5, 'pointer-events': 'none' }).forEach(([k, val]) => c.setAttribute(k, val));
+          svg.appendChild(c);
+        });
+        const live = $('live');
+        live.style.display = 'none';
         if (drag?.kind === 'draw') {
           const seg = stretch ? D.extend(allSegs(), drag.a, drag.b) : [drag.a, drag.b];
-          if (seg) line(seg[0], seg[1], '#1976d2', sw * 3, `${sw * 6} ${sw * 4}`);
-          line(drag.a, drag.b, '#1976d2', sw * 4);
+          // The seam as it would be: green keeps one section, orange needs sections, red can't be pieced.
+          let tone = '#1976d2';
+          if (seg && Math.hypot(seg[1][0] - seg[0][0], seg[1][1] - seg[0][1]) > radius()) {
+            const segs = [...allSegs(), seg];
+            const pv = verdict(blockOf(segs), segs);
+            tone = TONE[pv.kind];
+            live.style.display = 'block';
+            live.style.color = tone;
+            live.textContent = `This seam ${SAY[pv.kind]}${pv.bad.length > v.bad.length ? ` (it makes ${pv.bad.length > v.bad.length + 1 ? 'crossings' : pv.bad.at(-1).kind === 'X' ? 'a crossing' : 'a Y junction'})` : ''}.`;
+          }
+          if (seg) line(seg[0], seg[1], tone, sw * 3, `${sw * 6} ${sw * 4}`);
+          line(drag.a, drag.b, tone, sw * 4);
         }
         // Status: patches, loose ends, and the seam hypergraph's verdict for one section.
         const s = $('status');
         s.className = 'status';
         if (patches.length < 2) s.textContent = 'Draw seams to make patches.';
         else {
-          const a = H.analyze(block, patches.map((p) => p.id));
-          s.innerHTML = `${patches.length} patches.` + (loose ? ` <span class="warn">${loose} seam end${loose > 1 ? 's' : ''} stop${loose > 1 ? '' : 's'} short of another seam (left out of the patches).</span>` : '') +
-            `<br>${a.ok ? `✓ Sews as one section (${a.count.toLocaleString()} sewing order${a.count > 1 ? 's' : ''}).` : 'Needs sections, or a seam changed: as one section its seams ' + (a.why === 'overlap' ? 'overlap.' : 'form a cycle.')}` + (warn ? `<br><span class="warn">${warn}</span>` : '');
-          s.classList.add(a.ok && !loose ? 'ok' : 'bad');
+          const a = v.a;
+          const kinds = { X: 'a crossing', Y: 'a Y junction' };
+          const lines2 = [`${patches.length} patches.`];
+          if (loose) lines2.push(`<span class="warn">${loose} seam end${loose > 1 ? 's' : ''} stop${loose > 1 ? '' : 's'} short of another seam (left out of the patches).</span>`);
+          if (v.kind === 'one') lines2.push(`✓ Sews as one section: ${a.count.toLocaleString()} sewing order${a.count > 1 ? 's' : ''}${nums ? ', one numbered here' : ''}.`);
+          else {
+            lines2.push(`As one section it can’t be pieced: ${a.why === 'overlap' ? 'seams overlap' : 'its seams form a cycle'} (red).`);
+            if (v.bad.length) lines2.push(`<span class="warn">${v.bad.length} junction${v.bad.length > 1 ? 's' : ''} can’t be sewn (red dots): ${[...new Set(v.bad.map((b2) => kinds[b2.kind]))].join(' and ')}. Paper piecing needs every seam to end in a T.</span>`);
+            lines2.push(v.kind === 'sections' ? `It sews in ${v.p.sections.length} sections (try A, D or F).` : '<span class="warn">No straight sectioning sews it: move or remove a red seam.</span>');
+          }
+          if (warn) lines2.push(`<span class="warn">${warn}</span>`);
+          s.innerHTML = lines2.join('<br>');
+          s.classList.add(v.kind === 'one' && !loose ? 'ok' : v.kind === 'sections' ? 'warnish' : 'bad');
         }
         // Try links.
         const tr = $('try');

@@ -88,3 +88,4 @@ button:disabled { opacity: 0.45; cursor: default; }
   .stage { height: 62vh; }
   .side { border-bottom: 0; border-top: 1px solid var(--line); }
 }
+.status.warnish { background: rgba(239, 108, 0, 0.12); }
