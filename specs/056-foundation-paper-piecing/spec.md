@@ -46,6 +46,13 @@ already in the format), spec 007 (block editor), spec 010 (printing), specs 029 
   below the design ("above/below is a view setting").
 - A copy in another shape keeps the drawing, "stretched or cut to fit": the seams scale with the
   block's size, then are cut to the new shape's outline (a seam wholly outside it goes).
+- Reference picture resolution: on import the quilter picks how far to downscale it, with a preview
+  before committing ("allow the user to pick how much they want the image to downscale and give
+  them a preview before they commit to their choice"). The block keeps how the picture was cropped
+  and placed relative to the original file, so the quilter can upload the original again later and
+  pick another resolution, with the crop and placement kept ("keep track of how the image was
+  cropped and positioned relative to the origional source image so the user can upload the image
+  again and pick something else for resolution handling later").
 - Printing: foundations print from both the block's Print tab and a quilt's Print tab. FPP printouts
   differ from other blocks' to match how FPP patterns are usually handed out; the details come later
   ("fpp printing will have some adjustments from other blocks in order to conform with how fpp
@@ -99,6 +106,12 @@ above the design and still draw and select seams, then hide it.
    design.
 4. The reference image is saved with the block in the project, and never printed or drawn in
    quilts.
+4a. **Given** a picture to use as the reference, **When** it's imported, **Then** the quilter picks
+   how far it's downscaled, seeing a preview at that size before committing, and can crop it.
+4b. **Given** a reference image, **Then** the block keeps its crop and placement in terms of the
+   original file (that file's size in pixels, the crop within it, and where it sits on the block).
+   **When** the quilter imports the original again with another resolution, **Then** the new
+   picture takes the same crop and placement.
 5. **Given** an FPP block with a reference image, **When** it's exported as a `.rrqbl` or added to
    My library, **Then** the quilter is asked whether to include the reference image; without it,
    the block goes with no reference. **When** a pack is built, **Then** reference images are left
@@ -164,6 +177,9 @@ automatically; every section shows as sewable.
   quilts. A `.rrqbl` export and adding to My library MUST ask whether to include it; packs leave it
   out by default, with a choice. Transparency and above or below are the quilter's view settings
   (app settings).
+- **FR-006a**: Importing a reference picture MUST let the quilter choose its downscaling, with a
+  preview before committing, and crop it. The block MUST keep the crop and placement relative to the
+  original file, so re-importing the original at another resolution keeps them.
 - **FR-007**: An FPP block MUST stay FPP and an ordinary block ordinary (no converting). An FPP
   block's shape MUST be changeable only by making a copy in another shape, its seams stretched and
   cut to fit.
