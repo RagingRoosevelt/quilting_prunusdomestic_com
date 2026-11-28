@@ -42,7 +42,10 @@ already in the format), spec 007 (block editor), spec 010 (printing), specs 029 
 - Shape: set when the block is made; "fpp block shape can change as you make a copy of the fpp
   block" (the copy takes the new shape, the original keeps its own).
 - Transparency (patch colors and reference image) is a view setting for the quilter, not saved with
-  the block: "transparency is a view setting for the user".
+  the block: "transparency is a view setting for the user". So is drawing the reference above or
+  below the design ("above/below is a view setting").
+- A copy in another shape keeps the drawing, "stretched or cut to fit": the seams scale with the
+  block's size, then are cut to the new shape's outline (a seam wholly outside it goes).
 
 ## Today
 
@@ -79,13 +82,15 @@ above the design and still draw and select seams, then hide it.
    order, sewability). An FPP block stays FPP and an ordinary block stays ordinary: there's no
    converting between them.
 2a. **Given** an FPP block, **When** the quilter makes a copy, **Then** the copy can take another
-   shape; the original keeps its own.
+   shape, its seams stretched to the new size and cut to the new shape's outline; the original
+   keeps its own. Sections and sewing order are kept where their patches still exist, and marked
+   for review.
 2. **Given** an FPP block, **Then** its editor has a **Layout** tab with the block's size and shape,
    and the reference image: add or replace the picture, its size, its position over the block, and
    on or off.
 3. **Given** a reference image, **Then** the patch colors and the reference each have their own
-   transparency (a view setting of the quilter's, kept in the app's settings, not with the block),
-   and the reference draws above or below the design. Wherever it's drawn, taps and drags go to the
+   transparency, and the reference draws above or below the design (both view settings of the
+   quilter's, kept in the app's settings, not with the block). Wherever it's drawn, taps and drags go to the
    design.
 4. The reference image is saved with the block in the project, and never printed or drawn in
    quilts.
@@ -148,9 +153,11 @@ automatically; every section shows as sewable.
   and the patch colors' own transparency, drawn above or below the design; drawing only (all
   interaction goes to the design), saved with the block in the project, never printed or shown in
   quilts. A `.rrqbl` export and adding to My library MUST ask whether to include it; packs leave it
-  out by default, with a choice. Transparency is the quilter's view setting (app settings).
+  out by default, with a choice. Transparency and above or below are the quilter's view settings
+  (app settings).
 - **FR-007**: An FPP block MUST stay FPP and an ordinary block ordinary (no converting). An FPP
-  block's shape MUST be changeable only by making a copy in another shape.
+  block's shape MUST be changeable only by making a copy in another shape, its seams stretched and
+  cut to fit.
 - **FR-008**: FPP blocks MUST be drawn with the same seam-line tools as other blocks (spec 007), plus
   the reference image, sections and sewing order, and the sewability check.
 
