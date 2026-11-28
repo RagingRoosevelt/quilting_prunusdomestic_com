@@ -14,5 +14,9 @@ works) or serve the folder.
   first, each first cut giving an alternative); numbering; drawing.
 - `fpp-ui.js` (`window.FPPUI`): the side panel (block picker, Sections/Fabric, numbering, the sewing
   report, questions) and Undo.
-- `a-suggested.html`, `b-paint.html`, `c-sequence.html`, `d-cut.html`, `e-adjust.html`: one way each.
+- `fpp-hyper.js` (`window.FPPH`): Leake et al. (SIGGRAPH 2021), from the paper: the planar mesh
+  (edges split at T-junctions), maximal seams and the overlap check, the dual hypergraph, leaf
+  plucking (sewing order reversed), counting every order, sections from section lines.
+- `a-suggested.html`, `b-paint.html`, `c-sequence.html`, `d-cut.html`, `e-adjust.html`,
+  `f-hypergraph.html`: one way each.
 - `proto.css`: shared look (from the spanning and EPP prototypes).

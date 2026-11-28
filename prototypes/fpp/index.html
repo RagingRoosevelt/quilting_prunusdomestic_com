@@ -29,6 +29,7 @@
         <a class="card" href="c-sequence.html"><h3>C. Tap in sewing order</h3><span class="hint">Tap pieces in the order you’d sew them. What can go next glows; a piece that can’t starts the next section.</span></a>
         <a class="card" href="d-cut.html"><h3>D. Cut along straight lines</h3><span class="hint">Tap dashed lines to cut the block into parts, as on paper. Each part is numbered for you.</span></a>
         <a class="card" href="e-adjust.html"><h3>E. Suggest, then adjust</h3><span class="hint">Start from the suggestion, then move a piece earlier, later, or into another section.</span></a>
+        <a class="card" href="f-hypergraph.html"><h3>F. Seam hypergraph</h3><span class="hint">Leake et al. (SIGGRAPH 2021): the seams as a hypergraph, pieceable when it’s acyclic. Sewing orders counted, another order on demand, plucking step by step, section lines by tapping seams.</span></a>
       </div>
       <h2 style="margin-top: 20px">The rule they share</h2>
       <p>
@@ -36,6 +37,17 @@
         line, with everything sewn so far on one side of it: the paper folds back along that line
         and the seam allowance is trimmed straight. Sections join the same way, as a tree: two
         parts at a time along a straight seam (A + B, C + D, then AB + CD).
+      </p>
+      <h2>Page F’s method</h2>
+      <p>
+        From “A Mathematical Foundation for Foundation Paper Pieceable Quilts” (Leake, Bernstein,
+        Davis, Agrawala, SIGGRAPH 2021), written from the paper (its FliPPer code has no license).
+        Each patch’s straight runs of interior edges are seams; the maximal ones (not part of a
+        longer seam) are hyperedges joining the patches along them. If two maximal seams share an
+        edge, or the hypergraph has a cycle, the section can’t be pieced. Otherwise plucking leaf
+        seams (one patch on no other seam) removes one patch at a time, and the reverse is a sewing
+        order. Every way of plucking gives every sewing order. Section lines are the designer’s; the
+        paper joins sections by ordinary sewing. On these blocks it agrees with pages A to E’s rule.
       </p>
       <h2>Blocks on every page</h2>
       <ul class="hint">

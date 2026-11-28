@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FPP hypergraph (Leake et al.)</title>
+    <link rel="stylesheet" href="proto.css" />
+  </head>
+  <body>
+    <header class="proto"><a href="index.html">← FPP</a><h1>F. Seam hypergraph</h1><span class="what">Leake et al. (SIGGRAPH 2021): pieceable when the seams’ hypergraph is acyclic; plucking leaf seams gives the sewing order backwards</span></header>
+    <div class="layout">
+      <div class="side"></div>
+      <div class="stage"><svg></svg></div>
+    </div>
+    <script src="fpp-core.js"></script>
+    <script src="fpp-hyper.js"></script>
+    <script src="fpp-ui.js"></script>
+    <script>
+      const F = window.FPP, H = window.FPPH, U = window.FPPUI;
+      const NS = 'http://www.w3.org/2000/svg';
+      const SEAM_COLORS = ['#1e88e5', '#43a047', '#fb8c00', '#8e24aa', '#00acc1', '#7cb342', '#f4511e', '#3949ab', '#c0ca33', '#6d4c41'];
+      let lines = new Set(), shuffle = 0, showSeams = true, stepSec = 0, step = null, box, stepBox;
+      const ui = U.page({
+        controls(panel) {
+          const another = U.h('button', {}, 'Another sewing order');
+          const clear = U.h('button', {}, 'No section lines');
+          const suggest = U.h('button', {}, 'Suggest section lines');
+          const undo = U.h('button', {}, 'Undo');
+          another.onclick = () => { shuffle++; render(); };
+          clear.onclick = () => { ui.undo.push([...lines]); lines = new Set(); step = null; render(); };
+          suggest.onclick = () => { ui.undo.push([...lines]); suggestLines(); step = null; render(); };
+          undo.onclick = () => { const s = ui.undo.pop(); if (s) { lines = new Set(s); step = null; render(); } };
+          const on = U.h('button', { 'aria-pressed': 'true' }, 'Show seams');
+          on.onclick = () => { showSeams = !showSeams; on.setAttribute('aria-pressed', String(showSeams)); render(); };
+          box = U.h('div');
+          stepBox = U.h('div');
+          panel.append(
+            U.h('h2', {}, 'Sewing order'), U.h('div', { class: 'row' }, another, on),
+            U.h('h2', { style: 'margin-top:8px' }, 'Section lines'), U.h('div', { class: 'row' }, suggest, clear, undo),
+            U.h('p', { class: 'hint' }, 'Tap a seam to make it a section line, or tap it again to take it away. Each colour is one maximal seam (a hyperedge); red seams stop the design from being pieced.'),
+            box, U.h('h2', { style: 'margin-top:8px' }, 'Plucking, step by step'), stepBox,
+          );
+        },
+        onBlock() { lines = new Set(); step = null; stepSec = 0; },
+        render,
+        questions: [
+          'Is a count of sewing orders useful, or just noise? (Square in a Square has over 100,000.)',
+          'Should “Another sewing order” be random, or step through them in a set order?',
+          'Is drawing each maximal seam in its own colour a help in the editor, or only when something’s wrong?',
+          'The paper leaves section lines to the designer and joins sections by ordinary sewing. Should we also check that sections join along straight seams (pages A to E do)?',
+          'Is “Plucking, step by step” worth having as a way to learn why an order works?',
+        ],
+      });
+
+      function whole() { return H.mesh(ui.state.block, ui.state.block.patches.map((p) => p.id)); }
+      /** Section lines from the suggested sections (the edges between them). */
+      function suggestLines() {
+        const b = ui.state.block;
+        const p = F.propose(b)[0];
+        lines = new Set();
+        if (!p) return;
+        const at = new Map();
+        p.sections.forEach((s, i) => s.forEach((id) => at.set(id, i)));
+        for (const [e, fs] of whole().edgeFaces) if (fs.length === 2 && at.get(fs[0]) !== at.get(fs[1])) lines.add(e);
+      }
+
+      function render() {
+        const b = ui.state.block;
+        const groups = H.sectionsFrom(b, lines);
+        // A seeded shuffle so "Another sewing order" changes them all, and other renders keep them.
+        let seed = shuffle * 9973 + 1;
+        const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+        const results = groups.map((ids) => {
+          const a = H.analyze(b, ids);
+          if (a.ok && shuffle) {
+            const p = H.pluck(a.H, ids, (ls) => ls[Math.floor(rnd() * ls.length)]);
+            if (p.ok) Object.assign(a, { order: p.order, steps: p.steps });
+          }
+          return a;
+        });
+        const sections = results.map((a, i) => a.order ?? groups[i]);
+        const extra = results.map((a, i) =>
+          `${F.LETTERS[i]}: ${a.ok ? `${a.count.toLocaleString()} sewing order${a.count > 1 ? 's' : ''}` : a.why === 'overlap' ? 'maximal seams overlap (red), so it can’t be pieced' : 'its seams form a cycle (red), so it can’t be pieced'}`).join(' · ');
+        const d = U.show(ui, sections, { extra });
+        // The pluck viewer: faces still in, plucked so far dimmed, the seam being plucked lit.
+        let dim = new Set(), focus = null, lit = null;
+        stepBox.innerHTML = '';
+        const sr = results[Math.min(stepSec, results.length - 1)];
+        if (sr && sr.ok && sr.steps.length) {
+          const chips = U.h('div', { class: 'row' });
+          results.forEach((r, i) => {
+            if (!r.ok || !r.steps.length) return;
+            const c = U.h('button', { 'aria-pressed': String(i === stepSec) }, F.LETTERS[i]);
+            c.onclick = () => { stepSec = i; step = 0; render(); };
+            chips.append(c);
+          });
+          const prev = U.h('button', {}, '◀');
+          const next = U.h('button', {}, '▶');
+          const k = step ?? -1;
+          prev.disabled = k < 0;
+          next.disabled = k >= sr.steps.length - 1;
+          prev.onclick = () => { step = k - 1 < 0 ? null : k - 1; render(); };
+          next.onclick = () => { step = k + 1; render(); };
+          const nth = (n) => `${n}${n % 10 === 1 && n % 100 !== 11 ? 'st' : n % 10 === 2 && n % 100 !== 12 ? 'nd' : n % 10 === 3 && n % 100 !== 13 ? 'rd' : 'th'}`;
+          // The k-th face plucked is the k-th from last sewn.
+          const say = k < 0 ? 'Start: the whole section. Each ▶ cuts off one face along a leaf seam.' : `Pluck ${k + 1}: the yellow seam is a leaf, so its face comes off; it’s sewn ${nth(sr.steps.length + 2 - (k + 1))}.`;
+          stepBox.append(chips, U.h('div', { class: 'row', style: 'margin-top:4px' }, prev, U.h('span', { class: 'hint' }, say), next));
+          if (k >= 0) {
+            for (let j = 0; j < k; j++) dim.add(sr.steps[j].face);
+            focus = sr.steps[k].face;
+            lit = sr.maximal[sr.steps[k].seam];
+          }
+        } else stepBox.append(U.h('p', { class: 'hint' }, 'Nothing to step through here.'));
+
+        F.draw(ui.svg, b, { ...d, fabric: ui.state.fabric, dim, focus });
+        const sw = Math.max(...b.size) / 300;
+        const m = whole();
+        const seg = (e, stroke, width, extra2 = {}) => {
+          const [p, q] = m.edgePts.get(e);
+          const l = document.createElementNS(NS, 'line');
+          Object.entries({ x1: p[0], y1: p[1], x2: q[0], y2: q[1], stroke, 'stroke-width': width, 'stroke-linecap': 'round', ...extra2 }).forEach(([k2, v]) => l.setAttribute(k2, v));
+          ui.svg.appendChild(l);
+          return l;
+        };
+        // Each section's maximal seams in colour; red ones stop it.
+        if (showSeams)
+          results.forEach((r) => r.maximal.forEach((s, i) => s.forEach((e) => m.edgePts.has(e) && seg(e, SEAM_COLORS[i % SEAM_COLORS.length], sw * 3.5, { 'pointer-events': 'none', 'stroke-opacity': 0.85 }))));
+        results.forEach((r) => r.red.forEach((s) => s.forEach((e) => m.edgePts.has(e) && seg(e, '#d32f2f', sw * 7, { 'pointer-events': 'none' }))));
+        if (lit) lit.forEach((e) => m.edgePts.has(e) && seg(e, '#ffeb3b', sw * 9, { 'pointer-events': 'none', 'stroke-opacity': 0.9 }));
+        // Section lines in blue, and every interior edge tappable (a whole maximal seam at a time).
+        for (const e of lines) if (m.edgePts.has(e)) seg(e, '#1565c0', sw * 6, { 'pointer-events': 'none', 'stroke-dasharray': `${sw * 10} ${sw * 5}` });
+        const all = H.seams(m).maximal;
+        all.forEach((s, i) => s.forEach((e) => seg(e, '#000', sw * 22, { 'stroke-opacity': 0.001, 'data-seam': i, style: 'cursor:pointer' })));
+        box.innerHTML = '';
+        box.append(U.h('p', { class: 'hint' }, `${lines.size ? `${groups.length} section${groups.length > 1 ? 's' : ''} from the section lines.` : 'One section (no section lines).'}`));
+      }
+      ui.svg.addEventListener('click', (e) => {
+        const i = e.target?.getAttribute?.('data-seam');
+        if (i === null || i === undefined) return;
+        const s = H.seams(whole()).maximal[Number(i)];
+        ui.undo.push([...lines]);
+        const on = s.every((x) => lines.has(x));
+        s.forEach((x) => (on ? lines.delete(x) : lines.add(x)));
+        step = null;
+        render();
+      });
+      render();
+    </script>
+  </body>
+</html>
