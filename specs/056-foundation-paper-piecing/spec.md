@@ -27,6 +27,10 @@ already in the format), spec 007 (block editor), spec 010 (printing), specs 029 
   block, not as a type of quilt".
 - An FPP block has a shape, from the block shapes we have (square, triangle, 60° diamond, hexagon;
   more as blocks get more shapes), and a size, set as for other blocks.
+- The block's size and shape are set first, then the reference image is sized and positioned on
+  it. All of it is controlled from a **Layout** tab in the FPP block editor: "we'll set the block
+  size and shape. then the reference image should be able to be sized and positioned as well.
+  reference image and its size and position should be controllable from the layout tab."
 
 ## Today
 
@@ -59,8 +63,9 @@ above the design and still draw and select seams, then hide it.
 
 1. **Given** New block, **Then** FPP is a block type beside the usual one, with a shape (square,
    triangle, 60° diamond, hexagon) and a finished size, as other blocks have.
-2. **Given** an FPP block, **Then** the quilter can add a reference image, place it over the block,
-   and turn it on and off.
+2. **Given** an FPP block, **Then** its editor has a **Layout** tab with the block's size and shape,
+   and the reference image: add or replace the picture, its size, its position over the block, and
+   on or off.
 3. **Given** a reference image, **Then** the patch colors and the reference each have their own
    transparency, and the reference draws above or below the design. Wherever it's drawn, taps and
    drags go to the design.
@@ -115,7 +120,8 @@ automatically; every section shows as sewable.
 - **FR-005**: FPP MUST be a block type of its own (not a quilt type), with a shape from the existing
   block shapes and a finished size set as for other blocks; it's placed in quilts like any block of
   its shape.
-- **FR-006**: An FPP block MUST support a reference image: shown or hidden, its own transparency
+- **FR-006**: An FPP block MUST support a reference image, chosen, sized and positioned in the FPP
+  block editor's Layout tab (beside the block's size and shape): shown or hidden, its own transparency
   and the patch colors' own transparency, drawn above or below the design; drawing only (all
   interaction goes to the design), saved with the block, never printed or shown in quilts.
 
