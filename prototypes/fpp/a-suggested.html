@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FPP suggested sections</title>
+    <link rel="stylesheet" href="proto.css" />
+  </head>
+  <body>
+    <header class="proto"><a href="index.html">← FPP</a><h1>A. Suggested</h1><span class="what">The app splits the block into sections and numbers them; step through its other suggestions</span></header>
+    <div class="layout">
+      <div class="side"></div>
+      <div class="stage"><svg></svg></div>
+    </div>
+    <script src="fpp-core.js"></script>
+    <script src="fpp-ui.js"></script>
+    <script>
+      const F = window.FPP, U = window.FPPUI;
+      let proposals = [], i = 0, nav;
+      const ui = U.page({
+        controls(panel) {
+          nav = U.h('div', { class: 'row' });
+          panel.append(U.h('h2', {}, 'Suggestion'), nav);
+        },
+        onBlock(b) {
+          proposals = F.propose(b);
+          i = 0;
+        },
+        render,
+        questions: [
+          'Is fewest sections the right first suggestion, or should it prefer sections that follow the block’s units (rows, geese)?',
+          'Should the other suggestions be offered at all, or only the best one?',
+          'When no sectioning works (Tumbling Block), is naming the reason enough?',
+          'Per-section numbers (A1, B1) or one count through the block?',
+        ],
+      });
+      function render() {
+        const b = ui.state.block;
+        nav.innerHTML = '';
+        if (!proposals.length) {
+          nav.append(U.h('span', { class: 'warn' }, 'This block can’t be foundation pieced: its pieces meet at set-in seams, so there’s no straight sewing order.'));
+          ui.statusEl.innerHTML = '';
+          ui.statusEl.className = 'status bad';
+          ui.statusEl.textContent = 'No sections.';
+          F.draw(ui.svg, b, { fabric: true, bad: new Set(b.patches.map((p) => p.id)) });
+          return;
+        }
+        const prev = U.h('button', {}, '◀');
+        const next = U.h('button', {}, '▶');
+        prev.disabled = i === 0;
+        next.disabled = i === proposals.length - 1;
+        prev.onclick = () => { i--; render(); };
+        next.onclick = () => { i++; render(); };
+        const p = proposals[i];
+        nav.append(prev, U.h('span', {}, `${i + 1} of ${proposals.length}: ${p.sections.length} section${p.sections.length > 1 ? 's' : ''}`), next);
+        const d = U.show(ui, p.sections);
+        F.draw(ui.svg, b, { ...d, fabric: ui.state.fabric });
+      }
+      render();
+    </script>
+  </body>
+</html>

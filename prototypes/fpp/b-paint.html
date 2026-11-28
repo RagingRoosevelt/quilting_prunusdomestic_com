@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FPP paint sections</title>
+    <link rel="stylesheet" href="proto.css" />
+  </head>
+  <body>
+    <header class="proto"><a href="index.html">← FPP</a><h1>B. Paint sections</h1><span class="what">Pick a section letter and tap patches into it; the app works out each section’s sewing order</span></header>
+    <div class="layout">
+      <div class="side"></div>
+      <div class="stage"><svg></svg></div>
+    </div>
+    <script src="fpp-core.js"></script>
+    <script src="fpp-ui.js"></script>
+    <script>
+      const F = window.FPP, U = window.FPPUI;
+      let groups = [[]], brush = 0, chips;
+      const ui = U.page({
+        controls(panel) {
+          chips = U.h('div', { class: 'row' });
+          const suggest = U.h('button', {}, 'Suggest the rest');
+          const clear = U.h('button', {}, 'Clear');
+          const undo = U.h('button', {}, 'Undo');
+          suggest.onclick = () => { save(); suggestRest(); render(); };
+          clear.onclick = () => { save(); groups = [[]]; brush = 0; render(); };
+          undo.onclick = () => { const s = ui.undo.pop(); if (s) { groups = s.groups; brush = s.brush; render(); } };
+          panel.append(U.h('h2', {}, 'Section brush'), chips, U.h('div', { class: 'row', style: 'margin-top:6px' }, suggest, clear, undo),
+            U.h('p', { class: 'hint' }, 'Tap a patch to put it in the picked section; tap it again to take it out.'));
+        },
+        onBlock() { groups = [[]]; brush = 0; },
+        render,
+        questions: [
+          'Is choosing sections by hand, with the order worked out for you, the right split of work?',
+          'When a section can’t be sewn, is pointing at the piece that breaks it enough, or should the app say which piece would fix it?',
+          'Should “Suggest the rest” respect the sections you painted, or may it change them?',
+          'Do you ever want a section order the app wouldn’t pick (a different first piece)?',
+        ],
+      });
+      const save = () => ui.undo.push({ groups, brush });
+      /** Each painted section in a sewing order the app finds (as painted when there's none). */
+      const ordered = () => groups.map((g) => F.findOrder(F.index(ui.state.block), g) ?? g);
+      function suggestRest() {
+        const b = ui.state.block;
+        const taken = new Set(groups.flat());
+        const rest = { ...b, patches: b.patches.filter((p) => !taken.has(p.id)) };
+        if (!rest.patches.length) return;
+        const p = F.propose(rest)[0];
+        const more = p ? p.sections : rest.patches.map((x) => [x.id]);
+        groups = groups.filter((g) => g.length).concat(more);
+        groups.push([]);
+        brush = groups.length - 1;
+      }
+      U.onPatch(ui.svg, (id) => {
+        save();
+        const at = groups.findIndex((g) => g.includes(id));
+        if (at >= 0) groups[at] = groups[at].filter((x) => x !== id);
+        if (at !== brush) groups[brush].push(id);
+        render();
+      });
+      function render() {
+        // Keep one empty section at the end to paint into.
+        while (groups.length > 1 && !groups[groups.length - 1].length && !groups[groups.length - 2].length) groups.pop();
+        if (groups[groups.length - 1].length) groups.push([]);
+        brush = Math.min(brush, groups.length - 1);
+        chips.innerHTML = '';
+        groups.forEach((g, k) => {
+          const c = U.h('button', { 'aria-pressed': String(k === brush), style: `border-color:${F.SECTION_INKS[k % 8]}` }, g.length ? `${F.LETTERS[k]} (${g.length})` : `${F.LETTERS[k]} new`);
+          c.onclick = () => { brush = k; render(); };
+          chips.append(c);
+        });
+        const d = U.show(ui, ordered());
+        F.draw(ui.svg, ui.state.block, { ...d, fabric: ui.state.fabric });
+      }
+      render();
+    </script>
+  </body>
+</html>

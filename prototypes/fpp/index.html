@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FPP sections prototypes</title>
+    <link rel="stylesheet" href="proto.css" />
+    <style>
+      main { max-width: 820px; margin: 0 auto; padding: 16px; }
+      .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+      .card { display: block; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: inherit; text-decoration: none; }
+      .card:hover { border-color: var(--accent); }
+      .card h3 { margin: 0 0 4px; font-size: 15px; }
+      p, li { max-width: 70ch; }
+    </style>
+  </head>
+  <body>
+    <header class="proto"><h1>Foundation paper piecing: sections and numbers</h1><span class="what">Prototypes for 0.11.0 (spec 056)</span></header>
+    <main>
+      <p>
+        Ways to split an FPP block into sections and set each piece’s sewing number, to try side by
+        side. Every page has the same six blocks, shows each section’s sewability and how the
+        sections join, and can number per section (A1, A2, B1) or through the block (1 … N). Each ends
+        with the questions it raises.
+      </p>
+      <div class="cards">
+        <a class="card" href="a-suggested.html"><h3>A. Suggested</h3><span class="hint">The app splits the block and numbers it. Step through its other suggestions; nothing to edit.</span></a>
+        <a class="card" href="b-paint.html"><h3>B. Paint sections</h3><span class="hint">Pick a section letter and tap patches into it. The app finds each section’s sewing order. Suggest the rest.</span></a>
+        <a class="card" href="c-sequence.html"><h3>C. Tap in sewing order</h3><span class="hint">Tap pieces in the order you’d sew them. What can go next glows; a piece that can’t starts the next section.</span></a>
+        <a class="card" href="d-cut.html"><h3>D. Cut along straight lines</h3><span class="hint">Tap dashed lines to cut the block into parts, as on paper. Each part is numbered for you.</span></a>
+        <a class="card" href="e-adjust.html"><h3>E. Suggest, then adjust</h3><span class="hint">Start from the suggestion, then move a piece earlier, later, or into another section.</span></a>
+      </div>
+      <h2 style="margin-top: 20px">The rule they share</h2>
+      <p>
+        A section sews in order when each next piece meets what’s sewn so far along one straight
+        line, with everything sewn so far on one side of it: the paper folds back along that line
+        and the seam allowance is trimmed straight. Sections join the same way, as a tree: two
+        parts at a time along a straight seam (A + B, C + D, then AB + CD).
+      </p>
+      <h2>Blocks on every page</h2>
+      <ul class="hint">
+        <li>Log Cabin, Flying Geese column, Square in a Square: one section each.</li>
+        <li>Kaleidoscope: two halves. Sawtooth Star: four sections.</li>
+        <li>Tumbling Block: set-in seams, so it can’t be foundation pieced.</li>
+      </ul>
+      <h2>Not in these prototypes</h2>
+      <ul class="hint">
+        <li>The reference image, drawing seams, printing and cutting sizes.</li>
+        <li>Curves (FPP needs straight seams) and saving.</li>
+      </ul>
+    </main>
+  </body>
+</html>

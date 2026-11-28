@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FPP suggest then adjust</title>
+    <link rel="stylesheet" href="proto.css" />
+  </head>
+  <body>
+    <header class="proto"><a href="index.html">← FPP</a><h1>E. Suggest, then adjust</h1><span class="what">Start from the app’s suggestion; tap a patch to move it earlier or later, or into another section</span></header>
+    <div class="layout">
+      <div class="side"></div>
+      <div class="stage"><svg></svg></div>
+    </div>
+    <script src="fpp-core.js"></script>
+    <script src="fpp-ui.js"></script>
+    <script>
+      const F = window.FPP, U = window.FPPUI;
+      let sections = [], focus = null, box;
+      const ui = U.page({
+        controls(panel) {
+          box = U.h('div');
+          const again = U.h('button', {}, 'Suggest again');
+          const undo = U.h('button', {}, 'Undo');
+          again.onclick = () => { save(); suggest(); render(); };
+          undo.onclick = () => { const s = ui.undo.pop(); if (s) { sections = s; render(); } };
+          panel.append(U.h('h2', {}, 'Adjust'), U.h('div', { class: 'row' }, again, undo), box);
+        },
+        onBlock(b) { suggest(b); },
+        render,
+        questions: [
+          'Is starting from a suggestion and fixing it faster than building sections yourself?',
+          'Are Earlier and Later enough to set the order, or do you want to drag numbers in a list?',
+          'When a move breaks a section, should the app allow it (and show red) or stop it?',
+          'Should a moved piece go to the end of its new section, or where it sews best?',
+        ],
+      });
+      const save = () => ui.undo.push(sections);
+      function suggest(b = ui.state.block) {
+        const p = F.propose(b)[0];
+        sections = p ? p.sections.map((s) => s.slice()) : [b.patches.map((x) => x.id)];
+        focus = null;
+      }
+      U.onPatch(ui.svg, (id) => { focus = focus === id ? null : id; render(); });
+      const where = (id) => { const si = sections.findIndex((s) => s.includes(id)); return [si, sections[si].indexOf(id)]; };
+      function move(by) {
+        const [si, k] = where(focus);
+        const j = k + by;
+        if (j < 0 || j >= sections[si].length) return;
+        save();
+        const s = sections[si].slice();
+        [s[k], s[j]] = [s[j], s[k]];
+        sections = sections.map((x, i) => (i === si ? s : x));
+        render();
+      }
+      function moveTo(t) {
+        const [si] = where(focus);
+        if (t === si) return;
+        save();
+        let next = sections.map((s) => s.filter((x) => x !== focus));
+        if (t === next.length) next.push([]);
+        // Where it sews best: the first place it joins what comes before; else the end.
+        const ix = F.index(ui.state.block);
+        const dest = next[t];
+        let at = dest.length;
+        for (let k = 1; k <= dest.length; k++) if (F.checkOrder(ix, [...dest.slice(0, k), focus, ...dest.slice(k)]).ok) { at = k; break; }
+        next[t] = [...dest.slice(0, at), focus, ...dest.slice(at)];
+        sections = next.filter((s) => s.length);
+        render();
+      }
+      function render() {
+        if (focus && !sections.some((s) => s.includes(focus))) focus = null;
+        box.innerHTML = '';
+        if (!focus) box.append(U.h('p', { class: 'hint' }, 'Tap a patch to move it.'));
+        else {
+          const [si, k] = where(focus);
+          const earlier = U.h('button', {}, '◀ Earlier');
+          const later = U.h('button', {}, 'Later ▶');
+          earlier.disabled = k === 0;
+          later.disabled = k === sections[si].length - 1;
+          earlier.onclick = () => move(-1);
+          later.onclick = () => move(1);
+          const to = U.h('div', { class: 'row' });
+          sections.forEach((s, t) => {
+            const b = U.h('button', { 'aria-pressed': String(t === si) }, F.LETTERS[t]);
+            b.onclick = () => moveTo(t);
+            to.append(b);
+          });
+          const fresh = U.h('button', {}, 'New section');
+          fresh.onclick = () => moveTo(sections.length);
+          to.append(fresh);
+          box.append(U.h('p', {}, `Piece ${F.LETTERS[si]}${k + 1}`), U.h('div', { class: 'row' }, earlier, later),
+            U.h('div', { class: 'hint', style: 'margin-top:6px' }, 'Move to section'), to);
+        }
+        const d = U.show(ui, sections, { extra: !F.propose(ui.state.block).length ? 'No sectioning sews this block (set-in seams).' : '' });
+        F.draw(ui.svg, ui.state.block, { ...d, fabric: ui.state.fabric, focus });
+      }
+      render();
+    </script>
+  </body>
+</html>

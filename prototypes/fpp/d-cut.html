@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FPP cut into sections</title>
+    <link rel="stylesheet" href="proto.css" />
+  </head>
+  <body>
+    <header class="proto"><a href="index.html">← FPP</a><h1>D. Cut along straight lines</h1><span class="what">Tap a dashed line to cut the block into sections along it; each part is numbered for you</span></header>
+    <div class="layout">
+      <div class="side"></div>
+      <div class="stage"><svg></svg></div>
+    </div>
+    <script src="fpp-core.js"></script>
+    <script src="fpp-ui.js"></script>
+    <script>
+      const F = window.FPP, U = window.FPPUI;
+      const NS = 'http://www.w3.org/2000/svg';
+      let groups = [], cuts = [], onlyNeeded = false;
+      const ui = U.page({
+        controls(panel) {
+          const undo = U.h('button', {}, 'Undo');
+          const reset = U.h('button', {}, 'Start over');
+          undo.onclick = () => { const s = ui.undo.pop(); if (s) { groups = s; render(); } };
+          reset.onclick = () => { ui.undo.push(groups); groups = [ui.state.block.patches.map((p) => p.id)]; render(); };
+          const all = U.h('button', { 'aria-pressed': 'true' }, 'Every cut');
+          const need = U.h('button', { 'aria-pressed': 'false' }, 'Only where needed');
+          const set = (v) => { onlyNeeded = v; all.setAttribute('aria-pressed', String(!v)); need.setAttribute('aria-pressed', String(v)); render(); };
+          all.onclick = () => set(false);
+          need.onclick = () => set(true);
+          panel.append(U.h('h2', {}, 'Cuts'), U.h('div', { class: 'row' }, undo, reset),
+            U.h('div', { class: 'hint', style: 'margin-top:6px' }, 'Show cut lines'), U.h('div', { class: 'row' }, all, need),
+            U.h('p', { class: 'hint' }, 'Dashed lines are straight cuts that cross no patch. A part that can’t be sewn in order is red until you cut it further.'));
+        },
+        onBlock(b) { groups = [b.patches.map((p) => p.id)]; },
+        render,
+        questions: [
+          'Is cutting along lines how you plan sections on paper, so this feels natural?',
+          'Should every possible cut show, or only those in parts that still need one?',
+          'Should a cut also say the join (A + B) right on the line?',
+          'Is it a problem that this can’t make sections that aren’t separated by a straight line (it never needs to)?',
+        ],
+      });
+      const ix = () => F.index(ui.state.block);
+      function render() {
+        const b = ui.state.block;
+        const index = ix();
+        const ordered = groups.map((g) => F.findOrder(index, g) ?? g);
+        const d = U.show(ui, ordered, { extra: groups.length === 1 && !F.findOrder(index, groups[0]) ? 'Not one section: cut it along a dashed line.' : '' });
+        F.draw(ui.svg, b, { ...d, fabric: ui.state.fabric });
+        // Cut lines per part: straight lines that cross no patch of it, drawn over the part.
+        cuts = [];
+        const [w, h] = b.size;
+        const sw = Math.max(w, h) / 300;
+        groups.forEach((g, gi) => {
+          if (g.length < 2) return;
+          if (onlyNeeded && F.findOrder(index, g)) return;
+          for (const l of F.linesOf(index, g)) {
+            const sp = F.splitBy(index, g.map((id) => [id]), l);
+            if (!sp) continue;
+            const ts = g.flatMap((id) => index.byId.get(id).poly)
+              .filter((p) => Math.abs(l.d[0] * (p[1] - l.p[1]) - l.d[1] * (p[0] - l.p[0])) < 1e-6)
+              .map((p) => (p[0] - l.p[0]) * l.d[0] + (p[1] - l.p[1]) * l.d[1]);
+            const [t0, t1] = [Math.min(...ts), Math.max(...ts)];
+            const a = [l.p[0] + l.d[0] * t0, l.p[1] + l.d[1] * t0];
+            const z = [l.p[0] + l.d[0] * t1, l.p[1] + l.d[1] * t1];
+            const k = cuts.push({ gi, sides: sp.map((side) => side.flat()) }) - 1;
+            for (const [stroke, width, dash, op] of [['#1976d2', sw * 3, `${sw * 8} ${sw * 6}`, 1], ['#000', sw * 22, '', 0.001]]) {
+              const line = document.createElementNS(NS, 'line');
+              Object.entries({ x1: a[0], y1: a[1], x2: z[0], y2: z[1], stroke, 'stroke-width': width, 'stroke-dasharray': dash, 'stroke-opacity': op, 'data-cut': k, style: 'cursor:pointer' })
+                .forEach(([kk, v]) => line.setAttribute(kk, v));
+              ui.svg.appendChild(line);
+            }
+          }
+        });
+      }
+      ui.svg.addEventListener('click', (e) => {
+        const k = e.target?.getAttribute?.('data-cut');
+        if (k === null || k === undefined) return;
+        const c = cuts[Number(k)];
+        ui.undo.push(groups);
+        groups = [...groups.slice(0, c.gi), ...c.sides, ...groups.slice(c.gi + 1)];
+        render();
+      });
+      render();
+    </script>
+  </body>
+</html>

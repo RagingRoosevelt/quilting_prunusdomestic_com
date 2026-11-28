@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FPP tap in sewing order</title>
+    <link rel="stylesheet" href="proto.css" />
+  </head>
+  <body>
+    <header class="proto"><a href="index.html">← FPP</a><h1>C. Tap in sewing order</h1><span class="what">Tap patches in the order you’d sew them; the ones that can go next glow, and one that can’t starts a new section</span></header>
+    <div class="layout">
+      <div class="side"></div>
+      <div class="stage"><svg></svg></div>
+    </div>
+    <script src="fpp-core.js"></script>
+    <script src="fpp-ui.js"></script>
+    <script>
+      const F = window.FPP, U = window.FPPUI;
+      let sections = [[]], note = '', mode = 'new';
+      const ui = U.page({
+        controls(panel) {
+          const fresh = U.h('button', {}, 'New section');
+          const undo = U.h('button', {}, 'Undo');
+          const clear = U.h('button', {}, 'Start over');
+          fresh.onclick = () => { if (sections[sections.length - 1].length) { save(); sections.push([]); note = ''; render(); } };
+          undo.onclick = () => { const s = ui.undo.pop(); if (s) { sections = s; note = ''; render(); } };
+          clear.onclick = () => { save(); sections = [[]]; note = ''; render(); };
+          const m1 = U.h('button', { 'aria-pressed': 'true' }, 'Start a new section');
+          const m2 = U.h('button', { 'aria-pressed': 'false' }, 'Refuse it');
+          const setMode = (v) => { mode = v; m1.setAttribute('aria-pressed', String(v === 'new')); m2.setAttribute('aria-pressed', String(v === 'refuse')); };
+          m1.onclick = () => setMode('new');
+          m2.onclick = () => setMode('refuse');
+          panel.append(U.h('h2', {}, 'Sewing order'), U.h('div', { class: 'row' }, fresh, undo, clear),
+            U.h('div', { class: 'hint', style: 'margin-top:6px' }, 'A piece that can’t be sewn on next:'), U.h('div', { class: 'row' }, m1, m2),
+            U.h('p', { class: 'hint' }, 'Green: can be sewn on next. Tap a numbered patch to take it and the ones after it back.'));
+        },
+        onBlock() { sections = [[]]; note = ''; },
+        render,
+        questions: [
+          'Is choosing the order piece by piece how you think about FPP, or is it too much tapping on a big block?',
+          'When a piece can’t go next, should it start a new section, or refuse with the reason?',
+          'Should the glow show only pieces that can go next, or also which ones would still leave the rest sewable?',
+          'Is taking back a piece (and the ones after it) the right way to fix a mistake?',
+        ],
+      });
+      const save = () => ui.undo.push(sections);
+      const ix = () => F.index(ui.state.block);
+      U.onPatch(ui.svg, (id) => {
+        const cur = sections[sections.length - 1];
+        const at = sections.findIndex((s) => s.includes(id));
+        save();
+        if (at >= 0) {
+          // Take it back, with what came after it in its section, and later sections.
+          const k = sections[at].indexOf(id);
+          sections = [...sections.slice(0, at), sections[at].slice(0, k)];
+          note = '';
+        } else if (!cur.length) {
+          cur.push(id);
+          note = '';
+        } else {
+          const j = F.joins(ix(), cur, [id]);
+          if (j.ok) {
+            cur.push(id);
+            note = '';
+          } else if (mode === 'new') {
+            sections.push([id]);
+            note = `That piece ${j.why}, so it starts section ${F.LETTERS[sections.length - 1]}.`;
+          } else {
+            ui.undo.pop();
+            note = `Can’t sew it on next: it ${j.why}.`;
+          }
+        }
+        render();
+      });
+      function render() {
+        const b = ui.state.block;
+        const cur = sections[sections.length - 1];
+        const taken = new Set(sections.flat());
+        const hot = new Set(b.patches.filter((p) => !taken.has(p.id) && (!cur.length || F.joins(ix(), cur, [p.id]).ok)).map((p) => p.id));
+        if (!cur.length) hot.clear();
+        const d = U.show(ui, sections, { extra: note || (!taken.size ? 'Tap the piece you’d sew first.' : '') });
+        const dim = new Set(b.patches.filter((p) => !taken.has(p.id) && !hot.has(p.id)).map((p) => p.id));
+        F.draw(ui.svg, b, { ...d, fabric: ui.state.fabric, hot, dim: cur.length ? dim : new Set() });
+      }
+      render();
+    </script>
+  </body>
+</html>
