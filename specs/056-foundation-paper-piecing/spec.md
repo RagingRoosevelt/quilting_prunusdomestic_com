@@ -46,6 +46,11 @@ already in the format), spec 007 (block editor), spec 010 (printing), specs 029 
   below the design ("above/below is a view setting").
 - A copy in another shape keeps the drawing, "stretched or cut to fit": the seams scale with the
   block's size, then are cut to the new shape's outline (a seam wholly outside it goes).
+- Printing: foundations print from both the block's Print tab and a quilt's Print tab. FPP printouts
+  differ from other blocks' to match how FPP patterns are usually handed out; the details come later
+  ("fpp printing will have some adjustments from other blocks in order to conform with how fpp
+  instructions typically are distributed. we'll work on this later"). User Stories 2 and 3 stand
+  as a first sketch until then.
 
 ## Today
 
@@ -114,6 +119,10 @@ automatically; every section shows as sewable.
    changes.
 
 ### User Story 2 - Print foundation patterns (Priority: P1)
+
+> To be reworked with the owner: FPP printouts follow how FPP patterns are usually handed out,
+> which differs from other blocks' printouts (2026-11-28). Printed from the block's Print tab and
+> from a quilt's.
 
 1. **Given** a sectioned block, **When** printing, **Then** each section prints mirrored at true size
    with its seam lines, numbers (A1, A2…), a 1/4 in seam allowance around the section and its
