@@ -58,7 +58,7 @@
           <h2>Tools</h2>
           <div class="row">
             <button id="tDraw" aria-pressed="true">Draw line</button><button id="tPoint" aria-pressed="false">Move point</button><button id="tDelete" aria-pressed="false">Delete line</button>
-            <button id="tMove" class="p1" aria-pressed="false">Move picture</button><button id="tFix" class="p2" aria-pressed="false">Fix end</button>
+            <button id="tShape" class="p1" aria-pressed="false">Outline shape</button><button id="tMove" class="p1" aria-pressed="false">Move picture</button><button id="tFix" class="p2" aria-pressed="false">Fix end</button>
           </div>
           <div class="row" style="margin-top:6px">
             <button id="stretch" class="p2" aria-pressed="true">Stretch to the next seams</button>
@@ -67,6 +67,15 @@
           <div class="hint p1">Drag to draw a line along a shape’s edge. Lines can stop anywhere and cross anything: this is only the shapes. Closed shapes fill in as you go.</div>
           <div class="hint p2">Seams start as a copy of the tracing (the dashed lines). Fix end runs a loose end on to the next seam, or trims it back if it overshoots one. Stretch runs a new seam on to the seams it meets each way.</div>
           <div class="row p2" style="margin-top:6px"><button id="fixAll">Fix all loose ends</button><button id="recopy">Copy the tracing again</button></div>
+        </div>
+        <div class="p1">
+          <h2>Picture helpers</h2>
+          <label>Edge strength <input type="range" id="pThr" min="1" max="80" /><output id="pThrO"></output></label>
+          <label>Smoothing <input type="range" id="pBlur" min="0" max="4" /><output id="pBlurO"></output></label>
+          <div class="row"><button id="pShow" aria-pressed="false">Show edges</button></div>
+          <label>Shape colour range <input type="range" id="pTol" min="5" max="150" /><output id="pTolO"></output></label>
+          <label>Simplify <input type="range" id="pSimp" min="1" max="30" /><output id="pSimpO"></output></label>
+          <div class="hint">Picture edges (under Snapping) pull line ends onto edges found in the picture; Show edges shows what it finds. Outline shape: tap a shape in the picture to trace its outline as straight lines. Colour range is how different a colour can be and still count as that shape; Simplify is how far the lines may stray from its outline. Edges shared with lines already traced aren’t traced twice.</div>
         </div>
         <div>
           <h2>Snapping</h2>
@@ -123,11 +132,12 @@
       const SNAPS = [
         { k: 'ends', name: 'Line ends and corners', unit: 'px', min: 2, max: 60, color: '#6a1b9a' },
         { k: 'cross', name: 'Crossings', unit: 'px', min: 2, max: 60, color: '#00838f' },
+        { k: 'edge', name: 'Picture edges', unit: 'px', min: 2, max: 60, color: '#d81b60' },
         { k: 'grid', name: 'Grid points', unit: 'px', min: 2, max: 60, color: '#616161' },
         { k: 'angle', name: 'Angles', unit: '°', min: 1, max: 22, color: '#ad1457' },
         { k: 'lines', name: 'Onto lines', unit: 'px', min: 2, max: 60, color: '#ef8f00' },
       ];
-      const SNAP_DEFAULTS = { ends: { on: true, g: 16 }, cross: { on: true, g: 12 }, grid: { on: false, g: 10 }, angle: { on: true, g: 5 }, lines: { on: true, g: 10 }, step: 45, gridIn: 0.5, rings: true };
+      const SNAP_DEFAULTS = { ends: { on: true, g: 16 }, cross: { on: true, g: 12 }, edge: { on: true, g: 12 }, grid: { on: false, g: 10 }, angle: { on: true, g: 5 }, lines: { on: true, g: 10 }, step: 45, gridIn: 0.5, rings: true, pic: { thr: 20, blur: 1, tol: 40, simp: 4, show: false } };
       let sn = structuredClone(SNAP_DEFAULTS);
       let zoom = { k: 1, c: null };
       try {
@@ -135,7 +145,7 @@
         if (s) st = { ...st, ...s, help: { ...st.help, ...s.help } };
         img = localStorage.getItem('fpp.h.img');
         const s2 = JSON.parse(localStorage.getItem('fpp.h.snap') || 'null');
-        if (s2) sn = { ...sn, ...s2 };
+        if (s2) sn = { ...sn, ...s2, pic: { ...sn.pic, ...s2.pic } };
       } catch {}
       const outline = () => { const [w, h] = st.size; return [[[0, 0], [w, 0]], [[w, 0], [w, h]], [[w, h], [0, h]], [[0, h], [0, 0]]]; };
       /** The lines this phase edits: the tracing, or the seams. */
@@ -157,7 +167,7 @@
       function setPhase(n) {
         if (n === 2 && st.seams === null) st.seams = structuredClone(st.trace);
         st.phase = n;
-        if ((n === 1 && tool === 'fix') || (n === 2 && tool === 'move')) setTool('draw');
+        if ((n === 1 && tool === 'fix') || (n === 2 && (tool === 'move' || tool === 'shape'))) setTool('draw');
         drag = null; warn = '';
         render();
       }
@@ -240,6 +250,7 @@
           c.width = im.naturalWidth; c.height = im.naturalHeight;
           c.getContext('2d').drawImage(im, 0, 0);
           sampler = { ctx: c.getContext('2d', { willReadFrequently: true }), w: c.width, h: c.height };
+          buildWork();
           render();
         };
         im.src = img;
@@ -255,6 +266,187 @@
         return `rgb(${Math.round(R / n)},${Math.round(G / n)},${Math.round(B / n)})`;
       }
 
+      // --- Picture helpers: an edge map (Sobel on a smoothed copy) and flood-filled shapes ---
+      /** The picture at up to 512 px: smoothed colour, and gradient strength per pixel. */
+      let work = null, edgeURL = null;
+      function buildWork() {
+        work = null; edgeURL = null;
+        if (!sampler) return;
+        const k = Math.min(1, 512 / Math.max(sampler.w, sampler.h));
+        const W = Math.max(2, Math.round(sampler.w * k)), H = Math.max(2, Math.round(sampler.h * k));
+        const c = document.createElement('canvas');
+        c.width = W; c.height = H;
+        const cx = c.getContext('2d', { willReadFrequently: true });
+        cx.drawImage(sampler.ctx.canvas, 0, 0, W, H);
+        const d = cx.getImageData(0, 0, W, H).data;
+        let rgb = new Float32Array(W * H * 3);
+        for (let i = 0; i < W * H; i++) { rgb[i * 3] = d[i * 4]; rgb[i * 3 + 1] = d[i * 4 + 1]; rgb[i * 3 + 2] = d[i * 4 + 2]; }
+        // Box blur passes smooth out fabric texture and photo noise.
+        for (let pass = 0; pass < sn.pic.blur; pass++) {
+          const o = new Float32Array(rgb.length);
+          for (let y = 0; y < H; y++)
+            for (let x = 0; x < W; x++)
+              for (let ch = 0; ch < 3; ch++) {
+                let sum = 0, n = 0;
+                for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+                  const xx = x + dx, yy = y + dy;
+                  if (xx >= 0 && yy >= 0 && xx < W && yy < H) { sum += rgb[(yy * W + xx) * 3 + ch]; n++; }
+                }
+                o[(y * W + x) * 3 + ch] = sum / n;
+              }
+          rgb = o;
+        }
+        const gray = new Float32Array(W * H);
+        for (let i = 0; i < W * H; i++) gray[i] = 0.299 * rgb[i * 3] + 0.587 * rgb[i * 3 + 1] + 0.114 * rgb[i * 3 + 2];
+        const grad = new Float32Array(W * H);
+        let max = 1;
+        const g = (x, y) => gray[Math.min(H - 1, Math.max(0, y)) * W + Math.min(W - 1, Math.max(0, x))];
+        for (let y = 0; y < H; y++)
+          for (let x = 0; x < W; x++) {
+            const gx = g(x + 1, y - 1) + 2 * g(x + 1, y) + g(x + 1, y + 1) - g(x - 1, y - 1) - 2 * g(x - 1, y) - g(x - 1, y + 1);
+            const gy = g(x - 1, y + 1) + 2 * g(x, y + 1) + g(x + 1, y + 1) - g(x - 1, y - 1) - 2 * g(x, y - 1) - g(x + 1, y - 1);
+            const m = Math.hypot(gx, gy);
+            grad[y * W + x] = m;
+            if (m > max) max = m;
+          }
+        work = { W, H, rgb, grad, max };
+        edgeMap();
+      }
+      const edgeThr = () => (work ? (sn.pic.thr / 100) * work.max : Infinity);
+      /** The edges found, as a magenta overlay picture. */
+      function edgeMap() {
+        if (!work) return;
+        const { W, H, grad, max } = work;
+        const c = document.createElement('canvas');
+        c.width = W; c.height = H;
+        const cx = c.getContext('2d');
+        const im = cx.createImageData(W, H);
+        const thr = edgeThr();
+        for (let i = 0; i < W * H; i++)
+          if (grad[i] >= thr) { im.data[i * 4] = 230; im.data[i * 4 + 1] = 0; im.data[i * 4 + 2] = 180; im.data[i * 4 + 3] = Math.min(255, 90 + (grad[i] / max) * 400); }
+        cx.putImageData(im, 0, 0);
+        edgeURL = c.toDataURL();
+      }
+      /** Block point ↔ work-image pixel. */
+      const toImg = (p) => { const R = st.ref; return [((p[0] - R.x) / R.w) * work.W, ((p[1] - R.y) / R.h) * work.H]; };
+      const fromImg = (q) => { const R = st.ref; return [R.x + (q[0] / work.W) * R.w, R.y + (q[1] / work.H) * R.h]; };
+      /** The strongest picture edge within r (block units) of p, a little biased to near ones. */
+      function edgeNear(p, r) {
+        if (!work || !st.ref) return null;
+        const [ix, iy] = toImg(p);
+        const rr = (r / st.ref.w) * work.W;
+        const thr = edgeThr();
+        let best = null, bs = 0;
+        for (let y = Math.max(0, Math.floor(iy - rr)); y <= Math.min(work.H - 1, Math.ceil(iy + rr)); y++)
+          for (let x = Math.max(0, Math.floor(ix - rr)); x <= Math.min(work.W - 1, Math.ceil(ix + rr)); x++) {
+            const d = Math.hypot(x + 0.5 - ix, y + 0.5 - iy);
+            const gv = work.grad[y * work.W + x];
+            if (d > rr || gv < thr) continue;
+            const sc = gv * (1 - (0.5 * d) / rr);
+            if (sc > bs) { bs = sc; best = [x + 0.5, y + 0.5]; }
+          }
+        return best && fromImg(best);
+      }
+      /** Pixels joined to (x, y) whose colour is within the colour range of its colour. */
+      function flood(x0, y0) {
+        const { W, H, rgb } = work;
+        const mask = new Uint8Array(W * H);
+        const s = (y0 * W + x0) * 3;
+        const tol2 = sn.pic.tol ** 2;
+        const near = (i) => (rgb[i * 3] - rgb[s]) ** 2 + (rgb[i * 3 + 1] - rgb[s + 1]) ** 2 + (rgb[i * 3 + 2] - rgb[s + 2]) ** 2 <= tol2;
+        const stack = [y0 * W + x0];
+        mask[stack[0]] = 1;
+        let n = 0;
+        while (stack.length) {
+          const i = stack.pop();
+          n++;
+          const x = i % W, y = (i - x) / W;
+          for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1])
+            if (j >= 0 && !mask[j] && near(j)) { mask[j] = 1; stack.push(j); }
+        }
+        return { mask, n };
+      }
+      /** The outer outline of a mask, as pixel-corner points going round (holes left out). */
+      function contour(mask) {
+        const { W, H } = work;
+        const inM = (x, y) => x >= 0 && y >= 0 && x < W && y < H && mask[y * W + x];
+        const V = (x, y) => y * (W + 1) + x;
+        const next = new Map();
+        const addE = (a, b) => { if (!next.has(a)) next.set(a, []); next.get(a).push(b); };
+        let start = -1;
+        for (let y = 0; y < H; y++)
+          for (let x = 0; x < W; x++) {
+            if (!mask[y * W + x]) continue;
+            if (!inM(x, y - 1)) { addE(V(x, y), V(x + 1, y)); if (start < 0) start = V(x, y); }
+            if (!inM(x + 1, y)) addE(V(x + 1, y), V(x + 1, y + 1));
+            if (!inM(x, y + 1)) addE(V(x + 1, y + 1), V(x, y + 1));
+            if (!inM(x - 1, y)) addE(V(x, y + 1), V(x, y));
+          }
+        const out = [];
+        let v = start;
+        for (let guard = 0; guard < 4 * W * H; guard++) {
+          out.push([v % (W + 1), Math.floor(v / (W + 1))]);
+          const list = next.get(v);
+          if (!list || !list.length) break;
+          v = list.pop();
+          if (v === start) break;
+        }
+        return out;
+      }
+      /** Douglas-Peucker on a closed loop: corners kept where the outline strays more than tol. */
+      function simplify(loop, tol) {
+        const dp = (pts) => {
+          if (pts.length < 3) return pts;
+          const [a, b] = [pts[0], pts.at(-1)];
+          const L = dist(a, b) || 1e-12;
+          let far = 0, at = 0;
+          for (let i = 1; i < pts.length - 1; i++) {
+            const d = Math.abs((b[0] - a[0]) * (a[1] - pts[i][1]) - (a[0] - pts[i][0]) * (b[1] - a[1])) / L;
+            if (d > far) { far = d; at = i; }
+          }
+          return far <= tol ? [a, b] : [...dp(pts.slice(0, at + 1)).slice(0, -1), ...dp(pts.slice(at))];
+        };
+        let o = 0, fd = 0;
+        loop.forEach((p, i) => { const d = dist(p, loop[0]); if (d > fd) { fd = d; o = i; } });
+        const one = dp(loop.slice(0, o + 1)), two = dp([...loop.slice(o), loop[0]]);
+        return [...one.slice(0, -1), ...two.slice(0, -1)];
+      }
+      /** Outline shape: the tapped shape's outline as trace lines, joined onto lines already there. */
+      function outlineAt(p) {
+        if (!work || !st.ref) { warn = 'Outline shape needs a picture.'; return; }
+        const [ix, iy] = toImg(p).map(Math.floor);
+        if (ix < 0 || iy < 0 || ix >= work.W || iy >= work.H) { warn = 'Tap on the picture.'; return; }
+        const { mask, n } = flood(ix, iy);
+        if (n < 12) { warn = 'That shape is too small at this colour range.'; return; }
+        const [w, h] = st.size;
+        const clampB = (q) => [Math.min(w, Math.max(0, q[0])), Math.min(h, Math.max(0, q[1]))];
+        let poly = simplify(contour(mask).map(fromImg).map(clampB), px(sn.pic.simp));
+        // Corners onto ends, crossings and lines already traced, so shapes share their edges.
+        poly = poly.map((q) => snapAt(q, { noEdge: true }).p);
+        poly = poly.filter((q, i) => dist(q, poly[(i + 1) % poly.length]) > 1e-6);
+        if (poly.length < 3) { warn = 'That outline came out too small to keep.'; return; }
+        const near = px(Math.max(4, sn.lines.g));
+        const on = (q) => !!D.nearestOn(allSegs(), q, near);
+        let added = 0, skipped = 0;
+        save();
+        poly.forEach((a, i) => {
+          const b = poly[(i + 1) % poly.length];
+          if (on(a) && on(b) && on(lerp(a, b, 0.5)) && on(lerp(a, b, 0.25)) && on(lerp(a, b, 0.75))) { skipped++; return; }
+          st.trace.push([a, b]);
+          added++;
+        });
+        if (!added) history.pop();
+        warn = `Outlined a shape: ${added} line${added === 1 ? '' : 's'} added${skipped ? `, ${skipped} already traced` : ''} (${n.toLocaleString()} pixels matched).`;
+      }
+      const PIC = [['pThr', 'thr', (v) => `${v}%`, true], ['pBlur', 'blur', (v) => `${v}`, true], ['pTol', 'tol', (v) => `${v}`, false], ['pSimp', 'simp', (v) => `${v} px`, false]];
+      for (const [id, k, fmt, rebuild] of PIC) {
+        $(id).value = sn.pic[k];
+        $(`${id}O`).textContent = fmt(sn.pic[k]);
+        $(id).oninput = () => { sn.pic[k] = Number($(id).value); $(`${id}O`).textContent = fmt(sn.pic[k]); snapSum(); };
+        $(id).onchange = () => { if (k === 'blur') buildWork(); else if (k === 'thr') edgeMap(); snapChanged(); };
+      }
+      $('pShow').onclick = () => { sn.pic.show = !sn.pic.show; snapChanged(); };
+
       // --- View, tools, help choices ---
       const press = (id, on) => $(id).setAttribute('aria-pressed', String(on));
       $('showImg').onclick = () => { st.view.showImg = !st.view.showImg; render(); };
@@ -262,7 +454,7 @@
       $('showTrace').onclick = () => { st.showTrace = !st.showTrace; render(); };
       $('imgOp').oninput = (e) => { st.view.imgOpacity = e.target.value / 100; render(); };
       $('patchOp').oninput = (e) => { st.view.patchOpacity = e.target.value / 100; render(); };
-      const TOOLS = { draw: 'tDraw', point: 'tPoint', delete: 'tDelete', move: 'tMove', fix: 'tFix', pan: 'tPan' };
+      const TOOLS = { shape: 'tShape', draw: 'tDraw', point: 'tPoint', delete: 'tDelete', move: 'tMove', fix: 'tFix', pan: 'tPan' };
       function setTool(t) { tool = t; for (const [k, id] of Object.entries(TOOLS)) press(id, k === t); }
       for (const [k, id] of Object.entries(TOOLS)) $(id).onclick = () => setTool(k);
 
@@ -312,7 +504,7 @@
       }
       function snapSum() {
         const o = (k) => (sn[k].on ? `${sn[k].g}${k === 'angle' ? '°' : 'px'}` : 'off');
-        $('snapSum').textContent = `ends ${o('ends')} · crossings ${o('cross')} · grid ${o('grid')}${sn.grid.on ? ` @ ${sn.gridIn} in` : ''} · angles ${o('angle')}${sn.angle.on ? ` every ${sn.step}°` : ''} · lines ${o('lines')}`;
+        $('snapSum').textContent = `ends ${o('ends')} · crossings ${o('cross')} · picture edges ${o('edge')} (strength ${sn.pic.thr}%, smoothing ${sn.pic.blur}) · outline colour range ${sn.pic.tol}, simplify ${sn.pic.simp}px · grid ${o('grid')}${sn.grid.on ? ` @ ${sn.gridIn} in` : ''} · angles ${o('angle')}${sn.angle.on ? ` every ${sn.step}°` : ''} · lines ${o('lines')}`;
       }
       function snapChanged(redraw = true) {
         snapSum();
@@ -337,7 +529,7 @@
        * gravity); else the angle from `from` (then where that direction meets a line), else onto a
        * line. `skip`: this phase's lines left out (being moved). Returns { p, kind }.
        */
-      function snapAt(p, { skip = new Set(), from = null } = {}) {
+      function snapAt(p, { skip = new Set(), from = null, noEdge = false } = {}) {
         const segs = [...outline(), ...lines().filter((_, j) => !skip.has(j))];
         const pick = (kind, pts, g) => {
           let best = null, bd = px(g);
@@ -347,6 +539,7 @@
         let hit = null;
         if (sn.ends.on) hit = pick('end', segs.flat(), sn.ends.g);
         if (!hit && sn.cross.on) hit = pick('crossing', crossings(segs), sn.cross.g);
+        if (!hit && sn.edge.on && !noEdge) { const e2 = edgeNear(p, px(sn.edge.g)); if (e2) hit = { p: e2, kind: 'picture edge' }; }
         if (!hit && sn.grid.on) { const s = sn.gridIn; hit = pick('grid', [[Math.round(p[0] / s) * s, Math.round(p[1] / s) * s]], sn.grid.g); }
         if (hit) return hit;
         if (sn.angle.on && from && dist(p, from) > 1e-9) {
@@ -515,7 +708,8 @@
         } else if (tool === 'delete') {
           const i = nearestLine(p);
           if (i >= 0) { save(); lines().splice(i, 1); }
-        } else if (tool === 'fix') {
+        } else if (tool === 'shape') outlineAt(p);
+        else if (tool === 'fix') {
           let best = null, bd = px(TAP * 1.5);
           for (const x of looseEnds()) if (dist(x.p, p) < bd) { bd = dist(x.p, p); best = x; }
           if (best) { save(); if (!fixEnd(best.i, best.end)) { history.pop(); warn = 'That end has no seam to run on to.'; } }
@@ -612,6 +806,8 @@
         const live = $('live');
         live.style.display = 'none';
         SNAPS.forEach((x) => x.show?.());
+        press('pShow', sn.pic.show);
+        const edgeLayer = () => { if (sn.pic.show && edgeURL && st.ref && st.view.showImg !== false) add('image', { href: edgeURL, x: st.ref.x, y: st.ref.y, width: st.ref.w, height: st.ref.h, preserveAspectRatio: 'none' }); };
         /** Grid dots, and while dragging the gravity rings round the pointer and what it snapped to. */
         const snapMarks = (say) => {
           if (sn.grid.on && (w / sn.gridIn + 1) * (h / sn.gridIn + 1) <= 4000)
@@ -621,7 +817,7 @@
           if (sn.rings) for (const x of SNAPS) if (x.unit === 'px' && sn[x.k].on) add('circle', { cx: d.raw[0], cy: d.raw[1], r: px(sn[x.k].g), fill: 'none', stroke: x.color, 'stroke-width': sw, 'stroke-dasharray': `${sw * 3} ${sw * 3}` });
           const k = d.snap?.kind;
           if (!k) return;
-          const color = SNAPS.find((x) => x.k === { end: 'ends', crossing: 'cross', grid: 'grid', angle: 'angle', 'angle + line': 'angle', line: 'lines' }[k]).color;
+          const color = SNAPS.find((x) => x.k === { end: 'ends', crossing: 'cross', 'picture edge': 'edge', grid: 'grid', angle: 'angle', 'angle + line': 'angle', line: 'lines' }[k]).color;
           add('circle', { cx: d.snap.p[0], cy: d.snap.p[1], r: sw * 5, fill: 'none', stroke: color, 'stroke-width': sw * 2 });
           live.style.display = 'block';
           live.append(Object.assign(document.createElement('span'), { textContent: `${say}${k}`, style: `color:${color}` }));
@@ -633,12 +829,14 @@
           // Shapes only: closed areas fill in, lines in blue, open ends as plain rings. No rules.
           F.draw(svg, block, { fabric: true });
           applyZoom();
+          edgeLayer();
           st.trace.forEach(([a, b]) => line(a, b, '#1565c0', sw * 2.5));
           outline().forEach(([a, b]) => line(a, b, '#111', sw * 3));
           loose.forEach((x) => dot(x.p, '#fff', 4, '#1565c0'));
           if (drag?.kind === 'draw') line(drag.a, drag.b, '#1565c0', sw * 3, `${sw * 6} ${sw * 4}`);
           snapMarks('Snapped to ');
           s.textContent = st.trace.length ? `${st.trace.length} line${st.trace.length > 1 ? 's' : ''}, ${patches.length} closed shape${patches.length === 1 ? '' : 's'}${loose.length ? `, ${loose.length} open end${loose.length > 1 ? 's' : ''}` : ''}. Phase 2 joins them up into seams.` : 'Draw lines along the shapes in the picture.';
+          if (warn) s.textContent += ` ${warn}`;
           if (st.seams !== null) s.textContent += ' The seams in phase 2 were copied from an earlier tracing: Copy the tracing again there to start them over.';
           keep(null);
           return;
@@ -651,6 +849,7 @@
         const sectionOf = sec ? new Map(sec.sections.flatMap((ids, i) => ids.map((id) => [id, i]))) : undefined;
         F.draw(svg, block, { fabric: !sec, sectionOf, labels });
         applyZoom();
+        edgeLayer();
         if (st.showTrace) st.trace.forEach(([a, b]) => line(a, b, '#1565c0', sw * 1.5, `${sw * 4} ${sw * 4}`));
         st.seams.forEach(([a, b]) => line(a, b, '#111', sw * 2));
         outline().forEach(([a, b]) => line(a, b, '#111', sw * 3));

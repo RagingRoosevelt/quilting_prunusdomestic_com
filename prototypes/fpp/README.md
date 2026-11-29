@@ -35,6 +35,10 @@ works) or serve the folder.
   Zoom (wheel, pinch, buttons) and pan; snapping by kind (ends and corners, crossings, grid points,
   angles, onto lines), each with a toggle and a gravity slider in screen px (degrees for angles),
   gravity rings and what it snapped to while dragging, and the values in one line to copy (`fpp.h.snap`).
+  Picture helpers (phase 1): an edge map (box-blur smoothing, Sobel, a strength threshold; Show
+  edges overlays it) that the Picture edges snap pulls onto, and Outline shape (tap: flood fill by
+  colour range, the outer pixel outline, Douglas-Peucker by Simplify, corners snapped onto lines
+  already traced, edges already traced skipped).
 - `a-suggested.html`, `b-paint.html`, `c-sequence.html`, `d-cut.html`, `e-adjust.html`,
   `f-hypergraph.html`: one way each.
 - `proto.css`: shared look (from the spanning and EPP prototypes).
