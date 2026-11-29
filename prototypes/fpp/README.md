@@ -32,6 +32,9 @@ works) or serve the folder.
   loose ends run an end on to the next seam or trim a small overshoot, and a checklist picks the
   help shown (seam preview colour, loose ends, X and Y junctions, red seams, sewing numbers,
   suggested sections). Kept as `fpp.h`; phase 2 also writes `fpp.custom` for the assistants.
+  Zoom (wheel, pinch, buttons) and pan; snapping by kind (ends and corners, crossings, grid points,
+  angles, onto lines), each with a toggle and a gravity slider in screen px (degrees for angles),
+  gravity rings and what it snapped to while dragging, and the values in one line to copy (`fpp.h.snap`).
 - `a-suggested.html`, `b-paint.html`, `c-sequence.html`, `d-cut.html`, `e-adjust.html`,
   `f-hypergraph.html`: one way each.
 - `proto.css`: shared look (from the spanning and EPP prototypes).
