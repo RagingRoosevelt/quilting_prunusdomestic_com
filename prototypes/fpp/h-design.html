@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FPP trace, then sew</title>
+    <link rel="stylesheet" href="proto.css" />
+    <style>
+      .side label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+      .side input[type='range'] { flex: 1; padding: 0; }
+      .side input[type='number'] { width: 5em; }
+      .phases { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+      .phases button { font-weight: 600; }
+      .helps { display: flex; flex-direction: column; gap: 4px; }
+      .helps label { cursor: pointer; }
+      .try { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+      .try a { text-align: center; padding: 6px; border: 1px solid var(--line); border-radius: 6px; background: #fff; color: inherit; text-decoration: none; font-size: 13px; }
+      .try a.off { opacity: 0.4; pointer-events: none; }
+      [data-phase='1'] .p2, [data-phase='2'] .p1 { display: none; }
+    </style>
+  </head>
+  <body>
+    <header class="proto"><a href="index.html">← FPP</a><h1>H. Trace, then make it sewable</h1><span class="what">Phase 1 traces the picture’s shapes with no rules. Phase 2 turns the tracing into sewable seams, with the help you pick</span></header>
+    <div class="layout">
+      <div class="side" id="side" data-phase="1">
+        <div class="phases"><button id="ph1" aria-pressed="true">1. Trace</button><button id="ph2" aria-pressed="false">2. Make it sewable</button></div>
+        <div class="p1">
+          <h2>Picture</h2>
+          <input type="file" id="file" accept="image/*" />
+          <label style="margin-top:6px">Keep up to <select id="keep"><option value="800">800 px</option><option value="1600" selected>1600 px</option><option value="3200">3200 px</option></select></label>
+          <div class="hint" id="imgInfo">No picture yet. You can trace without one.</div>
+          <canvas id="preview" style="max-width:100%;display:none;margin-top:6px;border:1px solid var(--line)"></canvas>
+          <div class="row" id="useRow" style="display:none;margin-top:6px"><button id="use">Use this picture</button><button id="cancel">Cancel</button></div>
+          <label style="margin-top:6px">Size <input type="range" id="scale" min="20" max="400" value="100" /><output id="scaleOut">100%</output></label>
+          <div class="row"><button id="fit">Fit to the block</button></div>
+        </div>
+        <div class="p1">
+          <h2>Block</h2>
+          <label>Width <input type="number" id="w" min="1" max="60" step="0.5" value="10" /> by <input type="number" id="h" min="1" max="60" step="0.5" value="10" /> in</label>
+        </div>
+        <div>
+          <h2>View</h2>
+          <div class="row"><button id="showImg" aria-pressed="true">Show picture</button><button id="above" aria-pressed="false">Picture above</button><button id="showTrace" class="p2" aria-pressed="true">Show tracing</button></div>
+          <label>Picture <input type="range" id="imgOp" min="0" max="100" value="80" /></label>
+          <label>Patches <input type="range" id="patchOp" min="0" max="100" value="40" /></label>
+        </div>
+        <div>
+          <h2>Tools</h2>
+          <div class="row">
+            <button id="tDraw" aria-pressed="true">Draw line</button><button id="tPoint" aria-pressed="false">Move point</button><button id="tDelete" aria-pressed="false">Delete line</button>
+            <button id="tMove" class="p1" aria-pressed="false">Move picture</button><button id="tFix" class="p2" aria-pressed="false">Fix end</button>
+          </div>
+          <div class="row" style="margin-top:6px">
+            <button id="snapEnds" class="p1" aria-pressed="true">Snap to ends</button><button id="stretch" class="p2" aria-pressed="true">Stretch to the next seams</button>
+            <button id="undo">Undo</button><button id="clear">Clear</button>
+          </div>
+          <div class="hint p1">Drag to draw a line along a shape’s edge. Lines can stop anywhere and cross anything: this is only the shapes. Snap to ends joins a line to the end or corner it starts or stops near. Closed shapes fill in as you go.</div>
+          <div class="hint p2">Seams start as a copy of the tracing (the dashed lines). Fix end runs a loose end on to the next seam, or trims it back if it overshoots one. Stretch runs a new seam on to the seams it meets each way.</div>
+          <div class="row p2" style="margin-top:6px"><button id="fixAll">Fix all loose ends</button><button id="recopy">Copy the tracing again</button></div>
+        </div>
+        <div class="p2">
+          <h2>Help while you work</h2>
+          <div class="helps" id="helps"></div>
+        </div>
+        <div>
+          <h2 class="p1">Tracing</h2>
+          <h2 class="p2">Patches</h2>
+          <div class="status" id="status"></div>
+        </div>
+        <div class="p2">
+          <h2>Try an assistant</h2>
+          <div class="try" id="try"></div>
+          <div class="hint">The sewable design (and picture) is kept in this browser and shows first in each assistant’s block list.</div>
+        </div>
+      </div>
+      <div class="stage"><svg id="svg"></svg><div class="readout" id="live" style="display:none"></div></div>
+    </div>
+    <script src="fpp-core.js"></script>
+    <script src="fpp-hyper.js"></script>
+    <script src="fpp-draw.js"></script>
+    <script>
+      const F = window.FPP, H = window.FPPH, D = window.FPPD;
+      const $ = (id) => document.getElementById(id);
+      const NS = 'http://www.w3.org/2000/svg';
+      const svg = $('svg');
+      const PALETTE = ['#26355d', '#4f7cac', '#f3ead8', '#c3292e', '#d9a62b', '#21817f', '#d95f76', '#8e7cc3'];
+      const HELPS = [
+        ['preview', 'Colour the seam being drawn', 'green keeps one section, orange needs sections, red can’t be pieced'],
+        ['loose', 'Loose ends', 'orange dots where a seam stops short of another'],
+        ['junctions', 'Crossings and Y junctions', 'red dots: paper piecing needs every seam to end in a T'],
+        ['red', 'Seams that stop piecing', 'red seams in a cycle or overlapping'],
+        ['nums', 'Sewing numbers', 'while it sews as one section'],
+        ['sections', 'Suggested sections', 'tinted and lettered when it needs more than one'],
+      ];
+
+      // --- State (kept in localStorage) ---
+      let st = {
+        phase: 1, size: [10, 10], trace: [], seams: null, ref: null, src: null, showTrace: true,
+        view: { showImg: true, above: false, imgOpacity: 0.8, patchOpacity: 0.4 },
+        help: { preview: true, loose: true, junctions: true, red: true, nums: true, sections: false },
+      };
+      let img = null;
+      let tool = 'draw', snapEnds = true, stretch = true, history = [], drag = null, warn = '';
+      try {
+        const s = JSON.parse(localStorage.getItem('fpp.h') || 'null');
+        if (s) st = { ...st, ...s, help: { ...st.help, ...s.help } };
+        img = localStorage.getItem('fpp.h.img');
+      } catch {}
+      const outline = () => { const [w, h] = st.size; return [[[0, 0], [w, 0]], [[w, 0], [w, h]], [[w, h], [0, h]], [[0, h], [0, 0]]]; };
+      /** The lines this phase edits: the tracing, or the seams. */
+      const lines = () => (st.phase === 1 ? st.trace : st.seams);
+      const allSegs = () => [...outline(), ...lines()];
+      const save = () => history.push(JSON.stringify({ trace: st.trace, seams: st.seams, ref: st.ref, size: st.size }));
+      const radius = () => Math.max(...st.size) / 40;
+      const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+      const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+
+      // --- Phases ---
+      function setPhase(n) {
+        if (n === 2 && st.seams === null) st.seams = structuredClone(st.trace);
+        st.phase = n;
+        if ((n === 1 && tool === 'fix') || (n === 2 && tool === 'move')) setTool('draw');
+        drag = null; warn = '';
+        render();
+      }
+      $('ph1').onclick = () => setPhase(1);
+      $('ph2').onclick = () => setPhase(2);
+      $('recopy').onclick = () => { save(); st.seams = structuredClone(st.trace); render(); };
+
+      // --- Picture: read, downscale (choice, previewed), keep its source name and size ---
+      let pending = null;
+      $('file').onchange = (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => { const im = new Image(); im.onload = () => { pending = { im, name: f.name }; showPending(); }; im.src = r.result; };
+        r.readAsDataURL(f);
+      };
+      $('keep').onchange = () => pending && showPending();
+      function scaled(im) {
+        const k = Math.min(1, Number($('keep').value) / Math.max(im.naturalWidth, im.naturalHeight));
+        const c = $('preview');
+        c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        return c;
+      }
+      const sameSrc = () => st.src && st.src.name === pending.name && st.src.px[0] === pending.im.naturalWidth && st.src.px[1] === pending.im.naturalHeight;
+      function showPending() {
+        const c = scaled(pending.im);
+        c.style.display = 'block';
+        $('useRow').style.display = 'flex';
+        const kb = Math.round((c.toDataURL('image/jpeg', 0.85).length * 3) / 4 / 1024);
+        const info = $('imgInfo');
+        info.textContent = `${pending.name}: ${pending.im.naturalWidth} × ${pending.im.naturalHeight} px, kept at ${c.width} × ${c.height} (about ${kb} KB).`;
+        if (st.src) {
+          const s = document.createElement('div');
+          if (sameSrc()) s.textContent = 'Same picture as before: its placement is kept.';
+          else { s.className = 'warn'; s.textContent = `Not the picture this design was placed on (${st.src.name}, ${st.src.px[0]} × ${st.src.px[1]} px); it will be fitted to the block.`; }
+          info.appendChild(s);
+        }
+      }
+      const hidePending = () => { pending = null; $('preview').style.display = 'none'; $('useRow').style.display = 'none'; $('file').value = ''; };
+      $('cancel').onclick = () => { hidePending(); info(); };
+      $('use').onclick = () => {
+        const c = scaled(pending.im);
+        const same = sameSrc();
+        save();
+        img = c.toDataURL('image/jpeg', 0.85);
+        st.src = { name: pending.name, px: [pending.im.naturalWidth, pending.im.naturalHeight], kept: [c.width, c.height] };
+        if (!same || !st.ref) fit(c.width / c.height);
+        hidePending();
+        info();
+        loadSampler();
+        render();
+      };
+      function fit(aspect = st.ref ? st.ref.w / st.ref.h : 1) {
+        const [w, h] = st.size;
+        const rw = Math.min(w, h * aspect);
+        st.ref = { x: (w - rw) / 2, y: (h - rw / aspect) / 2, w: rw, h: rw / aspect, scale: 100 };
+      }
+      $('fit').onclick = () => { if (!st.ref) return; save(); fit(); render(); };
+      $('scale').oninput = (e) => {
+        if (!st.ref) return;
+        const k = Number(e.target.value) / (st.ref.scale ?? 100);
+        const cx = st.ref.x + st.ref.w / 2, cy = st.ref.y + st.ref.h / 2;
+        st.ref = { ...st.ref, w: st.ref.w * k, h: st.ref.h * k, scale: Number(e.target.value) };
+        st.ref.x = cx - st.ref.w / 2; st.ref.y = cy - st.ref.h / 2;
+        render();
+      };
+      function info() {
+        $('imgInfo').textContent = st.src ? `${st.src.name}: ${st.src.px[0]} × ${st.src.px[1]} px, kept at ${st.src.kept[0]} × ${st.src.kept[1]}.` : 'No picture yet. You can trace without one.';
+      }
+
+      // Patch colours from the picture under each one's middle.
+      let sampler = null;
+      function loadSampler() {
+        sampler = null;
+        if (!img) return;
+        const im = new Image();
+        im.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = im.naturalWidth; c.height = im.naturalHeight;
+          c.getContext('2d').drawImage(im, 0, 0);
+          sampler = { ctx: c.getContext('2d', { willReadFrequently: true }), w: c.width, h: c.height };
+          render();
+        };
+        im.src = img;
+      }
+      function colorAt(p, i) {
+        const r = st.ref;
+        if (!sampler || !r) return PALETTE[i % PALETTE.length];
+        const x = Math.floor(((p[0] - r.x) / r.w) * sampler.w), y = Math.floor(((p[1] - r.y) / r.h) * sampler.h);
+        if (x < 0 || y < 0 || x >= sampler.w || y >= sampler.h) return PALETTE[i % PALETTE.length];
+        const d = sampler.ctx.getImageData(Math.max(0, x - 2), Math.max(0, y - 2), 5, 5).data;
+        let R = 0, G = 0, B = 0, n = 0;
+        for (let k = 0; k < d.length; k += 4) { R += d[k]; G += d[k + 1]; B += d[k + 2]; n++; }
+        return `rgb(${Math.round(R / n)},${Math.round(G / n)},${Math.round(B / n)})`;
+      }
+
+      // --- View, tools, help choices ---
+      const press = (id, on) => $(id).setAttribute('aria-pressed', String(on));
+      $('showImg').onclick = () => { st.view.showImg = !st.view.showImg; render(); };
+      $('above').onclick = () => { st.view.above = !st.view.above; render(); };
+      $('showTrace').onclick = () => { st.showTrace = !st.showTrace; render(); };
+      $('imgOp').oninput = (e) => { st.view.imgOpacity = e.target.value / 100; render(); };
+      $('patchOp').oninput = (e) => { st.view.patchOpacity = e.target.value / 100; render(); };
+      const TOOLS = { draw: 'tDraw', point: 'tPoint', delete: 'tDelete', move: 'tMove', fix: 'tFix' };
+      function setTool(t) { tool = t; for (const [k, id] of Object.entries(TOOLS)) press(id, k === t); }
+      for (const [k, id] of Object.entries(TOOLS)) $(id).onclick = () => setTool(k);
+      $('snapEnds').onclick = () => { snapEnds = !snapEnds; press('snapEnds', snapEnds); };
+      $('stretch').onclick = () => { stretch = !stretch; press('stretch', stretch); };
+      $('undo').onclick = () => { const s = history.pop(); if (s) { Object.assign(st, JSON.parse(s)); render(); } };
+      $('clear').onclick = () => { save(); if (st.phase === 1) st.trace = []; else st.seams = []; render(); };
+      $('fixAll').onclick = () => {
+        save();
+        let n = 0;
+        const failed = new Set();
+        // Each fix can join up another end, so look again after each one.
+        for (let guard = 0; guard < 500; guard++) {
+          const e = looseEnds().find((x) => !failed.has(`${x.i}:${x.end}`));
+          if (!e) break;
+          if (fixEnd(e.i, e.end)) n++;
+          else failed.add(`${e.i}:${e.end}`);
+        }
+        warn = looseEnds().length ? 'Some loose ends have no seam to run on to: move or delete them.' : '';
+        if (!n) history.pop();
+        render();
+      };
+      const resize = () => {
+        const w = Number($('w').value), h = Number($('h').value);
+        if (!(w > 0 && h > 0)) return;
+        save();
+        const [ow, oh] = st.size;
+        const sc = (segs) => segs && segs.map((s) => s.map(([x, y]) => [(x * w) / ow, (y * h) / oh]));
+        st.trace = sc(st.trace); st.seams = sc(st.seams);
+        st.size = [w, h];
+        render();
+      };
+      $('w').onchange = resize;
+      $('h').onchange = resize;
+      const helps = $('helps');
+      for (const [k, t, hint] of HELPS) {
+        const l = document.createElement('label');
+        const c = document.createElement('input');
+        c.type = 'checkbox';
+        c.checked = st.help[k];
+        c.onchange = () => { st.help[k] = c.checked; render(); };
+        const span = document.createElement('span');
+        span.innerHTML = `${t}<br><span class="hint">${hint}</span>`;
+        l.append(c, span);
+        helps.appendChild(l);
+      }
+
+      // --- Ends: loose ones, and fixing them ---
+      /** Seam ends (of this phase's lines) that don't lie on another line or the outline. */
+      function looseEnds() {
+        const ls = lines(), out = [];
+        ls.forEach((s, i) => [0, 1].forEach((end) => {
+          const others = [...outline(), ...ls.filter((_, j) => j !== i)];
+          if (!D.nearestOn(others, s[end], 1e-6)) out.push({ i, end, p: s[end] });
+        }));
+        return out;
+      }
+      /**
+       * Join up a loose end: trim it back to the last line it crosses when it overshoots by a little,
+       * else run it on to the next line ahead. False when neither can be done.
+       */
+      function fixEnd(i, end) {
+        const ls = lines();
+        const s = ls[i], p = s[end], q = s[1 - end];
+        const others = [...outline(), ...ls.filter((_, j) => j !== i)];
+        const L = dist(p, q);
+        // The crossing nearest the end (t from q to p).
+        let tc = -1;
+        for (const [a, b] of others) { const m = D.meet(q, p, a, b); if (m && m[0] > 1e-6 && m[0] < 1 - 1e-9) tc = Math.max(tc, m[0]); }
+        const trim = () => { s[end] = lerp(q, p, tc); return true; };
+        if (tc > 0 && (1 - tc) * L < radius() * 3) return trim();
+        const d = [(p[0] - q[0]) / L, (p[1] - q[1]) / L];
+        const far = [p[0] + d[0] * 1e6, p[1] + d[1] * 1e6];
+        let best = Infinity;
+        for (const [a, b] of others) { const m = D.meet(p, far, a, b); if (m && m[0] * 1e6 > 1e-6) best = Math.min(best, m[0] * 1e6); }
+        if (Number.isFinite(best)) { s[end] = [p[0] + d[0] * best, p[1] + d[1] * best]; return true; }
+        return tc > 0 ? trim() : false;
+      }
+
+      // --- Pointer: draw, move point, delete, fix end, move picture ---
+      const toBlock = (e) => {
+        const pt = svg.createSVGPoint();
+        pt.x = e.clientX; pt.y = e.clientY;
+        const q = pt.matrixTransform(svg.getScreenCTM().inverse());
+        return [q.x, q.y];
+      };
+      /** Snap to ends and corners (both phases), and in phase 2 also onto seams. `skip`: lines left out. */
+      function snap(p, skip = new Set()) {
+        const segs = [...outline(), ...lines().filter((_, j) => !skip.has(j))];
+        if (st.phase === 1 && !snapEnds) return p;
+        for (const c of segs.flat()) if (dist(c, p) < radius()) return c;
+        return st.phase === 2 ? D.nearestOn(segs, p, radius()) ?? p : p;
+      }
+      const nearestLine = (p) => {
+        let best = -1, bd = radius();
+        lines().forEach((s, i) => { const q = D.nearestOn([s], p, bd); if (q && dist(q, p) < bd) { bd = dist(q, p); best = i; } });
+        return best;
+      };
+      const key = (p) => `${Math.round(p[0] * 1e5)},${Math.round(p[1] * 1e5)}`;
+      svg.addEventListener('pointerdown', (e) => {
+        const p = toBlock(e);
+        svg.setPointerCapture(e.pointerId);
+        warn = '';
+        if (tool === 'move' && st.ref) drag = { kind: 'move', from: p, ref: { ...st.ref } };
+        else if (tool === 'draw') { const a = snap(p); drag = { kind: 'draw', a, b: a }; }
+        else if (tool === 'point') {
+          // Every line end at the grabbed point moves together.
+          let at = null, bd = radius();
+          lines().forEach((s) => s.forEach((c) => { if (dist(c, p) < bd) { bd = dist(c, p); at = c; } }));
+          if (!at) return;
+          const k = key(at), ends = [];
+          lines().forEach((s, i) => s.forEach((c, end) => key(c) === k && ends.push([i, end])));
+          save();
+          drag = { kind: 'point', ends, skip: new Set(ends.map(([i]) => i)) };
+        } else if (tool === 'delete') {
+          const i = nearestLine(p);
+          if (i >= 0) { save(); lines().splice(i, 1); }
+        } else if (tool === 'fix') {
+          let best = null, bd = radius() * 1.5;
+          for (const x of looseEnds()) if (dist(x.p, p) < bd) { bd = dist(x.p, p); best = x; }
+          if (best) { save(); if (!fixEnd(best.i, best.end)) { history.pop(); warn = 'That end has no seam to run on to.'; } }
+        }
+        render();
+      });
+      svg.addEventListener('pointermove', (e) => {
+        if (!drag) return;
+        const p = toBlock(e);
+        if (drag.kind === 'move') st.ref = { ...drag.ref, x: drag.ref.x + p[0] - drag.from[0], y: drag.ref.y + p[1] - drag.from[1] };
+        else if (drag.kind === 'point') { const q = snap(p, drag.skip); drag.ends.forEach(([i, end]) => (lines()[i][end] = q)); }
+        else drag.b = st.phase === 2 && stretch ? p : snap(p);
+        render();
+      });
+      svg.addEventListener('pointerup', () => {
+        if (drag?.kind === 'draw') {
+          const { a, b } = drag;
+          if (dist(a, b) > radius()) {
+            const seg = st.phase === 2 && stretch ? D.extend(allSegs(), a, b) : [a, b];
+            if (seg) { save(); lines().push(seg); }
+            else warn = 'That seam didn’t reach another seam each way.';
+          }
+        } else if (drag?.kind === 'move') history.push(JSON.stringify({ trace: st.trace, seams: st.seams, ref: drag.ref, size: st.size }));
+        else if (drag?.kind === 'point') {
+          // A line squashed to nothing goes.
+          const ls = lines();
+          for (let i = ls.length - 1; i >= 0; i--) if (dist(ls[i][0], ls[i][1]) < 1e-6) ls.splice(i, 1);
+        }
+        drag = null;
+        render();
+      });
+
+      // --- Feasibility (phase 2) ---
+      const inside = (p) => p[0] > 1e-6 && p[0] < st.size[0] - 1e-6 && p[1] > 1e-6 && p[1] < st.size[1] - 1e-6;
+      const blockOf = (segs) => ({ id: 'custom', size: st.size, patches: D.faces(segs).faces.map((poly, i) => ({ id: `p${i + 1}`, poly, color: '#ccc' })) });
+      function verdict(block, segs) {
+        const ids = block.patches.map((p) => p.id);
+        const bad = D.badJunctions(segs, inside);
+        if (ids.length < 2) return { kind: 'one', a: null, bad };
+        const a = H.analyze(block, ids);
+        if (a.ok) return { kind: 'one', a, bad };
+        const p = F.propose(block)[0];
+        return { kind: p ? 'sections' : 'no', a, p, bad };
+      }
+      const TONE = { one: '#2e7d32', sections: '#ef6c00', no: '#d32f2f' };
+      const SAY = { one: 'keeps it one section', sections: 'means it needs sections', no: 'makes it impossible to piece with straight sections' };
+
+      // --- Draw and keep ---
+      function render() {
+        $('side').dataset.phase = st.phase;
+        press('ph1', st.phase === 1); press('ph2', st.phase === 2);
+        press('showImg', st.view.showImg !== false); press('above', !!st.view.above); press('showTrace', st.showTrace);
+        $('imgOp').value = Math.round((st.view.imgOpacity ?? 0.8) * 100);
+        $('patchOp').value = Math.round((st.view.patchOpacity ?? 0.4) * 100);
+        $('w').value = st.size[0]; $('h').value = st.size[1];
+        if (st.ref) { $('scale').value = st.ref.scale ?? 100; $('scaleOut').textContent = `${Math.round(st.ref.scale ?? 100)}%`; }
+        const r = D.faces(allSegs());
+        const mid = (poly) => [poly.reduce((s, p) => s + p[0], 0) / poly.length, poly.reduce((s, p) => s + p[1], 0) / poly.length];
+        const sorted = r.faces.map((poly) => ({ poly, m: mid(poly) })).sort((a, b) => a.m[1] - b.m[1] || a.m[0] - b.m[0]);
+        const patches = sorted.map((f, i) => ({ id: `p${i + 1}`, poly: f.poly, color: colorAt(f.m, i) }));
+        const block = { id: 'custom', name: 'Your design', size: st.size, patches, ref: img && st.ref ? { ...st.ref, href: img } : null, view: st.view };
+        const loose = looseEnds();
+        const [w, h] = st.size;
+        const sw = Math.max(w, h) / 300;
+        const add = (tag, attrs) => { const e2 = document.createElementNS(NS, tag); Object.entries({ 'pointer-events': 'none', ...attrs }).forEach(([k, v]) => e2.setAttribute(k, v)); svg.appendChild(e2); };
+        const line = (a, b, stroke, width, dash = '') => add('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke, 'stroke-width': width, 'stroke-dasharray': dash, 'stroke-linecap': 'round' });
+        const dot = (p, fill, rr = 6, stroke = '#fff') => add('circle', { cx: p[0], cy: p[1], r: sw * rr, fill, stroke, 'stroke-width': sw * 1.5 });
+        const s = $('status');
+        s.className = 'status';
+        const live = $('live');
+        live.style.display = 'none';
+
+        if (st.phase === 1) {
+          // Shapes only: closed areas fill in, lines in blue, open ends as plain rings. No rules.
+          F.draw(svg, block, { fabric: true });
+          st.trace.forEach(([a, b]) => line(a, b, '#1565c0', sw * 2.5));
+          outline().forEach(([a, b]) => line(a, b, '#111', sw * 3));
+          loose.forEach((x) => dot(x.p, '#fff', 4, '#1565c0'));
+          if (drag?.kind === 'draw') line(drag.a, drag.b, '#1565c0', sw * 3, `${sw * 6} ${sw * 4}`);
+          s.textContent = st.trace.length ? `${st.trace.length} line${st.trace.length > 1 ? 's' : ''}, ${patches.length} closed shape${patches.length === 1 ? '' : 's'}${loose.length ? `, ${loose.length} open end${loose.length > 1 ? 's' : ''}` : ''}. Phase 2 joins them up into seams.` : 'Draw lines along the shapes in the picture.';
+          if (st.seams !== null) s.textContent += ' The seams in phase 2 were copied from an earlier tracing: Copy the tracing again there to start them over.';
+          keep(null);
+          return;
+        }
+
+        const v = verdict(block, allSegs());
+        const sec = st.help.sections && v.kind === 'sections' ? v.p : null;
+        const labels = sec ? F.labels(sec.sections, sec.tree, 'section') : new Map();
+        if (!sec && st.help.nums && v.kind === 'one' && v.a) v.a.order.forEach((id, i) => labels.set(id, String(i + 1)));
+        const sectionOf = sec ? new Map(sec.sections.flatMap((ids, i) => ids.map((id) => [id, i]))) : undefined;
+        F.draw(svg, block, { fabric: !sec, sectionOf, labels });
+        if (st.showTrace) st.trace.forEach(([a, b]) => line(a, b, '#1565c0', sw * 1.5, `${sw * 4} ${sw * 4}`));
+        st.seams.forEach(([a, b]) => line(a, b, '#111', sw * 2));
+        outline().forEach(([a, b]) => line(a, b, '#111', sw * 3));
+        // Tinted sections already sew; the one-section red marks would only confuse.
+        if (!sec && st.help.red && v.a && !v.a.ok) v.a.red.forEach((sm) => sm.forEach((e2) => { const pq = v.a.m.edgePts.get(e2); if (pq) line(pq[0], pq[1], '#d32f2f', sw * 5); }));
+        if (!sec && st.help.junctions) v.bad.forEach(({ p }) => dot(p, '#d32f2f', 7));
+        if (st.help.loose) loose.forEach((x) => dot(x.p, '#ef6c00', 6));
+        if (drag?.kind === 'draw') {
+          const seg = stretch ? D.extend(allSegs(), drag.a, drag.b) : [drag.a, drag.b];
+          let tone = '#1976d2';
+          if (st.help.preview && seg && dist(seg[0], seg[1]) > radius()) {
+            const segs = [...allSegs(), seg];
+            const pv = verdict(blockOf(segs), segs);
+            tone = TONE[pv.kind];
+            live.style.display = 'block';
+            live.style.color = tone;
+            const more = pv.bad.length - v.bad.length;
+            live.textContent = `This seam ${SAY[pv.kind]}${more > 0 ? ` (it makes ${more > 1 ? 'crossings' : pv.bad.at(-1).kind === 'X' ? 'a crossing' : 'a Y junction'})` : ''}.`;
+          }
+          if (seg) line(seg[0], seg[1], tone, sw * 3, `${sw * 6} ${sw * 4}`);
+          line(drag.a, drag.b, tone, sw * 4);
+        }
+        // Status: what it sews as, told only as far as the picked help goes.
+        if (patches.length < 2) s.textContent = st.seams.length ? 'No closed patches yet: Fix all loose ends joins the seams up.' : 'No seams yet: Copy the tracing again, or draw seams.';
+        else {
+          const out = [`${patches.length} patches.`];
+          if (loose.length) out.push(`<span class="warn">${loose.length} loose end${loose.length > 1 ? 's' : ''}${st.help.loose ? ' (orange)' : ''}: Fix end or Fix all loose ends joins them up. Until then they’re left out of the patches.</span>`);
+          if (v.kind === 'one') out.push(`✓ Sews as one section: ${v.a.count.toLocaleString()} sewing order${v.a.count > 1 ? 's' : ''}${st.help.nums ? ', one numbered here' : ''}.`);
+          else {
+            out.push(`As one section it can’t be pieced: ${v.a.why === 'overlap' ? 'seams overlap' : 'its seams form a cycle'}${st.help.red && !sec ? ' (red)' : ''}.`);
+            if (!sec && st.help.junctions && v.bad.length) out.push(`<span class="warn">${v.bad.length} junction${v.bad.length > 1 ? 's' : ''} can’t be sewn (red dots).</span>`);
+            out.push(v.kind === 'sections' ? `It sews in ${v.p.sections.length} sections${sec ? ', as tinted' : ''}.` : '<span class="warn">No straight sectioning sews it: move or remove a red seam.</span>');
+          }
+          if (warn) out.push(`<span class="warn">${warn}</span>`);
+          s.innerHTML = out.join('<br>');
+          s.classList.add(v.kind === 'one' && !loose.length ? 'ok' : v.kind === 'no' ? 'bad' : 'warnish');
+        }
+        if (warn && patches.length < 2) s.textContent += ` ${warn}`;
+        const tr = $('try');
+        tr.innerHTML = '';
+        [['a-suggested', 'A. Suggested'], ['b-paint', 'B. Paint'], ['c-sequence', 'C. Sewing order'], ['d-cut', 'D. Cut lines'], ['e-adjust', 'E. Adjust'], ['f-hypergraph', 'F. Hypergraph']].forEach(([f, t]) => {
+          const a = document.createElement('a');
+          a.href = `${f}.html`;
+          a.textContent = t;
+          if (patches.length < 2) a.className = 'off';
+          tr.appendChild(a);
+        });
+        keep(block);
+      }
+      /** This page's state, and in phase 2 the patches for the assistant pages. */
+      function keep(block) {
+        try {
+          const { phase, size, trace, seams, ref, src, view, help, showTrace } = st;
+          localStorage.setItem('fpp.h', JSON.stringify({ phase, size, trace, seams, ref, src, view, help, showTrace }));
+          if (img) localStorage.setItem('fpp.h.img', img);
+          else localStorage.removeItem('fpp.h.img');
+          if (block) {
+            localStorage.setItem('fpp.custom', JSON.stringify({ size: block.size, patches: block.patches, ref: st.ref, view: st.view }));
+            if (img) localStorage.setItem('fpp.custom.img', img);
+            else localStorage.removeItem('fpp.custom.img');
+          }
+        } catch {
+          $('imgInfo').innerHTML = '<span class="warn">This browser can’t keep a picture that big: pick a smaller Keep up to and use it again.</span>';
+        }
+      }
+      setTool('draw');
+      info();
+      loadSampler();
+      render();
+    </script>
+  </body>
+</html>

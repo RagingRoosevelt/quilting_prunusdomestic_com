@@ -26,6 +26,12 @@ works) or serve the folder.
   seams for cycles and overlaps, red dots for X and Y junctions, live sewing numbers), and open any
   assistant on the design (kept in localStorage
   as `fpp.custom`, which `fpp-core.js` puts first in every block list).
+- `h-design.html`: page G split in two phases. Trace: free lines over the picture (snap to ends
+  optional, open ends and crossings fine, closed shapes fill in, no checks; move a point, delete a
+  line). Make it sewable: the seams start as a copy of the tracing (shown dashed), Fix end / Fix all
+  loose ends run an end on to the next seam or trim a small overshoot, and a checklist picks the
+  help shown (seam preview colour, loose ends, X and Y junctions, red seams, sewing numbers,
+  suggested sections). Kept as `fpp.h`; phase 2 also writes `fpp.custom` for the assistants.
 - `a-suggested.html`, `b-paint.html`, `c-sequence.html`, `d-cut.html`, `e-adjust.html`,
   `f-hypergraph.html`: one way each.
 - `proto.css`: shared look (from the spanning and EPP prototypes).
