@@ -40,7 +40,7 @@ works) or serve the folder.
   edges overlays it) that the Picture edges snap pulls onto, and Outline shape (tap: flood fill by
   colour range, the outer pixel outline, Douglas-Peucker by Simplify, corners snapped onto lines
   already traced, edges already traced skipped).
-- `i-design.html` + `i-design.js`: three phases over a picture placed above the block (opacity,
+- `i-design.html` + `i-design.js`: four phases over a picture placed above the block (opacity,
   size, position). The drawing is nodes and lines; nothing splits on its own (a node can sit along
   a line, sliding on it and moving with it; the Split tool splits a line at a point or at such a
   node), and stretches along a line already drawn aren't drawn twice. 1 Carve: per patch, strips across it in 90 directions walked in from each side
@@ -52,7 +52,9 @@ works) or serve the folder.
   (the number moves on after each tap; picking a section picks its lowest unused number), or ⛔ /
   🖌 Paint to drag a section onto patches without numbers (Number painted sections numbers them in
   an order that sews), checked
-  as you go. Tools: line (each free end runs on to the next line, toggle), vertex (place, move, join), split, delete, pan, move picture; undo/redo (Ctrl+Z,
+  as you go. 4 Colours: a palette picked from the picture (k-means, darkest first) or added by hand,
+  painted on by tap or drag (⛔ clears), Fill every patch from the picture (nearest palette colour
+  to each patch's mean), and patches and finished area per colour. Tools: line (each free end runs on to the next line, toggle), vertex (place, move, join), split, delete, pan, move picture; undo/redo (Ctrl+Z,
   Ctrl+Shift+Z, Ctrl+Y). Snapping per kind (nodes and crossings, grid, lines, in line with lines,
   level or plumb with the nearest node to the side or above or below, line angle in steps, picture edges) with gravity sliders and a
   copyable values line. Kept as `fpp.i`, `fpp.i.img`, `fpp.i.snap`; Export JSON / Import JSON

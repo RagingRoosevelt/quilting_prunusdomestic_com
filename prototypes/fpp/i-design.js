@@ -35,7 +35,7 @@
   // ---------- State ----------
   function fresh(size = [10, 10]) {
     const [w, h] = size;
-    const s = { phase: 1, size, nodes: {}, lines: [], corners: [], nextId: 1, ref: null, src: null, marks: {}, view: { showImg: true, imgOpacity: 0.5, below: false } };
+    const s = { phase: 1, size, nodes: {}, lines: [], corners: [], nextId: 1, ref: null, src: null, marks: {}, colors: {}, palette: [], view: { showImg: true, imgOpacity: 0.5, below: false } };
     s.corners = [[0, 0], [w, 0], [w, h], [0, h]].map((p) => { const id = `n${s.nextId++}`; s.nodes[id] = p; return id; });
     s.corners.forEach((a, i) => s.lines.push({ id: `l${s.nextId++}`, a, b: s.corners[(i + 1) % 4], ph: 0, out: true }));
     return s;
@@ -52,7 +52,7 @@
   const DEFAULTS = {
     nodes: { on: true, g: 14 }, grid: { on: false, g: 10 }, lines: { on: true, g: 10 }, align: { on: true, g: 8 }, hv: { on: true, g: 8 },
     angle: { on: true, g: 4 }, edge: { on: true, g: 8 }, step: 15, gridIn: 0.5, rings: false, extend: true,
-    pic: { thr: 20, blur: 1, show: false }, carve: { on: true, tol: 40, purity: 90 }, detail: { mode: 'hough', band: 10, tol: 40, simp: 4 },
+    pic: { thr: 20, blur: 1, show: false }, colour: { k: 8, labels: true }, carve: { on: true, tol: 40, purity: 90 }, detail: { mode: 'hough', band: 10, tol: 40, simp: 4 },
   };
   let st = fresh();
   let sn = structuredClone(DEFAULTS);
@@ -72,7 +72,7 @@
 
   // ---------- Undo / redo ----------
   const undoS = [], redoS = [];
-  const snapshot = () => JSON.stringify({ size: st.size, nodes: st.nodes, lines: st.lines, corners: st.corners, nextId: st.nextId, ref: st.ref, marks: st.marks });
+  const snapshot = () => JSON.stringify({ size: st.size, nodes: st.nodes, lines: st.lines, corners: st.corners, nextId: st.nextId, ref: st.ref, marks: st.marks, colors: st.colors, palette: st.palette });
   const save = () => { undoS.push(snapshot()); redoS.length = 0; };
   function undo() { if (!undoS.length) return; redoS.push(snapshot()); Object.assign(st, JSON.parse(undoS.pop())); drag = null; changed(); }
   function redo() { if (!redoS.length) return; undoS.push(snapshot()); Object.assign(st, JSON.parse(redoS.pop())); drag = null; changed(); }
@@ -960,15 +960,16 @@
   const TOOLS = { line: 'tLine', vertex: 'tVertex', split: 'tSplit', delete: 'tDelete', pan: 'tPan', picture: 'tPicture' };
   function setTool(t) { tool = t; for (const [k, id] of Object.entries(TOOLS)) press(id, k === t); }
   for (const [k, id] of Object.entries(TOOLS)) $(id).onclick = () => setTool(tool === k && k !== 'line' ? 'line' : k);
-  function setPhase(n) { st.phase = n; drag = null; warn = ''; if (n === 3 && tool !== 'pan') setTool('line'); render(); }
+  function setPhase(n) { st.phase = n; drag = null; warn = ''; if (n >= 3 && tool !== 'pan') setTool('line'); render(); }
+  $('ph4').onclick = () => setPhase(4);
   $('ph1').onclick = () => setPhase(1);
   $('ph2').onclick = () => setPhase(2);
   $('ph3').onclick = () => setPhase(3);
   $('undo').onclick = undo;
   $('redo').onclick = redo;
   $('export').onclick = () => {
-    const { size, nodes, lines, corners, nextId, marks, ref, src, view, phase } = st;
-    const data = { format: 'fpp-proto-i', version: 1, size, nodes, lines, corners, nextId, marks, ref, src, view, phase, settings: sn, image: img };
+    const { size, nodes, lines, corners, nextId, marks, colors, palette, ref, src, view, phase } = st;
+    const data = { format: 'fpp-proto-i', version: 1, size, nodes, lines, corners, nextId, marks, colors, palette, ref, src, view, phase, settings: sn, image: img };
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
     a.download = 'fpp-block.json';
@@ -983,7 +984,7 @@
         const d = JSON.parse(t);
         if (d.format !== 'fpp-proto-i' || !d.nodes || !Array.isArray(d.lines)) throw new Error('not a page I block');
         save();
-        Object.assign(st, { size: d.size, nodes: d.nodes, lines: d.lines, corners: d.corners, nextId: d.nextId, marks: d.marks ?? {}, ref: d.ref ?? st.ref, src: d.src ?? st.src, phase: [1, 2, 3].includes(d.phase) ? d.phase : st.phase });
+        Object.assign(st, { size: d.size, nodes: d.nodes, lines: d.lines, corners: d.corners, nextId: d.nextId, marks: d.marks ?? {}, colors: d.colors ?? {}, palette: Array.isArray(d.palette) ? d.palette.filter((c) => /^#[0-9a-f]{6}$/i.test(c)) : [], ref: d.ref ?? st.ref, src: d.src ?? st.src, phase: [1, 2, 3, 4].includes(d.phase) ? d.phase : st.phase });
         zoom = { k: 1, c: null };
         if (typeof d.image === 'string' && d.image.startsWith('data:image/')) { img = d.image; loadSampler(); }
         info();
@@ -1139,6 +1140,106 @@
     render();
   }
 
+  // ---------- Phase 4: colours ----------
+  let pick = null; // the palette colour painting with (null: no colour, clears)
+  const hex = (c) => `#${c.map((v) => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('')}`;
+  const rgbOf = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const cdist = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2;
+  function colourPatch(p) {
+    const f = patchAt(p);
+    if (!f) return false;
+    if ((st.colors[f.key] ?? null) === pick) return false;
+    if (pick) st.colors[f.key] = pick;
+    else delete st.colors[f.key];
+    return true;
+  }
+  /** Each patch's mean picture colour (from the carving samples). */
+  function meanColour(poly) {
+    const { pts } = samplesOf(poly);
+    if (!pts.length) return null;
+    return [0, 1, 2].map((i) => pts.reduce((a, q) => a + q.c[i], 0) / pts.length);
+  }
+  /** k colours from the picture inside the block (k-means on a sample, seeded far apart). */
+  function paletteFromPicture(k) {
+    if (!hasPic()) { warn = 'Picking colours needs a picture.'; return; }
+    const pts = [];
+    const [w, h] = st.size, n = 70;
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const c = colorW([((i + 0.5) / n) * w, ((j + 0.5) / n) * h]); if (c) pts.push(c); }
+    if (pts.length < k) { warn = 'The picture doesn’t cover enough of the block to pick colours.'; return; }
+    const cs = [pts[Math.floor(pts.length / 2)]];
+    while (cs.length < k) {
+      let far = pts[0], fd = -1;
+      for (const q of pts) { const d = Math.min(...cs.map((c) => cdist(c, q))); if (d > fd) { fd = d; far = q; } }
+      cs.push(far);
+    }
+    for (let it = 0; it < 12; it++) {
+      const sum = cs.map(() => [0, 0, 0, 0]);
+      for (const q of pts) {
+        let bi = 0, bd = Infinity;
+        cs.forEach((c, i) => { const d = cdist(c, q); if (d < bd) { bd = d; bi = i; } });
+        sum[bi][0] += q[0]; sum[bi][1] += q[1]; sum[bi][2] += q[2]; sum[bi][3]++;
+      }
+      sum.forEach((s2, i) => { if (s2[3]) cs[i] = [s2[0] / s2[3], s2[1] / s2[3], s2[2] / s2[3]]; });
+    }
+    save();
+    // Darkest first.
+    st.palette = [...new Set(cs.sort((a, b) => a[0] + a[1] + a[2] - (b[0] + b[1] + b[2])).map(hex))];
+    pick = st.palette[0];
+  }
+  /** Every patch gets the palette colour nearest its picture colour. */
+  function fillFromPicture() {
+    if (!hasPic()) { warn = 'Filling from the picture needs a picture.'; return; }
+    if (!st.palette.length) paletteFromPicture(sn.colour.k);
+    if (!st.palette.length) return;
+    save();
+    const pal = st.palette.map(rgbOf);
+    let n = 0;
+    for (const p of cur.patches) {
+      const m = meanColour(p.poly);
+      if (!m) continue;
+      let bi = 0, bd = Infinity;
+      pal.forEach((c, i) => { const d = cdist(c, m); if (d < bd) { bd = d; bi = i; } });
+      st.colors[p.key] = st.palette[bi];
+      n++;
+    }
+    warn = `Coloured ${n} patch${n === 1 ? '' : 'es'} from the picture.`;
+  }
+  $('kCount').oninput = () => { sn.colour.k = Number($('kCount').value); $('kCountO').textContent = sn.colour.k; snapSum(); };
+  $('kCount').onchange = () => prefsChanged(false);
+  $('cPick').onclick = () => { paletteFromPicture(sn.colour.k); render(); };
+  $('cFill').onclick = () => { fillFromPicture(); render(); };
+  $('cClear').onclick = () => { save(); st.colors = {}; render(); };
+  $('cAdd').oninput = () => {};
+  $('cAdd').onchange = () => { const c = $('cAdd').value.toLowerCase(); if (!st.palette.includes(c)) { save(); st.palette.push(c); } pick = c; render(); };
+  $('cLabels').onclick = () => { sn.colour.labels = !sn.colour.labels; prefsChanged(); };
+  function palettePanel() {
+    const box = $('palette');
+    box.innerHTML = '';
+    const none = document.createElement('button');
+    none.textContent = '⛔';
+    none.title = 'No colour: drag to clear patches';
+    none.setAttribute('aria-pressed', String(pick === null));
+    none.onclick = () => { pick = null; render(); };
+    box.append(none);
+    st.palette.forEach((c, i) => {
+      const b = document.createElement('button');
+      b.className = 'sw';
+      b.style.background = c;
+      b.title = `${c} (right-click to remove)`;
+      b.setAttribute('aria-pressed', String(pick === c));
+      b.onclick = () => { pick = c; render(); };
+      b.oncontextmenu = (e) => {
+        e.preventDefault();
+        save();
+        st.palette.splice(i, 1);
+        for (const [k, v] of Object.entries(st.colors)) if (v === c) delete st.colors[k];
+        if (pick === c) pick = st.palette[0] ?? null;
+        render();
+      };
+      box.append(b);
+    });
+  }
+
   // ---------- Pointer ----------
   const TAP = 18;
   const ptrs = new Map();
@@ -1167,6 +1268,7 @@
     warn = '';
     if (tool === 'pan' || e.button === 1) { drag = { kind: 'pan' }; return; }
     if (tool === 'picture') { if (st.ref) { save(); drag = { kind: 'picture', from: p, ref: { ...st.ref } }; } return; }
+    if (st.phase === 4) { save(); drag = { kind: 'colour' }; colourPatch(p); render(); return; }
     if (st.phase === 3) {
       if (sel.n === null || sel.erase) { peek = false; save(); drag = { kind: 'paint' }; paintPatch(p); render(); }
       else tapPatch(p);
@@ -1242,6 +1344,7 @@
     }
     if (drag.kind === 'pan') { panBy(e.clientX - prev[0], e.clientY - prev[1]); render(); return; }
     if (drag.kind === 'paint') { if (paintPatch(p)) render(); return; }
+    if (drag.kind === 'colour') { if (colourPatch(p)) render(); return; }
     if (drag.kind === 'picture') st.ref = { ...drag.ref, x: drag.ref.x + p[0] - drag.from[0], y: drag.ref.y + p[1] - drag.from[1] };
     else if (drag.kind === 'node') {
       const s = snapAt(p, { froms: drag.froms, skip: drag.skip });
@@ -1287,7 +1390,7 @@
       const t = nodeNear(q, 1e-6, d.n);
       if (t) mergeInto(d.n, t);
     }
-    if (d && d.kind !== 'pan' && d.kind !== 'paint') changed();
+    if (d && !['pan', 'paint', 'colour'].includes(d.kind)) changed();
     else render();
   };
   svg.addEventListener('pointerup', lift);
@@ -1315,7 +1418,7 @@
   }
   function render() {
     $('side').dataset.phase = st.phase;
-    [1, 2, 3].forEach((n) => press(`ph${n}`, st.phase === n));
+    [1, 2, 3, 4].forEach((n) => press(`ph${n}`, st.phase === n));
     press('showImg', st.view.showImg !== false); press('below', !!st.view.below); press('pShow', sn.pic.show); press('extend', sn.extend); press('cOn', sn.carve.on); press('erase', sel.erase);
     $('imgOp').value = Math.round(st.view.imgOpacity * 100);
     $('imgOpO').textContent = `${Math.round(st.view.imgOpacity * 100)}%`;
@@ -1392,8 +1495,8 @@
     if (st.view.below) pic();
     for (const p of patches) {
       const s = secOf.get(p.id);
-      const fill = st.phase === 3 ? (s === undefined ? '#fff' : F.SECTION_TINTS[s % F.SECTION_TINTS.length]) : p.color;
-      add('polygon', { points: pts(p.poly), fill, 'fill-opacity': st.view.below ? 0.45 : ghost ? 0.6 : 1 });
+      const fill = st.phase === 4 ? st.colors[p.key] ?? '#ffffff' : st.phase === 3 ? (s === undefined ? '#fff' : F.SECTION_TINTS[s % F.SECTION_TINTS.length]) : p.color;
+      add('polygon', { points: pts(p.poly), fill, 'fill-opacity': st.phase === 4 ? 1 : st.view.below ? 0.45 : ghost ? 0.6 : 1 });
     }
     if (!st.view.below) pic();
     if (sn.pic.show && edgeURL && st.ref && st.phase < 3) add('image', { href: edgeURL, x: st.ref.x, y: st.ref.y, width: st.ref.w, height: st.ref.h, preserveAspectRatio: 'none' });
@@ -1424,7 +1527,7 @@
     }
 
     // Lines and nodes.
-    const COL = st.phase === 3 ? ['#111', '#111', '#111'] : ['#111', '#0d47a1', '#00897b'];
+    const COL = st.phase >= 3 ? ['#111', '#111', '#111'] : ['#111', '#0d47a1', '#00897b'];
     for (const l of st.lines) { const [a, b] = segOf(l); line(a, b, COL[l.ph] ?? '#111', sw * (l.out ? 3 : 2)); }
     if (st.phase < 3) {
       for (const [id, q] of Object.entries(st.nodes)) {
@@ -1457,6 +1560,22 @@
       if (lineLen > 0) say(`${lineLen.toFixed(2)} in at ${((((-Math.atan2(drag.b[1] - drag.a[1], drag.b[0] - drag.a[0]) * 180) / Math.PI) + 360) % 180).toFixed(1)}°`, '#333');
     }
 
+    // Phase 4: section labels over the colours (if wanted), the palette, and patches with no colour.
+    if (st.phase === 4) {
+      const byKey = new Map(patches.map((p) => [p.key, p]));
+      for (const k of Object.keys(st.colors)) if (!byKey.has(k)) delete st.colors[k];
+      if (sn.colour.labels)
+        for (const [k, m] of Object.entries(st.marks)) {
+          const p = byKey.get(k);
+          if (!p) continue;
+          const t = `${LET[m.s]}${m.n ?? ''}`;
+          label(p.m, t, F.SECTION_INKS[m.s % F.SECTION_INKS.length], fit(p.poly, t, 22));
+        }
+      palettePanel();
+      press('cLabels', sn.colour.labels);
+      $('kCount').value = sn.colour.k;
+      $('kCountO').textContent = sn.colour.k;
+    }
     // Phase 3 labels and problems.
     if (st.phase === 3) {
       const bad = new Set();
@@ -1519,6 +1638,24 @@
         if (bad.length) out.push(`<span class="warn">${bad.length} crossing${bad.length > 1 ? 's or Y junctions' : ' or Y junction'}: seams must end in a T.</span>`);
         s.classList.add(a.ok && !loose ? 'ok' : 'warnish');
       }
+    } else if (st.phase === 4) {
+      // Per colour: patches and area (finished, before seam allowances) for fabric.
+      const by = new Map();
+      let done = 0;
+      for (const p of patches) {
+        const c = st.colors[p.key];
+        if (!c) continue;
+        done++;
+        if (!by.has(c)) by.set(c, { n: 0, a: 0 });
+        const e2 = by.get(c);
+        e2.n++;
+        e2.a += Math.abs(area(p.poly));
+      }
+      out.push(`${done} of ${patches.length} patches coloured.`);
+      for (const [c, e2] of [...by].sort((a, b) => b[1].a - a[1].a))
+        out.push(`<span class="dot" style="background:${c}"></span> ${e2.n} patch${e2.n === 1 ? '' : 'es'}, ${e2.a.toFixed(1)} sq in`);
+      if (by.size) out.push('<span class="hint">Areas are finished size, before seam allowances.</span>');
+      s.classList.add(done === patches.length && patches.length ? 'ok' : 'warnish');
     } else if (ghost) {
       out.push(`Suggestion (${$('approach').selectedOptions[0].textContent}): ${suggestCache.list.length} section${suggestCache.list.length > 1 ? 's' : ''}. ${peek ? 'Your labels are hidden while it shows: Use this suggestion replaces them, Show suggestion goes back to them.' : 'Use it, or label patches yourself.'}`);
       const r2 = F.report(block, suggestCache.list);

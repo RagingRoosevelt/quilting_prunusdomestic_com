@@ -10,12 +10,17 @@
       .side input[type='range'] { flex: 1; padding: 0; min-width: 50px; }
       .side input[type='number'] { width: 5em; }
       .side output { font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-      .phases { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+      .phases { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 4px; }
       .phases button { font-weight: 600; padding: 6px 4px; }
       details > summary { font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); cursor: pointer; }
       details[open] > summary { margin-bottom: 6px; }
       details > *:not(summary) { margin-top: 6px; }
-      [data-phase='3'] .p12, [data-phase='1'] .p2, [data-phase='1'] .p3, [data-phase='2'] .p1, [data-phase='2'] .p3, [data-phase='3'] .p1, [data-phase='3'] .p2 { display: none; }
+      .side:not([data-phase='1']) .p1, .side:not([data-phase='2']) .p2, .side:not([data-phase='3']) .p3, .side:not([data-phase='4']) .p4, .side[data-phase='3'] .p12, .side[data-phase='4'] .p12 { display: none; }
+      .palette { display: flex; flex-wrap: wrap; gap: 4px; }
+      .palette button { min-width: 34px; height: 30px; padding: 0 6px; }
+      .palette button.sw { border: 2px solid #0003; }
+      .palette button.sw[aria-pressed='true'] { outline: 3px solid var(--accent); outline-offset: 1px; }
+      .dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid #0004; vertical-align: -1px; }
       #svg { touch-action: none; }
       .snap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; font-size: 13px; }
       .snap .name { display: flex; align-items: center; gap: 6px; }
@@ -32,10 +37,10 @@
     </style>
   </head>
   <body>
-    <header class="proto"><a href="index.html">← FPP</a><h1>I. Carve, detail, section</h1><span class="what">Three phases over a picture: carve off big single-colour areas with straight cuts, add the detail lines, then set sections and sewing numbers</span></header>
+    <header class="proto"><a href="index.html">← FPP</a><h1>I. Carve, detail, section, colour</h1><span class="what">Four phases over a picture: carve off big single-colour areas with straight cuts, add the detail lines, set sections and sewing numbers, then colour the patches</span></header>
     <div class="layout">
       <div class="side" id="side" data-phase="1">
-        <div class="phases"><button id="ph1">1. Carve</button><button id="ph2">2. Detail</button><button id="ph3">3. Sections</button></div>
+        <div class="phases"><button id="ph1">1. Carve</button><button id="ph2">2. Detail</button><button id="ph3">3. Sections</button><button id="ph4">4. Colours</button></div>
         <details id="picBox" open>
           <summary>Picture and block</summary>
           <input type="file" id="file" accept="image/*" />
@@ -112,6 +117,14 @@
           <div class="chips" id="numChips"></div>
           <div class="row" style="margin-top:6px"><button id="erase" aria-pressed="false">Erase labels</button></div>
           <div class="hint">Pick a section, then tap patches in sewing order: each tap places the picked number and moves on to the next. Picking a section picks its lowest unused number. With ⛔ (or 🖌 Paint) picked, drag over patches to paint the section on without numbers; Number painted sections numbers them in an order that sews. Erase labels works by dragging too.</div>
+        </div>
+        <div class="p4">
+          <h2>Colours</h2>
+          <div class="palette" id="palette"></div>
+          <label style="margin-top:6px">Colours to pick <input type="range" id="kCount" min="2" max="16" /><output id="kCountO"></output></label>
+          <div class="row" style="margin-top:6px"><button id="cPick">Pick colours from the picture</button><button id="cFill">Fill every patch from the picture</button></div>
+          <div class="row" style="margin-top:6px"><label style="gap:4px">Add a colour <input type="color" id="cAdd" value="#c3292e" /></label><button id="cClear">Clear colours</button><button id="cLabels" aria-pressed="true">Section labels</button></div>
+          <div class="hint">Pick a colour, then tap or drag over patches to colour them; ⛔ clears. Pick colours from the picture finds that many main colours in it (darkest first); Fill every patch gives each patch the one nearest the picture under it. Right-click a colour to remove it. Turn the picture off (or down) under View to see the colours.</div>
         </div>
         <div>
           <h2>Status</h2>
