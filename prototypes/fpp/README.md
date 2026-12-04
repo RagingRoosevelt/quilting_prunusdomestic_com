@@ -40,19 +40,20 @@ works) or serve the folder.
   edges overlays it) that the Picture edges snap pulls onto, and Outline shape (tap: flood fill by
   colour range, the outer pixel outline, Douglas-Peucker by Simplify, corners snapped onto lines
   already traced, edges already traced skipped).
-- `i-design.html` + `i-design.js`: four phases over a picture placed above the block (opacity,
-  size, position). The drawing is nodes and lines; nothing splits on its own (a node can sit along
+- `i-design.html` + `i-design.js`: five phases. 1 Picture (optional; phase 0 in the code): upload,
+  downscale, place by dragging, size; edge strength and smoothing; the block size. The picture
+  sits above the block (opacity, show, below: under View in every phase). The drawing is nodes and lines; nothing splits on its own (a node can sit along
   a line, sliding on it and moving with it; the Split tool splits a line at a point or at such a
-  node), and stretches along a line already drawn aren't drawn twice. 1 Carve: per patch, strips across it in 90 directions walked in from each side
+  node), and stretches along a line already drawn aren't drawn twice. 2 Carve: per patch, strips across it in 90 directions walked in from each side
   while each strip is one colour (colour range, purity), the cut nudged onto the strongest picture
-  edge; the biggest offered as dashed cuts. 2 Detail, a helper picked from a list: Hough-transform
+  edge; the biggest offered as dashed cuts. 3 Detail, a helper picked from a list: Hough-transform
   straight picture edges run on to the lines they meet, fitting a drawn line to the picture edge
-  in a band (weighted line fit), or outlining a colour area. 3 Sections: a suggestion (hypergraph,
+  in a band (weighted line fit), or outlining a colour area. 4 Sections: a suggestion (hypergraph,
   straight cuts, or growing sections) to use, or section and number chips to place by tapping
   (the number moves on after each tap; picking a section picks its lowest unused number), or ⛔ /
   🖌 Paint to drag a section onto patches without numbers (Number painted sections numbers them in
   an order that sews), checked
-  as you go. 4 Colours: a palette picked from the picture (k-means, darkest first) or added by hand,
+  as you go. 5 Colours: a palette picked from the picture (k-means, darkest first) or added by hand,
   painted on by tap or drag (⛔ clears), Fill every patch from the picture (nearest palette colour
   to each patch's mean), and patches and finished area per colour. Tools: line (each free end runs on to the next line, toggle), vertex (place, move, join), split, delete, pan, move picture; undo/redo (Ctrl+Z,
   Ctrl+Shift+Z, Ctrl+Y). Snapping per kind (nodes and crossings, grid, lines, in line with lines,

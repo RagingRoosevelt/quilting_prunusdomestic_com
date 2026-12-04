@@ -35,7 +35,7 @@
   // ---------- State ----------
   function fresh(size = [10, 10]) {
     const [w, h] = size;
-    const s = { phase: 1, size, nodes: {}, lines: [], corners: [], nextId: 1, ref: null, src: null, marks: {}, colors: {}, palette: [], view: { showImg: true, imgOpacity: 0.5, below: false } };
+    const s = { phase: 0, size, nodes: {}, lines: [], corners: [], nextId: 1, ref: null, src: null, marks: {}, colors: {}, palette: [], view: { showImg: true, imgOpacity: 0.5, below: false } };
     s.corners = [[0, 0], [w, 0], [w, h], [0, h]].map((p) => { const id = `n${s.nextId++}`; s.nodes[id] = p; return id; });
     s.corners.forEach((a, i) => s.lines.push({ id: `l${s.nextId++}`, a, b: s.corners[(i + 1) % 4], ph: 0, out: true }));
     return s;
@@ -642,7 +642,9 @@
     for (const c0 of all) {
       if (list.length >= 6) break;
       const c = refine(c0);
-      const same = (a) => (dist(a.seg[0], c.seg[0]) < tol && dist(a.seg[1], c.seg[1]) < tol) || (dist(a.seg[0], c.seg[1]) < tol && dist(a.seg[1], c.seg[0]) < tol);
+      // The same cut found again a little off: about the same direction through about the same place.
+      const dir = unit(sub(c.seg[1], c.seg[0])), mid = lerp(c.seg[0], c.seg[1], 0.5);
+      const same = (o) => { const od = unit(sub(o.seg[1], o.seg[0])); return Math.abs(crs(od, dir)) < Math.sin((10 * Math.PI) / 180) && Math.abs(crs(od, sub(mid, o.seg[0]))) < tol * 1.6; };
       if (list.some(same)) continue;
       if ([0.25, 0.5, 0.75].every((t) => D.nearestOn(segs, lerp(c.seg[0], c.seg[1], t), tol / 4))) continue;
       c.piece = clipHalf(c.face.poly, c.d, c.off, c.fwd);
@@ -962,6 +964,7 @@
   for (const [k, id] of Object.entries(TOOLS)) $(id).onclick = () => setTool(tool === k && k !== 'line' ? 'line' : k);
   function setPhase(n) { st.phase = n; drag = null; warn = ''; if (n >= 3 && tool !== 'pan') setTool('line'); render(); }
   $('ph4').onclick = () => setPhase(4);
+  $('ph0').onclick = () => setPhase(0);
   $('ph1').onclick = () => setPhase(1);
   $('ph2').onclick = () => setPhase(2);
   $('ph3').onclick = () => setPhase(3);
@@ -984,7 +987,7 @@
         const d = JSON.parse(t);
         if (d.format !== 'fpp-proto-i' || !d.nodes || !Array.isArray(d.lines)) throw new Error('not a page I block');
         save();
-        Object.assign(st, { size: d.size, nodes: d.nodes, lines: d.lines, corners: d.corners, nextId: d.nextId, marks: d.marks ?? {}, colors: d.colors ?? {}, palette: Array.isArray(d.palette) ? d.palette.filter((c) => /^#[0-9a-f]{6}$/i.test(c)) : [], ref: d.ref ?? st.ref, src: d.src ?? st.src, phase: [1, 2, 3, 4].includes(d.phase) ? d.phase : st.phase });
+        Object.assign(st, { size: d.size, nodes: d.nodes, lines: d.lines, corners: d.corners, nextId: d.nextId, marks: d.marks ?? {}, colors: d.colors ?? {}, palette: Array.isArray(d.palette) ? d.palette.filter((c) => /^#[0-9a-f]{6}$/i.test(c)) : [], ref: d.ref ?? st.ref, src: d.src ?? st.src, phase: [0, 1, 2, 3, 4].includes(d.phase) ? d.phase : st.phase });
         zoom = { k: 1, c: null };
         if (typeof d.image === 'string' && d.image.startsWith('data:image/')) { img = d.image; loadSampler(); }
         info();
@@ -1012,7 +1015,7 @@
     const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
     if (mod && k === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
     else if (mod && k === 'y') { e.preventDefault(); redo(); }
-    else if (!mod && st.phase < 3 && k in { l: 1, v: 1, s: 1, d: 1, h: 1 }) setTool({ l: 'line', v: 'vertex', s: 'split', d: 'delete', h: 'pan' }[k]);
+    else if (!mod && (st.phase === 1 || st.phase === 2) && k in { l: 1, v: 1, s: 1, d: 1, h: 1 }) setTool({ l: 'line', v: 'vertex', s: 'split', d: 'delete', h: 'pan' }[k]);
     else if (k === 'escape' && drag) { if (drag.kind === 'node') undo(); drag = null; render(); }
   });
 
@@ -1268,6 +1271,8 @@
     warn = '';
     if (tool === 'pan' || e.button === 1) { drag = { kind: 'pan' }; return; }
     if (tool === 'picture') { if (st.ref) { save(); drag = { kind: 'picture', from: p, ref: { ...st.ref } }; } return; }
+    // Phase 1 (Picture): a drag moves the picture.
+    if (st.phase === 0) { if (st.ref) { save(); drag = { kind: 'picture', from: p, ref: { ...st.ref } }; } return; }
     if (st.phase === 4) { save(); drag = { kind: 'colour' }; colourPatch(p); render(); return; }
     if (st.phase === 3) {
       if (sel.n === null || sel.erase) { peek = false; save(); drag = { kind: 'paint' }; paintPatch(p); render(); }
@@ -1418,7 +1423,7 @@
   }
   function render() {
     $('side').dataset.phase = st.phase;
-    [1, 2, 3, 4].forEach((n) => press(`ph${n}`, st.phase === n));
+    [0, 1, 2, 3, 4].forEach((n) => press(`ph${n}`, st.phase === n));
     press('showImg', st.view.showImg !== false); press('below', !!st.view.below); press('pShow', sn.pic.show); press('extend', sn.extend); press('cOn', sn.carve.on); press('erase', sel.erase);
     $('imgOp').value = Math.round(st.view.imgOpacity * 100);
     $('imgOpO').textContent = `${Math.round(st.view.imgOpacity * 100)}%`;
@@ -1529,7 +1534,7 @@
     // Lines and nodes.
     const COL = st.phase >= 3 ? ['#111', '#111', '#111'] : ['#111', '#0d47a1', '#00897b'];
     for (const l of st.lines) { const [a, b] = segOf(l); line(a, b, COL[l.ph] ?? '#111', sw * (l.out ? 3 : 2)); }
-    if (st.phase < 3) {
+    if (st.phase === 1 || st.phase === 2) {
       for (const [id, q] of Object.entries(st.nodes)) {
         const deg = attached(id).length, on = hostsOf(id).length > 0;
         if (isCorner(id)) { add('rect', { x: q[0] - sw * 2.5, y: q[1] - sw * 2.5, width: sw * 5, height: sw * 5, fill: '#111' }); continue; }
@@ -1627,14 +1632,17 @@
     const out = [];
     const nLines = st.lines.filter((l) => !l.out).length;
     const loose = Object.keys(st.nodes).filter((id) => attached(id).length === 1 && !hostsOf(id).length).length;
-    if (st.phase < 3) {
+    if (st.phase === 0) {
+      out.push(img ? `${st.src ? st.src.name : 'Picture'} placed${st.ref ? ` at ${st.ref.w.toFixed(1)} × ${st.ref.h.toFixed(1)} in` : ''}. Drag it to move it; Picture size scales it.` : 'No picture yet. It’s optional: go on to 2. Carve to draw without one.');
+      if (st.lines.some((l) => !l.out)) out.push(`${nLines} line${nLines === 1 ? '' : 's'} drawn so far (shown).`);
+    } else if (st.phase < 3) {
       out.push(`${patches.length} patch${patches.length === 1 ? '' : 'es'}, ${nLines} line${nLines === 1 ? '' : 's'}${loose ? `, <span class="warn">${loose} loose end${loose > 1 ? 's' : ''} (orange)</span>` : ''}.`);
       if (st.phase === 1 && carve) out.push(`${carve.done.size} of ${patches.length} patches are one colour (✓).`);
       if (patches.length > 1 && !drag) {
         if (statusCache.key !== geomVer) statusCache = { key: geomVer, a: H.analyze(block, patches.map((p) => p.id)) };
         const a = statusCache.a;
         const bad = D.badJunctions(st.lines.map(segOf), (q) => q[0] > 1e-6 && q[0] < w - 1e-6 && q[1] > 1e-6 && q[1] < h - 1e-6);
-        out.push(a.ok ? `✓ Sews as one section (${a.countText}).` : `Needs sections (${a.why === 'overlap' ? 'seams overlap' : 'seams form a cycle'}): phase 3 suggests them.`);
+        out.push(a.ok ? `✓ Sews as one section (${a.countText}).` : `Needs sections (${a.why === 'overlap' ? 'seams overlap' : 'seams form a cycle'}): phase 4 (Sections) suggests them.`);
         if (bad.length) out.push(`<span class="warn">${bad.length} crossing${bad.length > 1 ? 's or Y junctions' : ' or Y junction'}: seams must end in a T.</span>`);
         s.classList.add(a.ok && !loose ? 'ok' : 'warnish');
       }
@@ -1662,7 +1670,7 @@
       out.push(r2.ok ? `✓ It sews. ${F.joinText(r2.tree)}` : '<span class="warn">Its sections don’t all sew or join along straight lines (red).</span>');
       s.classList.add(r2.ok ? 'ok' : 'warnish');
     } else if (!rep) {
-      out.push(suggestCache.list === null && patches.length > 1 && gaveUp ? `Straight-cut sectioning gave up after 1.5 s: ${patches.length} patches is too many for it to search. Try “Grow sections from a patch” in the Suggestion list, or label patches yourself.` : suggestCache.list === null && patches.length > 1 ? 'This approach finds no way to sew it: some patch can only be reached by a set-in seam. Add lines in phase 2 to split it, try another approach, or label patches yourself.' : 'Label patches with sections and numbers.');
+      out.push(suggestCache.list === null && patches.length > 1 && gaveUp ? `Straight-cut sectioning gave up after 1.5 s: ${patches.length} patches is too many for it to search. Try “Grow sections from a patch” in the Suggestion list, or label patches yourself.` : suggestCache.list === null && patches.length > 1 ? 'This approach finds no way to sew it: some patch can only be reached by a set-in seam. Add lines in 3. Detail to split it, try another approach, or label patches yourself.' : 'Label patches with sections and numbers.');
     } else {
       const unl = patches.length - sections.flat().length;
       if (unl) out.push(`<span class="warn">${unl} patch${unl > 1 ? 'es' : ''} without a label.</span>`);

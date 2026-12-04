@@ -10,12 +10,13 @@
       .side input[type='range'] { flex: 1; padding: 0; min-width: 50px; }
       .side input[type='number'] { width: 5em; }
       .side output { font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-      .phases { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 4px; }
+      .phases { display: flex; flex-wrap: wrap; gap: 4px; }
+      .phases button { flex: 1 1 auto; font-size: 12px; padding: 5px 6px; }
       .phases button { font-weight: 600; padding: 6px 4px; }
       details > summary { font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); cursor: pointer; }
       details[open] > summary { margin-bottom: 6px; }
       details > *:not(summary) { margin-top: 6px; }
-      .side:not([data-phase='1']) .p1, .side:not([data-phase='2']) .p2, .side:not([data-phase='3']) .p3, .side:not([data-phase='4']) .p4, .side[data-phase='3'] .p12, .side[data-phase='4'] .p12 { display: none; }
+      .side:not([data-phase='0']) .p0, .side:not([data-phase='1']) .p1, .side:not([data-phase='2']) .p2, .side:not([data-phase='3']) .p3, .side:not([data-phase='4']) .p4, .side[data-phase='0'] .p12, .side[data-phase='3'] .p12, .side[data-phase='4'] .p12 { display: none; }
       .palette { display: flex; flex-wrap: wrap; gap: 4px; }
       .palette button { min-width: 34px; height: 30px; padding: 0 6px; }
       .palette button.sw { border: 2px solid #0003; }
@@ -37,30 +38,34 @@
     </style>
   </head>
   <body>
-    <header class="proto"><a href="index.html">← FPP</a><h1>I. Carve, detail, section, colour</h1><span class="what">Four phases over a picture: carve off big single-colour areas with straight cuts, add the detail lines, set sections and sewing numbers, then colour the patches</span></header>
+    <header class="proto"><a href="index.html">← FPP</a><h1>I. Picture, carve, detail, section, colour</h1><span class="what">Five phases: place a reference picture (optional), carve off big single-colour areas with straight cuts, add the detail lines, set sections and sewing numbers, then colour the patches</span></header>
     <div class="layout">
       <div class="side" id="side" data-phase="1">
-        <div class="phases"><button id="ph1">1. Carve</button><button id="ph2">2. Detail</button><button id="ph3">3. Sections</button><button id="ph4">4. Colours</button></div>
-        <details id="picBox" open>
-          <summary>Picture and block</summary>
+        <div class="phases"><button id="ph0">1. Picture</button><button id="ph1">2. Carve</button><button id="ph2">3. Detail</button><button id="ph3">4. Sections</button><button id="ph4">5. Colours</button></div>
+        <div class="p0">
+          <h2>Reference picture (optional)</h2>
           <input type="file" id="file" accept="image/*" />
           <label>Keep up to <select id="keep"><option value="800">800 px</option><option value="1600" selected>1600 px</option><option value="3200">3200 px</option></select></label>
           <div class="hint" id="imgInfo">No picture yet.</div>
           <canvas id="preview" style="max-width:100%;display:none;border:1px solid var(--line)"></canvas>
           <div class="row" id="useRow" style="display:none"><button id="use">Use this picture</button><button id="cancel">Cancel</button></div>
           <label>Picture size <input type="range" id="scale" min="20" max="400" value="100" /><output id="scaleOut">100%</output></label>
-          <div class="row"><button id="fit">Fit to the block</button><button id="tPicture" aria-pressed="false">Move picture</button></div>
-          <label>Picture opacity <input type="range" id="imgOp" min="0" max="100" value="50" /><output id="imgOpO"></output></label>
-          <div class="row"><button id="showImg" aria-pressed="true">Show picture</button><button id="below" aria-pressed="false">Picture below the patches</button></div>
+          <div class="row"><button id="fit">Fit to the block</button><button id="tPicture" aria-pressed="false" style="display:none">Move picture</button></div>
+          <div class="hint">Drag on the block to move the picture.</div>
+          <h2 style="margin-top:8px">Edges in the picture</h2>
           <label>Edge strength <input type="range" id="pThr" min="1" max="80" /><output id="pThrO"></output></label>
           <label>Smoothing <input type="range" id="pBlur" min="0" max="4" /><output id="pBlurO"></output></label>
           <div class="row"><button id="pShow" aria-pressed="false">Show edges</button></div>
-          <label>Block <input type="number" id="w" min="1" max="60" step="0.5" /> by <input type="number" id="h" min="1" max="60" step="0.5" /> in</label>
-          <div class="hint">The picture sits above the block so lines can follow it. Edge strength and smoothing set which picture edges count, for edge snapping and the helpers.</div>
-        </details>
+          <div class="hint">Which picture edges count, for edge snapping, the carving and detail helpers. Show edges shows them.</div>
+          <h2 style="margin-top:8px">Block</h2>
+          <label><input type="number" id="w" min="1" max="60" step="0.5" /> by <input type="number" id="h" min="1" max="60" step="0.5" /> in</label>
+          <div class="hint">No picture? Skip to 2. Carve: everything works without one, except the helpers that read it.</div>
+        </div>
         <div>
           <h2>View</h2>
-          <div class="row" style="align-items:center"><button id="zOut">−</button><output id="zLevel" style="min-width:3.5em;text-align:center">100%</output><button id="zIn">+</button><button id="zFit">Fit</button><button id="tPan" aria-pressed="false">Pan (H)</button></div>
+          <label>Picture opacity <input type="range" id="imgOp" min="0" max="100" value="50" /><output id="imgOpO"></output></label>
+          <div class="row"><button id="showImg" aria-pressed="true">Show picture</button><button id="below" aria-pressed="false">Picture below the patches</button></div>
+          <div class="row" style="align-items:center;margin-top:6px"><button id="zOut">−</button><output id="zLevel" style="min-width:3.5em;text-align:center">100%</output><button id="zIn">+</button><button id="zFit">Fit</button><button id="tPan" aria-pressed="false">Pan (H)</button></div>
         </div>
         <div>
           <h2>File</h2>
