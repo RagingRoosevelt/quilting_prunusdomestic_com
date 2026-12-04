@@ -74,7 +74,7 @@ splitting, final snapping defaults).
 
 - [X] T031 [US1a] `src/components/FppColorPanel.vue` in the Color tab for FPP blocks: colours to pick, Pick colours from the picture (adds project colors named by code, sets `fpp.palette`), Fill every patch from the picture, Add a colour, chips (swatch, code over patch count, × remove clears its patches), ⛔ clear, Section labels switch, Patch colour opacity, status with patch count and finished area per color
 - [X] T032 [US1a] Patches show no colors in the Draw tab's steps (white; section tints in Sections) in `FppCanvas.vue`
-- [ ] T033 [US1a] FPP data blocks: the data blocks' Color tab plus Picture opacity, no FPP palette tools; variant drawings edited with the FPP tools and their own `foundation`, in `BlockEditorPage.vue` and `FppDrawPanel.vue`
+- [X] T033 [US1a] FPP data blocks: the data blocks' Color tab plus Picture opacity, no FPP palette tools; variant drawings edited with the FPP tools and their own `foundation`, in `BlockEditorPage.vue` and `FppDrawPanel.vue`
 
 ## Phase 7: User Story 0 – Sharing and copies (P1/P2)
 

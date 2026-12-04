@@ -315,6 +315,22 @@ Framework-free (lint forbids Vue/Quasar/stores imports) — pure functions over 
   WebGL renderer, work in 12 ms slices) and the printout's live orbit (`Epp3dPrintView.vue`).
   three.js is imported dynamically (3D only)
 
+## Foundation paper piecing (spec 056; rrq v15, rrqbl v6, rrqlib v10)
+
+- An FPP block is a seam block with `fpp` (`FppInfo`: `reference` picture placed by `frame` against
+  the original upload, `palette` = its color chips); sections in `foundation` (section i = letter i,
+  `patches` = sewing order, `painted` = no number yet). Made by the New block wizard's Standard/FPP
+  switch; no 3D Print tab; copies in another shape: `model/fpp/reshape.ts` (Sketchbook menu).
+- `src/model/fpp/` (framework-free, from the prototype `prototypes/fpp/i-design.js` on branch
+  `proto/fpp-sections`): `graph.ts` no-split drawing (nodes sit along lines unsplit and ride with
+  them; Split splits), `snap.ts`, `sew.ts` (sewing rule, straight-cut sections, `propose` with a
+  deadline), `hyper.ts` (Leake et al. hypergraph), `picture.ts`/`carve.ts`/`detail.ts`/`colours.ts`
+  (picture helpers), `sections.ts`, `format.ts` (repairs on load), `prefs.ts` (app settings `fpp`).
+- UI: `composables/fpp.ts` (shared state), `components/FppCanvas.vue` (Draw steps and the Color tab's
+  painting), `FppDrawPanel.vue` (Picture, Carve, Detail, Sections), `FppColorPanel.vue`;
+  `render/fpp-picture.ts` decodes reference pictures; `storage/fabric-files.ts` embeds/absorbs them and
+  keeps them from being pruned; `composables/fpp-share.ts` asks before sharing them.
+
 ## Gotchas
 
 - Dev-server file watching must not see big folders: npm cache lives in `~/.cache/rrquilts-npm`

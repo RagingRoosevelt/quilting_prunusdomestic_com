@@ -184,6 +184,7 @@
           :unconnected="unconnected"
           :readonly="ro"
           :class="{ gray: gray }"
+          :picture="dataPicture"
           @drawing="applyDrawing"
           @patch="onPatch"
           @numeral="(p, n) => numeralPatch(p, n)"
@@ -256,6 +257,24 @@
           @fill="onFppFill"
           @remove="onFppRemove"
         />
+        <label
+          v-if="isFpp && stored?.data && editor.blockMode === 'color' && fpp.reference.value"
+          class="row items-center no-wrap q-mb-sm"
+          style="gap: 8px"
+        >
+          <span class="text-caption">Picture opacity</span>
+          <q-slider
+            :model-value="Math.round(fpp.prefs.value.view.pictureOpacity * 100)"
+            :min="0"
+            :max="100"
+            dense
+            class="col"
+            @update:model-value="
+              (v) =>
+                fpp.setPrefs('view', { ...fpp.prefs.value.view, pictureOpacity: (v ?? 50) / 100 })
+            "
+          />
+        </label>
         <div v-if="editor.blockMode === 'color'" class="column">
           <q-toggle v-model="gray" dense label="View grayscale" class="q-mb-sm" />
           <q-expansion-item
@@ -556,6 +575,20 @@ function changeFpp(fn: (b: SeamBlock) => void, key?: string) {
     key ? { coalesce: key } : undefined,
   );
 }
+/** An FPP data block's Color tab: the data blocks' own, with the reference picture (spec 056). */
+const dataPicture = computed(() => {
+  const bm = fpp.picture.value?.bitmap,
+    fr = fpp.frame.value;
+  const view = fpp.prefs.value.view;
+  return isFpp.value &&
+    stored.value?.data &&
+    editor.blockMode === 'color' &&
+    bm &&
+    fr &&
+    view.picture
+    ? { bitmap: bm, frame: fr, opacity: view.pictureOpacity }
+    : null;
+});
 function onFrame(f: FppFrame, key: string) {
   changeFpp((b) => {
     if (b.fpp?.reference) b.fpp.reference.frame = f;
