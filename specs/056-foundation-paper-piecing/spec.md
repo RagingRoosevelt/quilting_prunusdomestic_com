@@ -102,6 +102,12 @@ does, with these changes:
   show the section numbers until a number's predecessor has been used"). Picture opacity is there
   in every step; the picture's other settings only in its own step. Colours show as chips with a
   swatch, the code and patch count stacked, and a remove button.
+- Answers (2026-12-04): the block's size and shape stay in the **Layout** tab. Nothing splitting on
+  its own is FPP's: "we won't modify behavior of other blocks. it's crucial for FPP since straight
+  lines need to be preserved for it to remain sewable. let's leave it as an open question for other
+  block types." Snapping defaults are the prototype's for now ("I'll play with the prototype some
+  more for snapping defaults but let's go with what it has as defaults for now"). Patch-colour
+  transparency stays, in the Colour tab ("keep patch color transparency in color tab").
 
 ## Today
 
@@ -212,8 +218,8 @@ no buttons.
    line with other lines, level or plumb with the nearest node each way, line angle in set steps,
    and picture edges. Nodes win, then grid points, then two guides meeting, then the nearest single
    guide or picture edge. While dragging, guides are drawn and the readout names the snap and the
-   line's length and angle. Defaults come from the prototype's values tuned by the owner (see
-   Questions).
+   line's length and angle. Defaults, the prototype's for now: nodes 14 px, grid off (0.5 in),
+   lines 10 px, in line 8 px, level or plumb 8 px, angle ±4° in 15° steps, picture edges 8 px.
 10. The status says, as the drawing changes: patches, lines and loose ends, whether it sews as one
     section (and how many orders) or needs sections and why (a cycle or overlapping seams), and how
     many crossings or Y junctions there are (seams must end in a T).
@@ -273,8 +279,9 @@ no buttons.
 2. **When** the quilter picks a colour and taps or drags over patches, **Then** they take it; ⛔
    clears. **Fill every patch from the picture** gives each patch the colour nearest the picture
    under it.
-3. Section labels can show over the colours (a switch). The status lists each colour's patches and
-   finished area, for fabric.
+3. Section labels can show over the colours (a switch), and the patch colours have their own
+   transparency (a view setting, 2026-11-28) for comparing with the picture. The status lists each
+   colour's patches and finished area, for fabric.
 4. Patches show no colours in the Draw tab's steps (section tints only in Sections).
 
 ### User Story 2 - Print foundation patterns (Priority: P1)
@@ -340,7 +347,8 @@ no buttons.
   cut to fit.
 - **FR-008**: FPP blocks MUST be drawn with the tools of User Story 1 (Line, Vertex, Split, Delete,
   Undo, Redo, Clear on the canvas's tool row), where nothing splits a line unless the quilter
-  splits it, plus the reference image, sections and sewing order, and the sewability check.
+  splits it (straight seams must stay straight to stay sewable; ordinary blocks' tools don't
+  change), plus the reference image, sections and sewing order, and the sewability check.
 - **FR-009**: Snapping MUST offer each kind of User Story 1 with its own switch and gravity, shown as
   a value.
 - **FR-010**: Carving and detail suggestions MUST be added by tapping them on the canvas, as well as
@@ -355,14 +363,9 @@ no buttons.
 
 ## Questions for the owner
 
-- The FPP block's size and shape: still in the Layout tab, or in the Picture step with the picture
-  (the prototype has the size there)?
-- Ordinary blocks' seam-line tools split lines where they meet. Should the "nothing splits on its
-  own" way (with Split) be FPP's only, or come to the ordinary block editor too?
-- Snapping defaults: the prototype starts at nodes 14 px, grid off (0.5 in), lines 10 px, in line
-  8 px, level or plumb 8 px, angle ±4° in 15° steps, picture edges 8 px. Keep these, or the values
-  from tuning?
-- Patch-colour transparency (2026-11-28) now matters only in the Colour tab: keep it there?
+- Ordinary blocks: should their seam-line tools also stop splitting lines on their own (with a
+  Split tool)? Left open; FPP does it now and ordinary blocks don't change (owner, 2026-12-04).
+- Snapping defaults: the prototype's for now; the owner is still trying values.
 
 ## Success Criteria
 
