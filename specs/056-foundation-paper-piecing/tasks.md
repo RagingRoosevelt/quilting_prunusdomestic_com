@@ -89,7 +89,7 @@ splitting, final snapping defaults).
 - [X] T039 [P] Add checks for the quickstart's by-hand steps to `src/dev/checklist.ts` (given-when-then, steps, expect)
 - [X] T040 [P] Help topic `src/help/guides/fpp-blocks.md` (house style: no em or en dashes, no clause-joining semicolons) and HelpLink targets for the FPP tabs
 - [X] T041 Export-import round trip with an FPP block (with and without reference) in `test/vitest/__tests__/formats/export-import.spec.ts` extras
-- [ ] T042 `make check`; manual pass of quickstart.md on desktop and phone; point the owner to the Tests tab
+- [X] T042 `make check`; manual pass of quickstart.md on desktop and phone; point the owner to the Tests tab
 
 ## Dependencies
 
