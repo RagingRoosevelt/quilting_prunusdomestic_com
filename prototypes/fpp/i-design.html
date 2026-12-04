@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FPP carve, detail, section</title>
+    <link rel="stylesheet" href="proto.css" />
+    <style>
+      .side label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+      .side input[type='range'] { flex: 1; padding: 0; min-width: 50px; }
+      .side input[type='number'] { width: 5em; }
+      .side output { font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+      .phases { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+      .phases button { font-weight: 600; padding: 6px 4px; }
+      details > summary { font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); cursor: pointer; }
+      details[open] > summary { margin-bottom: 6px; }
+      details > *:not(summary) { margin-top: 6px; }
+      [data-phase='3'] .p12, [data-phase='1'] .p2, [data-phase='1'] .p3, [data-phase='2'] .p1, [data-phase='2'] .p3, [data-phase='3'] .p1, [data-phase='3'] .p2 { display: none; }
+      #svg { touch-action: none; }
+      .snap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; font-size: 13px; }
+      .snap .name { display: flex; align-items: center; gap: 6px; }
+      .snap .val { display: flex; align-items: center; gap: 6px; padding-left: 22px; }
+      .snap .val select, .snap .val input[type='number'] { min-width: 0; width: auto; max-width: 6.5em; }
+      .swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+      .mono { font-family: monospace; font-size: 12px; user-select: all; }
+      .sugs { display: flex; flex-direction: column; gap: 4px; }
+      .sugs button { display: flex; align-items: center; gap: 6px; text-align: left; font-size: 12px; }
+      .sugs .chip { width: 14px; height: 14px; border-radius: 3px; border: 1px solid #0003; flex: none; }
+      .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+      .chips button { min-width: 34px; padding: 4px 6px; font-weight: 600; }
+      .chips button.used { opacity: 0.45; text-decoration: line-through; }
+    </style>
+  </head>
+  <body>
+    <header class="proto"><a href="index.html">← FPP</a><h1>I. Carve, detail, section</h1><span class="what">Three phases over a picture: carve off big single-colour areas with straight cuts, add the detail lines, then set sections and sewing numbers</span></header>
+    <div class="layout">
+      <div class="side" id="side" data-phase="1">
+        <div class="phases"><button id="ph1">1. Carve</button><button id="ph2">2. Detail</button><button id="ph3">3. Sections</button></div>
+        <details id="picBox" open>
+          <summary>Picture and block</summary>
+          <input type="file" id="file" accept="image/*" />
+          <label>Keep up to <select id="keep"><option value="800">800 px</option><option value="1600" selected>1600 px</option><option value="3200">3200 px</option></select></label>
+          <div class="hint" id="imgInfo">No picture yet.</div>
+          <canvas id="preview" style="max-width:100%;display:none;border:1px solid var(--line)"></canvas>
+          <div class="row" id="useRow" style="display:none"><button id="use">Use this picture</button><button id="cancel">Cancel</button></div>
+          <label>Picture size <input type="range" id="scale" min="20" max="400" value="100" /><output id="scaleOut">100%</output></label>
+          <div class="row"><button id="fit">Fit to the block</button><button id="tPicture" aria-pressed="false">Move picture</button></div>
+          <label>Picture opacity <input type="range" id="imgOp" min="0" max="100" value="50" /><output id="imgOpO"></output></label>
+          <div class="row"><button id="showImg" aria-pressed="true">Show picture</button><button id="below" aria-pressed="false">Picture below the patches</button></div>
+          <label>Edge strength <input type="range" id="pThr" min="1" max="80" /><output id="pThrO"></output></label>
+          <label>Smoothing <input type="range" id="pBlur" min="0" max="4" /><output id="pBlurO"></output></label>
+          <div class="row"><button id="pShow" aria-pressed="false">Show edges</button></div>
+          <label>Block <input type="number" id="w" min="1" max="60" step="0.5" /> by <input type="number" id="h" min="1" max="60" step="0.5" /> in</label>
+          <div class="hint">The picture sits above the block so lines can follow it. Edge strength and smoothing set which picture edges count, for edge snapping and the helpers.</div>
+        </details>
+        <div>
+          <h2>View</h2>
+          <div class="row" style="align-items:center"><button id="zOut">−</button><output id="zLevel" style="min-width:3.5em;text-align:center">100%</output><button id="zIn">+</button><button id="zFit">Fit</button><button id="tPan" aria-pressed="false">Pan (H)</button></div>
+        </div>
+        <div class="p12">
+          <h2>Tools</h2>
+          <div class="row"><button id="tLine" aria-pressed="true">Line (L)</button><button id="tVertex" aria-pressed="false">Vertex (V)</button><button id="tDelete" aria-pressed="false">Delete (D)</button></div>
+          <div class="row" style="margin-top:6px"><button id="undo">Undo</button><button id="redo">Redo</button><button id="clear">Clear lines</button></div>
+          <div class="hint">Line: drag from one point to another. It splits the lines it crosses or ends on. Vertex: drag a node to move it (its lines follow), or press on a line to add a node there and drag it. Drop a node on another to join them. Delete: tap a node or a line. Undo Ctrl+Z, redo Ctrl+Shift+Z or Ctrl+Y.</div>
+        </div>
+        <div class="p1">
+          <h2>Carving</h2>
+          <div class="row"><button id="cOn" aria-pressed="true">Suggest cuts</button><button id="cBest">Add the biggest</button></div>
+          <label>Colour range <input type="range" id="cTol" min="5" max="120" /><output id="cTolO"></output></label>
+          <label>Purity <input type="range" id="cPur" min="60" max="100" /><output id="cPurO"></output></label>
+          <div class="sugs" id="carveList"></div>
+          <div class="hint">Straight cuts right across a patch that cut off the biggest area of one colour, from the outside in. Colour range: how different a colour can be and still be the same. Purity: how much of each strip along the cut must be that colour. Tap a dashed cut, or its button, to add it. Patches already one colour get a ✓.</div>
+        </div>
+        <div class="p2">
+          <h2>Detail helper</h2>
+          <select id="mode">
+            <option value="hough">Suggest lines along picture edges</option>
+            <option value="fit">Fit each line I draw to the picture edge</option>
+            <option value="outline">Tap a colour area to outline it</option>
+            <option value="none">None</option>
+          </select>
+          <div id="mHough"><div class="sugs" id="detailList"></div><div class="hint">Straight edges found in the picture, run on to the lines they meet. Tap one, or its button, to add it.</div></div>
+          <div id="mFit"><label>Search band <input type="range" id="dBand" min="2" max="40" /><output id="dBandO"></output></label><div class="hint">Draw roughly along an edge: the line moves onto the best straight edge within the band, keeping its ends on the lines they started and ended on.</div></div>
+          <div id="mOutline"><label>Colour range <input type="range" id="dTol" min="5" max="150" /><output id="dTolO"></output></label><label>Simplify <input type="range" id="dSimp" min="1" max="30" /><output id="dSimpO"></output></label><div class="hint">Tap an area of one colour to outline it with straight lines. Edges along lines already drawn share them.</div></div>
+        </div>
+        <div class="p12">
+          <h2>Snapping</h2>
+          <div class="snap" id="snaps"></div>
+          <label style="margin-top:6px"><input type="checkbox" id="rings" /> Show gravity rings while dragging</label>
+          <div class="hint">Gravity is in screen pixels (angles in degrees). Nodes win, then grid points, then two guides meeting, then the nearest single guide or picture edge. The values, to copy:</div>
+          <div class="mono" id="snapSum"></div>
+          <div class="row" style="margin-top:4px"><button id="snapReset">Reset to defaults</button></div>
+        </div>
+        <div class="p3">
+          <h2>Suggestion</h2>
+          <select id="approach">
+            <option value="hyper">Seam hypergraph (Leake et al.)</option>
+            <option value="cuts">Straight cuts (fewest sections)</option>
+            <option value="grow">Grow sections from a patch</option>
+          </select>
+          <div class="row" style="margin-top:6px"><button id="sUse">Use this suggestion</button><button id="sAnother">Another</button><button id="sClear">Clear labels</button></div>
+          <h2 style="margin-top:8px">Section</h2>
+          <div class="chips" id="secChips"></div>
+          <h2 style="margin-top:8px">Sewing number</h2>
+          <div class="chips" id="numChips"></div>
+          <div class="row" style="margin-top:6px"><button id="erase" aria-pressed="false">Erase labels</button></div>
+          <div class="hint">Pick a section, then tap patches in sewing order: each tap places the picked number and moves on to the next. Picking a section picks its lowest unused number.</div>
+        </div>
+        <div>
+          <h2>Status</h2>
+          <div class="status" id="status"></div>
+        </div>
+      </div>
+      <div class="stage"><svg id="svg"></svg><div class="readout" id="live" style="display:none"></div></div>
+    </div>
+    <script src="fpp-core.js"></script>
+    <script src="fpp-hyper.js"></script>
+    <script src="fpp-draw.js"></script>
+    <script src="i-design.js"></script>
+  </body>
+</html>

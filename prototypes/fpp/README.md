@@ -39,6 +39,19 @@ works) or serve the folder.
   edges overlays it) that the Picture edges snap pulls onto, and Outline shape (tap: flood fill by
   colour range, the outer pixel outline, Douglas-Peucker by Simplify, corners snapped onto lines
   already traced, edges already traced skipped).
+- `i-design.html` + `i-design.js`: three phases over a picture placed above the block (opacity,
+  size, position). The drawing is a planar graph (nodes, lines split where they cross, meet or run
+  along each other). 1 Carve: per patch, strips across it in 90 directions walked in from each side
+  while each strip is one colour (colour range, purity), the cut nudged onto the strongest picture
+  edge; the biggest offered as dashed cuts. 2 Detail, a helper picked from a list: Hough-transform
+  straight picture edges run on to the lines they meet, fitting a drawn line to the picture edge
+  in a band (weighted line fit), or outlining a colour area. 3 Sections: a suggestion (hypergraph,
+  straight cuts, or growing sections) to use, or section and number chips to place by tapping
+  (the number moves on after each tap; picking a section picks its lowest unused number), checked
+  as you go. Tools: line, vertex (add, move, join), delete, pan, move picture; undo/redo (Ctrl+Z,
+  Ctrl+Shift+Z, Ctrl+Y). Snapping per kind (nodes and crossings, grid, lines, in line with lines,
+  level or plumb with nodes, line angle in steps, picture edges) with gravity sliders and a
+  copyable values line. Kept as `fpp.i`, `fpp.i.img`, `fpp.i.snap`.
 - `a-suggested.html`, `b-paint.html`, `c-sequence.html`, `d-cut.html`, `e-adjust.html`,
   `f-hypergraph.html`: one way each.
 - `proto.css`: shared look (from the spanning and EPP prototypes).
