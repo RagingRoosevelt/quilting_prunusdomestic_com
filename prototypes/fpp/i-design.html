@@ -18,11 +18,12 @@
       details > *:not(summary) { margin-top: 6px; }
       .side:not([data-phase='0']) .p0, .side:not([data-phase='1']) .p1, .side:not([data-phase='2']) .p2, .side:not([data-phase='3']) .p3, .side:not([data-phase='4']) .p4, .side[data-phase='0'] .p12, .side[data-phase='3'] .p12, .side[data-phase='4'] .p12 { display: none; }
       .palette { display: flex; flex-wrap: wrap; gap: 4px; }
-      .palette button { min-width: 34px; height: 30px; padding: 0 6px; }
+      .palette button { min-width: 34px; height: 34px; padding: 0 6px; }
       .cchip { display: inline-flex; align-items: stretch; border: 1px solid var(--line); border-radius: 16px; background: #fff; overflow: hidden; }
       .cchip[aria-pressed='true'] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
-      .palette .cchip button { border: 0; border-radius: 0; background: transparent; height: 28px; min-width: 0; font: 12px monospace; }
-      .palette .cchip .cpick { padding: 0 6px 0 8px; display: inline-flex; align-items: center; gap: 4px; }
+      .palette .cchip button { border: 0; border-radius: 0; background: transparent; height: 32px; min-width: 0; font: 12px monospace; }
+      .palette .cchip .cpick { padding: 0 8px 0 5px; display: inline-flex; align-items: center; gap: 4px; }
+      .palette .cchip .dot { width: 22px; height: 22px; border-radius: 5px; }
       .palette .cchip .cx { padding: 0 8px; border-left: 1px solid var(--line); font: 14px sans-serif; color: #666; }
       .palette .cchip .cx:hover { background: #fde0e0; color: #b71c1c; }
       .dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid #0004; vertical-align: -1px; }
