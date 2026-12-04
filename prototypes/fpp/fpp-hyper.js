@@ -124,24 +124,34 @@
     return { ok: true, steps, order: [...last, ...steps.map((s) => s.face).reverse()], stuck: [] };
   }
 
-  /** How many sewing orders (every pluck sequence, reversed; the last two faces either way). */
-  function countOrders(H0, faces) {
+  /**
+   * How many sewing orders (every pluck sequence, reversed; the last two faces either way). The
+   * states are memoised; past `budget` of them it stops and returns -1 (too many to count), as the
+   * count can grow faster than memory on a design with many patches.
+   */
+  function countOrders(H0, faces, budget = 20000) {
     if (faces.length === 1) return 1;
     const memo = new Map();
+    let over = false;
     function go(H) {
+      if (over) return 0;
       if (H.length === 1 && H[0].nodes.length === 2) return 2;
       const k = H.map((r) => `${r.i}:${r.nodes.slice().sort().join(',')}`).sort().join(';');
       if (memo.has(k)) return memo.get(k);
+      if (memo.size >= budget) { over = true; return 0; }
       let n = 0;
       for (const { r, node } of leaves(H)) {
         n += go(H.filter((q) => q !== r).map((q) => ({ ...q, nodes: q.nodes.filter((x) => x !== node) })));
-        if (n > 1e9) break;
+        if (n > 1e9 || over) break;
       }
       memo.set(k, n);
       return n;
     }
-    return go(H0);
+    const n = go(H0);
+    return over ? -1 : n;
   }
+  /** A count for people: "12 sewing orders", or "too many sewing orders to count". */
+  const ordersText = (n) => (n < 0 ? 'too many sewing orders to count' : `${n.toLocaleString()} sewing order${n === 1 ? '' : 's'}`);
 
   /** The whole check for one section (patch ids): mesh, seams, hypergraph, pluck, count. */
   function analyze(block, ids, random = false) {
@@ -152,7 +162,8 @@
     if (overlapping.length) return { m, maximal, H, ok: false, why: 'overlap', red: overlapping, order: null, steps: [] };
     const p = pluck(H, ids, pick);
     if (!p.ok) return { m, maximal, H, ok: false, why: 'cycle', red: p.stuck.map((r) => r.edges), order: null, steps: p.steps };
-    return { m, maximal, H, ok: true, order: p.order, steps: p.steps, count: countOrders(H, ids), red: [] };
+    const count = countOrders(H, ids);
+    return { m, maximal, H, ok: true, order: p.order, steps: p.steps, count, countText: ordersText(count), red: [] };
   }
 
   /** Sections from section lines: faces joined across every interior edge that isn't one. */
@@ -170,5 +181,5 @@
     return [...groups.values()];
   }
 
-  window.FPPH = { mesh, seams, hypergraph, leaves, pluck, countOrders, analyze, sectionsFrom };
+  window.FPPH = { mesh, seams, hypergraph, leaves, pluck, countOrders, ordersText, analyze, sectionsFrom };
 })();

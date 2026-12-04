@@ -510,7 +510,8 @@
     const key = `${faceKey(poly)}|${JSON.stringify(st.ref)}|${workVer}`;
     if (sampleCache.has(key)) return sampleCache.get(key);
     const xs = poly.map((p) => p[0]), ys = poly.map((p) => p[1]);
-    const step = Math.sqrt(Math.abs(area(poly)) / 2000);
+    // At least 1/400 of the block: a sliver patch would otherwise make a near-zero step (a hang).
+    const step = Math.max(Math.sqrt(Math.abs(area(poly)) / 2000), Math.max(...st.size) / 400);
     const pts = [];
     for (let y = Math.min(...ys) + step / 2; y < Math.max(...ys); y += step)
       for (let x = Math.min(...xs) + step / 2; x < Math.max(...xs); x += step) {
@@ -629,6 +630,7 @@
     let all = [];
     if (hasPic())
       for (const f of patches) {
+        if (Math.abs(area(f.poly)) < (st.size[0] * st.size[1]) / 2000) continue; // slivers
         const r = carveFace(f);
         if (r.done) done.add(f.key);
         all.push(...r.cuts);
@@ -964,6 +966,32 @@
   $('ph3').onclick = () => setPhase(3);
   $('undo').onclick = undo;
   $('redo').onclick = redo;
+  $('export').onclick = () => {
+    const { size, nodes, lines, corners, nextId, marks, ref, src, view, phase } = st;
+    const data = { format: 'fpp-proto-i', version: 1, size, nodes, lines, corners, nextId, marks, ref, src, view, phase, settings: sn, image: img };
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
+    a.download = 'fpp-block.json';
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  $('import').onchange = (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    f.text().then((t) => {
+      try {
+        const d = JSON.parse(t);
+        if (d.format !== 'fpp-proto-i' || !d.nodes || !Array.isArray(d.lines)) throw new Error('not a page I block');
+        save();
+        Object.assign(st, { size: d.size, nodes: d.nodes, lines: d.lines, corners: d.corners, nextId: d.nextId, marks: d.marks ?? {}, ref: d.ref ?? st.ref, src: d.src ?? st.src });
+        zoom = { k: 1, c: null };
+        if (typeof d.image === 'string' && d.image.startsWith('data:image/')) { img = d.image; loadSampler(); }
+        warn = `Loaded ${f.name}.`;
+      } catch (err) { warn = `Couldn’t load ${f.name}: ${err.message}.`; }
+      e.target.value = '';
+      changed();
+    });
+  };
   $('clear').onclick = () => { save(); const k = fresh(st.size); Object.assign(st, { nodes: k.nodes, lines: k.lines, corners: k.corners, nextId: k.nextId, marks: {} }); changed(); };
   const resize = () => {
     const w = Number($('w').value), h = Number($('h').value);
@@ -1011,6 +1039,9 @@
     sel.erase = false;
   }
   let suggestCache = { key: '', list: null };
+  // shortcut: straight-cut sectioning searches subsets, slow past ~30 patches; skipped beyond that.
+  const PROPOSE_MAX = 30;
+  const propose = (block) => (block.patches.length > PROPOSE_MAX ? [] : F.propose(block));
   function suggest(block) {
     const key = `${geomVer}|${approach}|${alt}`;
     if (suggestCache.key === key) return suggestCache.list;
@@ -1022,14 +1053,14 @@
         const a = H.analyze(block, ids);
         if (a.ok && alt === 0) list = [a.order];
         else {
-          const props = F.propose(block);
+          const props = propose(block);
           if (props.length) {
             const pr = props[(a.ok ? alt - 1 : alt) % props.length];
             list = pr.sections.map((sec) => { const r = H.analyze(block, sec); return r.ok ? r.order : sec; });
           }
         }
       } else if (approach === 'cuts') {
-        const props = F.propose(block);
+        const props = propose(block);
         if (props.length) list = props[alt % props.length].sections;
       } else {
         const ix = F.index(block);
@@ -1388,9 +1419,10 @@
       out.push(`${patches.length} patch${patches.length === 1 ? '' : 'es'}, ${nLines} line${nLines === 1 ? '' : 's'}${loose ? `, <span class="warn">${loose} loose end${loose > 1 ? 's' : ''} (orange)</span>` : ''}.`);
       if (st.phase === 1 && carve) out.push(`${carve.done.size} of ${patches.length} patches are one colour (✓).`);
       if (patches.length > 1 && !drag) {
-        const a = H.analyze(block, patches.map((p) => p.id));
+        if (statusCache.key !== geomVer) statusCache = { key: geomVer, a: H.analyze(block, patches.map((p) => p.id)) };
+        const a = statusCache.a;
         const bad = D.badJunctions(st.lines.map(segOf), (q) => q[0] > 1e-6 && q[0] < w - 1e-6 && q[1] > 1e-6 && q[1] < h - 1e-6);
-        out.push(a.ok ? `✓ Sews as one section (${a.count.toLocaleString()} order${a.count > 1 ? 's' : ''}).` : `Needs sections (${a.why === 'overlap' ? 'seams overlap' : 'seams form a cycle'}): phase 3 suggests them.`);
+        out.push(a.ok ? `✓ Sews as one section (${a.countText}).` : `Needs sections (${a.why === 'overlap' ? 'seams overlap' : 'seams form a cycle'}): phase 3 suggests them.`);
         if (bad.length) out.push(`<span class="warn">${bad.length} crossing${bad.length > 1 ? 's or Y junctions' : ' or Y junction'}: seams must end in a T.</span>`);
         s.classList.add(a.ok && !loose ? 'ok' : 'warnish');
       }
@@ -1419,6 +1451,7 @@
     s.innerHTML = out.join('<br>');
     keep();
   }
+  let statusCache = { key: -1, a: null };
   function keep() {
     try {
       localStorage.setItem('fpp.i', JSON.stringify(st));

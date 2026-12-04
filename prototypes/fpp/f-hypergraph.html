@@ -80,7 +80,7 @@
         });
         const sections = results.map((a, i) => a.order ?? groups[i]);
         const extra = results.map((a, i) =>
-          `${F.LETTERS[i]}: ${a.ok ? `${a.count.toLocaleString()} sewing order${a.count > 1 ? 's' : ''}` : a.why === 'overlap' ? 'maximal seams overlap (red), so it can’t be pieced' : 'its seams form a cycle (red), so it can’t be pieced'}`).join(' · ');
+          `${F.LETTERS[i]}: ${a.ok ? `${a.countText}` : a.why === 'overlap' ? 'maximal seams overlap (red), so it can’t be pieced' : 'its seams form a cycle (red), so it can’t be pieced'}`).join(' · ');
         const d = U.show(ui, sections, { extra });
         // The pluck viewer: faces still in, plucked so far dimmed, the seam being plucked lit.
         let dim = new Set(), focus = null, lit = null;

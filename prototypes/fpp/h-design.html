@@ -878,7 +878,7 @@
         else {
           const out = [`${patches.length} patches.`];
           if (loose.length) out.push(`<span class="warn">${loose.length} loose end${loose.length > 1 ? 's' : ''}${st.help.loose ? ' (orange)' : ''}: Fix end or Fix all loose ends joins them up. Until then they’re left out of the patches.</span>`);
-          if (v.kind === 'one') out.push(`✓ Sews as one section: ${v.a.count.toLocaleString()} sewing order${v.a.count > 1 ? 's' : ''}${st.help.nums ? ', one numbered here' : ''}.`);
+          if (v.kind === 'one') out.push(`✓ Sews as one section: ${v.a.countText}${st.help.nums ? ', one numbered here' : ''}.`);
           else {
             out.push(`As one section it can’t be pieced: ${v.a.why === 'overlap' ? 'seams overlap' : 'its seams form a cycle'}${st.help.red && !sec ? ' (red)' : ''}.`);
             if (!sec && st.help.junctions && v.bad.length) out.push(`<span class="warn">${v.bad.length} junction${v.bad.length > 1 ? 's' : ''} can’t be sewn (red dots).</span>`);

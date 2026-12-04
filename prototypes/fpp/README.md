@@ -53,7 +53,9 @@ works) or serve the folder.
   as you go. Tools: line (each free end runs on to the next line, toggle), vertex (place, move, join), split, delete, pan, move picture; undo/redo (Ctrl+Z,
   Ctrl+Shift+Z, Ctrl+Y). Snapping per kind (nodes and crossings, grid, lines, in line with lines,
   level or plumb with the nearest node to the side or above or below, line angle in steps, picture edges) with gravity sliders and a
-  copyable values line. Kept as `fpp.i`, `fpp.i.img`, `fpp.i.snap`.
+  copyable values line. Kept as `fpp.i`, `fpp.i.img`, `fpp.i.snap`; Export JSON / Import JSON
+  (`fpp-block.json`, format `fpp-proto-i`: the drawing, labels, picture placement, settings and the
+  picture itself).
 - `a-suggested.html`, `b-paint.html`, `c-sequence.html`, `d-cut.html`, `e-adjust.html`,
   `f-hypergraph.html`: one way each.
 - `proto.css`: shared look (from the spanning and EPP prototypes).

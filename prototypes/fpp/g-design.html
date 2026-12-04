@@ -332,7 +332,7 @@
           const kinds = { X: 'a crossing', Y: 'a Y junction' };
           const lines2 = [`${patches.length} patches.`];
           if (loose) lines2.push(`<span class="warn">${loose} seam end${loose > 1 ? 's' : ''} stop${loose > 1 ? '' : 's'} short of another seam (left out of the patches).</span>`);
-          if (v.kind === 'one') lines2.push(`✓ Sews as one section: ${a.count.toLocaleString()} sewing order${a.count > 1 ? 's' : ''}${nums ? ', one numbered here' : ''}.`);
+          if (v.kind === 'one') lines2.push(`✓ Sews as one section: ${a.countText}${nums ? ', one numbered here' : ''}.`);
           else {
             lines2.push(`As one section it can’t be pieced: ${a.why === 'overlap' ? 'seams overlap' : 'its seams form a cycle'} (red).`);
             if (v.bad.length) lines2.push(`<span class="warn">${v.bad.length} junction${v.bad.length > 1 ? 's' : ''} can’t be sewn (red dots): ${[...new Set(v.bad.map((b2) => kinds[b2.kind]))].join(' and ')}. Paper piecing needs every seam to end in a T.</span>`);
