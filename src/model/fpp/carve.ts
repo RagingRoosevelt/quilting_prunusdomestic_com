@@ -5,13 +5,18 @@
 import type { Pt } from './sew';
 import { area } from './sew';
 import { cross, dist, dot, inPoly, lerp, nearestOn, sub, unit, type Seg } from './geom';
-import { colorAt, toImg, type Mapping, type Work } from './picture';
+import { colorAt, hiddenAt, toImg, type Mapping, type Work } from './picture';
 
 export interface Face {
   key: string;
   poly: Pt[];
 }
 type Rgb = [number, number, number];
+/**
+ * The color carving gives what a mask hides: far from every real color, so the hidden background
+ * counts as one area and cuts trace round what shows.
+ */
+export const HIDDEN: Rgb = [-512, -512, -512];
 interface Samples {
   pts: { p: Pt; c: Rgb }[];
   step: number;
@@ -31,10 +36,17 @@ export interface Cut {
 }
 
 /**
- * Points on a grid inside a patch with the picture's colour there (about 2000). The step is at least
+ * Points on a grid inside a patch with the picture's colour there (about 2000); with `hidden`, what
+ * a mask hides is sampled as HIDDEN (else left out). The step is at least
  * 1/400 of the block: a sliver patch would otherwise make a near-zero step (a hang).
  */
-export function samplesOf(poly: Pt[], w: Work, m: Mapping, blockSize: number): Samples {
+export function samplesOf(
+  poly: Pt[],
+  w: Work,
+  m: Mapping,
+  blockSize: number,
+  hidden = false,
+): Samples {
   const xs = poly.map((p) => p[0]),
     ys = poly.map((p) => p[1]);
   const step = Math.max(Math.sqrt(Math.abs(area(poly)) / 2000), blockSize / 400);
@@ -42,7 +54,8 @@ export function samplesOf(poly: Pt[], w: Work, m: Mapping, blockSize: number): S
   for (let y = Math.min(...ys) + step / 2; y < Math.max(...ys); y += step)
     for (let x = Math.min(...xs) + step / 2; x < Math.max(...xs); x += step) {
       if (!inPoly(poly, [x, y])) continue;
-      const c = colorAt(w, toImg(m, [x, y]));
+      const q = toImg(m, [x, y]);
+      const c = colorAt(w, q) ?? (hidden && hiddenAt(w, q) ? HIDDEN : null);
       if (c) pts.push({ p: [x, y], c });
     }
   return { pts, step };
@@ -122,7 +135,9 @@ export function carveFace(f: Face, S: Samples, set: CarveSettings): { done: bool
   const top = [...bins.values()].sort((a, b) => b.length - a.length)[0]!;
   const mean = (cs: Rgb[]): Rgb =>
     [0, 1, 2].map((i) => cs.reduce((a, c) => a + c[i]!, 0) / cs.length) as Rgb;
-  if (S.pts.filter((s) => near(s.c, mean(top))).length / N >= P) return { done: true, cuts: [] };
+  const same = S.pts.filter((s) => near(s.c, mean(top))).length / N;
+  // Mostly hidden background: done only when next to nothing shows (what shows is to be cut round).
+  if (same >= (top[0]![0] === HIDDEN[0] ? 0.99 : P)) return { done: true, cuts: [] };
   const A = Math.abs(area(f.poly));
   const cuts: Cut[] = [];
   for (let deg = 0; deg < 180; deg += 2) {
@@ -146,10 +161,12 @@ export function carveFace(f: Face, S: Samples, set: CarveSettings): { done: bool
         if (first.length >= 5) break;
       }
       const ref = mean(first.map((j) => S.pts[j]!.c));
+      // Hidden background is cut away purer: better a sliver of it left than a cut into what shows.
+      const p = ref[0] < 0 ? Math.max(P, 0.98) : P;
       let n = 0,
         k = 0;
       for (const b of order) {
-        if (b.length && b.filter((j) => near(S.pts[j]!.c, ref)).length / b.length < P) break;
+        if (b.length && b.filter((j) => near(S.pts[j]!.c, ref)).length / b.length < p) break;
         n += b.length;
         k++;
       }
@@ -203,7 +220,7 @@ export function carveSuggestions(
   const all: { c: Cut; step: number }[] = [];
   for (const f of faces) {
     if (Math.abs(area(f.poly)) < (size[0] * size[1]) / 2000) continue; // slivers
-    const S = samplesOf(f.poly, w, m, blockSize);
+    const S = samplesOf(f.poly, w, m, blockSize, true);
     const r = carveFace(f, S, set);
     if (r.done) done.add(f.key);
     for (const c of r.cuts) all.push({ c, step: S.step });

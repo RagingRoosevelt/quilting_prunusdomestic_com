@@ -198,7 +198,11 @@
           :disable="ro"
           @click="addSeg(c.seg)"
         >
-          <span class="chip" :style="{ background: rgb(c.color) }" />
+          <span
+            class="chip"
+            :style="{ background: c.color[0] < 0 ? HIDDEN_CHIP : rgb(c.color) }"
+            :title="c.color[0] < 0 ? 'Hidden background' : undefined"
+          />
           {{ i + 1 }}. Cuts off {{ Math.round(c.frac * 100) }}% of its patch
         </q-btn>
         <div v-if="!fpp.carve.value.list.length" class="text-caption text-grey-7">
@@ -580,6 +584,8 @@ const setSnap = (k: SnapKind, v: Partial<{ on: boolean; g: number }>) =>
 const setSnapExtra = (v: Partial<{ step: number; gridIn: number; rings: boolean }>) =>
   props.fpp.setPrefs('snap', { ...prefs.value.snap, ...v });
 
+/** Carving the hidden background: a checkerboard, the usual sign for see-through. */
+const HIDDEN_CHIP = 'repeating-conic-gradient(#bbb 0 25%, #fff 0 50%) 0 0 / 8px 8px';
 const rgb = (c: number[]) => `rgb(${c.map(Math.round).join(',')})`;
 const ink = (s: number) => SECTION_INKS[s % SECTION_INKS.length];
 

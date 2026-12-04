@@ -18,6 +18,8 @@ export interface Work {
   /** Gradient strength per pixel. */
   grad: Float32Array;
   max: number;
+  /** Which pixels show (1) when a mask hides part of the picture; none: all show. */
+  keep?: Uint8Array;
 }
 /** Fixed edge settings (owner, 2026-12-04: no edge strength or smoothing controls). */
 export const EDGE_STRENGTH = 0.2;
@@ -26,7 +28,7 @@ export const SMOOTHING = 1;
 const clampi = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 
 /** The picture as smoothed color and color-gradient strength (edges between colors of one grey count). */
-export function workImage(img: Rgba, blur = SMOOTHING): Work {
+export function workImage(img: Rgba, blur = SMOOTHING, keep?: Uint8Array): Work {
   const { width: W, height: H, data: d } = img;
   let rgb = new Float32Array(W * H * 3);
   for (let i = 0; i < W * H; i++) {
@@ -84,21 +86,35 @@ export function workImage(img: Rgba, blur = SMOOTHING): Work {
           at(x + 1, y - 1, ch);
         m2 += gx * gx + gy * gy;
       }
-      const m = Math.sqrt(m2);
+      // No edges on hidden pixels (their clutter); the picture's own edges where they meet what shows stay.
+      const m = keep && !keep[y * W + x] ? 0 : Math.sqrt(m2);
       grad[y * W + x] = m;
       if (m > max) max = m;
     }
-  return { W, H, rgb, grad, max };
+  return keep ? { W, H, rgb, grad, max, keep } : { W, H, rgb, grad, max };
+}
+/** Which pixels of a mask's alpha (RGBA) show: alpha at least half. */
+export function keepOf(alpha: Rgba): Uint8Array {
+  const k = new Uint8Array(alpha.width * alpha.height);
+  for (let i = 0; i < k.length; i++) k[i] = alpha.data[i * 4 + 3]! >= 128 ? 1 : 0;
+  return k;
 }
 export const edgeThreshold = (w: Work) => EDGE_STRENGTH * w.max;
 
-/** Smoothed color at an image point, or null outside. */
+/** Smoothed color at an image point, or null outside the picture or where the mask hides it. */
 export function colorAt(w: Work, q: Pt): [number, number, number] | null {
   const x = Math.floor(q[0]),
     y = Math.floor(q[1]);
-  if (x < 0 || y < 0 || x >= w.W || y >= w.H) return null;
+  if (x < 0 || y < 0 || x >= w.W || y >= w.H || (w.keep && !w.keep[y * w.W + x])) return null;
   const j = (y * w.W + x) * 3;
   return [w.rgb[j]!, w.rgb[j + 1]!, w.rgb[j + 2]!];
+}
+
+/** Whether the mask hides the picture at an image point (inside the picture). */
+export function hiddenAt(w: Work, q: Pt): boolean {
+  const x = Math.floor(q[0]),
+    y = Math.floor(q[1]);
+  return !!w.keep && x >= 0 && y >= 0 && x < w.W && y < w.H && !w.keep[y * w.W + x];
 }
 
 /** The strongest edge pixel within r (image px) of q, a little biased to near ones, or null. */
@@ -276,7 +292,7 @@ export function flood(
   y0: number,
   tol: number,
 ): { mask: Uint8Array; n: number } {
-  const { W, H, rgb } = w;
+  const { W, H, rgb, keep } = w;
   const mask = new Uint8Array(W * H);
   const s = (y0 * W + x0) * 3,
     tol2 = tol * tol;
@@ -299,7 +315,7 @@ export function flood(
       y > 0 ? i - W : -1,
       y < H - 1 ? i + W : -1,
     ])
-      if (j >= 0 && !mask[j] && near(j)) {
+      if (j >= 0 && !mask[j] && (!keep || keep[j]) && near(j)) {
         mask[j] = 1;
         stack.push(j);
       }

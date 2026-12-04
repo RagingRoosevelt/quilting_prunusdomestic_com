@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Pt } from '@/model/fpp/sew';
 import { inPoly } from '@/model/fpp/geom';
-import { edgeNear, houghSegments, workImage, type Mapping } from '@/model/fpp/picture';
+import { colorAt, edgeNear, houghSegments, workImage, type Mapping } from '@/model/fpp/picture';
 import { carveSuggestions } from '@/model/fpp/carve';
 import { edgeLines, fitToEdge, outlineArea } from '@/model/fpp/detail';
 import { sides } from '@/model/fpp/geom';
@@ -19,7 +19,7 @@ const rect: Pt[] = [
   [118, 175],
   [82, 175],
 ];
-function picture() {
+function picture(keep?: Uint8Array) {
   const data = new Uint8ClampedArray(S * S * 4);
   for (let y = 0; y < S; y++)
     for (let x = 0; x < S; x++) {
@@ -27,7 +27,7 @@ function picture() {
       const c = inPoly(rect, q) ? [40, 70, 140] : inPoly(tri, q) ? [190, 40, 45] : [240, 230, 210];
       data.set([...c, 255], (y * S + x) * 4);
     }
-  return workImage({ width: S, height: S, data });
+  return workImage({ width: S, height: S, data }, undefined, keep);
 }
 const m: Mapping = { frame: { x: 0, y: 0, w: 10, h: 10 }, W: S, H: S };
 const outline: Pt[] = [
@@ -79,5 +79,43 @@ describe('FPP picture helpers (spec 056)', () => {
     const r = outlineArea(w, m, [5, 7.5], 40, 0.05, outline);
     if (!('poly' in r)) throw new Error(r.why);
     expect(r.poly).toHaveLength(4);
+  });
+  it('leaves out what a mask hides: no colors, edges or areas there', () => {
+    // Hide the triangle's left half (x < 100).
+    const keep = new Uint8Array(S * S);
+    for (let i = 0; i < keep.length; i++) keep[i] = i % S >= 100 ? 1 : 0;
+    const hw = picture(keep);
+    expect(colorAt(hw, [50, 150])).toBeNull();
+    expect(colorAt(hw, [150, 190])).not.toBeNull();
+    // The left side of the rectangle (x 82) is hidden; the right one (x 118) still shows.
+    expect(edgeNear(hw, [84, 150], 6)).toBeNull();
+    expect(Math.abs(edgeNear(hw, [116, 150], 6)![0] - 118)).toBeLessThan(1);
+    // The mask's own border (x 100) is no edge.
+    expect(edgeNear(hw, [100, 100], 3)).toBeNull();
+    expect('why' in outlineArea(hw, m, [2.5, 9], 40, 0.1, outline)).toBe(true);
+  });
+  it('carves round what a mask leaves showing', () => {
+    // Only the rectangle shows: the first cuts trace its sides.
+    const keep = new Uint8Array(S * S);
+    for (let i = 0; i < keep.length; i++)
+      keep[i] = inPoly(rect, [(i % S) + 0.5, Math.floor(i / S) + 0.5]) ? 1 : 0;
+    const r = carveSuggestions(
+      [{ key: 'all', poly: outline }],
+      sides(outline),
+      picture(keep),
+      m,
+      [10, 10],
+      {
+        tol: 40,
+        purity: 90,
+      },
+    );
+    expect(r.list.length).toBeGreaterThan(0);
+    // The biggest cut runs along one of the rectangle's sides: x 82, x 118 or y 120.
+    const [a, b] = r.list[0]!.seg.map((p) => [p[0] * 20, p[1] * 20]);
+    const along = (k: 0 | 1, v: number) => Math.abs(a![k]! - v) < 4 && Math.abs(b![k]! - v) < 4;
+    expect(along(0, 82) || along(0, 118) || along(1, 120), `${String(a)} to ${String(b)}`).toBe(
+      true,
+    );
   });
 });

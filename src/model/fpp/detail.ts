@@ -112,6 +112,7 @@ export function outlineArea(
 ): { poly: Pt[] } | { why: string } {
   const [ix, iy] = toImg(m, p).map(Math.floor) as [number, number];
   if (ix < 0 || iy < 0 || ix >= w.W || iy >= w.H) return { why: 'Tap on the picture.' };
+  if (w.keep && !w.keep[iy * w.W + ix]) return { why: 'Tap on a part of the picture that shows.' };
   const { mask, n } = flood(w, ix, iy, tol);
   if (n < 12) return { why: 'That area is too small at this color range.' };
   const inBlock = (q: Pt): Pt =>

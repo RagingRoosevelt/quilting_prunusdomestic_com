@@ -4,7 +4,7 @@
 import { shallowRef } from 'vue';
 import { getImage } from '@/storage/images';
 import { dataUriBytes } from '@/model/io';
-import { workImage, type Work } from '@/model/fpp/picture';
+import { keepOf, workImage, type Work } from '@/model/fpp/picture';
 import type { Asset } from '@/model/schema/shared';
 
 export const fppPictureTick = shallowRef(0);
@@ -12,6 +12,8 @@ export const fppPictureTick = shallowRef(0);
 interface Entry {
   bitmap?: ImageBitmap;
   work?: Work;
+  /** Work images with a mask applied, by the mask's hash (the last few). */
+  masked?: Map<string, Work>;
   failed?: boolean;
 }
 const cache = new Map<string, Entry>();
@@ -42,10 +44,17 @@ export function pictureOf(asset: Asset): Entry {
   return e;
 }
 
-/** The picture's work image (made on first use from the decoded picture), or undefined. */
-export function workOf(asset: Asset): Work | undefined {
+/**
+ * The picture's work image (made on first use from the decoded picture), or undefined. With a
+ * loaded `mask`, the hidden pixels have no color or edges (spec 056); an unloaded mask waits.
+ */
+export function workOf(asset: Asset, mask?: Asset): Work | undefined {
   const e = pictureOf(asset);
-  if (e.work || !e.bitmap) return e.work;
+  if (!e.bitmap) return undefined;
+  const mb = mask ? pictureOf(mask).bitmap : undefined;
+  if (mask && !mb) return undefined;
+  const hit = mask ? e.masked?.get(mask.sha256) : e.work;
+  if (hit) return hit;
   const k = Math.min(1, WORK_MAX / Math.max(e.bitmap.width, e.bitmap.height));
   const W = Math.max(2, Math.round(e.bitmap.width * k)),
     H = Math.max(2, Math.round(e.bitmap.height * k));
@@ -55,6 +64,13 @@ export function workOf(asset: Asset): Work | undefined {
   const ctx = c.getContext('2d', { willReadFrequently: true });
   if (!ctx) return undefined;
   ctx.drawImage(e.bitmap, 0, 0, W, H);
-  e.work = workImage(ctx.getImageData(0, 0, W, H));
-  return e.work;
+  const img = ctx.getImageData(0, 0, W, H);
+  if (!mask || !mb) return (e.work = workImage(img));
+  ctx.clearRect(0, 0, W, H);
+  ctx.drawImage(mb, 0, 0, W, H);
+  const w = workImage(img, undefined, keepOf(ctx.getImageData(0, 0, W, H)));
+  e.masked ??= new Map();
+  if (e.masked.size > 4) e.masked.clear();
+  e.masked.set(mask.sha256, w);
+  return w;
 }

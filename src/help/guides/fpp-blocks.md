@@ -27,6 +27,10 @@ and **Keep** brushes (switch back with **Move**). While you paint, the hidden pa
 you choose, at an opacity you choose, so you can still see what is under it. **Clear the mask**
 shows the whole picture again, and **Hide the background** switches the mask on and off.
 
+While the background is hidden, the helpers read only what shows: **Carve** cuts the hidden part
+away round the design (its cuts have a checkered chip), and edges, outlines and colors from the
+picture leave the hidden part out.
+
 **Carve**. The app suggests straight cuts right across a patch that cut off the biggest area of one
 color, working in from the outside. Tap a dashed cut on the block (or its button) to add it.
 **Color range** sets how different a color can be and still count as the same, and **Purity**

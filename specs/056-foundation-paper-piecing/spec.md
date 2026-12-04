@@ -139,7 +139,10 @@ does, with these changes:
   the picture, kept with the same original on re-upload). In the Picture step: **Move** (the
   handles), **Keep** and **Remove** brushes with a brush size, **Remove the background** (makes the
   mask), **Clear the mask**, and a **Hide the background** view switch. Each stroke is one undo
-  step.
+  step. Owner: "we should factor in the mask": with the background hidden, the picture helpers read
+  only what shows (no colors or edges on hidden pixels; Outline areas stop at it), and Carve counts
+  the hidden part as one color to cut away (needing 98% purity, so cuts don't bite into what
+  shows), so its cuts trace round the subject.
 - Open: the model and runtime (about 8 MB compressed) download on first use and are then cached,
   which is outside the constitution's offline rule (Principle II allows only library repositories
   and gists). Either amend the constitution for this, or put them in the offline download.

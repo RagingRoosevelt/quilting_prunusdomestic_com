@@ -110,7 +110,9 @@ export function useFpp(o: {
   const work = computed<Work | undefined>(() => {
     void fppPictureTick.value;
     const r = reference.value;
-    return r && picture.value?.bitmap ? workOf(r.image) : undefined;
+    if (!r || !picture.value?.bitmap) return undefined;
+    // What the helpers read follows what shows: hidden background left out.
+    return prefs.value.view.mask && r.mask ? workOf(r.image, r.mask) : workOf(r.image);
   });
   /** The picture's frame in block units. */
   const frame = computed(() => {
