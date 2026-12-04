@@ -1,5 +1,5 @@
 // Detail helpers (spec 056, prototype I): straight picture edges offered as lines, a drawn line fitted
-// to the picture edge it follows, and a colour area's outline. Block units; the picture through its
+// to the picture edge it follows, and a color area's outline. Block units; the picture through its
 // `Mapping`.
 import type { Pt } from './sew';
 import { cross, dist, inPoly, lerp, nearestOn, rayHit, sub, unit, type Seg } from './geom';
@@ -99,7 +99,7 @@ export function fitToEdge(
 }
 
 /**
- * The colour area under `p` as a polygon (block units), simplified to within `simp` block units, or
+ * The color area under `p` as a polygon (block units), simplified to within `simp` block units, or
  * a reason it couldn't be made.
  */
 export function outlineArea(
@@ -113,7 +113,7 @@ export function outlineArea(
   const [ix, iy] = toImg(m, p).map(Math.floor) as [number, number];
   if (ix < 0 || iy < 0 || ix >= w.W || iy >= w.H) return { why: 'Tap on the picture.' };
   const { mask, n } = flood(w, ix, iy, tol);
-  if (n < 12) return { why: 'That area is too small at this colour range.' };
+  if (n < 12) return { why: 'That area is too small at this color range.' };
   const inBlock = (q: Pt): Pt =>
     inPoly(outline, q)
       ? q

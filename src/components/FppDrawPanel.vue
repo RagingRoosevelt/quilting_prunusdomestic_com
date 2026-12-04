@@ -83,7 +83,7 @@
         @update:model-value="(v) => setCarve({ on: v })"
       />
       <SliderRow
-        label="Colour range"
+        label="Color range"
         :value="prefs.carve.tol"
         :min="5"
         :max="120"
@@ -123,11 +123,11 @@
           {{ i + 1 }}. Cuts off {{ Math.round(c.frac * 100) }}% of its patch
         </q-btn>
         <div v-if="!fpp.carve.value.list.length" class="text-caption text-grey-7">
-          No more single-colour areas to cut off at these settings.
+          No more single-color areas to cut off at these settings.
         </div>
         <div class="text-caption text-grey-7">
-          Straight cuts across a patch that cut off the biggest area of one colour. Tap a dashed
-          cut, or its button, to add it. Patches already one colour get a ✓.
+          Straight cuts across a patch that cut off the biggest area of one color. Tap a dashed cut,
+          or its button, to add it. Patches already one color get a ✓.
         </div>
       </div>
     </template>
@@ -182,7 +182,7 @@
       </template>
       <template v-else-if="prefs.detail.mode === 'outline'">
         <SliderRow
-          label="Colour range"
+          label="Color range"
           :value="prefs.detail.tol"
           :min="5"
           :max="150"
@@ -197,7 +197,7 @@
           @set="(v) => setDetail({ simp: v })"
         />
         <div class="text-caption text-grey-7">
-          With the Line tool, tap an area of one colour to outline it with straight lines.
+          With the Line tool, tap an area of one color to outline it with straight lines.
         </div>
       </template>
     </template>
@@ -463,7 +463,7 @@ const KEEP = [
 const DETAIL = [
   { value: 'hough', label: 'Suggest lines along picture edges' },
   { value: 'fit', label: 'Fit each line I draw to the picture edge' },
-  { value: 'outline', label: 'Tap a colour area to outline it' },
+  { value: 'outline', label: 'Tap a color area to outline it' },
   { value: 'none', label: 'None' },
 ];
 const APPROACH = [
@@ -686,7 +686,7 @@ const statusLines = computed(() => {
       out.push({ text: `${st.loose} loose end${st.loose > 1 ? 's' : ''} (orange).`, warn: true });
     if (editor.fppStep === 'carve' && props.fpp.carve.value.done.size)
       out.push({
-        text: `${props.fpp.carve.value.done.size} of ${st.patches} patches are one colour (✓).`,
+        text: `${props.fpp.carve.value.done.size} of ${st.patches} patches are one color (✓).`,
       });
     const a = st.analysis;
     if (a)

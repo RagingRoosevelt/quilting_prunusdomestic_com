@@ -1,8 +1,8 @@
 <template>
-  <!-- An FPP block's Colour tab panel (spec 056): colours picked from the reference picture or added,
-       as chips to paint with; filling every patch from the picture; colour areas for fabric. -->
+  <!-- An FPP block's Color tab panel (spec 056): colors picked from the reference picture or added,
+       as chips to paint with; filling every patch from the picture; color areas for fabric. -->
   <div class="column" style="gap: 10px">
-    <div class="text-subtitle2">Colours</div>
+    <div class="text-subtitle2">Colors</div>
     <div class="palette">
       <q-btn
         dense
@@ -11,7 +11,7 @@
         :unelevated="editor.fppColor === null"
         :outline="editor.fppColor !== null"
         :color="editor.fppColor === null ? 'primary' : undefined"
-        aria-label="No colour: tap or drag to clear patches"
+        aria-label="No color: tap or drag to clear patches"
         @click="editor.fppColor = null"
       />
       <span
@@ -42,7 +42,7 @@
     </div>
     <template v-if="!readonly">
       <label class="row items-center no-wrap" style="gap: 8px">
-        <span class="text-caption">Colours to pick</span>
+        <span class="text-caption">Colors to pick</span>
         <q-slider
           :model-value="prefs.colours.k"
           :min="2"
@@ -58,7 +58,7 @@
           dense
           outline
           no-caps
-          label="Pick colours from the picture"
+          label="Pick colors from the picture"
           :disable="!fpp.mapping.value"
           @click="pickFromPicture"
         />
@@ -71,12 +71,12 @@
           @click="fillFromPicture"
         />
         <label class="row items-center" style="gap: 4px">
-          <span class="text-caption">Add a colour</span>
+          <span class="text-caption">Add a color</span>
           <input type="color" :value="addValue" @change="addColour" />
         </label>
       </div>
       <div v-if="!fpp.reference.value" class="text-caption text-grey-7">
-        Add a picture in the Draw tab’s Picture step to pick colours from it.
+        Add a picture in the Draw tab’s Picture step to pick colors from it.
       </div>
     </template>
     <q-toggle
@@ -86,7 +86,7 @@
       @update:model-value="(v) => fpp.setPrefs('colours', { ...prefs.colours, labels: v })"
     />
     <label class="row items-center no-wrap" style="gap: 8px">
-      <span class="text-caption">Patch colour opacity</span>
+      <span class="text-caption">Patch color opacity</span>
       <q-slider
         :model-value="Math.round(prefs.view.patchOpacity * 100)"
         :min="0"
@@ -112,7 +112,7 @@
       />
     </label>
     <div class="status q-pa-sm">
-      <div>{{ coloured }} of {{ fpp.patches.value.length }} patches coloured.</div>
+      <div>{{ coloured }} of {{ fpp.patches.value.length }} patches colored.</div>
       <div v-for="a in areas" :key="a.id" class="row items-center" style="gap: 6px">
         <span class="dot small" :style="{ background: a.hex }" />
         {{ a.count }} patch{{ a.count === 1 ? '' : 'es' }}, {{ a.area.toFixed(1) }} sq {{ units }}
@@ -142,9 +142,9 @@ const props = defineProps<{
   units: string;
 }>();
 const emit = defineEmits<{
-  /** New colours for the block's chips (`replace`: instead of the ones there). */
+  /** New colors for the block's chips (`replace`: instead of the ones there). */
   add: [rgbs: Rgb[], replace: boolean];
-  /** Patch id → chip colour id, one undo step. */
+  /** Patch id → chip color id, one undo step. */
   fill: [fills: Record<string, string>];
   remove: [colorId: string];
 }>();

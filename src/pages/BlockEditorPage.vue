@@ -16,7 +16,13 @@
         <q-tab name="print" icon="print" label="Print" />
         <q-tab v-if="!isFpp" name="print3d" icon="view_in_ar" label="3D Print" />
       </q-tabs>
-      <HelpLink v-bind="BLOCK_HELP[editor.blockMode] ?? BLOCK_HELP.draw!" />
+      <HelpLink
+        v-bind="
+          isFpp && (editor.blockMode === 'draw' || editor.blockMode === 'color')
+            ? FPP_HELP
+            : (BLOCK_HELP[editor.blockMode] ?? BLOCK_HELP.draw!)
+        "
+      />
       <q-btn
         flat
         round
@@ -485,11 +491,15 @@ const block = computed(() => {
   if (!b || !v) return b;
   const { unconnected: _u, ...rest } = b;
   void _u;
+  const { foundation: _f, ...base } = rest;
+  void _f;
   return {
-    ...rest,
+    ...base,
     drawing: v.drawing,
     patches: v.patches,
     ...(v.unconnected ? { unconnected: v.unconnected } : {}),
+    // An FPP data block's variant has its own sections (spec 056).
+    ...(v.foundation ? { foundation: v.foundation } : {}),
   };
 });
 /** The 3D Print tab (spec 027): a template for each of the block's pieces. */
@@ -644,6 +654,7 @@ const BLOCK_HELP: Record<string, { topic: string; label: string }> = {
   print: { topic: 'guides/printing', label: 'Printing' },
   print3d: { topic: 'guides/printing#3d-printed-templates', label: '3D-printed templates' },
 };
+const FPP_HELP = { topic: 'guides/fpp-blocks', label: 'FPP blocks' };
 function pickColoring(id: string) {
   editor.coloringOf.set(block.value!.id, id);
   offerPalette(block.value!, id);

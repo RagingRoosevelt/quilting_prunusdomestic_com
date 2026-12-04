@@ -1,6 +1,6 @@
 <template>
   <!-- An FPP block's canvas (spec 056): the picture (with handles in the Picture step), the drawing
-       and its no-split tools, suggestions to tap, sections and numbers, colours. Zoom and pan by
+       and its no-split tools, suggestions to tap, sections and numbers, colors. Zoom and pan by
        wheel, pinch and drag (no buttons). -->
   <div ref="host" class="fpp-canvas" :class="cursor">
     <canvas
@@ -62,7 +62,7 @@ const props = defineProps<{
   fpp: Fpp;
   doc: RrqDoc;
   block: SeamBlock;
-  /** 'draw': the Draw tab's steps; 'color': the Colour tab. */
+  /** 'draw': the Draw tab's steps; 'color': the Color tab. */
   mode: 'draw' | 'color';
   coloringId: string | undefined;
   view: View | undefined;
@@ -74,7 +74,7 @@ const emit = defineEmits<{
   frame: [f: FppFrame, key: string];
   /** New sections, one undo step per `key`. */
   foundation: [f: Foundation, key: string];
-  /** Colour a patch with the picked chip (null: clear), one undo step per `key`. */
+  /** Color a patch with the picked chip (null: clear), one undo step per `key`. */
   paint: [patchId: string, color: string | null, key: string];
   /** Something to tell the quilter. */
   say: [message: string];
@@ -507,7 +507,7 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
   };
   if (pr.view.below || step.value === 'picture') drawPicture();
 
-  // Patches: colours only in the Colour tab; section tints in Sections; else plain.
+  // Patches: colors only in the Color tab; section tints in Sections; else plain.
   const labels = labelsShown();
   if (props.mode === 'color') {
     ctx.save();
@@ -657,7 +657,7 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
   }
   readout.value = lines;
 
-  // Labels: sections and numbers (Sections; Colour when wanted), and what a picker hover lights.
+  // Labels: sections and numbers (Sections; Color when wanted), and what a picker hover lights.
   if (
     labels.map.size &&
     (step.value === 'sections' || (props.mode === 'color' && pr.colours.labels))

@@ -1,0 +1,93 @@
+---
+title: Foundation paper piecing blocks
+order: 42
+summary: Draw an FPP block over a picture in steps, then set its sections and sewing numbers.
+---
+
+A **foundation paper piecing** (FPP) block is sewn onto paper printed with its seam lines, one
+piece at a time in number order. Each piece covers a straight line across what is already sewn, so
+an FPP block is drawn only with straight seams, and the app checks as you go whether it can be sewn.
+
+To make one, choose **New block** in the sketchbook's **Blocks** tab and pick **FPP** on the switch
+above the shapes. The type stays with the block. FPP blocks have the **Details**, **Draw**,
+**Color**, and **Print** tabs.
+
+## Drawing in steps
+
+The **Draw** tab works in four steps, picked at the top of the sidebar.
+
+**Picture** (optional). Add a picture of the design to draw over: a photo of a quilt, or a pattern.
+Choose how large a copy to keep, with a preview. Drag the round handle in its middle to move it and
+a corner to size it. **Show picture**, **Picture below the patches**, and the picture's opacity are
+your own view settings. The picture is kept with the block in the project but never prints or shows
+in quilts. Adding the same file again later at another size puts it back in the same place.
+
+**Carve**. The app suggests straight cuts right across a patch that cut off the biggest area of one
+color, working in from the outside. Tap a dashed cut on the block (or its button) to add it.
+**Color range** sets how different a color can be and still count as the same, and **Purity**
+how much of each strip along a cut must be that color. Patches already one color get a tick.
+
+**Detail**. Pick a helper for the finer lines:
+
+- **Suggest lines along picture edges** offers straight edges found in the picture. Tap one to add it.
+- **Fit each line I draw to the picture edge** moves a rough line onto the edge it follows.
+- **Tap a color area to outline it** draws straight lines round the area you tap.
+
+**Sections**. Split the block into sections and number its pieces (see below).
+
+## Drawing tools
+
+The tools down the side of the block are **Line** (L), **Vertex** (V), **Split** (S), **Delete** (D),
+and **Pan** (H), with **Clear lines**.
+
+- **Line**: drag from one point to another. Each end that is not on a line carries straight on to
+  the next line or the block's edge. Turn off **Run lines on to the next line** to stop that.
+- Nothing splits a line on its own. A line can end on another, or cross it, and both stay whole. A
+  node sitting along a line shows as a blue diamond: dragging it slides it along that line, and it
+  moves with the line when the line's ends move.
+- **Vertex**: drag a node to move it (its lines follow), or tap to place one. Drop a node on another
+  to join them.
+- **Split**: tap a line to split it there, or tap a blue node to split the line it sits on.
+  Dragging that node then bends the line.
+- **Delete**: tap a node or a line. Deleting a node between two lines joins them into one straight
+  line.
+
+**Snapping** (in the sidebar) pulls the pointer to nodes and crossings, grid points, lines, the
+lines' extensions, the nearest node level or plumb, set angles, and edges in the picture. Each has
+its own switch and pull, measured in screen pixels.
+
+The status under the sidebar says how many patches and lines there are, whether there are loose
+ends or crossings (seams must end in a T), and whether the block sews as one section.
+
+## Sections and sewing numbers
+
+In the **Sections** step, choose how the app suggests sections:
+
+- **Seam hypergraph** (from Leake et al., SIGGRAPH 2021) gives one section when the block sews as one, otherwise sections cut along straight lines.
+- **Straight cuts** gives the fewest sections.
+- **Grow sections from a patch** grows each section from one patch until nothing more sews on.
+
+**Use this suggestion** applies it, **Another** shows the next one, and **Show suggestion** shows it
+in place of your own labels. A very large block can take too long to search, and the app then
+says so.
+
+To label by hand, pick a section letter, then tap patches in sewing order. Each tap places the
+picked number and moves on to the next. A number shows only once the one before it is placed. To
+put patches in a section without numbering them, turn on **Paint** (or pick ⛔) and drag over them,
+then use **Number painted sections**. **Erase labels** takes labels off by tapping or dragging.
+Hover a section or a number (or press and hold it) to light its patches.
+
+Each section is checked as you label it. A patch that cannot be sewn on next is outlined in red,
+and the status says how the sections join, such as "Join A + B, then AB + C".
+
+## Colors
+
+The **Color** tab can pick a set of colors from the picture, shown as chips with each color's
+code and how many patches use it. **Fill every patch from the picture** gives each patch the chip
+color nearest the picture under it. Paint by tapping or dragging with a chip, or with ⛔ to clear.
+The status lists each color's patches and area, before seam allowances.
+
+## Sharing
+
+Exporting an FPP block as a block file, or adding it to **My library**, asks whether to include the
+reference picture. A pack leaves pictures out unless you choose to include them.

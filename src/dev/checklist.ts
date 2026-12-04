@@ -81,6 +81,7 @@ const G = {
   road093: '0.9.3 roadmap',
   span057: 'Blocks over several spaces (spec 057)',
   ui0100: '0.10.0 other changes',
+  fpp056: 'Foundation paper piecing blocks (spec 056)',
 };
 
 export const CHECKS: Check[] = [
@@ -114,6 +115,127 @@ export const CHECKS: Check[] = [
     expect:
       'Leap day shows only when the quilt covers Feb 29 (not for 2027 or Months). Extra: the numbers run Jan 1, Wk 1 … Wk 52, Dec 31; with the 2-day variant the last number is Dec 30–31 and shows that variant. Average and Ignore: 53 numbers, and Entries marks Feb 29 “Averaged into Feb 28” or “Not shown in the quilt”. With a category value and Average, Categories round (Down / Up) appears. A Days plan offers Average, Ignore and Extra, and switching to Ignore with a block on Feb 29 asks first.',
     last: '"let’s have the leap year question be a setting in the details / data quilt section" / "for day mode, let’s give the user the option between “average feb 28 & feb 29”…" / "no let’s just have this as a setting for the whole quilt for any category series"',
+    to: '/',
+  },
+  {
+    id: 'TC-403',
+    group: G.fpp056,
+    text: 'Given a project, when you make a block with the FPP switch, then it opens on Draw › Picture, and a picture added there can be moved and sized on the canvas and stays put.',
+    steps: [
+      'Blocks tab › New block: pick FPP on the switch above the shapes, square, 10 in. Make block.',
+      'Add a picture (try Keep up to 800, then 1600: the preview and size change). Use this picture.',
+      'Drag the round middle handle, then a corner handle. Undo once. Save, reopen the project.',
+      'Add the same file again at another Keep up to; then a different file.',
+    ],
+    expect:
+      'The tabs are Details, Draw, Color, Print (no 3D Print). The picture moves with the middle handle and scales from a corner (keeping its shape); undo takes back one drag. After reopening it is where you left it. The same file again lands in the same place; a different one says it is not the picture the block was placed on and is fitted to the block.',
+    last: '"I want to handle placing the image for the block by having resize handles and a drag handle for the block. I think the slider approach we’re doing now is cludgy"',
+    to: '/',
+  },
+  {
+    id: 'TC-404',
+    group: G.fpp056,
+    text: 'Given an FPP block with a picture, when you go to Carve and tap a dashed suggestion on the canvas, then that cut is added, and the patches it leaves of one color get a tick.',
+    steps: [
+      'Draw › Carve. Hover the dashed cuts (the area each cuts off lights up).',
+      'Tap a cut on the canvas, then use Add the biggest twice.',
+      'Change Color range and Purity.',
+    ],
+    expect:
+      'Each tap or button adds the cut as a line, the status counts patches and lines, and patches already one color get a ✓. The suggestions change with the sliders. No cut is offered twice.',
+    last: '"tapping on a suggested cut should add the cut, it shouldn’t be based only on the buttons in the sidebar"',
+    to: '/',
+  },
+  {
+    id: 'TC-405',
+    group: G.fpp056,
+    text: 'Given an FPP block, when you draw with Line, Vertex, Split and Delete (rail, or L, V, S, D), then lines run on to the next line, nothing splits unless you split it, and a node sitting on a line slides along it.',
+    steps: [
+      {
+        case: 'Lines',
+        steps: [
+          'Draw a short line in the middle of the block, then a short one up from it.',
+          'Turn off Run lines on and draw another.',
+        ],
+      },
+      {
+        case: 'Nodes',
+        steps: [
+          'Vertex: drag the T where the second line meets the first along it; then drag the first line’s end along the block’s side.',
+          'Split: tap the T, then drag it with Vertex. Delete: tap that node.',
+        ],
+      },
+      {
+        case: 'Snapping',
+        steps: ['Open Snapping, change a gravity, turn on rings, draw near another line’s end.'],
+      },
+    ],
+    expect:
+      'Free ends run on to the next line or edge (shown faintly while dragging); with Run lines on off they stay. The T is a blue diamond and slides along its line; it rides along when that line’s end moves. After Split, dragging it bends the line; Delete joins the halves back into one straight line. The readout names what it snapped to. Undo and redo (Ctrl+Z, Ctrl+Shift+Z) work for each step.',
+    last: '"we should instead add a \\"split\\" tool that when clicking on a line places a vertex at that spot and split the line"',
+    to: '/',
+  },
+  {
+    id: 'TC-406',
+    group: G.fpp056,
+    text: 'Given an FPP block with a picture, when you pick each Detail helper, then picture-edge lines can be tapped in, a rough line fits onto the picture edge, and a tapped color area is outlined.',
+    steps: [
+      'Draw › Detail: Suggest lines along picture edges; tap one on the canvas.',
+      'Fit each line I draw to the picture edge; draw roughly along an edge.',
+      'Tap a color area to outline it (Line tool); tap an area.',
+    ],
+    expect:
+      'Each adds straight lines along the picture: suggested ones run on to the lines they meet, a fitted line lies on the edge, and an outline shares edges with lines already drawn.',
+    to: '/',
+  },
+  {
+    id: 'TC-407',
+    group: G.fpp056,
+    text: 'Given a drawn FPP block, when you go to Sections, then you can use a suggestion, place numbers by tapping, paint sections without numbers, and see each section checked.',
+    steps: [
+      {
+        case: 'Suggestion',
+        steps: [
+          'Use this suggestion (Seam hypergraph). Pick Grow sections; Show suggestion turns on; Another.',
+        ],
+      },
+      {
+        case: 'By hand',
+        steps: [
+          'Clear labels. Pick A and tap patches in order. Pick B (its number starts at 1); hover chip B.',
+          'Turn on Paint (or ⛔) and drag over patches; Number painted sections.',
+          'Turn on Erase labels and drag over a patch.',
+        ],
+      },
+    ],
+    expect:
+      'Numbers appear one at a time (A2 only after A1 is placed). Hovering or holding a section chip lights its patches; hovering a number lights that patch. The status says whether each section sews, whether painted ones sew in some order, and how they join; a patch that can’t be sewn next is outlined red. On a big design the suggestion gives up with a message and offers Grow sections.',
+    last: '"hovering/long-pressing a section picker button should highlight the patches of that section. hovering over a sewing number should highlight that section’s sewing number"',
+    to: '/',
+  },
+  {
+    id: 'TC-408',
+    group: G.fpp056,
+    text: 'Given an FPP block with a picture, when you open Color, then you can pick colors from the picture as chips, fill every patch from the picture, and paint by tap or drag.',
+    steps: [
+      'Color: Pick colors from the picture; Fill every patch from the picture.',
+      'Pick a chip and drag over patches; pick ⛔ and tap a patch; remove a chip with ×.',
+      'Change Patch color opacity and Picture opacity; turn Section labels off.',
+    ],
+    expect:
+      'Chips show a large swatch, the code and its patch count; × takes the color off its patches. The status lists each color’s patches and area. The Draw tab’s steps show no colors.',
+    to: '/',
+  },
+  {
+    id: 'TC-409',
+    group: G.fpp056,
+    text: 'Given an FPP block with a picture, when you export it as .rrqbl, add it to My library and share a pack, then you are asked about the picture each time and packs leave it out unless asked.',
+    steps: [
+      'Sketchbook: Export (.rrqbl): choose Leave it out, then again with Include it. Import both into another project.',
+      'Add to My library (choose either). Libraries › Share a pack with that block: with and without Include FPP blocks’ reference pictures.',
+    ],
+    expect:
+      'The block imported with the picture shows it in Draw › Picture; the one without has none and is still an FPP block. The pack has the picture only when asked.',
     to: '/',
   },
 ];
