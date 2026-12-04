@@ -212,13 +212,12 @@
   }
 
   // ---------- Patches ----------
-  const PALETTE = ['#e8e0d0', '#d7e3ee', '#efe1e6', '#e0ecdc', '#f2e8cf', '#e3def0'];
   const faceKey = (poly) => poly.map((p) => `${p[0].toFixed(3)},${p[1].toFixed(3)}`).sort().join(' ');
   function facesNow() {
     const r = D.faces(st.lines.map(segOf));
     const items = r.faces.map((poly) => ({ poly, m: centroid(poly), key: faceKey(poly) }));
     items.sort((a, b) => a.m[1] - b.m[1] || a.m[0] - b.m[0]);
-    return items.map((f, i) => ({ id: `p${i + 1}`, poly: f.poly, key: f.key, m: f.m, color: colorAt(f.m) ?? PALETTE[i % PALETTE.length] }));
+    return items.map((f, i) => ({ id: `p${i + 1}`, poly: f.poly, key: f.key, m: f.m }));
   }
 
   // ---------- Picture: load, downscale (previewed), place ----------
@@ -371,7 +370,6 @@
     const j = (y * work.W + x) * 3;
     return [work.rgb[j], work.rgb[j + 1], work.rgb[j + 2]];
   }
-  function colorAt(p) { const c = colorW(p); return c && `rgb(${c.map(Math.round).join(',')})`; }
   function edgeNear(p, r) {
     if (!hasPic()) return null;
     const [ix, iy] = toImg(p);
@@ -1516,7 +1514,7 @@
     if (st.view.below) pic();
     for (const p of patches) {
       const s = secOf.get(p.id);
-      const fill = st.phase === 4 ? st.colors[p.key] ?? '#ffffff' : st.phase === 3 ? (s === undefined ? '#fff' : F.SECTION_TINTS[s % F.SECTION_TINTS.length]) : p.color;
+      const fill = st.phase === 4 ? st.colors[p.key] ?? '#ffffff' : st.phase === 3 ? (s === undefined ? '#fff' : F.SECTION_TINTS[s % F.SECTION_TINTS.length]) : '#ffffff'; // colours only in Colours
       add('polygon', { points: pts(p.poly), fill, 'fill-opacity': st.phase === 4 ? 1 : st.view.below ? 0.45 : ghost ? 0.6 : 1 });
     }
     if (!st.view.below) pic();
@@ -1632,7 +1630,9 @@
       nc.append(no);
       press('brush', painting);
       press('sPeek', peek);
+      // A number shows once the one before it is placed in this section (1 always; the picked one too).
       for (let n = 1; n <= Math.max(patches.length, sel.n ?? 0); n++) {
+        if (n > 1 && !used.has(n - 1) && n !== sel.n) continue;
         const b = document.createElement('button');
         b.textContent = `${LET[sel.s]}${n}`;
         if (used.has(n)) b.className = 'used';
