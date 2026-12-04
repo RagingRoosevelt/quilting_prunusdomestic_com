@@ -23,8 +23,9 @@ your own view settings. The picture is kept with the block in the project but ne
 in quilts. Adding the same file again later at another size puts it back in the same place.
 
 To hide a busy background, use **Remove the background**, or paint it yourself with the **Remove**
-and **Keep** brushes (switch back with **Move**). While you paint, the hidden part shows in a color
-you choose, at an opacity you choose, so you can still see what is under it. **Clear the mask**
+and **Keep** brushes (switch back with **Move**). In the Picture step the hidden part shows in a
+color you choose, at an opacity you choose, so you can still see what is under it. In the other
+steps it is left clear. **Clear the mask**
 shows the whole picture again, and **Hide the background** switches the mask on and off.
 
 While the background is hidden, the helpers read only what shows: **Carve** cuts the hidden part

@@ -64,7 +64,9 @@
           unit=" px"
           @set="(v) => setView({ brush: v })"
         />
-        <template v-if="editor.fppPictureTool !== 'move'">
+        <template
+          v-if="editor.fppPictureTool !== 'move' || (fpp.reference.value.mask && view.mask)"
+        >
           <label class="row items-center no-wrap" style="gap: 8px">
             <span class="text-caption">Hidden part shows as</span>
             <input

@@ -570,11 +570,17 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
     ctx.globalAlpha = pr.view.pictureOpacity;
     // Outside the Picture step the picture shows only within the block.
     if (step.value !== 'picture') ctx.clip(outline);
-    // Painting the mask (Keep, Remove): the whole picture, the hidden part covered in the mask's
-    // color at its opacity, so what's hidden can still be seen. Else the picture as shown.
+    // Picture step, painting the mask (Keep, Remove) or with the background hidden: the whole
+    // picture, the hidden part covered in the mask's color at its opacity, so what's hidden can still
+    // be seen. Else the picture as shown (hidden part clear, so patches show through).
     const mask = maskLive ?? fpp.mask.value;
     const r = fpp.reference.value;
-    if (step.value === 'picture' && editor.fppPictureTool !== 'move' && mask && r) {
+    if (
+      step.value === 'picture' &&
+      (editor.fppPictureTool !== 'move' || pr.view.mask) &&
+      mask &&
+      r
+    ) {
       ctx.drawImage(pic, fr.x, fr.y, fr.w, fr.h);
       const key = maskLive ? undefined : `${r.image.sha256}:${r.mask?.sha256 ?? ''}`;
       ctx.globalAlpha = pr.view.pictureOpacity * pr.view.maskOpacity;
