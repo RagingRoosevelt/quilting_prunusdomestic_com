@@ -68,6 +68,8 @@ export function blockFile(
   fabricPalette: readonly Fabric[] = [],
 ): BlockFile {
   const used = colorIdsOf(block);
+  // An FPP block's color chips travel too (spec 056).
+  if (block.kind === 'seam') for (const id of block.fpp?.palette ?? []) used.add(id);
   const colors = [...new Map(palette.filter((c) => used.has(c.id)).map((c) => [c.id, c])).values()];
   const usedFabrics = fabricIdsOf(block);
   const fabrics = [

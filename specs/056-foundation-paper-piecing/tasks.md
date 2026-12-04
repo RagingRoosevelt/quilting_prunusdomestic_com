@@ -78,8 +78,8 @@ splitting, final snapping defaults).
 
 ## Phase 7: User Story 0 – Sharing and copies (P1/P2)
 
-- [ ] T034 [US0] `.rrqbl` export and Add to My library ask "Include the reference picture?" (default include) in the export/library flows (`src/model/block-file.ts`, `src/model/library.ts`, their dialogs)
-- [ ] T035 [US0] Pack build leaves `fpp.reference` out unless "Include reference pictures" is ticked in `src/model/library-file.ts` `packDoc` and its dialog
+- [X] T034 [US0] `.rrqbl` export and Add to My library ask "Include the reference picture?" (default include) in the export/library flows (`src/model/block-file.ts`, `src/model/library.ts`, their dialogs)
+- [X] T035 [US0] Pack build leaves `fpp.reference` out unless "Include reference pictures" is ticked in `src/model/library-file.ts` `packDoc` and its dialog
 - [X] T036 [US0] Reference pictures embedded on save and absorbed on open as own fabric images are, in `src/storage/fabric-files.ts` (or its block-image counterpart)
 - [ ] T037 [P] [US0] Copy an FPP block in another shape: seams scaled and clipped to the new outline, sections kept where patches survive and marked for review, in `src/editor/block-ops.ts` and the copy dialog
 - [ ] T038 [P] Library template: rrqlib 10 and rrqbl 6 in `~/Code/rrquilts-library-template/tools/common.py` `FORMATS`, `validate.py` accepts `fpp`; upgrade `libraries/<maker>` and `~/Code/rrquilts-fractal-blocks` with `tools/upgrade.py` (commits there, not pushed)
@@ -88,7 +88,7 @@ splitting, final snapping defaults).
 
 - [ ] T039 [P] Add checks for the quickstart's by-hand steps to `src/dev/checklist.ts` (given-when-then, steps, expect)
 - [ ] T040 [P] Help topic `src/help/guides/fpp-blocks.md` (house style: no em or en dashes, no clause-joining semicolons) and HelpLink targets for the FPP tabs
-- [ ] T041 Export-import round trip with an FPP block (with and without reference) in `test/vitest/__tests__/formats/export-import.spec.ts` extras
+- [X] T041 Export-import round trip with an FPP block (with and without reference) in `test/vitest/__tests__/formats/export-import.spec.ts` extras
 - [ ] T042 `make check`; manual pass of quickstart.md on desktop and phone; point the owner to the Tests tab
 
 ## Dependencies

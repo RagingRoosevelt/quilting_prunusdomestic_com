@@ -43,7 +43,9 @@ import { generateFor, spanSpaces } from '@/model/layout/slots';
 import { takeBack } from '@/model/data-quilt';
 import { spanIndex, spanOf } from '@/model/layout/spans';
 import { blockPieces, quiltPieces } from '@/model/print/pieces';
-import type { Block } from '@/model/schema/block';
+import type { Block, Drawing, FppReference } from '@/model/schema/block';
+import { newBlock } from '@/editor/block-ops';
+import { deriveSeamPatches } from '@/model/blocks/derive';
 import type { Fill } from '@/model/schema/coloring';
 import type { Rosette } from '@/model/schema/epp';
 import type { LibraryDoc } from '@/model/schema/library';
@@ -51,7 +53,14 @@ import type { Fabric } from '@/model/schema/palette';
 import type { RrqDoc } from '@/model/schema/project';
 import type { Quilt } from '@/model/schema/quilt';
 import { defaults, parseConf, toConf } from '@/settings/settings';
-import { absorbFabrics, absorbImages, embedFabrics, prepareForSave } from '@/storage/fabric-files';
+import {
+  absorbFabrics,
+  absorbImages,
+  absorbReference,
+  embedFabrics,
+  embedReference,
+  prepareForSave,
+} from '@/storage/fabric-files';
 import { resetIdb } from '@/storage/idb';
 import { getImage, putImage } from '@/storage/images';
 import { readLibraryZip, writeLibraryZip } from '@/storage/library-zip';
@@ -90,8 +99,59 @@ beforeEach(newDevice);
 async function source(path: string): Promise<RrqDoc> {
   const r = await parseProject(readFileSync(path, 'utf8'));
   if (!r.ok) throw new Error(`${path}: ${r.error}`);
-  const doc = withV13(await absorbImages(r.doc), await ownFabric());
+  const doc = withV15(withV13(await absorbImages(r.doc), await ownFabric()), await ownPicture());
   return produce(doc, (d) => void syncDraft(d, lib));
+}
+
+/** An FPP block's reference picture, in this device's store. */
+async function ownPicture(): Promise<FppReference> {
+  const meta = { type: 'image/webp', width: 64, height: 48 };
+  const sha256 = await putImage(new Uint8Array([5, 1, 8, 2, 6, 3]), meta);
+  return {
+    image: { sha256, ...meta },
+    source: { name: 'design.jpg', width: 3200, height: 2400 },
+    frame: { x: 0, y: 0.125, w: 1, h: 0.75 },
+  };
+}
+
+/**
+ * What rrq v15 added (spec 056): an FPP block drawn with a line sitting on another unsplit, with
+ * its reference picture, a section numbered and one painted, and its color chips.
+ */
+function withV15(doc0: RrqDoc, reference: FppReference): RrqDoc {
+  const doc = structuredClone(doc0);
+  const made = newBlock('FPP test', [10, 10], doc.units, ME);
+  const drawing: Drawing = {
+    nodes: [
+      { id: 'a', x: 0, y: 0.5 },
+      { id: 'b', x: 1, y: 0.5 },
+      { id: 'c', x: 0.5, y: 0.5 },
+      { id: 'd', x: 0.5, y: 1 },
+    ],
+    segments: [
+      { id: 's1', kind: 'line', from: 'a', to: 'b' },
+      { id: 's2', kind: 'line', from: 'c', to: 'd' },
+    ],
+  };
+  const patches = deriveSeamPatches(drawing, made.size).patches.map((p, i) => ({
+    id: `fp${i}`,
+    path: p.path,
+  }));
+  const ids = patches.map((p) => p.id);
+  const color = doc.project.palette.colors[0]?.id;
+  doc.project.blocks.push({
+    ...made,
+    drawing,
+    patches,
+    fpp: { reference, ...(color ? { palette: [color] } : {}) },
+    foundation: {
+      sections: [
+        { id: 'sa', patches: [ids[0]!] },
+        { id: 'sb', patches: [], painted: ids.slice(1) },
+      ],
+    },
+  });
+  return doc;
 }
 
 async function ownFabric(): Promise<Fabric> {
@@ -317,14 +377,28 @@ const shownBlocks = (doc: RrqDoc) =>
     (b) => b.id !== PLAIN_BLOCK && !b.rosette && !b.notecard.tags?.includes('system'),
   );
 
-/** Every own fabric's image is in this device's store. */
+/** Every own fabric's image, and every FPP reference picture, is in this device's store. */
 async function expectImages(doc: RrqDoc) {
   for (const f of doc.project.palette.fabrics.filter((x) => !isLibraryItem(x)))
     expect(await getImage(f.image.sha256), `${f.notecard.name}'s image`).toBeDefined();
+  for (const b of doc.project.blocks)
+    if (b.kind === 'seam' && b.fpp?.reference)
+      expect(
+        await getImage(b.fpp.reference.image.sha256),
+        `${b.notecard.name}'s picture`,
+      ).toBeDefined();
 }
 
-it('the projects carry what rrq v13 and v14 added', async () => {
+it('the projects carry what rrq v13, v14 and v15 added', async () => {
   const docs = await Promise.all(SOURCES.map(source));
+  // v15 (spec 056): an FPP block with its reference picture and painted section members.
+  const fpp = docs.flatMap((d) => d.project.blocks).filter((b) => b.kind === 'seam' && b.fpp);
+  expect(fpp.length).toBe(SOURCES.length);
+  expect(
+    fpp.every(
+      (b) => b.kind === 'seam' && b.fpp?.reference && b.foundation?.sections[1]?.painted?.length,
+    ),
+  ).toBe(true);
   const quilts = docs.flatMap((d) => d.project.quilts);
   const colorways = quilts.flatMap((q) => q.colorways ?? []);
   expect(colorways.some((c) => c.recolor)).toBe(true);
@@ -405,7 +479,8 @@ describe.each(SOURCES)('export and import: %s', (path) => {
           doc.project.palette.fabrics.filter((f) => used.has(f.id)),
           SAVE_SIZE,
         );
-        const stamped = { ...b, license: effectiveLicense(b, doc) };
+        // An FPP block's reference picture, as when the quilter includes it.
+        const stamped = await embedReference({ ...b, license: effectiveLicense(b, doc) });
         return prettyJson(blockFile(stamped, doc.units, palette, ME, [], fabrics));
       }),
     );
@@ -413,9 +488,10 @@ describe.each(SOURCES)('export and import: %s', (path) => {
     for (const [i, b] of blocks.entries()) {
       const r = parseBlockFile(files[i]!);
       if (!r.ok) throw new Error(`${b.notecard.name}: ${r.error}`);
-      const file = r.file.fabrics
+      const withFabrics = r.file.fabrics
         ? { ...r.file, fabrics: await absorbFabrics(r.file.fabrics) }
         : r.file;
+      const file = { ...withFabrics, block: await absorbReference(withFabrics.block) };
       const res = importBlock(createProject('Here', doc.units), file, ME);
       const got = res.doc.project.blocks.find((x) => x.id === res.blockId)!;
       expect(content(got), b.notecard.name).toEqual(content(b));

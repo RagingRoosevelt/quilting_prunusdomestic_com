@@ -1448,6 +1448,8 @@ import QuiltColorways from '@/components/QuiltColorways.vue';
 import FabricImportDialog from '@/components/FabricImportDialog.vue';
 import PaletteSwapDialog from '@/components/PaletteSwapDialog.vue';
 import NewBlockDialog from '@/components/NewBlockDialog.vue';
+import { useReferenceChoice, withoutReference } from '@/composables/fpp-share';
+import { absorbReference, embedReference } from '@/storage/fabric-files';
 import type { BlockShape } from '@/model/blocks/shape';
 import {
   fabricOpt,
@@ -2471,6 +2473,7 @@ async function editCopy(id: string) {
 }
 
 const newBlockDlg = ref<InstanceType<typeof NewBlockDialog>>();
+const askReference = useReferenceChoice();
 function newBlockDialog() {
   newBlockDlg.value?.show(`Block ${blocks.value.length + 1}`, project.doc!.units);
 }
@@ -2554,7 +2557,18 @@ function applyLinks(next: RrqDoc) {
 async function addToMine(b: Block) {
   const category = await askCategory('block');
   if (category === null) return;
-  const r = await addBlock(library.ensureMine(await askAuthor()), project.doc!, b.id, category);
+  // An FPP block's reference picture goes only if the quilter says so (spec 056).
+  const withRef = await askReference(b);
+  const doc = withRef
+    ? project.doc!
+    : {
+        ...project.doc!,
+        project: {
+          ...project.doc!.project,
+          blocks: project.doc!.project.blocks.map((x) => (x.id === b.id ? withoutReference(x) : x)),
+        },
+      };
+  const r = await addBlock(library.ensureMine(await askAuthor()), doc, b.id, category);
   await library.saveMine(r.lib);
   applyLinks(r.doc);
   $q.notify({ type: 'positive', message: `Added “${b.notecard.name}” to ${MY_LIBRARY}.` });
@@ -2794,7 +2808,10 @@ async function importCollectionFile() {
 async function exportBlock(b: Block) {
   const palette = [...project.doc!.project.palette.colors, ...library.items.colors];
   const author = settings.settings.author;
-  const stamped = { ...b, license: effectiveLicense(b, project.doc!) };
+  // An FPP block's reference picture goes only if the quilter says so (spec 056).
+  const withRef = await askReference(b);
+  const base = { ...b, license: effectiveLicense(b, project.doc!) };
+  const stamped = withRef ? await embedReference(base) : withoutReference(base);
   // The fabrics it uses go along with their images (as in a palette file).
   const used = fabricIdsOf(b);
   const fabrics = await embedFabrics(
@@ -2839,10 +2856,12 @@ async function importBlockText(text: string) {
     $q.notify({ type: 'negative', message: r.error });
     return;
   }
-  // Its fabrics' images go into this device's store; the fabrics keep references.
-  const file = r.file.fabrics
+  // Its fabrics' images (and an FPP block's reference picture) go into this device's store; the
+  // file keeps references.
+  const withFabrics = r.file.fabrics
     ? { ...r.file, fabrics: await absorbFabrics(r.file.fabrics) }
     : r.file;
+  const file = { ...withFabrics, block: await absorbReference(withFabrics.block) };
   const res = importBlock(project.doc!, file, settings.settings.author);
   if (res.doc === project.doc) {
     $q.notify({ message: `"${r.file.block.notecard.name}" is already in this project.` });

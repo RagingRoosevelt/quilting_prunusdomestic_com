@@ -163,6 +163,8 @@ export interface PackMeta {
   links?: Links;
   /** Only these items (by id); all when absent. */
   only?: string[];
+  /** FPP blocks' reference pictures go too (spec 056: left out unless asked for). */
+  references?: boolean;
 }
 
 /**
@@ -181,6 +183,17 @@ export function packDoc(mine: LibraryDoc, me: string, meta: PackMeta) {
     })
     // The maker's tags are their private filing (spec 029); technique travels.
     .map((i) => ({ ...i, data: withoutTags(i.data) }) as LibraryItem);
+  const hasReferences = items.some(
+    (i) => i.type === 'block' && i.data.kind === 'seam' && !!i.data.fpp?.reference,
+  );
+  // FPP reference pictures stay home unless asked for (spec 056).
+  if (!meta.references)
+    for (const i of items)
+      if (i.type === 'block' && i.data.kind === 'seam' && i.data.fpp?.reference) {
+        const fpp = { ...i.data.fpp };
+        delete fpp.reference;
+        i.data = { ...i.data, fpp };
+      }
   const sources = items.flatMap((i) => [
     { ...(i.data.license ? { license: i.data.license } : {}), name: i.data.notecard.name },
     ...priorCredits(i.data),
@@ -232,7 +245,7 @@ export function packDoc(mine: LibraryDoc, me: string, meta: PackMeta) {
     ),
     items,
   };
-  return { doc, excluded, lock: lock?.license === meta.license ? undefined : lock };
+  return { doc, excluded, hasReferences, lock: lock?.license === meta.license ? undefined : lock };
 }
 
 /**
