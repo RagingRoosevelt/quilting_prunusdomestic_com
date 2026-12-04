@@ -18,11 +18,11 @@ splitting, final snapping defaults).
 
 ## Phase 2: Foundational (format, settings, model)
 
-- [ ] T002 Add `FppFrame`, `FppReference`, `FppInfo` and `fpp` on blocks, `painted` on foundation sections, `foundation` on `DataVariant` in `src/model/schema/block.ts` (contracts/format-v15.md)
-- [ ] T003 Bump `VERSION` to 15 with an identity `migrations[14]` and validate `fpp` (only on seam blocks; section members exist and appear once; palette ids are project colors), reporting what was dropped, in `src/model/io.ts`; tests in `test/vitest/__tests__/model/io-v15.spec.ts`
-- [ ] T004 [P] Bump `BLOCK_VERSION` to 6 in `src/model/block-file.ts` and `LIBRARY_VERSION` to 10 in `src/model/schema/library.ts` with identity migrations; update `public/schemas/formats.json`; regenerate `public/schemas/rrq.v15.json` (`npm run schema`)
-- [ ] T005 Keep `foundation.sections[].painted` in step with patch edits in `src/model/blocks/remap.ts` (dropped ids removed, changed sections `needsReview`), with a test
-- [ ] T006 [P] Add the `fpp` app settings (view, snap, runOn, carve, detail, colours; data-model.md defaults) with validation in `src/settings/settings.ts`
+- [X] T002 Add `FppFrame`, `FppReference`, `FppInfo` and `fpp` on blocks, `painted` on foundation sections, `foundation` on `DataVariant` in `src/model/schema/block.ts` (contracts/format-v15.md)
+- [X] T003 Bump `VERSION` to 15 with an identity `migrations[14]` and validate `fpp` (only on seam blocks; section members exist and appear once; palette ids are project colors), reporting what was dropped, in `src/model/io.ts`; tests in `test/vitest/__tests__/model/io-v15.spec.ts`
+- [X] T004 [P] Bump `BLOCK_VERSION` to 6 in `src/model/block-file.ts` and `LIBRARY_VERSION` to 10 in `src/model/schema/library.ts` with identity migrations; update `public/schemas/formats.json`; regenerate `public/schemas/rrq.v15.json` (`npm run schema`)
+- [X] T005 Keep `foundation.sections[].painted` in step with patch edits in `src/model/blocks/remap.ts` (dropped ids removed, changed sections `needsReview`), with a test
+- [X] T006 [P] Add the `fpp` app settings (view, snap, runOn, carve, detail, colours; data-model.md defaults) with validation in `src/settings/settings.ts`
 - [ ] T007 [P] Port the no-split drawing operations to `src/model/fpp/graph.ts` on a `Drawing` (add line with run-on ends and collinear sharing, place node, move node with riders and outline sliding, split at a point or at a node, delete node or line, join nodes, loose ends, hosts) with tests in `test/vitest/__tests__/model/fpp/graph.spec.ts`
 - [ ] T008 [P] Port snapping to `src/model/fpp/snap.ts` (nodes and crossings, grid, lines, in line, nearest level/plumb, angle steps, picture edge via a callback; order; result with guides) with tests in `snap.spec.ts`
 - [ ] T009 [P] Port `fpp-core.js` sewing rules to `src/model/fpp/sew.ts` (index, joins, checkOrder, findOrder with deadline, linesOf, splitBy, joinTree, joinLeaves, tidy, propose with deadline and `gaveUp`, grow, labels, joinText) with the prototype's block tests in `sew.spec.ts`

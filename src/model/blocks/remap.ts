@@ -150,17 +150,36 @@ export function remapColoring<T extends ColoringBody>(
 export interface Section {
   id: string;
   patches: string[];
+  /** Members without a sewing number (spec 056). */
+  painted?: string[];
   needsReview?: boolean;
 }
 
-/** Foundation sections: drop vanished patches; flag sections whose patches changed. */
+/**
+ * Foundation sections: drop vanished patches (numbered or painted); flag sections whose patches
+ * changed; drop sections left empty.
+ */
 export function remapSections(sections: Section[], assignments: Assignment[]): Section[] {
   const kept = new Set(assignments.map((a) => a.id));
   const changed = new Set(assignments.filter((a) => a.from && a.from !== a.id).map((a) => a.from!));
-  return sections.map((s) => {
+  const out: Section[] = [];
+  for (const s of sections) {
     const patches = s.patches.filter((p) => kept.has(p));
+    const painted = s.painted?.filter((p) => kept.has(p));
+    if (!patches.length && !painted?.length) continue;
+    const all = [...s.patches, ...(s.painted ?? [])];
     const review =
-      s.needsReview || patches.length !== s.patches.length || s.patches.some((p) => changed.has(p));
-    return { ...s, patches, ...(review ? { needsReview: true } : {}) };
-  });
+      s.needsReview ||
+      patches.length + (painted?.length ?? 0) !== all.length ||
+      all.some((p) => changed.has(p));
+    const rest = { ...s };
+    delete rest.painted;
+    out.push({
+      ...rest,
+      patches,
+      ...(painted?.length ? { painted } : {}),
+      ...(review ? { needsReview: true } : {}),
+    });
+  }
+  return out;
 }

@@ -68,6 +68,8 @@ export interface Settings {
   paletteSorts: Record<string, SortPref>;
   /** Print preferences (spec 010), merged with defaults where used (`printPrefs`). */
   print: Record<string, unknown>;
+  /** FPP editor preferences (spec 056), merged with defaults where used (`fppPrefs`). */
+  fpp: Record<string, unknown>;
   /** Fabric images (spec 014): show with average-color stand-ins while loading, blank while
    *  loading, or average colors only (never load images). */
   fabricImages: 'standins' | 'blank' | 'colors';
@@ -142,6 +144,7 @@ export const defaults = (): Settings => ({
   projectTab: 'quilts',
   lastProject: '',
   print: {},
+  fpp: {},
   fabricImages: 'standins',
   showHelp: true,
   recentColorsFirst: false,
@@ -226,6 +229,7 @@ const validators: Partial<Record<string, (v: unknown) => boolean>> = {
   compatibleBlocks: (v) => typeof v === 'boolean',
   lastProject: (v) => typeof v === 'string' && v.length <= 200,
   print: (v) => isObject(v),
+  fpp: (v) => isObject(v),
   fabricImages: (v) => v === 'standins' || v === 'blank' || v === 'colors',
   showHelp: (v) => typeof v === 'boolean',
   recentColorsFirst: (v) => typeof v === 'boolean',

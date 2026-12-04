@@ -1,0 +1,112 @@
+// FPP editor preferences (app settings `fpp`, spec 056): view settings, snapping, helpers. Stored
+// loosely like print preferences and merged over these defaults where used, each value checked.
+
+export type SnapKind = 'nodes' | 'grid' | 'lines' | 'align' | 'hv' | 'angle' | 'edge';
+export const SNAP_KINDS: SnapKind[] = ['nodes', 'grid', 'lines', 'align', 'hv', 'angle', 'edge'];
+export type DetailMode = 'hough' | 'fit' | 'outline' | 'none';
+
+export interface FppPrefs {
+  view: { picture: boolean; below: boolean; pictureOpacity: number; patchOpacity: number };
+  /** Gravity `g` in screen pixels (degrees for `angle`). */
+  snap: Record<SnapKind, { on: boolean; g: number }> & {
+    step: number;
+    gridIn: number;
+    rings: boolean;
+  };
+  /** Drawn lines run on to the next line at each free end. */
+  runOn: boolean;
+  carve: { on: boolean; tol: number; purity: number };
+  detail: { mode: DetailMode; band: number; tol: number; simp: number };
+  colours: { k: number; labels: boolean };
+}
+
+/** The prototype's values (owner, 2026-12-04: "let's go with what it has as defaults for now"). */
+export const FPP_DEFAULTS: FppPrefs = {
+  view: { picture: true, below: false, pictureOpacity: 0.5, patchOpacity: 1 },
+  snap: {
+    nodes: { on: true, g: 14 },
+    grid: { on: false, g: 10 },
+    lines: { on: true, g: 10 },
+    align: { on: true, g: 8 },
+    hv: { on: true, g: 8 },
+    angle: { on: true, g: 4 },
+    edge: { on: true, g: 8 },
+    step: 15,
+    gridIn: 0.5,
+    rings: false,
+  },
+  runOn: true,
+  carve: { on: true, tol: 40, purity: 90 },
+  detail: { mode: 'hough', band: 10, tol: 40, simp: 4 },
+  colours: { k: 8, labels: true },
+};
+
+/** Slider ranges, shared by the panels and the checks here. */
+export const FPP_RANGES = {
+  gravity: [2, 60],
+  angle: [1, 22],
+  step: [5, 15, 22.5, 30, 45, 90],
+  gridIn: [0.0625, 12],
+  tol: [5, 150],
+  purity: [60, 100],
+  band: [2, 40],
+  simp: [1, 30],
+  k: [2, 16],
+} as const;
+
+const obj = (v: unknown): Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+const bool = (v: unknown, d: boolean) => (typeof v === 'boolean' ? v : d);
+const num = (v: unknown, d: number, [lo, hi]: readonly [number, number]) =>
+  typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi ? v : d;
+
+/** Stored preferences (untrusted) over the defaults: each value kept only when it's valid. */
+export function fppPrefs(raw: unknown): FppPrefs {
+  const r = obj(raw);
+  const D = FPP_DEFAULTS;
+  const v = obj(r.view),
+    s = obj(r.snap),
+    c = obj(r.carve),
+    d = obj(r.detail),
+    k = obj(r.colours);
+  const snap = { ...D.snap };
+  for (const kind of SNAP_KINDS) {
+    const x = obj(s[kind]);
+    snap[kind] = {
+      on: bool(x.on, D.snap[kind].on),
+      g: num(x.g, D.snap[kind].g, kind === 'angle' ? FPP_RANGES.angle : FPP_RANGES.gravity),
+    };
+  }
+  snap.step = (FPP_RANGES.step as readonly number[]).includes(s.step as number)
+    ? (s.step as number)
+    : D.snap.step;
+  snap.gridIn = num(s.gridIn, D.snap.gridIn, FPP_RANGES.gridIn);
+  snap.rings = bool(s.rings, D.snap.rings);
+  return {
+    view: {
+      picture: bool(v.picture, D.view.picture),
+      below: bool(v.below, D.view.below),
+      pictureOpacity: num(v.pictureOpacity, D.view.pictureOpacity, [0, 1]),
+      patchOpacity: num(v.patchOpacity, D.view.patchOpacity, [0, 1]),
+    },
+    snap,
+    runOn: bool(r.runOn, D.runOn),
+    carve: {
+      on: bool(c.on, D.carve.on),
+      tol: num(c.tol, D.carve.tol, FPP_RANGES.tol),
+      purity: num(c.purity, D.carve.purity, FPP_RANGES.purity),
+    },
+    detail: {
+      mode: ['hough', 'fit', 'outline', 'none'].includes(d.mode as string)
+        ? (d.mode as DetailMode)
+        : D.detail.mode,
+      band: num(d.band, D.detail.band, FPP_RANGES.band),
+      tol: num(d.tol, D.detail.tol, FPP_RANGES.tol),
+      simp: num(d.simp, D.detail.simp, FPP_RANGES.simp),
+    },
+    colours: {
+      k: Math.round(num(k.k, D.colours.k, FPP_RANGES.k)),
+      labels: bool(k.labels, D.colours.labels),
+    },
+  };
+}

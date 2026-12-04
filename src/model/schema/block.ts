@@ -1,6 +1,6 @@
 import Type from 'typebox';
 import { Coloring } from './coloring';
-import { Id, ItemId, Path, Size, Vec2, itemBase } from './shared';
+import { Asset, Id, ItemId, Path, Size, Vec2, itemBase } from './shared';
 
 // Block geometry is normalized: 0…1 across the block's width and height.
 
@@ -44,10 +44,45 @@ export const Foundation = Type.Object({
   sections: Type.Array(
     Type.Object({
       id: Id,
+      /** Sewing order: the number of a patch is its position + 1. */
       patches: Type.Array(Id),
+      /** In the section without a sewing number yet (spec 056: painted on). */
+      painted: Type.Optional(Type.Array(Id)),
       needsReview: Type.Optional(Type.Boolean()),
     }),
   ),
+});
+
+/** A rectangle in block-normalized units (0…1 across the block), or source pixels for a crop. */
+export const FppFrame = Type.Object({
+  x: Type.Number(),
+  y: Type.Number(),
+  w: Type.Number({ exclusiveMinimum: 0 }),
+  h: Type.Number({ exclusiveMinimum: 0 }),
+});
+
+/**
+ * An FPP block's reference picture (spec 056): the kept (downscaled) copy, and the original file
+ * it came from. `frame` places the whole original on the block, so uploading the same file again at
+ * another resolution lands in the same place.
+ */
+export const FppReference = Type.Object({
+  image: Asset,
+  source: Type.Object({
+    name: Type.String({ maxLength: 255 }),
+    width: Type.Integer({ minimum: 1 }),
+    height: Type.Integer({ minimum: 1 }),
+  }),
+  frame: FppFrame,
+  /** The part of the original used, in its pixels; absent = all of it. */
+  crop: Type.Optional(FppFrame),
+});
+
+/** Marks a foundation paper piecing block (spec 056). */
+export const FppInfo = Type.Object({
+  reference: Type.Optional(FppReference),
+  /** The block's color chips: project color ids, in order. */
+  palette: Type.Optional(Type.Array(ItemId, { maxItems: 64 })),
 });
 
 export const GridType = Type.Union([
@@ -82,6 +117,8 @@ export const DataVariant = Type.Object({
   drawing: Drawing,
   patches: Type.Array(Patch),
   unconnected: Type.Optional(Type.Array(Id)),
+  /** An FPP data block's sections for this drawing (spec 056). */
+  foundation: Type.Optional(Foundation),
 });
 
 /**
@@ -106,6 +143,8 @@ const blockBase = {
   /** A recoloring of a library block: the drawing is locked, only colorings change. */
   colorVariant: Type.Optional(Type.Boolean()),
   data: Type.Optional(DataBlockInfo),
+  /** A foundation paper piecing block (spec 056): only on seam blocks. */
+  fpp: Type.Optional(FppInfo),
   /** The rosette this hidden block is made from (spec 027 FR-015): rebuilt on every change. */
   rosette: Type.Optional(ItemId),
 };
@@ -156,3 +195,7 @@ export type SeamBlock = Extract<Block, { kind: 'seam' }>;
 export type DataBlockInfo = Type.Static<typeof DataBlockInfo>;
 export type DataVariant = Type.Static<typeof DataVariant>;
 export type DataKind = DataBlockInfo['kind'];
+export type Foundation = Type.Static<typeof Foundation>;
+export type FppInfo = Type.Static<typeof FppInfo>;
+export type FppReference = Type.Static<typeof FppReference>;
+export type FppFrame = Type.Static<typeof FppFrame>;

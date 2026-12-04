@@ -1,6 +1,7 @@
 // .rrqlib files (spec 002, amended by spec 011): read untrusted library documents item by item,
 // write backups (My library + installed packs) and packs (license-checked).
 import { prettyJson } from './json';
+import { repairFppBlock } from './fpp/format';
 import { upgradeNotecards, withoutTags } from './tags';
 import type { TSchema } from 'typebox';
 import Value from 'typebox/value';
@@ -91,8 +92,10 @@ export function parseLibraryValue(raw: unknown, nested = false): LibraryParse {
     else if (new Set(inner).size !== inner.length) skipped.push(`${name}: duplicate ids inside`);
     else {
       ids.add(x.data.id);
-      const { category, ...rest } = x;
-      items.push(inInches(category && categories.has(category) ? x : rest, k));
+      // Spec 056: an FPP block's sections only of its own patches (its colors travel with it).
+      const fixed = x.type === 'block' ? { ...x, data: repairFppBlock(x.data).block } : x;
+      const { category, ...rest } = fixed;
+      items.push(inInches(category && categories.has(category) ? fixed : rest, k));
     }
   });
 
