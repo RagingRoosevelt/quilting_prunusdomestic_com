@@ -52,7 +52,7 @@ works) or serve the folder.
   (the number moves on after each tap; picking a section picks its lowest unused number), checked
   as you go. Tools: line, vertex (place, move, join), split, delete, pan, move picture; undo/redo (Ctrl+Z,
   Ctrl+Shift+Z, Ctrl+Y). Snapping per kind (nodes and crossings, grid, lines, in line with lines,
-  level or plumb with nodes, line angle in steps, picture edges) with gravity sliders and a
+  level or plumb with the nearest node to the side or above or below, line angle in steps, picture edges) with gravity sliders and a
   copyable values line. Kept as `fpp.i`, `fpp.i.img`, `fpp.i.snap`.
 - `a-suggested.html`, `b-paint.html`, `c-sequence.html`, `d-cut.html`, `e-adjust.html`,
   `f-hypergraph.html`: one way each.

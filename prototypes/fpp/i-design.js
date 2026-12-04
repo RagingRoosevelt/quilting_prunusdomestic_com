@@ -788,11 +788,17 @@
     const C = [];
     if (sn.lines.on) for (const s of segs) { const d = unit(sub(s[1], s[0])); if (d) C.push({ kind: 'line', k: 'lines', a: s[0], d, seg: s, g: px(sn.lines.g) }); }
     if (sn.align.on) for (const s of segs) { const d = unit(sub(s[1], s[0])); if (d) C.push({ kind: 'in line with a line', k: 'align', a: s[0], d, g: px(sn.align.g) }); }
-    if (sn.hv.on)
+    if (sn.hv.on) {
+      // Only the nearest node to the side (level) and the nearest above or below (plumb).
+      const g = px(sn.hv.g);
+      let lv = null, pl = null;
       for (const q of nodePts) {
-        if (Math.abs(q[1] - p[1]) < px(sn.hv.g)) C.push({ kind: 'level with a node', k: 'hv', a: q, d: [1, 0], g: px(sn.hv.g) });
-        if (Math.abs(q[0] - p[0]) < px(sn.hv.g)) C.push({ kind: 'plumb with a node', k: 'hv', a: q, d: [0, 1], g: px(sn.hv.g) });
+        if (Math.abs(q[1] - p[1]) < g && (!lv || Math.abs(q[0] - p[0]) < Math.abs(lv[0] - p[0]))) lv = q;
+        if (Math.abs(q[0] - p[0]) < g && (!pl || Math.abs(q[1] - p[1]) < Math.abs(pl[1] - p[1]))) pl = q;
       }
+      if (lv) C.push({ kind: 'level with a node', k: 'hv', a: lv, d: [1, 0], g });
+      if (pl) C.push({ kind: 'plumb with a node', k: 'hv', a: pl, d: [0, 1], g });
+    }
     if (sn.angle.on)
       for (const f of froms) {
         const v = sub(p, f);
