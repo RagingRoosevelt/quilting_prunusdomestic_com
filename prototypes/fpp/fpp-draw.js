@@ -32,15 +32,24 @@
    */
   /** The seams as a graph: points split where lines meet, loose ends dropped (counted). */
   function graph(segs) {
-    const cuts = segs.map(() => [0, 1]);
+    // Each cut is a point along its segment, the same point object for both segments where they
+    // meet, and a segment's own end where the cut is there, so both sides key alike (rounding a
+    // computed point separately can land either side of a key's rounding step).
+    const cuts = segs.map(([a, b]) => [{ t: 0, p: a }, { t: 1, p: b }]);
+    const at = (s, t) => (t <= EPS ? s[0] : t >= 1 - EPS ? s[1] : null);
     for (let i = 0; i < segs.length; i++)
       for (let j = i + 1; j < segs.length; j++) {
         const [a, b] = segs[i], [c, d] = segs[j];
         const m = meet(a, b, c, d);
-        if (m) { cuts[i].push(m[0]); cuts[j].push(m[1]); continue; }
+        if (m) {
+          const p = at(segs[i], m[0]) ?? at(segs[j], m[1]) ?? lerp(a, b, m[0]);
+          cuts[i].push({ t: m[0], p });
+          cuts[j].push({ t: m[1], p });
+          continue;
+        }
         // Overlapping along one line: each one's ends on the other.
-        for (const p of [c, d]) { const t = along(a, b, p); if (t !== null) cuts[i].push(t); }
-        for (const p of [a, b]) { const t = along(c, d, p); if (t !== null) cuts[j].push(t); }
+        for (const p of [c, d]) { const t = along(a, b, p); if (t !== null) cuts[i].push({ t, p }); }
+        for (const p of [a, b]) { const t = along(c, d, p); if (t !== null) cuts[j].push({ t, p }); }
       }
     const pts = new Map();
     const adj = new Map();
@@ -52,9 +61,9 @@
       if (!adj.has(kq)) adj.set(kq, new Set());
       adj.get(kp).add(kq); adj.get(kq).add(kp);
     };
-    segs.forEach(([a, b], i) => {
-      const ts = [...new Set(cuts[i].map((t) => Math.round(t * 1e9) / 1e9))].sort((x, y) => x - y);
-      for (let k = 0; k + 1 < ts.length; k++) link(lerp(a, b, ts[k]), lerp(a, b, ts[k + 1]));
+    cuts.forEach((list) => {
+      list.sort((x, y) => x.t - y.t);
+      for (let k = 0; k + 1 < list.length; k++) link(list[k].p, list[k + 1].p);
     });
     // Loose ends: a seam that stops short of another one.
     let loose = 0;

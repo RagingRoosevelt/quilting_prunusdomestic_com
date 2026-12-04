@@ -1,6 +1,6 @@
-// Page I: an FPP design over a picture in three phases (carve, detail, sections). The drawing is a
-// planar graph: nodes, and lines between them that are split wherever lines cross or end on one
-// another. Not app code.
+// Page I: an FPP design over a picture in three phases (carve, detail, sections). The drawing is
+// nodes and lines between them. Nothing splits on its own: a node can sit along a line (attached,
+// moving with it) until the Split tool splits the line there. Not app code.
 (function () {
   'use strict';
   const F = window.FPP, H = window.FPPH, D = window.FPPD;
@@ -89,83 +89,66 @@
     if (a === b || st.lines.some((l) => (l.a === a && l.b === b) || (l.a === b && l.b === a))) return;
     st.lines.push({ id: `l${st.nextId++}`, a, b, ph, out });
   }
-  function split(l, p) {
-    const n = newNode(p);
-    st.lines = st.lines.filter((x) => x !== l);
-    link(l.a, n, l.ph, l.out);
-    link(n, l.b, l.ph, l.out);
-    return n;
-  }
   function nodeNear(p, r, skip) {
     let best = null, bd = r;
     for (const [id, q] of Object.entries(st.nodes)) { if (id === skip) continue; const d = dist(p, q); if (d <= bd) { bd = d; best = id; } }
     return best;
-  }
-  /** A line that p lies on, away from its ends (skipping lines at node `skip`). */
-  function lineThrough(p, r = 1e-6, skip = null) {
-    for (const l of st.lines) {
-      if (skip && (l.a === skip || l.b === skip)) continue;
-      const s = segOf(l);
-      if (dist(p, s[0]) > r && dist(p, s[1]) > r && D.nearestOn([s], p, r)) return l;
-    }
-    return null;
   }
   function lineNear(p, r) {
     let best = null, bd = r;
     for (const l of st.lines) { const q = D.nearestOn([segOf(l)], p, bd); if (q && dist(q, p) < bd) { bd = dist(q, p); best = l; } }
     return best;
   }
-  function place(p) {
-    const n = nodeNear(p, 1e-6);
-    if (n) return n;
-    const l = lineThrough(p);
-    return l ? split(l, p) : newNode(p);
-  }
-  /** A seam from pa to pb: its ends become nodes, and it's split wherever it crosses or meets a line. */
+  /** Whether p sits on line l away from its ends. */
+  const onLine = (l, p, r = 1e-6) => { const sg = segOf(l); return dist(p, sg[0]) > r && dist(p, sg[1]) > r && !!D.nearestOn([sg], p, r); };
+  /** Lines that node n sits on without being one of their ends (it's attached there, not split). */
+  const hostsOf = (n) => st.lines.filter((l) => l.a !== n && l.b !== n && onLine(l, P(n)));
+  /** A node at p: the one there, or a new one. Nothing is split: a node on a line just sits on it. */
+  function place(p) { return nodeNear(p, 1e-6) ?? newNode(p); }
+  /**
+   * A seam from pa to pb. It splits nothing: it crosses lines, and its ends sit on lines, as drawn.
+   * Stretches that run along a line already there are left out, so lines never overlap.
+   */
   function addSeam(pa, pb, ph) {
     if (dist(pa, pb) < 1e-6) return false;
-    const na = place(pa), nb = place(pb);
-    if (na === nb) return false;
-    const A = P(na), B = P(nb);
-    const cuts = [];
-    for (const l of st.lines.slice()) {
-      if (l.a === na || l.b === na || l.a === nb || l.b === nb) continue;
-      // Along the same straight line: its ends inside the new seam become nodes of it, so the two
-      // share that stretch instead of overlapping.
-      const L2 = dot(sub(B, A), sub(B, A));
-      const off = (q) => Math.abs(crs(sub(B, A), sub(q, A))) / Math.sqrt(L2);
-      if (off(P(l.a)) < 1e-6 && off(P(l.b)) < 1e-6) {
-        for (const n of [l.a, l.b]) { const t = dot(sub(P(n), A), sub(B, A)) / L2; if (t > 1e-7 && t < 1 - 1e-7) cuts.push({ t, n }); }
-        continue;
-      }
-      const m = D.meet(A, B, ...segOf(l));
-      if (!m) continue;
-      const [t, u] = m;
-      if (t < 1e-7 || t > 1 - 1e-7) continue;
-      if (u < 1e-7) cuts.push({ t, n: l.a });
-      else if (u > 1 - 1e-7) cuts.push({ t, n: l.b });
-      else cuts.push({ t, l, p: lerp(A, B, t) });
+    const AB = sub(pb, pa), L2 = dot(AB, AB), L = Math.sqrt(L2);
+    const off = (q) => Math.abs(crs(AB, sub(q, pa))) / L;
+    const tOf = (q) => dot(sub(q, pa), AB) / L2;
+    const covered = [];
+    for (const l of st.lines) {
+      const [c, d] = segOf(l);
+      if (off(c) > 1e-6 || off(d) > 1e-6) continue;
+      const [t0, t1] = [tOf(c), tOf(d)].sort((x, y) => x - y);
+      if (Math.min(1, t1) - Math.max(0, t0) > 1e-7) covered.push([Math.max(0, t0), Math.min(1, t1)]);
     }
-    cuts.sort((x, y) => x.t - y.t);
-    const chain = [na];
-    for (const c of cuts) { const n = c.n ?? split(c.l, c.p); if (chain.at(-1) !== n) chain.push(n); }
-    if (chain.at(-1) !== nb) chain.push(nb);
-    for (let i = 0; i + 1 < chain.length; i++) link(chain[i], chain[i + 1], ph);
-    return true;
+    covered.sort((x, y) => x[0] - y[0]);
+    const pieces = [];
+    let t = 0;
+    for (const [a, b] of covered) { if (a > t + 1e-7) pieces.push([t, a]); t = Math.max(t, b); }
+    if (t < 1 - 1e-7) pieces.push([t, 1]);
+    let added = false;
+    for (const [t0, t1] of pieces) {
+      const na = place(lerp(pa, pb, t0)), nb = place(lerp(pa, pb, t1));
+      if (na !== nb) { link(na, nb, ph); added = true; }
+    }
+    return added;
   }
-  /** A node left with nothing goes; one between two lines in a straight line joins them. */
-  function tidyNode(n) {
-    if (isCorner(n) || !st.nodes[n]) return;
-    const ls = attached(n);
-    if (!ls.length) { delete st.nodes[n]; return; }
-    if (ls.length !== 2) return;
-    const [l1, l2] = ls, o1 = other(l1, n), o2 = other(l2, n);
-    const v1 = unit(sub(P(o1), P(n))), v2 = unit(sub(P(o2), P(n)));
-    if (v1 && v2 && Math.abs(crs(v1, v2)) < 1e-6 && dot(v1, v2) < 0) {
-      st.lines = st.lines.filter((x) => x !== l1 && x !== l2);
-      delete st.nodes[n];
-      link(o1, o2, Math.max(l1.ph, l2.ph), l1.out && l2.out);
-    }
+  /** Split line l at node n (n must sit on it). */
+  function splitWith(l, n) {
+    st.lines = st.lines.filter((x) => x !== l);
+    link(l.a, n, l.ph, l.out);
+    link(n, l.b, l.ph, l.out);
+  }
+  /** The Split tool on a node: every line it sits on is split there. */
+  function splitAt(n) { const hs = hostsOf(n); hs.forEach((l) => splitWith(l, n)); return hs.length; }
+  /** A node left with no lines goes (after its lines were deleted). */
+  function tidyNode(n) { if (!isCorner(n) && st.nodes[n] && !attached(n).length) delete st.nodes[n]; }
+  /** Two lines meeting at n become one (the node goes). */
+  function joinAt(n) {
+    const [l1, l2] = attached(n);
+    st.lines = st.lines.filter((x) => x !== l1 && x !== l2);
+    delete st.nodes[n];
+    link(other(l1, n), other(l2, n), Math.max(l1.ph, l2.ph), l1.out && l2.out);
   }
   function deleteLine(l) {
     if (l.out) { warn = 'The block’s outline stays.'; return false; }
@@ -179,12 +162,12 @@
     const inner = attached(n).filter((l) => !l.out);
     const ends = inner.map((l) => other(l, n));
     st.lines = st.lines.filter((l) => !inner.includes(l));
-    const onOutline = attached(n).length > 0;
-    if (onOutline) tidyNode(n);
-    else delete st.nodes[n];
-    // A bend in a seam closes up into one straight line.
-    if (inner.length === 2 && !onOutline) addSeam(P(ends[0]), P(ends[1]), Math.max(inner[0].ph, inner[1].ph));
-    ends.forEach((e) => st.nodes[e] && tidyNode(e));
+    const rest = attached(n).length;
+    if (rest === 2) joinAt(n); // a split in the outline closes up
+    else if (!rest) delete st.nodes[n];
+    // A split or a bend in a seam closes up into one straight line.
+    if (inner.length === 2 && !rest) addSeam(P(ends[0]), P(ends[1]), Math.max(inner[0].ph, inner[1].ph));
+    ends.forEach(tidyNode);
     return true;
   }
   /** Node n joins node t (the lines at n go to t). */
@@ -198,14 +181,34 @@
       return true;
     });
     delete st.nodes[n];
-    tidyNode(t);
   }
-  /** Where node n may go: inside the block, and along its side if it sits on the outline. */
+  /** Where node n may go: inside the block, and along its side if it splits the outline. */
   function constrain(n, p) {
     const [w, h] = st.size, q = P(n);
     if (!attached(n).some((l) => l.out)) return [clamp(p[0], 0, w), clamp(p[1], 0, h)];
     if (Math.abs(q[0]) < 1e-9 || Math.abs(q[0] - w) < 1e-9) return [q[0], clamp(p[1], 0, h)];
     return [clamp(p[0], 0, w), q[1]];
+  }
+  /**
+   * Nodes that ride on the lines that move with node n (attached along them, not split), each kept
+   * at its place along its line; then the ones riding on theirs. Not along the outline, which stays.
+   */
+  function ridersOf(n) {
+    const out = [], seen = new Set([n]), queue = [n];
+    while (queue.length) {
+      const m = queue.shift();
+      for (const l of attached(m)) {
+        if (l.out) continue;
+        const [a, b] = segOf(l), ab = sub(b, a);
+        for (const [id, q] of Object.entries(st.nodes)) {
+          if (seen.has(id) || !onLine(l, q)) continue;
+          out.push({ id, a: l.a, b: l.b, t: dot(sub(q, a), ab) / dot(ab, ab) });
+          seen.add(id);
+          queue.push(id);
+        }
+      }
+    }
+    return out;
   }
 
   // ---------- Patches ----------
@@ -417,18 +420,25 @@
     const out = [];
     for (const pk of peaks.slice(0, 60)) {
       const c = cs[pk.t], s = sn2[pk.t], rho = pk.r - diag;
-      const ts = [];
-      for (let i = 0; i < xs.length; i++) if (Math.abs(xs[i] * c + ys[i] * s - rho) <= 1.2) ts.push(-xs[i] * s + ys[i] * c);
-      ts.sort((a, b) => a - b);
-      let best = [0, 0], start = 0;
-      for (let i = 1; i <= ts.length; i++)
-        if (i === ts.length || ts[i] - ts[i - 1] > 4) {
-          if (ts.length && ts[i - 1] - ts[start] > best[1] - best[0]) best = [ts[start], ts[i - 1]];
+      const sup = [];
+      for (let i = 0; i < xs.length; i++) if (Math.abs(xs[i] * c + ys[i] * s - rho) <= 1.2) sup.push([-xs[i] * s + ys[i] * c, xs[i], ys[i]]);
+      sup.sort((a, b) => a[0] - b[0]);
+      let best = [0, -1], start = 0;
+      for (let i = 1; i <= sup.length; i++)
+        if (i === sup.length || sup[i][0] - sup[i - 1][0] > 4) {
+          if (sup.length && sup[i - 1][0] - sup[start][0] > (best[1] >= 0 ? sup[best[1]][0] - sup[best[0]][0] : -1)) best = [start, i - 1];
           start = i;
         }
-      if (best[1] - best[0] < 20) continue;
-      const at = (t) => [c * rho - s * t, s * rho + c * t];
-      out.push({ a: fromImg(at(best[0])), b: fromImg(at(best[1])), len: best[1] - best[0] });
+      if (best[1] < 0 || sup[best[1]][0] - sup[best[0]][0] < 20) continue;
+      // The run's own pixels, fitted (the accumulator's 1° steps leave it a little off).
+      const run = sup.slice(best[0], best[1] + 1);
+      const mx = run.reduce((a, q) => a + q[1], 0) / run.length, my = run.reduce((a, q) => a + q[2], 0) / run.length;
+      let sxx = 0, syy = 0, sxy = 0;
+      for (const [, x, y] of run) { sxx += (x - mx) ** 2; syy += (y - my) ** 2; sxy += (x - mx) * (y - my); }
+      const th = 0.5 * Math.atan2(2 * sxy, sxx - syy), e = [Math.cos(th), Math.sin(th)];
+      const ts = run.map(([, x, y]) => (x - mx) * e[0] + (y - my) * e[1]);
+      const t0 = Math.min(...ts), t1 = Math.max(...ts);
+      out.push({ a: fromImg([mx + e[0] * t0, my + e[1] * t0]), b: fromImg([mx + e[0] * t1, my + e[1] * t1]), len: t1 - t0 });
     }
     houghCache = out.sort((a, b) => b.len - a.len);
     return houghCache;
@@ -657,9 +667,10 @@
       const seg = D.extend(segs, hs.a, hs.b);
       if (!seg) continue;
       if ([0.25, 0.5, 0.75].every((t) => D.nearestOn(segs, lerp(seg[0], seg[1], t), tol))) continue;
-      const t2 = tol * 2;
-      if (list.some((o) => (dist(o.seg[0], seg[0]) < t2 && dist(o.seg[1], seg[1]) < t2) || (dist(o.seg[0], seg[1]) < t2 && dist(o.seg[1], seg[0]) < t2))) continue;
-      list.push({ seg, len: hs.len });
+      // The same picture edge found again a degree or two off: same direction, same place.
+      const dir = unit(sub(hs.b, hs.a));
+      if (list.some((o) => Math.abs(crs(o.dir, dir)) < Math.sin((8 * Math.PI) / 180) && Math.abs(crs(o.dir, sub(mid, o.mid))) < tol * 3)) continue;
+      list.push({ seg, len: hs.len, dir, mid });
     }
     detailCache = { key, list };
     return list;
@@ -760,10 +771,11 @@
    * angles from `froms` (the other ends of the line being drawn or the moved node's lines).
    * `moving`: a node being moved (left out, with its lines). Returns { p, kind, guides }.
    */
-  function snapAt(p, { froms = [], moving = null, noEdge = false } = {}) {
-    const skipL = new Set(moving ? attached(moving).map((l) => l.id) : []);
+  function snapAt(p, { froms = [], moving = null, skip = null, noEdge = false } = {}) {
+    const skipN = skip ?? new Set(moving ? [moving] : []);
+    const skipL = new Set([...skipN].flatMap((n) => attached(n).map((l) => l.id)));
     const segs = st.lines.filter((l) => !skipL.has(l.id)).map(segOf);
-    const nodePts = Object.entries(st.nodes).filter(([id]) => id !== moving).map(([, q]) => q);
+    const nodePts = Object.entries(st.nodes).filter(([id]) => !skipN.has(id)).map(([, q]) => q);
     if (sn.nodes.on) {
       let best = null, bd = px(sn.nodes.g);
       for (const q of [...nodePts, ...crossings(segs)]) { const d = dist(q, p); if (d < bd) { bd = d; best = q; } }
@@ -922,7 +934,7 @@
   $('imgOp').oninput = (e) => { st.view.imgOpacity = e.target.value / 100; render(); };
   $('showImg').onclick = () => { st.view.showImg = !st.view.showImg; render(); };
   $('below').onclick = () => { st.view.below = !st.view.below; render(); };
-  const TOOLS = { line: 'tLine', vertex: 'tVertex', delete: 'tDelete', pan: 'tPan', picture: 'tPicture' };
+  const TOOLS = { line: 'tLine', vertex: 'tVertex', split: 'tSplit', delete: 'tDelete', pan: 'tPan', picture: 'tPicture' };
   function setTool(t) { tool = t; for (const [k, id] of Object.entries(TOOLS)) press(id, k === t); }
   for (const [k, id] of Object.entries(TOOLS)) $(id).onclick = () => setTool(tool === k && k !== 'line' ? 'line' : k);
   function setPhase(n) { st.phase = n; drag = null; warn = ''; if (n === 3 && tool !== 'pan') setTool('line'); render(); }
@@ -949,7 +961,7 @@
     const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
     if (mod && k === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); }
     else if (mod && k === 'y') { e.preventDefault(); redo(); }
-    else if (!mod && st.phase < 3 && k in { l: 1, v: 1, d: 1, h: 1 }) setTool({ l: 'line', v: 'vertex', d: 'delete', h: 'pan' }[k]);
+    else if (!mod && st.phase < 3 && k in { l: 1, v: 1, s: 1, d: 1, h: 1 }) setTool({ l: 'line', v: 'vertex', s: 'split', d: 'delete', h: 'pan' }[k]);
     else if (k === 'escape' && drag) { if (drag.kind === 'node') undo(); drag = null; render(); }
   });
 
@@ -1060,15 +1072,37 @@
     if (tool === 'line' && st.phase === 2 && sn.detail.mode === 'outline') { outlineAt(p); changed(); return; }
     if (tool === 'line') { const s = snapAt(p); drag = { kind: 'line', a: s.p, aSnap: s, b: s.p, raw: p, snap: s }; }
     else if (tool === 'vertex') {
+      // Press a node to move it, or anywhere else to place one (on a line it sits there, unsplit).
       let n = nodeNear(p, px(TAP));
       if (n && isCorner(n)) { warn = 'The block’s corners stay.'; render(); return; }
-      if (!n) {
-        const l = lineNear(p, px(TAP));
-        if (!l) return;
+      save();
+      if (!n) n = newNode(constrain(null, snapAt(p).p));
+      const host = hostsOf(n)[0];
+      const riders = ridersOf(n);
+      drag = { kind: 'node', n, host: host && { a: host.a, b: host.b }, riders, skip: new Set([n, ...riders.map((r) => r.id)]), froms: attached(n).map((l) => P(other(l, n))), raw: p, snap: null };
+    } else if (tool === 'split') {
+      const n = nodeNear(p, px(TAP));
+      if (n) {
         save();
-        n = split(l, D.nearestOn([segOf(l)], p, Infinity));
-      } else save();
-      drag = { kind: 'node', n, froms: attached(n).map((l) => P(other(l, n))), raw: p, snap: null };
+        if (!splitAt(n)) { undoS.pop(); warn = 'That node isn’t sitting along a line, so there’s nothing to split.'; }
+      } else {
+        const l = lineNear(p, px(TAP));
+        if (l) {
+          save();
+          // At the spot pressed, or the crossing there if one is near.
+          let q = D.nearestOn([segOf(l)], p, Infinity);
+          for (const o of st.lines) {
+            if (o === l) continue;
+            const m = D.meet(...segOf(l), ...segOf(o));
+            if (m) { const x = lerp(...segOf(l), m[0]); if (dist(x, p) < px(sn.nodes.g) && dist(x, p) < dist(q, p) + px(sn.nodes.g)) q = x; }
+          }
+          const ex = nodeNear(q, 1e-6);
+          if (ex && (l.a === ex || l.b === ex)) { undoS.pop(); warn = 'That’s already the end of the line.'; }
+          else splitWith(l, ex ?? newNode(q));
+        }
+      }
+      changed();
+      return;
     } else if (tool === 'delete') {
       const n = nodeNear(p, px(TAP));
       const l = n ? null : lineNear(p, px(TAP));
@@ -1102,9 +1136,17 @@
     if (drag.kind === 'pan') { panBy(e.clientX - prev[0], e.clientY - prev[1]); render(); return; }
     if (drag.kind === 'picture') st.ref = { ...drag.ref, x: drag.ref.x + p[0] - drag.from[0], y: drag.ref.y + p[1] - drag.from[1] };
     else if (drag.kind === 'node') {
-      const s = snapAt(p, { froms: drag.froms, moving: drag.n });
+      const s = snapAt(p, { froms: drag.froms, skip: drag.skip });
       Object.assign(drag, { raw: p, snap: s });
-      st.nodes[drag.n] = constrain(drag.n, s.p);
+      let q = s.p;
+      if (drag.host) {
+        // Attached along a line: it slides along it, until pulled well away.
+        const a = P(drag.host.a), b = P(drag.host.b), ab = sub(b, a);
+        if (Math.abs(crs(unit(ab), sub(p, a))) > px(40)) { drag.host = null; warn = 'Pulled off the line it sat on.'; }
+        else q = lerp(a, b, clamp(dot(sub(q, a), ab) / dot(ab, ab), 0.01, 0.99));
+      }
+      st.nodes[drag.n] = constrain(drag.n, q);
+      for (const r of drag.riders) st.nodes[r.id] = lerp(P(r.a), P(r.b), r.t);
     } else if (drag.kind === 'line') {
       const s = snapAt(p, { froms: [drag.a] });
       Object.assign(drag, { b: s.p, raw: p, snap: s });
@@ -1135,10 +1177,6 @@
       const q = P(d.n);
       const t = nodeNear(q, 1e-6, d.n);
       if (t) mergeInto(d.n, t);
-      else {
-        const l = lineThrough(q, 1e-6, d.n);
-        if (l) mergeInto(d.n, split(l, q));
-      }
     }
     if (d && d.kind !== 'pan') changed();
     else render();
@@ -1252,9 +1290,11 @@
     for (const l of st.lines) { const [a, b] = segOf(l); line(a, b, COL[l.ph] ?? '#111', sw * (l.out ? 3 : 2)); }
     if (st.phase < 3) {
       for (const [id, q] of Object.entries(st.nodes)) {
-        const deg = attached(id).length;
-        if (isCorner(id)) add('rect', { x: q[0] - sw * 2.5, y: q[1] - sw * 2.5, width: sw * 5, height: sw * 5, fill: '#111' });
-        else add('circle', { cx: q[0], cy: q[1], r: sw * (deg === 1 ? 4 : 3), fill: deg === 1 ? '#ff9800' : '#fff', stroke: '#111', 'stroke-width': sw });
+        const deg = attached(id).length, on = hostsOf(id).length > 0;
+        if (isCorner(id)) { add('rect', { x: q[0] - sw * 2.5, y: q[1] - sw * 2.5, width: sw * 5, height: sw * 5, fill: '#111' }); continue; }
+        // Split (white), sitting along a line unsplit (blue diamond), loose end (orange), lone (grey).
+        if (on) add('rect', { x: q[0] - sw * 3, y: q[1] - sw * 3, width: sw * 6, height: sw * 6, fill: '#64b5f6', stroke: '#0d47a1', 'stroke-width': sw, transform: `rotate(45 ${q[0]} ${q[1]})` });
+        else add('circle', { cx: q[0], cy: q[1], r: sw * (deg === 1 ? 4 : 3), fill: deg === 1 ? '#ff9800' : deg === 0 ? '#bdbdbd' : '#fff', stroke: '#111', 'stroke-width': sw });
       }
     }
 
@@ -1317,7 +1357,7 @@
     s.className = 'status';
     const out = [];
     const nLines = st.lines.filter((l) => !l.out).length;
-    const loose = Object.keys(st.nodes).filter((id) => attached(id).length === 1).length;
+    const loose = Object.keys(st.nodes).filter((id) => attached(id).length === 1 && !hostsOf(id).length).length;
     if (st.phase < 3) {
       out.push(`${patches.length} patch${patches.length === 1 ? '' : 'es'}, ${nLines} line${nLines === 1 ? '' : 's'}${loose ? `, <span class="warn">${loose} loose end${loose > 1 ? 's' : ''} (orange)</span>` : ''}.`);
       if (st.phase === 1 && carve) out.push(`${carve.done.size} of ${patches.length} patches are one colour (✓).`);

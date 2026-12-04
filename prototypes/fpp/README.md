@@ -18,7 +18,8 @@ works) or serve the folder.
   (edges split at T-junctions), maximal seams and the overlap check, the dual hypergraph, leaf
   plucking (sewing order reversed), counting every order, sections from section lines.
 - `fpp-draw.js` (`window.FPPD`): seam lines to patches (split where they meet, loose ends dropped,
-  faces traced), snapping, and stretching a seam to the seams it meets.
+  faces traced; the two segments at a junction share one point, so rounding can't pull them
+  apart), snapping, and stretching a seam to the seams it meets.
 - `g-design.html`: upload a picture (downscaled by choice, with a preview; source name and pixel
   size kept), place and size it, show it above or below at its own transparency, draw seams to make
   patches (coloured from the picture) with feedback as you draw (the seam being drawn green when it
@@ -40,15 +41,16 @@ works) or serve the folder.
   colour range, the outer pixel outline, Douglas-Peucker by Simplify, corners snapped onto lines
   already traced, edges already traced skipped).
 - `i-design.html` + `i-design.js`: three phases over a picture placed above the block (opacity,
-  size, position). The drawing is a planar graph (nodes, lines split where they cross, meet or run
-  along each other). 1 Carve: per patch, strips across it in 90 directions walked in from each side
+  size, position). The drawing is nodes and lines; nothing splits on its own (a node can sit along
+  a line, sliding on it and moving with it; the Split tool splits a line at a point or at such a
+  node), and stretches along a line already drawn aren't drawn twice. 1 Carve: per patch, strips across it in 90 directions walked in from each side
   while each strip is one colour (colour range, purity), the cut nudged onto the strongest picture
   edge; the biggest offered as dashed cuts. 2 Detail, a helper picked from a list: Hough-transform
   straight picture edges run on to the lines they meet, fitting a drawn line to the picture edge
   in a band (weighted line fit), or outlining a colour area. 3 Sections: a suggestion (hypergraph,
   straight cuts, or growing sections) to use, or section and number chips to place by tapping
   (the number moves on after each tap; picking a section picks its lowest unused number), checked
-  as you go. Tools: line, vertex (add, move, join), delete, pan, move picture; undo/redo (Ctrl+Z,
+  as you go. Tools: line, vertex (place, move, join), split, delete, pan, move picture; undo/redo (Ctrl+Z,
   Ctrl+Shift+Z, Ctrl+Y). Snapping per kind (nodes and crossings, grid, lines, in line with lines,
   level or plumb with nodes, line angle in steps, picture edges) with gravity sliders and a
   copyable values line. Kept as `fpp.i`, `fpp.i.img`, `fpp.i.snap`.
