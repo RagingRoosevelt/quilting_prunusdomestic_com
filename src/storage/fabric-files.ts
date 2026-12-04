@@ -74,7 +74,18 @@ export async function prepareForSave(doc: RrqDoc, saveSize: number): Promise<Rrq
       return { ...f, image: await embeddedAt(f, saveSize) };
     }),
   );
-  return { ...doc, project: { ...doc.project, palette: { ...doc.project.palette, fabrics } } };
+  // FPP reference pictures (spec 056) are the quilter's own: always embedded.
+  const blocks = await Promise.all(
+    doc.project.blocks.map(async (b) => {
+      const r = b.kind === 'seam' ? b.fpp?.reference : undefined;
+      if (b.kind !== 'seam' || !b.fpp || !r) return b;
+      return { ...b, fpp: { ...b.fpp, reference: { ...r, image: await embedded(r.image) } } };
+    }),
+  );
+  return {
+    ...doc,
+    project: { ...doc.project, blocks, palette: { ...doc.project.palette, fabrics } },
+  };
 }
 
 /** After opening: embedded images go into the store, and leave the in-memory document. */
@@ -117,7 +128,42 @@ export async function absorbImages(doc: RrqDoc): Promise<RrqDoc> {
       return { ...f, image: ref(f.image) };
     }),
   );
-  return { ...doc, project: { ...doc.project, palette: { ...doc.project.palette, fabrics } } };
+  const blocks = await Promise.all(doc.project.blocks.map(absorbReference));
+  return {
+    ...doc,
+    project: { ...doc.project, blocks, palette: { ...doc.project.palette, fabrics } },
+  };
+}
+
+/** An FPP block's embedded reference picture into the store; the block keeps a reference. */
+export async function absorbReference<B extends RrqDoc['project']['blocks'][number]>(
+  b: B,
+): Promise<B> {
+  const r = b.kind === 'seam' ? b.fpp?.reference : undefined;
+  if (b.kind !== 'seam' || !b.fpp || !r?.image.data) return b;
+  try {
+    if (!(await storeEmbedded(r.image))) return b;
+  } catch {
+    return b; // storage unavailable: keep the data so the picture still shows
+  }
+  return { ...b, fpp: { ...b.fpp, reference: { ...r, image: ref(r.image) } } };
+}
+/** An FPP block's reference picture embedded (for a block file or a library item). */
+export async function embedReference<B extends RrqDoc['project']['blocks'][number]>(
+  b: B,
+): Promise<B> {
+  const r = b.kind === 'seam' ? b.fpp?.reference : undefined;
+  if (b.kind !== 'seam' || !b.fpp || !r) return b;
+  return { ...b, fpp: { ...b.fpp, reference: { ...r, image: await embedded(r.image) } } };
+}
+/** Reference picture hashes of these blocks (untrusted shapes allowed: drafts may be old). */
+function referenceShas(blocks: unknown): string[] {
+  if (!Array.isArray(blocks)) return [];
+  return blocks.flatMap((b) => {
+    const sha = (b as { fpp?: { reference?: { image?: { sha256?: unknown } } } })?.fpp?.reference
+      ?.image?.sha256;
+    return typeof sha === 'string' ? [sha] : [];
+  });
 }
 
 /** Every image hash a fabric points at. */
@@ -130,11 +176,15 @@ const fabricShas = (f: Fabric) => [f.image.sha256, ...(f.sizes ?? []).map((s) =>
 export async function freeUnusedImages(docs: readonly LibraryDoc[], projects: readonly RrqDoc[]) {
   const keep = new Set<string>();
   for (const d of docs)
-    for (const it of d.items)
+    for (const it of d.items) {
       for (const f of itemFabrics(it)) fabricShas(f).forEach((s) => keep.add(s));
+      if (it.type === 'block') referenceShas([it.data]).forEach((s) => keep.add(s));
+    }
   const drafts = await idb.getAll<Draft>('drafts');
-  for (const p of projects)
+  for (const p of projects) {
     for (const f of p.project.palette.fabrics) fabricShas(f).forEach((s) => keep.add(s));
+    referenceShas(p.project.blocks).forEach((s) => keep.add(s));
+  }
   // Drafts may be from an older format (or damaged): read them carefully, keeping what they use.
   for (const d of drafts) {
     const fabrics = (d.doc as { project?: { palette?: { fabrics?: unknown } } }).project?.palette
@@ -142,6 +192,9 @@ export async function freeUnusedImages(docs: readonly LibraryDoc[], projects: re
     if (Array.isArray(fabrics))
       for (const f of fabrics as RrqDoc['project']['palette']['fabrics'])
         fabricShas(f).forEach((s) => keep.add(s));
+    referenceShas((d.doc as { project?: { blocks?: unknown } }).project?.blocks).forEach((s) =>
+      keep.add(s),
+    );
   }
   await pruneImages(keep);
 }

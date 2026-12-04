@@ -80,7 +80,7 @@ splitting, final snapping defaults).
 
 - [ ] T034 [US0] `.rrqbl` export and Add to My library ask "Include the reference picture?" (default include) in the export/library flows (`src/model/block-file.ts`, `src/model/library.ts`, their dialogs)
 - [ ] T035 [US0] Pack build leaves `fpp.reference` out unless "Include reference pictures" is ticked in `src/model/library-file.ts` `packDoc` and its dialog
-- [ ] T036 [US0] Reference pictures embedded on save and absorbed on open as own fabric images are, in `src/storage/fabric-files.ts` (or its block-image counterpart)
+- [X] T036 [US0] Reference pictures embedded on save and absorbed on open as own fabric images are, in `src/storage/fabric-files.ts` (or its block-image counterpart)
 - [ ] T037 [P] [US0] Copy an FPP block in another shape: seams scaled and clipped to the new outline, sections kept where patches survive and marked for review, in `src/editor/block-ops.ts` and the copy dialog
 - [ ] T038 [P] Library template: rrqlib 10 and rrqbl 6 in `~/Code/rrquilts-library-template/tools/common.py` `FORMATS`, `validate.py` accepts `fpp`; upgrade `libraries/<maker>` and `~/Code/rrquilts-fractal-blocks` with `tools/upgrade.py` (commits there, not pushed)
 
