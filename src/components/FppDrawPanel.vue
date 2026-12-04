@@ -69,11 +69,11 @@
         >
           <label class="row items-center no-wrap" style="gap: 8px">
             <span class="text-caption">Hidden part shows as</span>
-            <input
-              type="color"
-              :value="view.maskColor"
-              aria-label="Mask color"
-              @change="(e) => setView({ maskColor: (e.target as HTMLInputElement).value })"
+            <TintPicker
+              :model-value="view.maskColor"
+              label="Mask color"
+              title="The color the hidden part shows in"
+              @update:model-value="(v) => setView({ maskColor: v })"
             />
           </label>
           <SliderRow
@@ -505,6 +505,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import SlidePicker from '@/components/SlidePicker.vue';
+import TintPicker from '@/components/TintPicker.vue';
 import SliderRow from '@/components/FppSliderRow.vue';
 import type { Fpp } from '@/composables/fpp';
 import { useEditorStore, type FppStep } from '@/stores/editor';

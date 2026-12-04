@@ -214,16 +214,19 @@ export const CHECKS: Check[] = [
     to: '/',
   },
   {
-    id: 'TC-408',
+    id: 'TC-410',
     group: G.fpp056,
-    text: 'Given an FPP block with a picture, when you open Color, then you can pick colors from the picture as chips, fill every patch from the picture, and paint by tap or drag.',
+    text: 'Given an FPP block with a picture, when you open Color, then it paints as other blocks do: Paint, Spray and Eyedropper, with colors and fabrics from the palette tray, plus chips of colors from the picture.',
     steps: [
       'Color: Pick colors from the picture; Fill every patch from the picture.',
-      'Pick a chip and drag over patches; pick ⛔ and tap a patch; remove a chip with ×.',
-      'Change Patch color opacity and Picture opacity; turn Section labels off.',
+      'Pick a chip and drag over patches with Paint; Spray a patch; Eyedropper a patch.',
+      'Pick a fabric in the palette tray below and paint a patch with it.',
+      'Remove a chip with ×. Change Patch color opacity and Picture opacity; turn Section labels off.',
+      'Draw › Picture with a mask: pick the hidden part’s color from the swatch.',
     ],
     expect:
-      'Chips show a large swatch, the code and its patch count; × takes the color off its patches. The status lists each color’s patches and area. The Draw tab’s steps show no colors.',
+      'Chips show a large swatch, the code and its patch count; picking one selects it in the tray too. × takes the color off its patches. The status lists each color’s and fabric’s patches and area. The mask color opens the same picker as the overlay tint. The Draw tab’s steps show no colors.',
+    last: '"we need to use the same general color system for fpp blocks as we do elsewhere since we\'ll need to support painting from palettes"',
     to: '/',
   },
   {

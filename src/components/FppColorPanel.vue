@@ -1,28 +1,19 @@
 <template>
-  <!-- An FPP block's Color tab panel (spec 056): colors picked from the reference picture or added,
-       as chips to paint with; filling every patch from the picture; color areas for fabric. -->
+  <!-- An FPP block's Color tab panel (spec 056): colors picked from the reference picture, as chips
+       that pick the paint for the block editor's color tools (the palette tray below has the rest);
+       filling every patch from the picture; color areas for fabric. -->
   <div class="column" style="gap: 10px">
-    <div class="text-subtitle2">Colors</div>
-    <div class="palette">
-      <q-btn
-        dense
-        no-caps
-        label="⛔"
-        :unelevated="editor.fppColor === null"
-        :outline="editor.fppColor !== null"
-        :color="editor.fppColor === null ? 'primary' : undefined"
-        aria-label="No color: tap or drag to clear patches"
-        @click="editor.fppColor = null"
-      />
+    <div class="text-subtitle2">Colors from the picture</div>
+    <div v-if="chips.length" class="palette">
       <span
         v-for="c in chips"
         :key="c.id"
         class="cchip"
-        :class="{ on: editor.fppColor === c.id }"
+        :class="{ on: editor.color === c.id }"
         @mouseenter="editor.spotPaints = [c.id]"
         @mouseleave="editor.spotPaints = []"
       >
-        <button class="cpick" :title="`Paint with ${c.hex}`" @click="editor.fppColor = c.id">
+        <button class="cpick" :title="`Paint with ${c.hex}`" @click="editor.useColor(c.id)">
           <span class="dot" :style="{ background: c.hex }" />
           <span class="ctext">
             <span>{{ c.hex }}</span>
@@ -70,10 +61,6 @@
           :disable="!fpp.mapping.value"
           @click="fillFromPicture"
         />
-        <label class="row items-center" style="gap: 4px">
-          <span class="text-caption">Add a color</span>
-          <input type="color" :value="addValue" @change="addColour" />
-        </label>
       </div>
       <div v-if="!fpp.reference.value" class="text-caption text-grey-7">
         Add a picture in the Draw tab’s Picture step to pick colors from it.
@@ -114,7 +101,7 @@
     <div class="status q-pa-sm">
       <div>{{ coloured }} of {{ fpp.patches.value.length }} patches colored.</div>
       <div v-for="a in areas" :key="a.id" class="row items-center" style="gap: 6px">
-        <span class="dot small" :style="{ background: a.hex }" />
+        <span class="dot small" :style="a.style" />
         {{ a.count }} patch{{ a.count === 1 ? '' : 'es' }}, {{ a.area.toFixed(1) }} sq {{ units }}
       </div>
       <div v-if="areas.length" class="text-caption text-grey-7">
@@ -125,13 +112,14 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, type StyleValue } from 'vue';
 import type { Fpp } from '@/composables/fpp';
 import { useEditorStore } from '@/stores/editor';
 import type { RrqDoc } from '@/model/schema/project';
 import type { SeamBlock } from '@/model/schema/block';
 import { hexOf, mainColours, meanColour, nearest, type Rgb } from '@/model/fpp/colours';
 import { area } from '@/model/fpp/sew';
+import { swatchStyle } from '@/render/fabric-images';
 
 const props = defineProps<{
   fpp: Fpp;
@@ -150,7 +138,6 @@ const emit = defineEmits<{
 }>();
 const editor = useEditorStore();
 const prefs = computed(() => props.fpp.prefs.value);
-const addValue = ref('#c3292e');
 
 const fills = computed(
   () => props.block.colorings.find((c) => c.id === props.coloringId)?.fills ?? {},
@@ -158,6 +145,17 @@ const fills = computed(
 const colorOfPatch = (id: string) => {
   const f = fills.value[id];
   return f && 'color' in f ? f.color : undefined;
+};
+/** A patch's paint (color or fabric) and how it shows as a dot. */
+const paintAt = (id: string) => {
+  const f = fills.value[id];
+  if (!f || 'data' in f) return undefined;
+  if ('color' in f) {
+    const c = props.doc.project.palette.colors.find((x) => x.id === f.color);
+    return { key: f.color, style: { background: c ? hexOf(c.rgb) : '#ccc' } };
+  }
+  const fab = props.doc.project.palette.fabrics.find((x) => x.id === f.fabric);
+  return { key: `fabric:${f.fabric}`, style: fab ? swatchStyle(fab, 64) : { background: '#ccc' } };
 };
 const chips = computed(() => {
   const colors = new Map(props.doc.project.palette.colors.map((c) => [c.id, c]));
@@ -170,19 +168,16 @@ const chips = computed(() => {
 });
 const coloured = computed(() => props.fpp.patches.value.filter((p) => fills.value[p.id]).length);
 const areas = computed(() => {
-  const colors = new Map(props.doc.project.palette.colors.map((c) => [c.id, c]));
-  const by = new Map<string, { count: number; area: number }>();
+  const by = new Map<string, { id: string; style: StyleValue; count: number; area: number }>();
   for (const p of props.fpp.patches.value) {
-    const id = colorOfPatch(p.id);
-    if (!id) continue;
-    const e = by.get(id) ?? { count: 0, area: 0 };
+    const pt = paintAt(p.id);
+    if (!pt) continue;
+    const e = by.get(pt.key) ?? { id: pt.key, style: pt.style, count: 0, area: 0 };
     e.count++;
     e.area += Math.abs(area(p.poly));
-    by.set(id, e);
+    by.set(pt.key, e);
   }
-  return [...by]
-    .map(([id, e]) => ({ id, hex: colors.get(id) ? hexOf(colors.get(id)!.rgb) : '#ccc', ...e }))
-    .sort((a, b) => b.area - a.area);
+  return [...by.values()].sort((a, b) => b.area - a.area);
 });
 
 function pickFromPicture() {
@@ -213,12 +208,6 @@ function fillFromPicture() {
     if (c) out[p.id] = ids[nearest(pal, c)]!;
   }
   emit('fill', out);
-}
-function addColour(e: Event) {
-  const v = (e.target as HTMLInputElement).value;
-  addValue.value = v;
-  const rgb: Rgb = [1, 3, 5].map((i) => parseInt(v.slice(i, i + 2), 16)) as Rgb;
-  emit('add', [rgb], false);
 }
 </script>
 

@@ -116,20 +116,6 @@
             <q-tooltip anchor="center right" self="center left">Clear lines</q-tooltip>
           </q-btn>
         </template>
-        <template v-else-if="isFpp && editor.blockMode === 'color' && !stored?.data">
-          <q-separator />
-          <q-btn
-            :flat="editor.fppTool !== 'pan'"
-            :unelevated="editor.fppTool === 'pan'"
-            :color="editor.fppTool === 'pan' ? 'primary' : undefined"
-            dense
-            icon="pan_tool"
-            aria-label="Pan"
-            @click="editor.fppTool = editor.fppTool === 'pan' ? 'line' : 'pan'"
-          >
-            <q-tooltip anchor="center right" self="center left">Pan</q-tooltip>
-          </q-btn>
-        </template>
         <template v-else-if="editor.blockMode === 'draw' || editor.blockMode === 'color'">
           <q-separator />
           <q-btn
@@ -170,7 +156,7 @@
           @frame="onFrame"
           @mask="onMask"
           @foundation="onFoundation"
-          @paint="onFppPaint"
+          @patch="onPatch"
           @say="say"
         />
       </div>
@@ -622,16 +608,6 @@ function onFoundation(f: Foundation, key: string) {
 function clearFpp() {
   applyDrawing({ nodes: [], segments: [] });
 }
-function onFppPaint(patchId: string, color: string | null, key: string) {
-  const cid = coloringId.value;
-  if (!cid || ro.value) return;
-  changeFpp((b) => {
-    const c = b.colorings.find((x) => x.id === cid);
-    if (!c) return;
-    if (color) c.fills[patchId] = { color };
-    else delete c.fills[patchId];
-  }, key);
-}
 function onFppAdd(rgbs: Rgb[], replace: boolean) {
   const id = stored.value!.id;
   project.change((d) => {
@@ -653,8 +629,8 @@ function onFppAdd(rgbs: Rgb[], replace: boolean) {
     const before = replace ? [] : (b.fpp?.palette ?? []);
     b.fpp = { ...(b.fpp ?? {}), palette: [...new Set([...before, ...ids])].slice(0, 64) };
   });
-  editor.fppColor =
-    stored.value?.fpp?.palette?.[replace ? 0 : stored.value.fpp.palette.length - 1] ?? null;
+  const pick = stored.value?.fpp?.palette?.[replace ? 0 : stored.value.fpp.palette.length - 1];
+  if (pick) editor.useColor(pick);
 }
 function onFppFill(fills: Record<string, string>) {
   const cid = coloringId.value;
@@ -671,7 +647,7 @@ function onFppRemove(colorId: string) {
       for (const [p, f] of Object.entries(c.fills))
         if (f && 'color' in f && f.color === colorId) delete c.fills[p];
   });
-  if (editor.fppColor === colorId) editor.fppColor = stored.value?.fpp?.palette?.[0] ?? null;
+  if (editor.color === colorId) editor.color = stored.value?.fpp?.palette?.[0] ?? null;
 }
 watch(
   anyBlock,
@@ -892,7 +868,8 @@ function onOp(op: SelectionOp) {
 }
 
 // --- Color mode ---
-function onPatch(patchId: string) {
+/** A patch tapped with a color tool (`key`: one undo step for a drag of Paint). */
+function onPatch(patchId: string, key?: string) {
   const b = block.value!;
   const cid = coloringId.value!;
   const current = b.colorings.find((c) => c.id === cid)?.fills[patchId];
@@ -918,18 +895,20 @@ function onPatch(patchId: string) {
   const fill = fillFor(editor.color);
   // A library coloring is read-only: painting it starts a project copy (same undo step).
   const { base, target } = editable();
-  project.change(() =>
-    withBlock(project.doc!, () =>
-      produce(base, (x) => {
-        const c = x.colorings.find((k) => k.id === target)!;
-        if (editor.blockTool === 'paint') c.fills[patchId] = fill;
-        else {
-          const key = fillKey(current);
-          for (const p of b.patches.map((y) => y.id))
-            if (fillKey(c.fills[p]) === key) c.fills[p] = fill;
-        }
-      }),
-    ),
+  project.change(
+    () =>
+      withBlock(project.doc!, () =>
+        produce(base, (x) => {
+          const c = x.colorings.find((k) => k.id === target)!;
+          if (editor.blockTool === 'paint') c.fills[patchId] = fill;
+          else {
+            const k = fillKey(current);
+            for (const p of b.patches.map((y) => y.id))
+              if (fillKey(c.fills[p]) === k) c.fills[p] = fill;
+          }
+        }),
+      ),
+    key ? { coalesce: key } : undefined,
   );
   editor.coloringOf.set(b.id, target);
 }

@@ -116,8 +116,6 @@ export const useEditorStore = defineStore('editor', () => {
   });
   /** Picture step: move the picture (handles), or paint its mask (keep / remove). */
   const fppPictureTool = ref<'move' | 'keep' | 'remove'>('move');
-  /** Colour tab: the chip painting with (null: ⛔, clears). */
-  const fppColor = ref<string | null>(null);
   /** The month data block variant shown in the block editor (days; null: its own, the 31). */
   const blockVariant = ref<number | null>(null);
   /** A data quilt's next number to place (1-based, spec 025). */
@@ -206,7 +204,6 @@ export const useEditorStore = defineStore('editor', () => {
     fppTool,
     fppPick,
     fppPictureTool,
-    fppColor,
     dataNext,
     dataHot,
     dataSel,

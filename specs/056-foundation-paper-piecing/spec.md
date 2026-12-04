@@ -328,10 +328,13 @@ no buttons.
    as: a day block as one day's foundation, a week or month block as the whole week or month, not
    day by day.
 1. **Given** the **Colour** tab, **Then** the quilter can pick a number of colours from the picture
-   (its main colours, darkest first) or add their own; each colour is a chip with a large swatch,
+   (its main colours, darkest first); each colour is a chip with a large swatch,
    its code and its patch count stacked, and a button to remove it (its patches lose it).
-2. **When** the quilter picks a colour and taps or drags over patches, **Then** they take it; ⛔
-   clears. **Fill every patch from the picture** gives each patch the colour nearest the picture
+2. Painting is the block editor's (owner: "the same general color system for fpp blocks as we do
+   elsewhere since we'll need to support painting from palettes"): the Paint, Spray and Eyedropper
+   tools with any colour or fabric from the palette tray, and a chip picks its colour there. Paint
+   also drags over patches (one undo step). Colours are added in the tray, as on other blocks.
+   **Fill every patch from the picture** gives each patch the colour nearest the picture
    under it.
 3. Section labels can show over the colours (a switch), and the patch colours have their own
    transparency (a view setting, 2026-11-28) for comparing with the picture. The status lists each

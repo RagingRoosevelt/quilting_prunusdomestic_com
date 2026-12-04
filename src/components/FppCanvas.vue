@@ -77,7 +77,8 @@ const emit = defineEmits<{
   /** New sections, one undo step per `key`. */
   foundation: [f: Foundation, key: string];
   /** Color a patch with the picked chip (null: clear), one undo step per `key`. */
-  paint: [patchId: string, color: string | null, key: string];
+  /** Color tab: a patch tapped or painted over with the editor's color tool (`key`: a drag). */
+  patch: [patchId: string, key?: string];
   /** The picture's new mask (null: none), one undo step per `key`. */
   mask: [mask: Asset | null, key: string];
   /** Something to tell the quilter. */
@@ -91,6 +92,9 @@ const canvas = ref<HTMLCanvasElement>();
 const F = computed(() => props.fpp);
 const size = computed(() => props.block.size);
 const step = computed(() => (props.mode === 'color' ? 'color' : editor.fppStep));
+/** Pan only: the Pan tool (the Color tab uses the block editor's color tools). */
+const panning = () =>
+  props.mode === 'color' ? editor.blockTool === 'pan' : editor.fppTool === 'pan';
 const drawing = computed(
   () => props.mode === 'draw' && (step.value === 'carve' || step.value === 'detail'),
 );
@@ -115,11 +119,12 @@ let maskLast: [number, number] | null = null;
 const brushAt = shallowRef<Pt | null>(null);
 const hoverPatch = ref<string | null>(null);
 let paintKey = '';
+let lastPainted: string | undefined;
 let paintFoundation: Foundation | undefined;
 const TAP = 18;
 
 const cursor = computed(() =>
-  editor.fppTool === 'pan' ? 'cursor-grab' : drawing.value ? 'cursor-crosshair' : 'cursor-pointer',
+  panning() ? 'cursor-grab' : drawing.value ? 'cursor-crosshair' : 'cursor-pointer',
 );
 
 const vp = useViewport({
@@ -141,7 +146,7 @@ const vp = useViewport({
     return b;
   },
   draw,
-  panOnly: () => editor.fppTool === 'pan',
+  panOnly: () => panning(),
   onTap,
   onHover,
   onDragStart,
@@ -228,7 +233,7 @@ function onTap(w: World) {
   if (props.readonly) return;
   if (props.mode === 'color') {
     const f = patchAt(p);
-    if (f) emit('paint', f.id, editor.fppColor, `fpp-paint-${Date.now()}`);
+    if (f) emit('patch', f.id);
     return;
   }
   if (step.value === 'sections') return labelTap(p);
@@ -319,9 +324,11 @@ function onDragStart(w: World): boolean {
   const p: Pt = [w[0], w[1]];
   if (props.readonly) return false;
   if (props.mode === 'color') {
+    // Only Paint paints by dragging (as on other blocks); Spray and the eyedropper take taps.
+    if (editor.blockTool !== 'paint') return false;
     paintKey = `fpp-paint-${Date.now()}`;
-    const f = patchAt(p);
-    if (f) emit('paint', f.id, editor.fppColor, paintKey);
+    lastPainted = patchAt(p)?.id;
+    if (lastPainted) emit('patch', lastPainted, paintKey);
     return true;
   }
   if (step.value === 'picture')
@@ -357,7 +364,7 @@ function onDrag(w: World) {
   const p: Pt = [w[0], w[1]];
   if (props.mode === 'color') {
     const f = patchAt(p);
-    if (f) emit('paint', f.id, editor.fppColor, paintKey);
+    if (f && f.id !== lastPainted) emit('patch', (lastPainted = f.id), paintKey);
     return;
   }
   if (frameDrag) return frameMove(p);

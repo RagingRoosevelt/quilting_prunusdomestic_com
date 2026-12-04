@@ -94,8 +94,10 @@ and the status says how the sections join, such as "Join A + B, then AB + C".
 
 The **Color** tab can pick a set of colors from the picture, shown as chips with each color's
 code and how many patches use it. **Fill every patch from the picture** gives each patch the chip
-color nearest the picture under it. Paint by tapping or dragging with a chip, or with ⛔ to clear.
-The status lists each color's patches and area, before seam allowances.
+color nearest the picture under it. Painting works as on other blocks: **Paint**, **Spray**, and
+**Eyedropper**, with any color or fabric in the palette tray below. A chip picks its color, and
+**Paint** also paints by dragging. The status lists each color's patches and area, before seam
+allowances.
 
 ## Sharing
 
