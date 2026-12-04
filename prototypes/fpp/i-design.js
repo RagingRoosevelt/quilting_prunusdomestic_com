@@ -983,7 +983,7 @@
         const d = JSON.parse(t);
         if (d.format !== 'fpp-proto-i' || !d.nodes || !Array.isArray(d.lines)) throw new Error('not a page I block');
         save();
-        Object.assign(st, { size: d.size, nodes: d.nodes, lines: d.lines, corners: d.corners, nextId: d.nextId, marks: d.marks ?? {}, ref: d.ref ?? st.ref, src: d.src ?? st.src });
+        Object.assign(st, { size: d.size, nodes: d.nodes, lines: d.lines, corners: d.corners, nextId: d.nextId, marks: d.marks ?? {}, ref: d.ref ?? st.ref, src: d.src ?? st.src, phase: [1, 2, 3].includes(d.phase) ? d.phase : st.phase });
         zoom = { k: 1, c: null };
         if (typeof d.image === 'string' && d.image.startsWith('data:image/')) { img = d.image; loadSampler(); }
         info();
@@ -1016,12 +1016,20 @@
   });
 
   // ---------- Phase 3: sections and sewing numbers ----------
-  $('approach').onchange = () => { approach = $('approach').value; alt = 0; render(); };
-  $('sAnother').onclick = () => { alt++; render(); };
-  $('sClear').onclick = () => { save(); st.marks = {}; sel.s = 0; sel.n = 1; render(); };
+  // With labels placed, the suggestion shows only while "Show suggestion" is on (in their place).
+  let peek = false;
+  $('approach').onchange = () => { approach = $('approach').value; alt = 0; peek = true; render(); };
+  $('sAnother').onclick = () => { alt++; peek = true; render(); };
+  $('sPeek').onclick = () => { peek = !peek; render(); };
+  $('sClear').onclick = () => { save(); st.marks = {}; sel.s = 0; sel.n = 1; peek = false; render(); };
   $('sUse').onclick = () => {
-    const sg = suggestCache.list;
-    if (!sg) return;
+    const sg = suggest(cur.block);
+    if (!sg) {
+      warn = gaveUp ? `No suggestion: ${$('approach').selectedOptions[0].textContent} gave up on ${cur.patches.length} patches. Try Grow sections.` : `No suggestion: ${$('approach').selectedOptions[0].textContent} finds no way to sew this design. Try Grow sections.`;
+      render();
+      return;
+    }
+    peek = false;
     save();
     st.marks = {};
     const byId = new Map(cur.patches.map((p) => [p.id, p.key]));
@@ -1123,6 +1131,7 @@
   function tapPatch(p) {
     const f = patchAt(p);
     if (!f) return;
+    peek = false;
     save();
     for (const [k, m] of Object.entries(st.marks)) if (m.s === sel.s && m.n === sel.n) delete st.marks[k];
     st.marks[f.key] = { s: sel.s, n: sel.n };
@@ -1159,7 +1168,7 @@
     if (tool === 'pan' || e.button === 1) { drag = { kind: 'pan' }; return; }
     if (tool === 'picture') { if (st.ref) { save(); drag = { kind: 'picture', from: p, ref: { ...st.ref } }; } return; }
     if (st.phase === 3) {
-      if (sel.n === null || sel.erase) { save(); drag = { kind: 'paint' }; paintPatch(p); render(); }
+      if (sel.n === null || sel.erase) { peek = false; save(); drag = { kind: 'paint' }; paintPatch(p); render(); }
       else tapPatch(p);
       return;
     }
@@ -1345,7 +1354,9 @@
       const byKey = new Map(patches.map((p) => [p.key, p]));
       for (const k of Object.keys(st.marks)) if (!byKey.has(k)) delete st.marks[k];
       const marks = Object.entries(st.marks);
-      if (marks.length) {
+      // Peeking with nothing to show keeps the labels (the status says why there's none).
+      if (peek && !suggest(block)) { peek = false; warn = gaveUp ? `No suggestion: this approach gave up on ${patches.length} patches. Try Grow sections.` : 'No suggestion: this approach finds no way to sew this design. Try Grow sections.'; }
+      if (marks.length && !peek) {
         const by = new Map();
         for (const [k, m] of marks) { if (!by.has(m.s)) by.set(m.s, []); by.get(m.s).push({ id: byKey.get(k).id, n: m.n }); secOf.set(byKey.get(k).id, m.s); labels.set(byKey.get(k).id, `${LET[m.s]}${m.n ?? ''}`); }
         const letters = [...by.keys()].sort((a, b) => a - b);
@@ -1480,6 +1491,7 @@
       no.onclick = () => { sel.n = null; sel.erase = false; render(); };
       nc.append(no);
       press('brush', painting);
+      press('sPeek', peek);
       for (let n = 1; n <= Math.max(patches.length, sel.n ?? 0); n++) {
         const b = document.createElement('button');
         b.textContent = `${LET[sel.s]}${n}`;
@@ -1508,7 +1520,7 @@
         s.classList.add(a.ok && !loose ? 'ok' : 'warnish');
       }
     } else if (ghost) {
-      out.push(`Suggestion (${$('approach').selectedOptions[0].textContent}): ${suggestCache.list.length} section${suggestCache.list.length > 1 ? 's' : ''}. Use it, or label patches yourself.`);
+      out.push(`Suggestion (${$('approach').selectedOptions[0].textContent}): ${suggestCache.list.length} section${suggestCache.list.length > 1 ? 's' : ''}. ${peek ? 'Your labels are hidden while it shows: Use this suggestion replaces them, Show suggestion goes back to them.' : 'Use it, or label patches yourself.'}`);
       const r2 = F.report(block, suggestCache.list);
       out.push(r2.ok ? `✓ It sews. ${F.joinText(r2.tree)}` : '<span class="warn">Its sections don’t all sew or join along straight lines (red).</span>');
       s.classList.add(r2.ok ? 'ok' : 'warnish');
