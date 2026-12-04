@@ -182,11 +182,12 @@
   }
 
   /** A sewing order for these patches, if one exists (depth-first, smallest first). */
-  function findOrder(ix, ids) {
+  function findOrder(ix, ids, deadline = Infinity) {
     if (ids.length <= 1) return ids.slice();
     const seen = new Set();
     function go(order, left) {
       if (!left.length) return order;
+      if (Date.now() > deadline) throw new Error('timeout');
       const key = order.slice().sort().join(',');
       if (seen.has(key)) return null;
       seen.add(key);
@@ -290,17 +291,19 @@
    * Proposals by straight cuts, as patterns are usually planned: a part that can be sewn in order is
    * a section; otherwise cut it along a straight line through the block that crosses no patch, and
    * section each side. Each first cut gives a proposal (its best sectioning after); distinct ones,
-   * fewest sections first.
+   * fewest sections first. Gives up at `deadline` (ms since epoch), returning what it found.
    */
-  function propose(block) {
+  function propose(block, deadline = Date.now() + 2000) {
     const ix = index(block);
     const memo = new Map();
     /** Fewest sections for patches `ids` (each section in sewing order), or null. */
     function best(ids) {
+      // The search grows fast with the number of patches: `deadline` (ms since epoch) stops it.
+      if (Date.now() > deadline) throw new Error('timeout');
       const key = ids.slice().sort().join(',');
       if (memo.has(key)) return memo.get(key);
       memo.set(key, null);
-      const order = findOrder(ix, ids);
+      const order = findOrder(ix, ids, deadline);
       let out = order ? [order] : null;
       if (!out)
         for (const l of linesOf(ix, ids)) {
@@ -330,18 +333,26 @@
       }
       found.push({ sections, tree });
     };
-    const top = best(all);
-    add(top);
-    // Alternatives: each first cut, then the best after it (none that set a lone patch apart when
-    // the best needs none).
-    const lone = top?.some((x) => x.length === 1);
-    for (const l of linesOf(ix, all)) {
-      const sp = splitBy(ix, all.map((id) => [id]), l);
-      if (!sp) continue;
-      const a = best(sp[0].flat()), b = best(sp[1].flat());
-      if (a && b && (lone || ![...a, ...b].some((x) => x.length === 1))) add([...a, ...b]);
+    // Past the deadline (2 s unless given), what was found so far, marked `gaveUp`.
+    let gaveUp = false;
+    try {
+      const top = best(all);
+      add(top);
+      // Alternatives: each first cut, then the best after it (none that set a lone patch apart when
+      // the best needs none).
+      const lone = top?.some((x) => x.length === 1);
+      for (const l of linesOf(ix, all)) {
+        const sp = splitBy(ix, all.map((id) => [id]), l);
+        if (!sp) continue;
+        const a = best(sp[0].flat()), b = best(sp[1].flat());
+        if (a && b && (lone || ![...a, ...b].some((x) => x.length === 1))) add([...a, ...b]);
+      }
+    } catch (err) {
+      if (err.message !== 'timeout') throw err;
+      gaveUp = true;
     }
     found.sort((x, y) => (y.tree !== null) - (x.tree !== null) || x.sections.length - y.sections.length);
+    found.gaveUp = gaveUp;
     return found;
   }
 

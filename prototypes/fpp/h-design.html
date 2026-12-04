@@ -775,11 +775,12 @@
         if (ids.length < 2) return { kind: 'one', a: null, bad };
         const a = H.analyze(block, ids);
         if (a.ok) return { kind: 'one', a, bad };
-        const p = F.propose(block)[0];
-        return { kind: p ? 'sections' : 'no', a, p, bad };
+        // A short search: this runs on every pointer move while drawing.
+        const r = F.propose(block, Date.now() + 300), p = r[0];
+        return { kind: p ? 'sections' : r.gaveUp ? 'big' : 'no', a, p, bad };
       }
-      const TONE = { one: '#2e7d32', sections: '#ef6c00', no: '#d32f2f' };
-      const SAY = { one: 'keeps it one section', sections: 'means it needs sections', no: 'makes it impossible to piece with straight sections' };
+      const TONE = { one: '#2e7d32', sections: '#ef6c00', no: '#d32f2f', big: '#757575' };
+      const SAY = { one: 'keeps it one section', sections: 'means it needs sections', no: 'makes it impossible to piece with straight sections', big: 'needs sections (too big a design to work out how many while drawing)' };
 
       // --- Draw and keep ---
       function render() {
@@ -882,7 +883,7 @@
           else {
             out.push(`As one section it can’t be pieced: ${v.a.why === 'overlap' ? 'seams overlap' : 'its seams form a cycle'}${st.help.red && !sec ? ' (red)' : ''}.`);
             if (!sec && st.help.junctions && v.bad.length) out.push(`<span class="warn">${v.bad.length} junction${v.bad.length > 1 ? 's' : ''} can’t be sewn (red dots).</span>`);
-            out.push(v.kind === 'sections' ? `It sews in ${v.p.sections.length} sections${sec ? ', as tinted' : ''}.` : '<span class="warn">No straight sectioning sews it: move or remove a red seam.</span>');
+            out.push(v.kind === 'big' ? 'Too many patches to work out its sections quickly.' : v.kind === 'sections' ? `It sews in ${v.p.sections.length} sections${sec ? ', as tinted' : ''}.` : '<span class="warn">No straight sectioning sews it: move or remove a red seam.</span>');
           }
           if (warn) out.push(`<span class="warn">${warn}</span>`);
           s.innerHTML = out.join('<br>');

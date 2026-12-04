@@ -986,6 +986,7 @@
         Object.assign(st, { size: d.size, nodes: d.nodes, lines: d.lines, corners: d.corners, nextId: d.nextId, marks: d.marks ?? {}, ref: d.ref ?? st.ref, src: d.src ?? st.src });
         zoom = { k: 1, c: null };
         if (typeof d.image === 'string' && d.image.startsWith('data:image/')) { img = d.image; loadSampler(); }
+        info();
         warn = `Loaded ${f.name}.`;
       } catch (err) { warn = `Couldn’t load ${f.name}: ${err.message}.`; }
       e.target.value = '';
@@ -1039,14 +1040,20 @@
     sel.erase = false;
   }
   let suggestCache = { key: '', list: null };
-  // shortcut: straight-cut sectioning searches subsets, slow past ~30 patches; skipped beyond that.
-  const PROPOSE_MAX = 30;
-  const propose = (block) => (block.patches.length > PROPOSE_MAX ? [] : F.propose(block));
+  // Straight-cut sectioning searches subsets of patches, which can take minutes on a big design
+  // (79 patches did): it gets 1.5 s, then gives up and says so.
+  let gaveUp = false;
+  function propose(block) {
+    const r = F.propose(block, Date.now() + 1500);
+    if (r.gaveUp && !r.length) gaveUp = true;
+    return r;
+  }
   function suggest(block) {
     const key = `${geomVer}|${approach}|${alt}`;
     if (suggestCache.key === key) return suggestCache.list;
     const ids = block.patches.map((p) => p.id);
     let list = null;
+    gaveUp = false;
     try {
       if (ids.length < 2) list = [ids];
       else if (approach === 'hyper') {
@@ -1432,7 +1439,7 @@
       out.push(r2.ok ? `✓ It sews. ${F.joinText(r2.tree)}` : '<span class="warn">Its sections don’t all sew or join along straight lines (red).</span>');
       s.classList.add(r2.ok ? 'ok' : 'warnish');
     } else if (!rep) {
-      out.push(suggestCache.list === null && patches.length > 1 ? 'This approach finds no way to sew it: some patch can only be reached by a set-in seam. Add lines in phase 2 to split it, try another approach, or label patches yourself.' : 'Label patches with sections and numbers.');
+      out.push(suggestCache.list === null && patches.length > 1 && gaveUp ? `Straight-cut sectioning gave up after 1.5 s: ${patches.length} patches is too many for it to search. Try Grow sections, or label patches yourself.` : suggestCache.list === null && patches.length > 1 ? 'This approach finds no way to sew it: some patch can only be reached by a set-in seam. Add lines in phase 2 to split it, try another approach, or label patches yourself.' : 'Label patches with sections and numbers.');
     } else {
       const unl = patches.length - sections.flat().length;
       if (unl) out.push(`<span class="warn">${unl} patch${unl > 1 ? 'es' : ''} without a label.</span>`);
