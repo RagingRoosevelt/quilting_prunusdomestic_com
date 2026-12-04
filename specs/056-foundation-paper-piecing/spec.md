@@ -133,8 +133,13 @@ does, with these changes:
 - Owner: "Can we add a background removal tool to the picture tab in fpp? Is there a model we can
   bundle with the app, license wise?", then "Can you try adding the u2netp option?" Tried on branch
   `fpp-bg-removal`: U²-Net small (`u2netp`, Apache 2.0; ONNX form from rembg, MIT) run with
-  onnxruntime-web (MIT). **Remove the background** in the Picture step makes the kept copy's
-  background see-through (undo restores it); the original's place and size are kept.
+  onnxruntime-web (MIT). Then (owner): "let's do the mask route. And in the picture tab, add the
+  ability to paint on the mask either with or without the background removal running first". The
+  reference picture gets a `mask` (an image whose transparency hides the background, stretched over
+  the picture, kept with the same original on re-upload). In the Picture step: **Move** (the
+  handles), **Keep** and **Remove** brushes with a brush size, **Remove the background** (makes the
+  mask), **Clear the mask**, and a **Hide the background** view switch. Each stroke is one undo
+  step.
 - Open: the model and runtime (about 8 MB compressed) download on first use and are then cached,
   which is outside the constitution's offline rule (Principle II allows only library repositories
   and gists). Either amend the constitution for this, or put them in the offline download.

@@ -168,6 +168,7 @@
           :readonly="ro"
           :class="{ gray: gray }"
           @frame="onFrame"
+          @mask="onMask"
           @foundation="onFoundation"
           @paint="onFppPaint"
           @say="say"
@@ -228,6 +229,7 @@
           :readonly="ro"
           :units="units"
           @reference="onReference"
+          @mask="onMask"
           @foundation="onFoundation"
           @say="say"
         />
@@ -398,6 +400,7 @@ import { itemId } from '@/model/identity';
 import { hexOf, type Rgb } from '@/model/fpp/colours';
 import type { Foundation, FppFrame, FppReference } from '@/model/schema/block';
 import type { Color } from '@/model/schema/palette';
+import type { Asset } from '@/model/schema/shared';
 import type { FppTool } from '@/stores/editor';
 import BlockInspector from '@/components/BlockInspector.vue';
 import DetailsPanel from '@/components/DetailsPanel.vue';
@@ -577,7 +580,7 @@ function changeFpp(fn: (b: SeamBlock) => void, key?: string) {
 }
 /** An FPP data block's Color tab: the data blocks' own, with the reference picture (spec 056). */
 const dataPicture = computed(() => {
-  const bm = fpp.picture.value?.bitmap,
+  const bm = fpp.shown.value,
     fr = fpp.frame.value;
   const view = fpp.prefs.value.view;
   return isFpp.value &&
@@ -592,6 +595,14 @@ const dataPicture = computed(() => {
 function onFrame(f: FppFrame, key: string) {
   changeFpp((b) => {
     if (b.fpp?.reference) b.fpp.reference.frame = f;
+  }, key);
+}
+function onMask(mask: Asset | null, key: string) {
+  changeFpp((b) => {
+    const r = b.fpp?.reference;
+    if (!r) return;
+    if (mask) r.mask = mask;
+    else delete r.mask;
   }, key);
 }
 function onReference(r: FppReference) {

@@ -76,6 +76,11 @@ export const FppReference = Type.Object({
   frame: FppFrame,
   /** The part of the original used, in its pixels; absent = all of it. */
   crop: Type.Optional(FppFrame),
+  /**
+   * What of the picture to keep: an image whose transparency hides the background (from background
+   * removal and the mask brushes), stretched over the picture. Absent = all of it.
+   */
+  mask: Type.Optional(Asset),
 });
 
 /** Marks a foundation paper piecing block (spec 056). */

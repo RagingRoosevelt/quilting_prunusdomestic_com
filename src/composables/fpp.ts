@@ -6,6 +6,7 @@ import type { Drawing, SeamBlock } from '@/model/schema/block';
 import { SHAPE_OUTLINE } from '@/model/blocks/shape';
 import { blockPolygons } from '@/render/hit';
 import { fppPictureTick, pictureOf, workOf } from '@/render/fpp-picture';
+import { applyMask } from '@/render/fpp-mask';
 import { fppPrefs, type FppPrefs } from '@/model/fpp/prefs';
 import {
   fromDrawing,
@@ -91,6 +92,20 @@ export function useFpp(o: {
     // A new object each load step, so what shows it sees the picture arrive.
     const e = pictureOf(r.image);
     return { bitmap: e.bitmap, failed: e.failed };
+  });
+  /** The mask's decoded image, if there is one and it has loaded. */
+  const mask = computed(() => {
+    void fppPictureTick.value;
+    const m = reference.value?.mask;
+    return m ? pictureOf(m).bitmap : undefined;
+  });
+  /** The picture as drawn: with its mask applied when hiding the background is on. */
+  const shown = computed<CanvasImageSource | undefined>(() => {
+    const bm = picture.value?.bitmap,
+      r = reference.value;
+    if (!bm || !r) return undefined;
+    if (!prefs.value.view.mask || !r.mask || !mask.value) return bm;
+    return applyMask(bm, mask.value, `${r.image.sha256}:${r.mask.sha256}`);
   });
   const work = computed<Work | undefined>(() => {
     void fppPictureTick.value;
@@ -209,6 +224,8 @@ export function useFpp(o: {
     shape,
     reference,
     picture,
+    mask,
+    shown,
     work,
     frame,
     mapping,

@@ -107,8 +107,11 @@ async function source(path: string): Promise<RrqDoc> {
 async function ownPicture(): Promise<FppReference> {
   const meta = { type: 'image/webp', width: 64, height: 48 };
   const sha256 = await putImage(new Uint8Array([5, 1, 8, 2, 6, 3]), meta);
+  const maskMeta = { type: 'image/png', width: 64, height: 48 };
+  const mask = { sha256: await putImage(new Uint8Array([9, 9, 4, 1]), maskMeta), ...maskMeta };
   return {
     image: { sha256, ...meta },
+    mask,
     source: { name: 'design.jpg', width: 3200, height: 2400 },
     frame: { x: 0, y: 0.125, w: 1, h: 0.75 },
   };
@@ -386,6 +389,12 @@ async function expectImages(doc: RrqDoc) {
       expect(
         await getImage(b.fpp.reference.image.sha256),
         `${b.notecard.name}'s picture`,
+      ).toBeDefined();
+  for (const b of doc.project.blocks)
+    if (b.kind === 'seam' && b.fpp?.reference?.mask)
+      expect(
+        await getImage(b.fpp.reference.mask.sha256),
+        `${b.notecard.name}'s mask`,
       ).toBeDefined();
 }
 

@@ -1729,6 +1729,34 @@
                                 "exclusiveMinimum": 0
                               }
                             }
+                          },
+                          "mask": {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "sha256"
+                            ],
+                            "properties": {
+                              "data": {
+                                "type": "string",
+                                "pattern": "^data:[a-z]+/[a-z0-9.+-]+;base64,"
+                              },
+                              "type": {
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "height": {
+                                "type": "integer",
+                                "minimum": 1
+                              }
+                            }
                           }
                         }
                       },
@@ -3015,6 +3043,34 @@
                                 "exclusiveMinimum": 0
                               }
                             }
+                          },
+                          "mask": {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "sha256"
+                            ],
+                            "properties": {
+                              "data": {
+                                "type": "string",
+                                "pattern": "^data:[a-z]+/[a-z0-9.+-]+;base64,"
+                              },
+                              "type": {
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "height": {
+                                "type": "integer",
+                                "minimum": 1
+                              }
+                            }
                           }
                         }
                       },
@@ -4161,6 +4217,34 @@
                               "h": {
                                 "type": "number",
                                 "exclusiveMinimum": 0
+                              }
+                            }
+                          },
+                          "mask": {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "sha256"
+                            ],
+                            "properties": {
+                              "data": {
+                                "type": "string",
+                                "pattern": "^data:[a-z]+/[a-z0-9.+-]+;base64,"
+                              },
+                              "type": {
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "height": {
+                                "type": "integer",
+                                "minimum": 1
                               }
                             }
                           }
@@ -5514,6 +5598,34 @@
                                 "exclusiveMinimum": 0
                               }
                             }
+                          },
+                          "mask": {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "sha256"
+                            ],
+                            "properties": {
+                              "data": {
+                                "type": "string",
+                                "pattern": "^data:[a-z]+/[a-z0-9.+-]+;base64,"
+                              },
+                              "type": {
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "height": {
+                                "type": "integer",
+                                "minimum": 1
+                              }
+                            }
                           }
                         }
                       },
@@ -6749,6 +6861,34 @@
                               "h": {
                                 "type": "number",
                                 "exclusiveMinimum": 0
+                              }
+                            }
+                          },
+                          "mask": {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "sha256"
+                            ],
+                            "properties": {
+                              "data": {
+                                "type": "string",
+                                "pattern": "^data:[a-z]+/[a-z0-9.+-]+;base64,"
+                              },
+                              "type": {
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "height": {
+                                "type": "integer",
+                                "minimum": 1
                               }
                             }
                           }

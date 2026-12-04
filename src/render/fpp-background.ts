@@ -30,7 +30,7 @@ function load() {
 }
 
 /** How likely each pixel is the subject (0…1), at the model's size: the picture squashed to 320². */
-async function subjectMask(bitmap: ImageBitmap): Promise<Float32Array> {
+async function guess(bitmap: ImageBitmap): Promise<Float32Array> {
   const { ort, s } = await load();
   const c = document.createElement('canvas');
   c.width = c.height = SIZE;
@@ -60,33 +60,31 @@ async function subjectMask(bitmap: ImageBitmap): Promise<Float32Array> {
 }
 
 /**
- * The picture with its background made transparent: the model's mask, scaled up to the picture,
- * as its alpha. `cut` (0…1) sharpens the edge: mask values below it go fully clear.
+ * A mask of the picture's subject (spec 056): the model's guess scaled up to `w` × `h`, as alpha
+ * (opaque = keep). `cut` (0…1) sharpens the edge: guesses below it go fully clear.
  */
-export async function removeBackground(bitmap: ImageBitmap, cut = 0.1): Promise<Blob> {
-  const mask = await subjectMask(bitmap);
+export async function subjectMask(
+  bitmap: ImageBitmap,
+  w: number,
+  h: number,
+  cut = 0.1,
+): Promise<HTMLCanvasElement> {
+  const mask = await guess(bitmap);
   const m = document.createElement('canvas');
   m.width = m.height = SIZE;
   const mctx = m.getContext('2d')!;
   const img = mctx.createImageData(SIZE, SIZE);
   for (let i = 0; i < mask.length; i++) {
     const a = Math.max(0, Math.min(1, (mask[i]! - cut) / (1 - cut)));
+    img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = 255;
     img.data[i * 4 + 3] = Math.round(a * 255);
   }
   mctx.putImageData(img, 0, 0);
   const c = document.createElement('canvas');
-  c.width = bitmap.width;
-  c.height = bitmap.height;
+  c.width = w;
+  c.height = h;
   const ctx = c.getContext('2d')!;
-  ctx.drawImage(bitmap, 0, 0);
-  ctx.globalCompositeOperation = 'destination-in';
   ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(m, 0, 0, c.width, c.height);
-  // WebP keeps the transparency; Safari can't write WebP, so PNG there.
-  const toBlob = (type: string, q?: number) =>
-    new Promise<Blob | null>((r) => c.toBlob(r, type, q));
-  let blob = await toBlob('image/webp', 0.9);
-  if (!blob || blob.type !== 'image/webp') blob = await toBlob('image/png');
-  if (!blob) throw new Error('The picture couldn’t be kept.');
-  return blob;
+  ctx.drawImage(m, 0, 0, w, h);
+  return c;
 }

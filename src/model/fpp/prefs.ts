@@ -6,7 +6,16 @@ export const SNAP_KINDS: SnapKind[] = ['nodes', 'grid', 'lines', 'align', 'hv', 
 export type DetailMode = 'hough' | 'fit' | 'outline' | 'none';
 
 export interface FppPrefs {
-  view: { picture: boolean; below: boolean; pictureOpacity: number; patchOpacity: number };
+  view: {
+    picture: boolean;
+    below: boolean;
+    pictureOpacity: number;
+    patchOpacity: number;
+    /** Hide the picture's background (its mask applied). */
+    mask: boolean;
+    /** The mask brush's size, in screen pixels. */
+    brush: number;
+  };
   /** Gravity `g` in screen pixels (degrees for `angle`). */
   snap: Record<SnapKind, { on: boolean; g: number }> & {
     step: number;
@@ -22,7 +31,14 @@ export interface FppPrefs {
 
 /** The prototype's values (owner, 2026-12-04: "let's go with what it has as defaults for now"). */
 export const FPP_DEFAULTS: FppPrefs = {
-  view: { picture: true, below: false, pictureOpacity: 0.5, patchOpacity: 1 },
+  view: {
+    picture: true,
+    below: false,
+    pictureOpacity: 0.5,
+    patchOpacity: 1,
+    mask: true,
+    brush: 30,
+  },
   snap: {
     nodes: { on: true, g: 14 },
     grid: { on: false, g: 10 },
@@ -88,6 +104,8 @@ export function fppPrefs(raw: unknown): FppPrefs {
       below: bool(v.below, D.view.below),
       pictureOpacity: num(v.pictureOpacity, D.view.pictureOpacity, [0, 1]),
       patchOpacity: num(v.patchOpacity, D.view.patchOpacity, [0, 1]),
+      mask: bool(v.mask, D.view.mask),
+      brush: num(v.brush, D.view.brush, [4, 200]),
     },
     snap,
     runOn: bool(r.runOn, D.runOn),

@@ -61,7 +61,7 @@ const props = defineProps<{
   view: View | undefined;
   /** An FPP data block's reference picture over its patches (spec 056): frame in block units. */
   picture?: {
-    bitmap: ImageBitmap;
+    bitmap: CanvasImageSource;
     frame: { x: number; y: number; w: number; h: number };
     opacity: number;
   } | null;

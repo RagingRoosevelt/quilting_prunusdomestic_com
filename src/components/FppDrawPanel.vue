@@ -46,22 +46,65 @@
         {{ fpp.reference.value.image.height }}. Drag the middle handle to move it, a corner to size
         it.
       </div>
-      <template v-if="fpp.reference.value && !pending && !ro">
-        <q-btn
-          dense
-          outline
-          no-caps
-          icon="auto_fix_high"
-          label="Remove the background"
-          :loading="removing"
-          :disable="!fpp.picture.value?.bitmap"
-          @click="removeBg"
+      <template v-if="fpp.reference.value && !pending">
+        <div class="text-subtitle2 q-mt-sm">Background</div>
+        <SlidePicker
+          v-if="!ro"
+          :model-value="editor.fppPictureTool"
+          :options="PICTURE_TOOLS"
+          label="Picture tool"
+          @update:model-value="(v) => (editor.fppPictureTool = v as 'move' | 'keep' | 'remove')"
+        />
+        <SliderRow
+          v-if="editor.fppPictureTool !== 'move'"
+          label="Brush"
+          :value="view.brush"
+          :min="4"
+          :max="200"
+          unit=" px"
+          @set="(v) => setView({ brush: v })"
         />
         <div class="text-caption text-grey-7">
-          Makes what isn’t the quilt or block see-through. The first time, it downloads a
-          background-removal model (about 8 MB), then works offline. Undo brings the background
-          back.
+          {{
+            editor.fppPictureTool === 'move'
+              ? 'Move drags the picture by its handles. Keep and Remove paint what of it shows: paint over the background with Remove, and back over the quilt with Keep.'
+              : editor.fppPictureTool === 'keep'
+                ? 'Paint over what should show.'
+                : 'Paint over the background to hide it.'
+          }}
         </div>
+        <div v-if="!ro" class="row" style="gap: 6px">
+          <q-btn
+            dense
+            outline
+            no-caps
+            icon="auto_fix_high"
+            label="Remove the background"
+            :loading="removing"
+            :disable="!fpp.picture.value?.bitmap"
+            @click="removeBg"
+          />
+          <q-btn
+            v-if="fpp.reference.value.mask"
+            dense
+            flat
+            no-caps
+            label="Clear the mask"
+            @click="emit('mask', null, `fpp-mask-${Date.now()}`)"
+          />
+        </div>
+        <div v-if="!ro" class="text-caption text-grey-7">
+          Remove the background finds the quilt or block and hides the rest (touch it up with the
+          brushes). The first time, it downloads a background-removal model (about 8 MB), then works
+          offline.
+        </div>
+        <q-toggle
+          v-if="fpp.reference.value.mask"
+          :model-value="view.mask"
+          dense
+          label="Hide the background"
+          @update:model-value="(v) => setView({ mask: v })"
+        />
       </template>
       <q-toggle
         :model-value="view.picture"
@@ -449,10 +492,13 @@ import { addSeam } from '@/model/fpp/graph';
 import type { Seg } from '@/model/fpp/geom';
 import { SECTION_INKS } from '@/model/fpp/colors';
 import { putImage } from '@/storage/images';
+import { storeMask } from '@/render/fpp-mask';
+import type { Asset } from '@/model/schema/shared';
 
 const props = defineProps<{ fpp: Fpp; readonly: boolean; units: string }>();
 const emit = defineEmits<{
   reference: [r: FppReference];
+  mask: [mask: Asset | null, key: string];
   foundation: [f: Foundation, key: string];
   say: [message: string];
 }>();
@@ -472,6 +518,11 @@ const step = computed({
   get: () => editor.fppStep,
   set: (v: string) => (editor.fppStep = v as FppStep),
 });
+const PICTURE_TOOLS = [
+  { value: 'move', label: 'Move' },
+  { value: 'keep', label: 'Keep' },
+  { value: 'remove', label: 'Remove' },
+];
 const KEEP = [
   { value: 800, label: '800 px' },
   { value: 1600, label: '1600 px' },
@@ -586,6 +637,8 @@ async function use() {
   const old = props.fpp.reference.value;
   // The same original again (name and pixel size): same place and size. Else fitted to the block.
   let frame = old && sameSource() ? old.frame : null;
+  // The same original keeps its mask too (stretched over the new copy).
+  const mask = old && sameSource() ? old.mask : undefined;
   if (!frame) {
     const [w, h] = props.fpp.size.value;
     const aspect = p.img.naturalWidth / p.img.naturalHeight;
@@ -597,6 +650,7 @@ async function use() {
     image: { sha256, ...meta },
     source: { name: p.name.slice(0, 255), width: p.img.naturalWidth, height: p.img.naturalHeight },
     frame,
+    ...(mask ? { mask } : {}),
   });
   cancel();
 }
@@ -609,12 +663,11 @@ async function removeBg() {
   if (!r || !bm) return;
   removing.value = true;
   try {
-    const { removeBackground } = await import('@/render/fpp-background');
-    const blob = await removeBackground(bm);
-    const meta = { type: blob.type, width: bm.width, height: bm.height };
-    const sha256 = await putImage(new Uint8Array(await blob.arrayBuffer()), meta);
-    // The same original, placed the same: only the kept copy changes.
-    emit('reference', { ...r, image: { sha256, ...meta } });
+    const { subjectMask } = await import('@/render/fpp-background');
+    // The mask at the kept picture's size; the picture itself stays as it is.
+    const c = await subjectMask(bm, bm.width, bm.height);
+    emit('mask', await storeMask(c), `fpp-mask-${Date.now()}`);
+    setView({ mask: true });
   } catch {
     emit(
       'say',

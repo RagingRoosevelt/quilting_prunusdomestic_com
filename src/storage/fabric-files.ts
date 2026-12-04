@@ -7,6 +7,7 @@ import { itemFabrics } from '@/model/library';
 import type { Fabric } from '@/model/schema/palette';
 import type { RrqDoc } from '@/model/schema/project';
 import type { Asset } from '@/model/schema/shared';
+import type { FppReference } from '@/model/schema/block';
 import type { LibraryDoc } from '@/model/schema/library';
 import type { Draft } from './drafts';
 import { idb } from './idb';
@@ -79,7 +80,7 @@ export async function prepareForSave(doc: RrqDoc, saveSize: number): Promise<Rrq
     doc.project.blocks.map(async (b) => {
       const r = b.kind === 'seam' ? b.fpp?.reference : undefined;
       if (b.kind !== 'seam' || !b.fpp || !r) return b;
-      return { ...b, fpp: { ...b.fpp, reference: { ...r, image: await embedded(r.image) } } };
+      return { ...b, fpp: { ...b.fpp, reference: await embedPictures(r) } };
     }),
   );
   return {
@@ -140,13 +141,28 @@ export async function absorbReference<B extends RrqDoc['project']['blocks'][numb
   b: B,
 ): Promise<B> {
   const r = b.kind === 'seam' ? b.fpp?.reference : undefined;
-  if (b.kind !== 'seam' || !b.fpp || !r?.image.data) return b;
-  try {
-    if (!(await storeEmbedded(r.image))) return b;
-  } catch {
-    return b; // storage unavailable: keep the data so the picture still shows
-  }
-  return { ...b, fpp: { ...b.fpp, reference: { ...r, image: ref(r.image) } } };
+  if (b.kind !== 'seam' || !b.fpp || !r) return b;
+  /** One image into the store; the reference keeps a reference (or its data, if that fails). */
+  const absorb = async (a: Asset) => {
+    if (!a.data) return a;
+    try {
+      return (await storeEmbedded(a)) ? ref(a) : a;
+    } catch {
+      return a; // storage unavailable: keep the data so the picture still shows
+    }
+  };
+  const image = await absorb(r.image);
+  const mask = r.mask && (await absorb(r.mask));
+  if (image === r.image && mask === r.mask) return b;
+  return { ...b, fpp: { ...b.fpp, reference: { ...r, image, ...(mask ? { mask } : {}) } } };
+}
+/** A reference picture and its mask, embedded. */
+async function embedPictures(r: FppReference): Promise<FppReference> {
+  return {
+    ...r,
+    image: await embedded(r.image),
+    ...(r.mask ? { mask: await embedded(r.mask) } : {}),
+  };
 }
 /** An FPP block's reference picture embedded (for a block file or a library item). */
 export async function embedReference<B extends RrqDoc['project']['blocks'][number]>(
@@ -154,15 +170,16 @@ export async function embedReference<B extends RrqDoc['project']['blocks'][numbe
 ): Promise<B> {
   const r = b.kind === 'seam' ? b.fpp?.reference : undefined;
   if (b.kind !== 'seam' || !b.fpp || !r) return b;
-  return { ...b, fpp: { ...b.fpp, reference: { ...r, image: await embedded(r.image) } } };
+  return { ...b, fpp: { ...b.fpp, reference: await embedPictures(r) } };
 }
 /** Reference picture hashes of these blocks (untrusted shapes allowed: drafts may be old). */
 function referenceShas(blocks: unknown): string[] {
   if (!Array.isArray(blocks)) return [];
   return blocks.flatMap((b) => {
-    const sha = (b as { fpp?: { reference?: { image?: { sha256?: unknown } } } })?.fpp?.reference
-      ?.image?.sha256;
-    return typeof sha === 'string' ? [sha] : [];
+    const r = (
+      b as { fpp?: { reference?: { image?: { sha256?: unknown }; mask?: { sha256?: unknown } } } }
+    )?.fpp?.reference;
+    return [r?.image?.sha256, r?.mask?.sha256].filter((s): s is string => typeof s === 'string');
   });
 }
 

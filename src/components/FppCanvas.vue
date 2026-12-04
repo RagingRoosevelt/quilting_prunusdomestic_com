@@ -57,6 +57,8 @@ import { edgeNear, fromImg, toImg, unitsPerPx } from '@/model/fpp/picture';
 import { fitToEdge, outlineArea } from '@/model/fpp/detail';
 import { erase, labelsOf, paint, placeNumber } from '@/model/fpp/sections';
 import { SECTION_INKS, SECTION_TINTS } from '@/model/fpp/colors';
+import { applyMask, brush, maskCanvas, storeMask } from '@/render/fpp-mask';
+import type { Asset } from '@/model/schema/shared';
 
 const props = defineProps<{
   fpp: Fpp;
@@ -76,6 +78,8 @@ const emit = defineEmits<{
   foundation: [f: Foundation, key: string];
   /** Color a patch with the picked chip (null: clear), one undo step per `key`. */
   paint: [patchId: string, color: string | null, key: string];
+  /** The picture's new mask (null: none), one undo step per `key`. */
+  mask: [mask: Asset | null, key: string];
   /** Something to tell the quilter. */
   say: [message: string];
 }>();
@@ -104,6 +108,11 @@ let frameDrag: {
   corner: number;
 } | null = null;
 const hot = ref(-1);
+/** Painting the mask: the canvas being painted and the last brush point (mask pixels). */
+let maskLive: HTMLCanvasElement | null = null;
+let maskLast: [number, number] | null = null;
+/** The pointer over the picture, for the brush's ring. */
+const brushAt = shallowRef<Pt | null>(null);
 const hoverPatch = ref<string | null>(null);
 let paintKey = '';
 let paintFoundation: Foundation | undefined;
@@ -149,6 +158,8 @@ watch(
     props.mode,
     editor.fppStep,
     editor.fppTool,
+    editor.fppPictureTool,
+    F.value.shown.value,
     editor.fppPick.hotSection,
     editor.fppPick.hotNumber,
     editor.fppPick.peek,
@@ -180,6 +191,10 @@ function snap(g: Graph, p: Pt, froms: Pt[] = [], skip?: Set<string>): Snapped {
 
 // --- Gestures ---
 function onHover(p: World | null) {
+  if (step.value === 'picture' && editor.fppPictureTool !== 'move') {
+    brushAt.value = p ? [p[0], p[1]] : null;
+    vp.schedule();
+  }
   if (!p) {
     hot.value = -1;
     hoverPatch.value = null;
@@ -309,7 +324,8 @@ function onDragStart(w: World): boolean {
     if (f) emit('paint', f.id, editor.fppColor, paintKey);
     return true;
   }
-  if (step.value === 'picture') return frameStart(p);
+  if (step.value === 'picture')
+    return editor.fppPictureTool === 'move' ? frameStart(p) : maskStart(p);
   if (step.value === 'sections') {
     const pick = editor.fppPick;
     if (pick.n !== null && !pick.erase) return false;
@@ -345,6 +361,7 @@ function onDrag(w: World) {
     return;
   }
   if (frameDrag) return frameMove(p);
+  if (maskLive) return maskMove(p);
   if (step.value === 'sections') return paintOver(p);
   const g = live.value;
   if (!g) return;
@@ -363,6 +380,7 @@ function onDrag(w: World) {
 function onDragEnd() {
   if (props.mode === 'color') return;
   if (frameDrag) return frameEnd();
+  if (maskLive) return void maskEnd();
   if (step.value === 'sections') {
     paintFoundation = undefined;
     return;
@@ -457,6 +475,56 @@ function frameEnd() {
   emit('frame', { x: f.x / w, y: f.y / h, w: f.w / w, h: f.h / h }, `fpp-frame-${Date.now()}`);
 }
 
+// --- Painting the picture's mask (Picture step: Keep and Remove brushes) ---
+/** The mask's size: the one there, or the kept picture's. */
+function maskSize(): [number, number] | null {
+  const m = F.value.mask.value,
+    bm = F.value.picture.value?.bitmap;
+  return m ? [m.width, m.height] : bm ? [bm.width, bm.height] : null;
+}
+/** A block point in mask pixels. */
+function toMask(p: Pt): [number, number] | null {
+  const fr = F.value.frame.value,
+    sz = maskSize();
+  if (!fr || !sz) return null;
+  return [((p[0] - fr.x) / fr.w) * sz[0], ((p[1] - fr.y) / fr.h) * sz[1]];
+}
+const brushPx = () => {
+  const fr = F.value.frame.value,
+    sz = maskSize();
+  return fr && sz ? (px(F.value.prefs.value.view.brush) / fr.w) * sz[0] : 10;
+};
+function maskStart(p: Pt): boolean {
+  const sz = maskSize(),
+    q = toMask(p);
+  if (!sz || !q) return false;
+  maskLive = maskCanvas(sz[0], sz[1], F.value.mask.value);
+  maskLast = q;
+  brush(maskLive, q, q, brushPx(), editor.fppPictureTool === 'keep');
+  vp.schedule();
+  return true;
+}
+function maskMove(p: Pt) {
+  const q = toMask(p);
+  brushAt.value = p;
+  if (!q || !maskLive || !maskLast) return;
+  brush(maskLive, maskLast, q, brushPx(), editor.fppPictureTool === 'keep');
+  maskLast = q;
+  vp.schedule();
+}
+async function maskEnd() {
+  const c = maskLive;
+  maskLast = null;
+  if (!c) return;
+  try {
+    emit('mask', await storeMask(c), `fpp-mask-${Date.now()}`);
+  } catch {
+    emit('say', 'The mask couldn’t be kept.');
+  }
+  maskLive = null;
+  vp.schedule();
+}
+
 // --- Drawing ---
 const readout = ref<{ text: string; color: string }[]>([]);
 const KIND_COLOR = (kind: string | null) =>
@@ -502,7 +570,9 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
     ctx.globalAlpha = pr.view.pictureOpacity;
     // Outside the Picture step the picture shows only within the block.
     if (step.value !== 'picture') ctx.clip(outline);
-    ctx.drawImage(pic, fr.x, fr.y, fr.w, fr.h);
+    // While painting, the mask as painted so far; else the picture as shown (its mask applied).
+    const src = maskLive ? applyMask(pic, maskLive) : (fpp.shown.value ?? pic);
+    ctx.drawImage(src, fr.x, fr.y, fr.w, fr.h);
     ctx.restore();
   };
   if (pr.view.below || step.value === 'picture') drawPicture();
@@ -691,7 +761,7 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
     }
 
   // The picture's handles: a move handle in the middle, resize handles at the corners.
-  if (step.value === 'picture' && fr && !props.readonly) {
+  if (step.value === 'picture' && fr && !props.readonly && editor.fppPictureTool === 'move') {
     ctx.lineWidth = 1.5 * onePx;
     ctx.setLineDash([5 * onePx, 4 * onePx]);
     ctx.strokeStyle = '#1976d2';
@@ -708,6 +778,15 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
     ctx.fillStyle = 'rgba(25,118,210,0.9)';
     ctx.fill();
     text(ctx, mid, '✥', 18 * onePx, '#fff', false, 'transparent');
+  }
+  // The mask brush's ring.
+  const ba = brushAt.value;
+  if (step.value === 'picture' && editor.fppPictureTool !== 'move' && ba) {
+    ctx.beginPath();
+    ctx.arc(ba[0], ba[1], (pr.view.brush / 2) * onePx, 0, Math.PI * 2);
+    ctx.lineWidth = 1.5 * onePx;
+    ctx.strokeStyle = editor.fppPictureTool === 'keep' ? '#2e7d32' : '#d32f2f';
+    ctx.stroke();
   }
 }
 
