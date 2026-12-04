@@ -52,6 +52,8 @@
           <label>Picture size <input type="range" id="scale" min="20" max="400" value="100" /><output id="scaleOut">100%</output></label>
           <div class="row"><button id="fit">Fit to the block</button><button id="tPicture" aria-pressed="false" style="display:none">Move picture</button></div>
           <div class="hint">Drag on the block to move the picture.</div>
+          <label>Picture opacity <input type="range" id="imgOp" min="0" max="100" value="50" /><output id="imgOpO"></output></label>
+          <div class="row"><button id="showImg" aria-pressed="true">Show picture</button><button id="below" aria-pressed="false">Picture below the patches</button></div>
           <h2 style="margin-top:8px">Edges in the picture</h2>
           <label>Edge strength <input type="range" id="pThr" min="1" max="80" /><output id="pThrO"></output></label>
           <label>Smoothing <input type="range" id="pBlur" min="0" max="4" /><output id="pBlurO"></output></label>
@@ -63,9 +65,7 @@
         </div>
         <div>
           <h2>View</h2>
-          <label>Picture opacity <input type="range" id="imgOp" min="0" max="100" value="50" /><output id="imgOpO"></output></label>
-          <div class="row"><button id="showImg" aria-pressed="true">Show picture</button><button id="below" aria-pressed="false">Picture below the patches</button></div>
-          <div class="row" style="align-items:center;margin-top:6px"><button id="zOut">−</button><output id="zLevel" style="min-width:3.5em;text-align:center">100%</output><button id="zIn">+</button><button id="zFit">Fit</button><button id="tPan" aria-pressed="false">Pan (H)</button></div>
+          <div class="row" style="align-items:center"><button id="zOut">−</button><output id="zLevel" style="min-width:3.5em;text-align:center">100%</output><button id="zIn">+</button><button id="zFit">Fit</button><button id="tPan" aria-pressed="false">Pan (H)</button></div>
         </div>
         <div>
           <h2>File</h2>

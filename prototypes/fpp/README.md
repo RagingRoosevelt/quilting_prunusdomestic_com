@@ -42,7 +42,7 @@ works) or serve the folder.
   already traced, edges already traced skipped).
 - `i-design.html` + `i-design.js`: five phases. 1 Picture (optional; phase 0 in the code): upload,
   downscale, place by dragging, size; edge strength and smoothing; the block size. The picture
-  sits above the block (opacity, show, below: under View in every phase). The drawing is nodes and lines; nothing splits on its own (a node can sit along
+  sits above the block (opacity, show, below), set in this phase only. The drawing is nodes and lines; nothing splits on its own (a node can sit along
   a line, sliding on it and moving with it; the Split tool splits a line at a point or at such a
   node), and stretches along a line already drawn aren't drawn twice. 2 Carve: per patch, strips across it in 90 directions walked in from each side
   while each strip is one colour (colour range, purity), the cut nudged onto the strongest picture
