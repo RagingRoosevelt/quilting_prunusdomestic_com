@@ -1326,6 +1326,14 @@
     const line = (a, b, stroke, width, extra = {}) => add('line', { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke, 'stroke-width': width, 'stroke-linecap': 'round', ...extra });
     const pts = (poly) => poly.map((q) => q.join(',')).join(' ');
     const label = (p, t, fill, size, extra = {}) => { const e2 = add('text', { x: p[0], y: p[1], 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': size, 'font-weight': 700, fill, stroke: '#fff', 'stroke-width': size / 6, 'paint-order': 'stroke', ...extra }); e2.textContent = t; return e2; };
+    /**
+     * Label size: `screen` px on screen at any zoom, but no bigger than fits its patch (so small
+     * patches get small labels, readable once zoomed in).
+     */
+    const fit = (poly, text, screen) => {
+      const side = Math.sqrt(Math.abs(area(poly)));
+      return Math.max(px(5), Math.min(px(screen), side * 0.55, side / (0.62 * Math.max(1, text.length))));
+    };
     const live = $('live');
     live.textContent = '';
     live.style.display = 'none';
@@ -1386,11 +1394,11 @@
     if (st.phase === 1) {
       carve = sn.carve.on && !drag ? carveSuggestions(patches) : sn.carve.on ? carveCache : null;
       if (carve) {
-        for (const p of patches) if (carve.done.has(p.key)) label(p.m, '✓', '#2e7d32', Math.max(w, h) / 30);
+        for (const p of patches) if (carve.done.has(p.key)) label(p.m, '✓', '#2e7d32', fit(p.poly, '✓', 20));
         carve.list.forEach((c, i) => {
           if (i === hot && c.piece) add('polygon', { points: pts(c.piece), fill: '#ffeb3b', 'fill-opacity': 0.45, stroke: '#f9a825', 'stroke-width': sw * 2 });
           line(c.seg[0], c.seg[1], i === hot ? '#f57f17' : '#ff6f00', sw * (i === hot ? 4 : 2.5), { 'stroke-dasharray': `${sw * 6} ${sw * 4}` });
-          label(lerp(c.seg[0], c.seg[1], 0.5), String(i + 1), '#e65100', Math.max(w, h) / 40);
+          label(lerp(c.seg[0], c.seg[1], 0.5), String(i + 1), '#e65100', px(15));
         });
       }
       suggestionList('carveList', carve ? carve.list : [], (s) => (s ? `cuts off ${Math.round(s.frac * 100)}% of its patch (${(s.area).toFixed(1)} sq in)` : !hasPic() ? 'Add a picture to get suggestions.' : !sn.carve.on ? 'Suggestions are off.' : 'No more single-colour areas to cut off at these settings.'));
@@ -1399,7 +1407,7 @@
       const list = drag ? detailCache.list : detailSuggestions();
       list.forEach((c, i) => {
         line(c.seg[0], c.seg[1], i === hot ? '#00695c' : '#00897b', sw * (i === hot ? 4 : 2.5), { 'stroke-dasharray': `${sw * 6} ${sw * 4}` });
-        label(lerp(c.seg[0], c.seg[1], 0.5), String(i + 1), '#00695c', Math.max(w, h) / 40);
+        label(lerp(c.seg[0], c.seg[1], 0.5), String(i + 1), '#00695c', px(15));
       });
       suggestionList('detailList', list, (s) => (s ? `picture edge ${Math.round(s.len)} px long` : !hasPic() ? 'Add a picture to get suggestions.' : 'No straight picture edges left at this edge strength.'));
     }
@@ -1440,14 +1448,13 @@
 
     // Phase 3 labels and problems.
     if (st.phase === 3) {
-      const size = Math.max(w, h) / 24;
       const bad = new Set();
       if (rep) rep.each.forEach((e, i) => { const pp = rep.painted[i]; if (pp && !pp.order) { if (!pp.slow) pp.ids.forEach((id) => bad.add(id)); return; } e.steps.forEach((s2) => { if (!s2.ok) bad.add(s2.id); }); });
       for (const p of patches) {
         if (bad.has(p.id)) add('polygon', { points: pts(p.poly), fill: 'none', stroke: '#d32f2f', 'stroke-width': sw * 5, 'stroke-linejoin': 'round' });
         const t = labels.get(p.id);
         const s = secOf.get(p.id);
-        if (t) label(p.m, t, F.SECTION_INKS[s % F.SECTION_INKS.length], size, ghost ? { 'fill-opacity': 0.55, 'font-style': 'italic' } : {});
+        if (t) label(p.m, t, F.SECTION_INKS[s % F.SECTION_INKS.length], fit(p.poly, t, 26), ghost ? { 'fill-opacity': 0.55, 'font-style': 'italic' } : {});
       }
       // Chips.
       const maxS = Math.max(2, ...Object.values(st.marks).map((m) => m.s + 2), sel.s + 1);
