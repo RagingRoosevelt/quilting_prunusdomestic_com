@@ -368,6 +368,16 @@
                               ><q-icon name="content_copy" /></q-item-section
                             ><q-item-section>Edit a copy</q-item-section>
                           </q-item>
+                          <q-item
+                            v-if="b.kind === 'seam' && b.fpp"
+                            v-close-popup
+                            clickable
+                            @click="copyInShape(b.id)"
+                          >
+                            <q-item-section avatar class="menu-icon"
+                              ><q-icon name="change_history" /></q-item-section
+                            ><q-item-section>Copy in another shape…</q-item-section>
+                          </q-item>
                           <q-item v-close-popup clickable @click="startSwapColoring(b)">
                             <q-item-section avatar class="menu-icon"
                               ><q-icon name="palette" /></q-item-section
@@ -1450,7 +1460,9 @@ import PaletteSwapDialog from '@/components/PaletteSwapDialog.vue';
 import NewBlockDialog from '@/components/NewBlockDialog.vue';
 import { useReferenceChoice, withoutReference } from '@/composables/fpp-share';
 import { absorbReference, embedReference } from '@/storage/fabric-files';
-import type { BlockShape } from '@/model/blocks/shape';
+import { SHAPE_NAME, SHAPE_OUTLINE, shapeSize, type BlockShape } from '@/model/blocks/shape';
+import { applySeamEdit } from '@/model/blocks/edit';
+import { cutToOutline } from '@/model/fpp/reshape';
 import {
   fabricOpt,
   optStyle,
@@ -1488,7 +1500,7 @@ import { authorOf, effectiveLicense, licenseName, priorCredits } from '@/model/c
 import { newId } from '@/model/ids';
 import { variationName } from '@/model/new-quilt';
 import { describeSlot } from '@/model/plain';
-import type { Block, DataKind } from '@/model/schema/block';
+import type { Block, DataKind, SeamBlock } from '@/model/schema/block';
 import { saveBlockImage, saveQuiltImage } from '@/render/save-image';
 import { blockThumbnail, quiltThumbnail } from '@/render/thumbnail';
 import { is3d, isEpp } from '@/model/epp/quilt-ops';
@@ -2470,6 +2482,66 @@ async function editCopy(id: string) {
   project.change((d) => void d.project.blocks.splice(at, 0, copy));
   editor.blockMode = 'draw';
   void router.push(`/project/block/${copy.id}`);
+}
+
+/**
+ * An FPP block copied in another shape (spec 056 FR-007): the copy's seams stretched to it and cut
+ * to its outline; its sections kept where their patches survive, marked for review.
+ */
+function copyInShape(id: string) {
+  const b = blocks.value.find((x) => x.id === id);
+  if (b?.kind !== 'seam') return;
+  const items = [
+    { label: 'Square', value: 'square' },
+    ...(['triangle', 'diamond60', 'hexagon'] as BlockShape[]).map((v) => ({
+      label: SHAPE_NAME[v],
+      value: v,
+    })),
+  ].filter((o) => o.value !== (b.shape ?? 'square'));
+  $q.dialog({
+    title: 'Copy in another shape',
+    message: 'The copy’s seams are stretched to the new shape and cut at its edge.',
+    options: { type: 'radio', model: items[0]!.value, items },
+    cancel: true,
+  }).onOk((value: string) => void copyAs(b, value));
+}
+async function copyAs(b: SeamBlock, value: string) {
+  const shape = value === 'square' ? undefined : (value as BlockShape);
+  const size: [number, number] = shape
+    ? shapeSize(shape, 'width', b.size[0])
+    : [b.size[0], b.size[0]];
+  const made = produce(
+    copyBlock(
+      b,
+      blocks.value.map((x) => x.notecard.name),
+      await askAuthor(),
+      project.doc!.project.license,
+    ),
+    (c) => {
+      if (c.kind !== 'seam') return;
+      delete c.colorVariant;
+      c.size = size;
+      if (shape) c.shape = shape;
+      else delete c.shape;
+    },
+  );
+  if (made.kind !== 'seam') return;
+  const outline: [number, number][] = shape
+    ? SHAPE_OUTLINE[shape].map(([x, y]) => [x, y] as [number, number])
+    : [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 1],
+      ];
+  const cut = cutToOutline(made.drawing, outline, () => newId());
+  const at = project.doc!.project.blocks.indexOf(b) + 1;
+  project.change((d) => {
+    const withCopy = produce(d, (x) => void x.project.blocks.splice(at, 0, castDraft(made)));
+    return applySeamEdit(withCopy, made.id, cut).doc;
+  });
+  editor.blockMode = 'draw';
+  void router.push(`/project/block/${made.id}`);
 }
 
 const newBlockDlg = ref<InstanceType<typeof NewBlockDialog>>();
