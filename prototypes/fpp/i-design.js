@@ -1237,7 +1237,11 @@
       const dot = document.createElement('span');
       dot.className = 'dot';
       dot.style.background = c;
-      b.append(dot, ` ${c}${counts.get(c) ? ` · ${counts.get(c)}` : ''}`);
+      const txt = document.createElement('span');
+      txt.className = 'ctext';
+      const n = counts.get(c) ?? 0;
+      txt.append(Object.assign(document.createElement('span'), { textContent: c }), Object.assign(document.createElement('span'), { className: 'ccount', textContent: `${n} patch${n === 1 ? '' : 'es'}` }));
+      b.append(dot, txt);
       b.onclick = () => { pick = c; render(); };
       const x = document.createElement('button');
       x.className = 'cx';
