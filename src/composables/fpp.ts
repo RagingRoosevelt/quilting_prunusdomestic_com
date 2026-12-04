@@ -87,7 +87,10 @@ export function useFpp(o: {
   const picture = computed(() => {
     void fppPictureTick.value;
     const r = reference.value;
-    return r ? pictureOf(r.image) : undefined;
+    if (!r) return undefined;
+    // A new object each load step, so what shows it sees the picture arrive.
+    const e = pictureOf(r.image);
+    return { bitmap: e.bitmap, failed: e.failed };
   });
   const work = computed<Work | undefined>(() => {
     void fppPictureTick.value;

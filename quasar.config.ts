@@ -131,7 +131,24 @@ export default defineConfig(() => ({
       opts.skipWaiting = false;
       // The published schemas are for outside tools (the app never reads them), and version.json
       // must always come from the network (spec 054).
-      opts.globIgnores = [...(opts.globIgnores ?? []), 'schemas/**', 'version.json'];
+      opts.globIgnores = [
+        ...(opts.globIgnores ?? []),
+        'schemas/**',
+        'version.json',
+        'models/**',
+        '**/*.wasm',
+      ];
+      // The FPP background remover (spec 056: its model and runtime, ~8 MB compressed) isn't in the
+      // offline download: fetched the first time it's used, then kept for offline use.
+      opts.runtimeCaching = [
+        ...(opts.runtimeCaching ?? []),
+        {
+          urlPattern: ({ url }: { url: URL }) =>
+            url.pathname.includes('/models/') || url.pathname.endsWith('.wasm'),
+          handler: 'CacheFirst',
+          options: { cacheName: 'rrq-models', expiration: { maxEntries: 6 } },
+        },
+      ];
       // Demo projects (public/demo, opened by /?open_demo=) work offline too.
       opts.globPatterns = [...(opts.globPatterns ?? []), 'demo/*.rrq'];
     },

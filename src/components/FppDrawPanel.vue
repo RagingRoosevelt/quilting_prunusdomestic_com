@@ -46,6 +46,23 @@
         {{ fpp.reference.value.image.height }}. Drag the middle handle to move it, a corner to size
         it.
       </div>
+      <template v-if="fpp.reference.value && !pending && !ro">
+        <q-btn
+          dense
+          outline
+          no-caps
+          icon="auto_fix_high"
+          label="Remove the background"
+          :loading="removing"
+          :disable="!fpp.picture.value?.bitmap"
+          @click="removeBg"
+        />
+        <div class="text-caption text-grey-7">
+          Makes what isn’t the quilt or block see-through. The first time, it downloads a
+          background-removal model (about 8 MB), then works offline. Undo brings the background
+          back.
+        </div>
+      </template>
       <q-toggle
         :model-value="view.picture"
         dense
@@ -582,6 +599,32 @@ async function use() {
     frame,
   });
   cancel();
+}
+
+// --- Background removal (U²-Net small, downloaded on first use) ---
+const removing = ref(false);
+async function removeBg() {
+  const r = props.fpp.reference.value,
+    bm = props.fpp.picture.value?.bitmap;
+  if (!r || !bm) return;
+  removing.value = true;
+  try {
+    const { removeBackground } = await import('@/render/fpp-background');
+    const blob = await removeBackground(bm);
+    const meta = { type: blob.type, width: bm.width, height: bm.height };
+    const sha256 = await putImage(new Uint8Array(await blob.arrayBuffer()), meta);
+    // The same original, placed the same: only the kept copy changes.
+    emit('reference', { ...r, image: { sha256, ...meta } });
+  } catch {
+    emit(
+      'say',
+      navigator.onLine
+        ? 'The background couldn’t be removed from this picture.'
+        : 'Removing the background needs a connection the first time, to download it.',
+    );
+  } finally {
+    removing.value = false;
+  }
 }
 
 // --- Sections ---

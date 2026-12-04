@@ -128,6 +128,17 @@ does, with these changes:
   to increase resolution, we'll be able to position it in the same position again" (as decided
   2026-11-28, now with the canvas handles: what the handles set is stored against the original).
 
+### Session 2026-12-04 (owner): background removal (trial)
+
+- Owner: "Can we add a background removal tool to the picture tab in fpp? Is there a model we can
+  bundle with the app, license wise?", then "Can you try adding the u2netp option?" Tried on branch
+  `fpp-bg-removal`: U²-Net small (`u2netp`, Apache 2.0; ONNX form from rembg, MIT) run with
+  onnxruntime-web (MIT). **Remove the background** in the Picture step makes the kept copy's
+  background see-through (undo restores it); the original's place and size are kept.
+- Open: the model and runtime (about 8 MB compressed) download on first use and are then cached,
+  which is outside the constitution's offline rule (Principle II allows only library repositories
+  and gists). Either amend the constitution for this, or put them in the offline download.
+
 ## Today
 
 - The format has `block.foundation.sections` (ordered patch ids, `needsReview`), kept in step with
