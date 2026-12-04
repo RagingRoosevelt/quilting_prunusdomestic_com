@@ -1030,9 +1030,11 @@
     render();
   };
   $('erase').onclick = () => { sel.erase = !sel.erase; render(); };
-  const usedIn = (s) => new Set(Object.values(st.marks).filter((m) => m.s === s).map((m) => m.n));
+  const usedIn = (s) => new Set(Object.values(st.marks).filter((m) => m.s === s && m.n !== null).map((m) => m.n));
   function selectSection(s) {
     sel.s = s;
+    sel.erase = false;
+    if (sel.n === null) return; // painting: keep painting, in the new section
     const used = usedIn(s);
     let n = 1;
     while (used.has(n)) n++;
@@ -1084,11 +1086,44 @@
     suggestCache = { key, list };
     return list;
   }
+  const patchAt = (p) => cur.patches.find((q) => inPoly(q.poly, p));
+  /** Painting (no number, ⛔) or erasing: the patch takes the section; one already in it keeps its number. */
+  function paintPatch(p) {
+    const f = patchAt(p);
+    if (!f) return false;
+    const m = st.marks[f.key];
+    if (sel.erase) { if (!m) return false; delete st.marks[f.key]; return true; }
+    if (m && m.s === sel.s) return false;
+    st.marks[f.key] = { s: sel.s, n: null };
+    return true;
+  }
+  /** Sections with painted (unnumbered) patches get numbers from a sewing order found for them. */
+  function numberPainted() {
+    const ix = F.index(cur.block);
+    const byKey = new Map(cur.patches.map((p) => [p.key, p.id]));
+    const keyOf = new Map(cur.patches.map((p) => [p.id, p.key]));
+    const secs = new Map();
+    for (const [k, m] of Object.entries(st.marks)) { if (!secs.has(m.s)) secs.set(m.s, []); secs.get(m.s).push({ k, m }); }
+    save();
+    const failed = [];
+    for (const [s, list] of secs) {
+      if (!list.some((x) => x.m.n === null)) continue;
+      const ids = list.sort((a, b) => (a.m.n ?? 1e9) - (b.m.n ?? 1e9)).map((x) => byKey.get(x.k));
+      let order = null;
+      try { order = F.findOrder(ix, ids, Date.now() + 2000); } catch { order = null; }
+      if (!order) { failed.push(LET[s]); continue; }
+      order.forEach((id, i) => (st.marks[keyOf.get(id)] = { s, n: i + 1 }));
+    }
+    warn = failed.length ? `No sewing order found for ${failed.join(', ')}: those keep their painted patches unnumbered.` : '';
+    if (sel.n !== null) selectSection(sel.s);
+    render();
+  }
+  $('sNumber').onclick = numberPainted;
+  $('brush').onclick = () => { if (sel.n === null && !sel.erase) { sel.n = 1; selectSection(sel.s); } else { sel.n = null; sel.erase = false; } render(); };
   function tapPatch(p) {
-    const f = cur.patches.find((q) => inPoly(q.poly, p));
+    const f = patchAt(p);
     if (!f) return;
     save();
-    if (sel.erase) { delete st.marks[f.key]; render(); return; }
     for (const [k, m] of Object.entries(st.marks)) if (m.s === sel.s && m.n === sel.n) delete st.marks[k];
     st.marks[f.key] = { s: sel.s, n: sel.n };
     sel.n++;
@@ -1123,7 +1158,11 @@
     warn = '';
     if (tool === 'pan' || e.button === 1) { drag = { kind: 'pan' }; return; }
     if (tool === 'picture') { if (st.ref) { save(); drag = { kind: 'picture', from: p, ref: { ...st.ref } }; } return; }
-    if (st.phase === 3) { tapPatch(p); return; }
+    if (st.phase === 3) {
+      if (sel.n === null || sel.erase) { save(); drag = { kind: 'paint' }; paintPatch(p); render(); }
+      else tapPatch(p);
+      return;
+    }
     if (tool === 'line' || tool === 'vertex') {
       const sg = suggestionAt(p);
       if (sg) { save(); addSeam(sg.seg[0], sg.seg[1], st.phase); changed(); return; }
@@ -1193,6 +1232,7 @@
       return;
     }
     if (drag.kind === 'pan') { panBy(e.clientX - prev[0], e.clientY - prev[1]); render(); return; }
+    if (drag.kind === 'paint') { if (paintPatch(p)) render(); return; }
     if (drag.kind === 'picture') st.ref = { ...drag.ref, x: drag.ref.x + p[0] - drag.from[0], y: drag.ref.y + p[1] - drag.from[1] };
     else if (drag.kind === 'node') {
       const s = snapAt(p, { froms: drag.froms, skip: drag.skip });
@@ -1238,7 +1278,7 @@
       const t = nodeNear(q, 1e-6, d.n);
       if (t) mergeInto(d.n, t);
     }
-    if (d && d.kind !== 'pan') changed();
+    if (d && d.kind !== 'pan' && d.kind !== 'paint') changed();
     else render();
   };
   svg.addEventListener('pointerup', lift);
@@ -1299,10 +1339,29 @@
       const marks = Object.entries(st.marks);
       if (marks.length) {
         const by = new Map();
-        for (const [k, m] of marks) { if (!by.has(m.s)) by.set(m.s, []); by.get(m.s).push({ id: byKey.get(k).id, n: m.n }); secOf.set(byKey.get(k).id, m.s); labels.set(byKey.get(k).id, `${LET[m.s]}${m.n}`); }
+        for (const [k, m] of marks) { if (!by.has(m.s)) by.set(m.s, []); by.get(m.s).push({ id: byKey.get(k).id, n: m.n }); secOf.set(byKey.get(k).id, m.s); labels.set(byKey.get(k).id, `${LET[m.s]}${m.n ?? ''}`); }
         const letters = [...by.keys()].sort((a, b) => a - b);
-        sections = letters.map((s) => by.get(s).sort((a, b) => a.n - b.n).map((x) => x.id));
-        rep = { ...F.report(block, sections), letters };
+        // Painted patches (no number) are checked in a sewing order found for the section.
+        const ix = F.index(block);
+        const painted = [];
+        sections = letters.map((s) => {
+          const list = by.get(s).sort((a, b) => (a.n ?? 1e9) - (b.n ?? 1e9));
+          const ids = list.map((x) => x.id);
+          const count = list.filter((x) => x.n === null).length;
+          if (!count) { painted.push(null); return ids; }
+          // Checked once per drawing and set of patches (painting redraws on every patch).
+          const ck = `${geomVer}|${ids.slice().sort().join(',')}`;
+          if (!orderCache.has(ck)) {
+            let order = null, slow = false;
+            try { order = F.findOrder(ix, ids, Date.now() + 300); } catch { slow = true; }
+            if (orderCache.size > 200) orderCache.clear();
+            orderCache.set(ck, { order, slow });
+          }
+          const { order, slow } = orderCache.get(ck);
+          painted.push({ count, order, slow, ids });
+          return order ?? ids;
+        });
+        rep = { ...F.report(block, sections), letters, painted };
       } else {
         const sg = suggest(block);
         if (sg) { ghost = true; sg.forEach((ids, s) => ids.forEach((id, i) => { secOf.set(id, s); labels.set(id, `${LET[s]}${i + 1}`); })); }
@@ -1383,7 +1442,7 @@
     if (st.phase === 3) {
       const size = Math.max(w, h) / 24;
       const bad = new Set();
-      if (rep) rep.each.forEach((e) => e.steps.forEach((s2) => { if (!s2.ok) bad.add(s2.id); }));
+      if (rep) rep.each.forEach((e, i) => { const pp = rep.painted[i]; if (pp && !pp.order) { if (!pp.slow) pp.ids.forEach((id) => bad.add(id)); return; } e.steps.forEach((s2) => { if (!s2.ok) bad.add(s2.id); }); });
       for (const p of patches) {
         if (bad.has(p.id)) add('polygon', { points: pts(p.poly), fill: 'none', stroke: '#d32f2f', 'stroke-width': sw * 5, 'stroke-linejoin': 'round' });
         const t = labels.get(p.id);
@@ -1406,7 +1465,15 @@
       const nc = $('numChips');
       nc.innerHTML = '';
       const used = usedIn(sel.s);
-      for (let n = 1; n <= Math.max(patches.length, sel.n); n++) {
+      const painting = sel.n === null && !sel.erase;
+      const no = document.createElement('button');
+      no.textContent = '⛔';
+      no.title = 'No number: drag to paint the section onto patches';
+      no.setAttribute('aria-pressed', String(painting));
+      no.onclick = () => { sel.n = null; sel.erase = false; render(); };
+      nc.append(no);
+      press('brush', painting);
+      for (let n = 1; n <= Math.max(patches.length, sel.n ?? 0); n++) {
         const b = document.createElement('button');
         b.textContent = `${LET[sel.s]}${n}`;
         if (used.has(n)) b.className = 'used';
@@ -1445,13 +1512,18 @@
       if (unl) out.push(`<span class="warn">${unl} patch${unl > 1 ? 'es' : ''} without a label.</span>`);
       rep.each.forEach((e, i) => {
         const L = LET[rep.letters[i]];
+        const pp = rep.painted[i];
+        if (pp) {
+          out.push(`${L}: ${sections[i].length} patch${sections[i].length > 1 ? 'es' : ''}, ${pp.count} painted without a number: ${pp.order ? 'it sews in some order (Number painted sections)' : pp.slow ? 'too big to check quickly' : '<span class="warn">no sewing order works for it (red)</span>'}.`);
+          return;
+        }
         const nums = sections[i].map((id) => Number(labels.get(id).slice(L.length)));
         const skip = nums.some((n, k) => n !== k + 1);
         const badStep = e.steps.find((x) => !x.ok);
         out.push(`${L}: ${sections[i].length} patch${sections[i].length > 1 ? 'es' : ''}${badStep ? `, <span class="warn">${labels.get(badStep.id)} can’t be sewn on next (red)</span>` : ', sews in order'}${skip ? ', numbers skip' : ''}.`);
       });
       const gaps = rep.letters.some((l, i) => l !== i);
-      if (rep.each.every((e) => e.ok)) out.push(rep.tree === null ? '<span class="warn">The sections don’t join two at a time along straight lines.</span>' : gaps ? 'Sections join.' : `✓ ${F.joinText(rep.tree)}`);
+      if (rep.each.every((e, i) => e.ok || (rep.painted[i] && rep.painted[i].slow))) out.push(rep.tree === null ? '<span class="warn">The sections don’t join two at a time along straight lines.</span>' : gaps ? 'Sections join.' : `✓ ${F.joinText(rep.tree)}`);
       s.classList.add(rep.ok && !unl ? 'ok' : 'warnish');
     }
     if (warn) out.push(`<span class="warn">${warn}</span>`);
@@ -1459,6 +1531,7 @@
     keep();
   }
   let statusCache = { key: -1, a: null };
+  const orderCache = new Map();
   function keep() {
     try {
       localStorage.setItem('fpp.i', JSON.stringify(st));

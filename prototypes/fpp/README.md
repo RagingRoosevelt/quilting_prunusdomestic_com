@@ -49,7 +49,9 @@ works) or serve the folder.
   straight picture edges run on to the lines they meet, fitting a drawn line to the picture edge
   in a band (weighted line fit), or outlining a colour area. 3 Sections: a suggestion (hypergraph,
   straight cuts, or growing sections) to use, or section and number chips to place by tapping
-  (the number moves on after each tap; picking a section picks its lowest unused number), checked
+  (the number moves on after each tap; picking a section picks its lowest unused number), or ⛔ /
+  🖌 Paint to drag a section onto patches without numbers (Number painted sections numbers them in
+  an order that sews), checked
   as you go. Tools: line (each free end runs on to the next line, toggle), vertex (place, move, join), split, delete, pan, move picture; undo/redo (Ctrl+Z,
   Ctrl+Shift+Z, Ctrl+Y). Snapping per kind (nodes and crossings, grid, lines, in line with lines,
   level or plumb with the nearest node to the side or above or below, line angle in steps, picture edges) with gravity sliders and a

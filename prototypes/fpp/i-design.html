@@ -100,13 +100,13 @@
             <option value="cuts">Straight cuts (fewest sections)</option>
             <option value="grow">Grow sections from a patch</option>
           </select>
-          <div class="row" style="margin-top:6px"><button id="sUse">Use this suggestion</button><button id="sAnother">Another</button><button id="sClear">Clear labels</button></div>
-          <h2 style="margin-top:8px">Section</h2>
+          <div class="row" style="margin-top:6px"><button id="sUse">Use this suggestion</button><button id="sAnother">Another</button><button id="sClear">Clear labels</button><button id="sNumber">Number painted sections</button></div>
+          <div class="row" style="margin-top:8px;align-items:center;justify-content:space-between"><h2 style="margin:0">Section</h2><button id="brush" aria-pressed="false" title="Paint sections (no numbers)">🖌 Paint</button></div>
           <div class="chips" id="secChips"></div>
           <h2 style="margin-top:8px">Sewing number</h2>
           <div class="chips" id="numChips"></div>
           <div class="row" style="margin-top:6px"><button id="erase" aria-pressed="false">Erase labels</button></div>
-          <div class="hint">Pick a section, then tap patches in sewing order: each tap places the picked number and moves on to the next. Picking a section picks its lowest unused number.</div>
+          <div class="hint">Pick a section, then tap patches in sewing order: each tap places the picked number and moves on to the next. Picking a section picks its lowest unused number. With ⛔ (or 🖌 Paint) picked, drag over patches to paint the section on without numbers; Number painted sections numbers them in an order that sews. Erase labels works by dragging too.</div>
         </div>
         <div>
           <h2>Status</h2>
