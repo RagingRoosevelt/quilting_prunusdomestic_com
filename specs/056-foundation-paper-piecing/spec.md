@@ -108,6 +108,10 @@ does, with these changes:
   block types." Snapping defaults are the prototype's for now ("I'll play with the prototype some
   more for snapping defaults but let's go with what it has as defaults for now"). Patch-colour
   transparency stays, in the Colour tab ("keep patch color transparency in color tab").
+- Picking the type: "in the new block wizard and in the details for a block editor, we'll add a
+  multi-position sliding switch for \"standard\" and \"FPP\". it'll go right above the shape
+  selector. and we can show or hide the data block toggle so that it only shows for standard and
+  not fpp blocks".
 
 ## Today
 
@@ -139,7 +143,11 @@ reference, draw over it, set the patch colors to 50% and the reference to 70%, p
 above the design and still draw and select seams, then hide it.
 
 1. **Given** New block, **Then** FPP is a block type beside the usual one, with a shape (square,
-   triangle, 60° diamond, hexagon) and a finished size, as other blocks have. It's drawn with the
+   triangle, 60° diamond, hexagon) and a finished size, as other blocks have. The type is picked
+   by a sliding switch, **Standard** or **FPP** (the multi-position switch the app already uses,
+   `SlidePicker`), right above the shape picker; the **Data block** switch shows only for
+   Standard. A block's **Details** tab shows the same switch above its shape, and its Data block
+   switch only for Standard blocks. It's drawn with the
    same seam-line tools as other blocks, plus FPP's own (reference image, sections and sewing
    order, sewability). An FPP block stays FPP and an ordinary block stays ordinary: there's no
    converting between them.
@@ -342,6 +350,9 @@ no buttons.
   preview before committing, and crop it. The block MUST keep the crop and placement relative to the
   original file (recognized by file name and pixel size), so re-importing the original at another
   resolution keeps them; a mismatch warns but never blocks.
+- **FR-005a**: The New block wizard and a block's Details tab MUST show a sliding switch for the
+  block type (Standard or FPP) right above the shape; the Data block switch MUST show only for
+  Standard blocks (FPP blocks aren't data blocks).
 - **FR-007**: An FPP block MUST stay FPP and an ordinary block ordinary (no converting). An FPP
   block's shape MUST be changeable only by making a copy in another shape, its seams stretched and
   cut to fit.
@@ -366,6 +377,10 @@ no buttons.
 - Ordinary blocks: should their seam-line tools also stop splitting lines on their own (with a
   Split tool)? Left open; FPP does it now and ordinary blocks don't change (owner, 2026-12-04).
 - Snapping defaults: the prototype's for now; the owner is still trying values.
+- The type switch in an existing block's Details tab: does it convert the block (which the
+  2026-11-28 answer ruled out: "regular blocks stay as regular blocks. fpp stays as fpp block"),
+  or show the type locked, as the shape is ("The shape stays with the block")? Written as locked
+  until answered.
 
 ## Success Criteria
 
