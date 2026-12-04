@@ -50,7 +50,7 @@ works) or serve the folder.
   in a band (weighted line fit), or outlining a colour area. 3 Sections: a suggestion (hypergraph,
   straight cuts, or growing sections) to use, or section and number chips to place by tapping
   (the number moves on after each tap; picking a section picks its lowest unused number), checked
-  as you go. Tools: line, vertex (place, move, join), split, delete, pan, move picture; undo/redo (Ctrl+Z,
+  as you go. Tools: line (each free end runs on to the next line, toggle), vertex (place, move, join), split, delete, pan, move picture; undo/redo (Ctrl+Z,
   Ctrl+Shift+Z, Ctrl+Y). Snapping per kind (nodes and crossings, grid, lines, in line with lines,
   level or plumb with the nearest node to the side or above or below, line angle in steps, picture edges) with gravity sliders and a
   copyable values line. Kept as `fpp.i`, `fpp.i.img`, `fpp.i.snap`.

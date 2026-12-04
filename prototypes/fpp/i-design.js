@@ -51,7 +51,7 @@
   ];
   const DEFAULTS = {
     nodes: { on: true, g: 14 }, grid: { on: false, g: 10 }, lines: { on: true, g: 10 }, align: { on: true, g: 8 }, hv: { on: true, g: 8 },
-    angle: { on: true, g: 4 }, edge: { on: true, g: 8 }, step: 15, gridIn: 0.5, rings: false,
+    angle: { on: true, g: 4 }, edge: { on: true, g: 8 }, step: 15, gridIn: 0.5, rings: false, extend: true,
     pic: { thr: 20, blur: 1, show: false }, carve: { on: true, tol: 40, purity: 90 }, detail: { mode: 'hough', band: 10, tol: 40, simp: 4 },
   };
   let st = fresh();
@@ -675,6 +675,20 @@
     detailCache = { key, list };
     return list;
   }
+  /** Each end of a-b that isn't on a line runs on, straight, until it meets one (or the outline). */
+  function extendEnds(a, b) {
+    const segs = st.lines.map(segOf);
+    const run = (e, from) => {
+      if (D.nearestOn(segs, e, 1e-6)) return e;
+      const d = unit(sub(e, from));
+      if (!d) return e;
+      const far = [e[0] + d[0] * 1e6, e[1] + d[1] * 1e6];
+      let best = Infinity;
+      for (const [c, f] of segs) { const m = D.meet(e, far, c, f); if (m && m[0] * 1e6 > 1e-9 && m[0] * 1e6 < best) best = m[0] * 1e6; }
+      return Number.isFinite(best) ? [e[0] + d[0] * best, e[1] + d[1] * best] : e;
+    };
+    return [run(a, b), run(b, a)];
+  }
   /** The line a-b moved onto the best straight picture edge within the band (weighted fit). */
   function fitToEdge(a, b) {
     if (!hasPic()) return [a, b];
@@ -925,6 +939,7 @@
     $('mode').value = sn.detail.mode;
   }
   $('pShow').onclick = () => { sn.pic.show = !sn.pic.show; prefsChanged(); };
+  $('extend').onclick = () => { sn.extend = !sn.extend; prefsChanged(); };
   $('cOn').onclick = () => { sn.carve.on = !sn.carve.on; prefsChanged(); };
   $('mode').onchange = () => { sn.detail.mode = $('mode').value; prefsChanged(); };
   $('cBest').onclick = () => {
@@ -1177,6 +1192,7 @@
         };
         [a, b] = [pick(a, fa, d.aSnap?.kind), pick(b, fb, d.snap?.kind)];
       }
+      if (sn.extend) [a, b] = extendEnds(a, b);
       save();
       addSeam(a, b, st.phase);
     } else if (d?.kind === 'node') {
@@ -1213,7 +1229,7 @@
   function render() {
     $('side').dataset.phase = st.phase;
     [1, 2, 3].forEach((n) => press(`ph${n}`, st.phase === n));
-    press('showImg', st.view.showImg !== false); press('below', !!st.view.below); press('pShow', sn.pic.show); press('cOn', sn.carve.on); press('erase', sel.erase);
+    press('showImg', st.view.showImg !== false); press('below', !!st.view.below); press('pShow', sn.pic.show); press('extend', sn.extend); press('cOn', sn.carve.on); press('erase', sel.erase);
     $('imgOp').value = Math.round(st.view.imgOpacity * 100);
     $('imgOpO').textContent = `${Math.round(st.view.imgOpacity * 100)}%`;
     $('w').value = st.size[0]; $('h').value = st.size[1];
@@ -1307,7 +1323,11 @@
     // What's being drawn or moved: guides, the snap, gravity rings.
     if (drag && (drag.kind === 'line' || drag.kind === 'node')) {
       const s = drag.snap;
-      if (drag.kind === 'line') line(drag.a, drag.b, '#1976d2', sw * 3, { 'stroke-dasharray': `${sw * 6} ${sw * 4}` });
+      if (drag.kind === 'line') {
+        // Where it will run on to, faint, then the part drawn.
+        if (sn.extend && dist(drag.a, drag.b) > px(6)) { const [ea, eb] = extendEnds(drag.a, drag.b); line(ea, eb, '#1976d2', sw * 2, { 'stroke-opacity': 0.45 }); }
+        line(drag.a, drag.b, '#1976d2', sw * 3, { 'stroke-dasharray': `${sw * 6} ${sw * 4}` });
+      }
       if (s) {
         for (const g of s.guides) {
           if (g.seg) { line(g.seg[0], g.seg[1], KIND_COLOR(g.kind), sw * 4, { 'stroke-opacity': 0.5 }); continue; }
