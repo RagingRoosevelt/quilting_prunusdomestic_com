@@ -150,7 +150,8 @@ function ok() {
     'create',
     name.value.trim() || 'Block',
     shape.value,
-    size.value,
+    // A plain array: the reactive one can't go into the project (drafts couldn't be stored).
+    [size.value[0], size.value[1]],
     dataOn.value ? kind.value : undefined,
     type.value === 'fpp',
   );
