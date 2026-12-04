@@ -1025,7 +1025,7 @@
   $('sUse').onclick = () => {
     const sg = suggest(cur.block);
     if (!sg) {
-      warn = gaveUp ? `No suggestion: ${$('approach').selectedOptions[0].textContent} gave up on ${cur.patches.length} patches. Try Grow sections.` : `No suggestion: ${$('approach').selectedOptions[0].textContent} finds no way to sew this design. Try Grow sections.`;
+      warn = gaveUp ? `No suggestion: ${$('approach').selectedOptions[0].textContent} gave up on ${cur.patches.length} patches. Try “Grow sections from a patch” in the Suggestion list.` : `No suggestion: ${$('approach').selectedOptions[0].textContent} finds no way to sew this design. Try “Grow sections from a patch” in the Suggestion list.`;
       render();
       return;
     }
@@ -1355,7 +1355,7 @@
       for (const k of Object.keys(st.marks)) if (!byKey.has(k)) delete st.marks[k];
       const marks = Object.entries(st.marks);
       // Peeking with nothing to show keeps the labels (the status says why there's none).
-      if (peek && !suggest(block)) { peek = false; warn = gaveUp ? `No suggestion: this approach gave up on ${patches.length} patches. Try Grow sections.` : 'No suggestion: this approach finds no way to sew this design. Try Grow sections.'; }
+      if (peek && !suggest(block)) { peek = false; warn = gaveUp ? `No suggestion: this approach gave up on ${patches.length} patches. Try “Grow sections from a patch” in the Suggestion list.` : 'No suggestion: this approach finds no way to sew this design. Try “Grow sections from a patch” in the Suggestion list.'; }
       if (marks.length && !peek) {
         const by = new Map();
         for (const [k, m] of marks) { if (!by.has(m.s)) by.set(m.s, []); by.get(m.s).push({ id: byKey.get(k).id, n: m.n }); secOf.set(byKey.get(k).id, m.s); labels.set(byKey.get(k).id, `${LET[m.s]}${m.n ?? ''}`); }
@@ -1525,7 +1525,7 @@
       out.push(r2.ok ? `✓ It sews. ${F.joinText(r2.tree)}` : '<span class="warn">Its sections don’t all sew or join along straight lines (red).</span>');
       s.classList.add(r2.ok ? 'ok' : 'warnish');
     } else if (!rep) {
-      out.push(suggestCache.list === null && patches.length > 1 && gaveUp ? `Straight-cut sectioning gave up after 1.5 s: ${patches.length} patches is too many for it to search. Try Grow sections, or label patches yourself.` : suggestCache.list === null && patches.length > 1 ? 'This approach finds no way to sew it: some patch can only be reached by a set-in seam. Add lines in phase 2 to split it, try another approach, or label patches yourself.' : 'Label patches with sections and numbers.');
+      out.push(suggestCache.list === null && patches.length > 1 && gaveUp ? `Straight-cut sectioning gave up after 1.5 s: ${patches.length} patches is too many for it to search. Try “Grow sections from a patch” in the Suggestion list, or label patches yourself.` : suggestCache.list === null && patches.length > 1 ? 'This approach finds no way to sew it: some patch can only be reached by a set-in seam. Add lines in phase 2 to split it, try another approach, or label patches yourself.' : 'Label patches with sections and numbers.');
     } else {
       const unl = patches.length - sections.flat().length;
       if (unl) out.push(`<span class="warn">${unl} patch${unl > 1 ? 'es' : ''} without a label.</span>`);
@@ -1547,6 +1547,14 @@
     }
     if (warn) out.push(`<span class="warn">${warn}</span>`);
     s.innerHTML = out.join('<br>');
+    // A way straight to the approach that always has an answer, when another had none.
+    if (st.phase === 3 && approach !== 'grow' && /Grow sections from a patch/.test(s.textContent)) {
+      const b = document.createElement('button');
+      b.textContent = 'Switch to Grow sections';
+      b.style.marginTop = '6px';
+      b.onclick = () => { $('approach').value = approach = 'grow'; alt = 0; peek = true; warn = ''; render(); };
+      s.append(document.createElement('br'), b);
+    }
     keep();
   }
   let statusCache = { key: -1, a: null };
