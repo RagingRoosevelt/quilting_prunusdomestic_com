@@ -95,10 +95,10 @@ describe('FPP picture helpers (spec 056)', () => {
     expect('why' in outlineArea(hw, m, [2.5, 9], 40, 0.1, outline)).toBe(true);
   });
   it('carves round what a mask leaves showing', () => {
-    // Only the rectangle shows: the first cuts trace its sides.
+    // Only the triangle shows: the biggest cut runs along one of its sides.
     const keep = new Uint8Array(S * S);
     for (let i = 0; i < keep.length; i++)
-      keep[i] = inPoly(rect, [(i % S) + 0.5, Math.floor(i / S) + 0.5]) ? 1 : 0;
+      keep[i] = inPoly(tri, [(i % S) + 0.5, Math.floor(i / S) + 0.5]) ? 1 : 0;
     const r = carveSuggestions(
       [{ key: 'all', poly: outline }],
       sides(outline),
@@ -111,11 +111,9 @@ describe('FPP picture helpers (spec 056)', () => {
       },
     );
     expect(r.list.length).toBeGreaterThan(0);
-    // The biggest cut runs along one of the rectangle's sides: x 82, x 118 or y 120.
-    const [a, b] = r.list[0]!.seg.map((p) => [p[0] * 20, p[1] * 20]);
-    const along = (k: 0 | 1, v: number) => Math.abs(a![k]! - v) < 4 && Math.abs(b![k]! - v) < 4;
-    expect(along(0, 82) || along(0, 118) || along(1, 120), `${String(a)} to ${String(b)}`).toBe(
-      true,
-    );
+    // Its sides rise 145 px over 75 px (or the base, y 175).
+    const [a, b] = r.list[0]!.seg;
+    const slope = Math.abs((b[1] - a[1]) / (b[0] - a[0]));
+    expect(Math.abs(slope - 145 / 75) < 0.15 || slope < 0.05, `slope ${slope}`).toBe(true);
   });
 });

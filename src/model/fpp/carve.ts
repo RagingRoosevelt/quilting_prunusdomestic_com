@@ -135,9 +135,7 @@ export function carveFace(f: Face, S: Samples, set: CarveSettings): { done: bool
   const top = [...bins.values()].sort((a, b) => b.length - a.length)[0]!;
   const mean = (cs: Rgb[]): Rgb =>
     [0, 1, 2].map((i) => cs.reduce((a, c) => a + c[i]!, 0) / cs.length) as Rgb;
-  const same = S.pts.filter((s) => near(s.c, mean(top))).length / N;
-  // Mostly hidden background: done only when next to nothing shows (what shows is to be cut round).
-  if (same >= (top[0]![0] === HIDDEN[0] ? 0.99 : P)) return { done: true, cuts: [] };
+  if (S.pts.filter((s) => near(s.c, mean(top))).length / N >= P) return { done: true, cuts: [] };
   const A = Math.abs(area(f.poly));
   const cuts: Cut[] = [];
   for (let deg = 0; deg < 180; deg += 2) {
