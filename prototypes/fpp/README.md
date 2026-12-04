@@ -54,7 +54,7 @@ works) or serve the folder.
   🖌 Paint to drag a section onto patches without numbers (Number painted sections numbers them in
   an order that sews), checked
   as you go. 5 Colours: a palette picked from the picture (k-means, darkest first) or added by hand,
-  painted on by tap or drag (⛔ clears), Fill every patch from the picture (nearest palette colour
+  shown as chips (swatch, code, patch count, × to remove), painted on by tap or drag (⛔ clears), Fill every patch from the picture (nearest palette colour
   to each patch's mean), and patches and finished area per colour. Tools: line (each free end runs on to the next line, toggle), vertex (place, move, join), split, delete, pan, move picture; undo/redo (Ctrl+Z,
   Ctrl+Shift+Z, Ctrl+Y). Snapping per kind (nodes and crossings, grid, lines, in line with lines,
   level or plumb with the nearest node to the side or above or below, line angle in steps, picture edges) with gravity sliders and a

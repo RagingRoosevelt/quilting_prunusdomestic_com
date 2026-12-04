@@ -1224,22 +1224,34 @@
     none.setAttribute('aria-pressed', String(pick === null));
     none.onclick = () => { pick = null; render(); };
     box.append(none);
+    // Each colour as a chip: its swatch and code (pick it), and × (remove it).
+    const counts = new Map();
+    for (const v of Object.values(st.colors)) counts.set(v, (counts.get(v) ?? 0) + 1);
     st.palette.forEach((c, i) => {
+      const chip = document.createElement('span');
+      chip.className = 'cchip';
+      chip.setAttribute('aria-pressed', String(pick === c));
       const b = document.createElement('button');
-      b.className = 'sw';
-      b.style.background = c;
-      b.title = `${c} (right-click to remove)`;
-      b.setAttribute('aria-pressed', String(pick === c));
+      b.className = 'cpick';
+      b.title = `Paint with ${c}`;
+      const dot = document.createElement('span');
+      dot.className = 'dot';
+      dot.style.background = c;
+      b.append(dot, ` ${c}${counts.get(c) ? ` · ${counts.get(c)}` : ''}`);
       b.onclick = () => { pick = c; render(); };
-      b.oncontextmenu = (e) => {
-        e.preventDefault();
+      const x = document.createElement('button');
+      x.className = 'cx';
+      x.textContent = '×';
+      x.title = counts.get(c) ? `Remove ${c} (its ${counts.get(c)} patch${counts.get(c) > 1 ? 'es' : ''} lose their colour)` : `Remove ${c}`;
+      x.onclick = () => {
         save();
         st.palette.splice(i, 1);
         for (const [k, v] of Object.entries(st.colors)) if (v === c) delete st.colors[k];
         if (pick === c) pick = st.palette[0] ?? null;
         render();
       };
-      box.append(b);
+      chip.append(b, x);
+      box.append(chip);
     });
   }
 

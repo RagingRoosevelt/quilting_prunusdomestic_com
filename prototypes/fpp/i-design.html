@@ -19,8 +19,12 @@
       .side:not([data-phase='0']) .p0, .side:not([data-phase='1']) .p1, .side:not([data-phase='2']) .p2, .side:not([data-phase='3']) .p3, .side:not([data-phase='4']) .p4, .side[data-phase='0'] .p12, .side[data-phase='3'] .p12, .side[data-phase='4'] .p12 { display: none; }
       .palette { display: flex; flex-wrap: wrap; gap: 4px; }
       .palette button { min-width: 34px; height: 30px; padding: 0 6px; }
-      .palette button.sw { border: 2px solid #0003; }
-      .palette button.sw[aria-pressed='true'] { outline: 3px solid var(--accent); outline-offset: 1px; }
+      .cchip { display: inline-flex; align-items: stretch; border: 1px solid var(--line); border-radius: 16px; background: #fff; overflow: hidden; }
+      .cchip[aria-pressed='true'] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+      .palette .cchip button { border: 0; border-radius: 0; background: transparent; height: 28px; min-width: 0; font: 12px monospace; }
+      .palette .cchip .cpick { padding: 0 6px 0 8px; display: inline-flex; align-items: center; gap: 4px; }
+      .palette .cchip .cx { padding: 0 8px; border-left: 1px solid var(--line); font: 14px sans-serif; color: #666; }
+      .palette .cchip .cx:hover { background: #fde0e0; color: #b71c1c; }
       .dot { display: inline-block; width: 12px; height: 12px; border-radius: 3px; border: 1px solid #0004; vertical-align: -1px; }
       #svg { touch-action: none; }
       .snap { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; font-size: 13px; }
@@ -129,7 +133,7 @@
           <label style="margin-top:6px">Colours to pick <input type="range" id="kCount" min="2" max="16" /><output id="kCountO"></output></label>
           <div class="row" style="margin-top:6px"><button id="cPick">Pick colours from the picture</button><button id="cFill">Fill every patch from the picture</button></div>
           <div class="row" style="margin-top:6px"><label style="gap:4px">Add a colour <input type="color" id="cAdd" value="#c3292e" /></label><button id="cClear">Clear colours</button><button id="cLabels" aria-pressed="true">Section labels</button></div>
-          <div class="hint">Pick a colour, then tap or drag over patches to colour them; ⛔ clears. Pick colours from the picture finds that many main colours in it (darkest first); Fill every patch gives each patch the one nearest the picture under it. Right-click a colour to remove it. Turn the picture off (or down) under View to see the colours.</div>
+          <div class="hint">Pick a colour, then tap or drag over patches to colour them; ⛔ clears. Pick colours from the picture finds that many main colours in it (darkest first); Fill every patch gives each patch the one nearest the picture under it. × removes a colour (its patches lose it). Turn the picture off (or down) under View to see the colours.</div>
         </div>
         <div>
           <h2>Status</h2>
