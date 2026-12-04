@@ -120,6 +120,9 @@ does, with these changes:
   opacity; the FPP palette tools don't apply. "sections and sewing numbers work as any other FPP
   block. colors are a seperate system from sewing order. like with other data blocks, the user can
   specify if they're defining a day, week, or month data block."
+- Printing FPP data blocks: "if a fpp data block is defined as a day block, then it would print as
+  it's own foundation. if it's a week block or month block, then it would print as a week or month,
+  not as a single day." So a data block's foundation is the whole block it's defined as.
 - The picture's placement is kept relative to the original: "we want to save the picture position
   and scale based on the origional picture the user uplaoded in case they want to upload it again
   to increase resolution, we'll be able to position it in the same position again" (as decided
@@ -296,7 +299,9 @@ no buttons.
 0. **Given** an FPP data block (day, week or month, picked as for other data blocks), **Then** its
    Colour tab is the data blocks' Colour tab (spec 025) with the reference picture's opacity
    added; the palette tools below are for ordinary FPP blocks. Its sections and sewing numbers work
-   as any FPP block's: colours and sewing order are separate.
+   as any FPP block's: colours and sewing order are separate. It prints as the block it's defined
+   as: a day block as one day's foundation, a week or month block as the whole week or month, not
+   day by day.
 1. **Given** the **Colour** tab, **Then** the quilter can pick a number of colours from the picture
    (its main colours, darkest first) or add their own; each colour is a chip with a large swatch,
    its code and its patch count stacked, and a button to remove it (its patches lose it).
@@ -393,8 +398,6 @@ no buttons.
 - Ordinary blocks: should their seam-line tools also stop splitting lines on their own (with a
   Split tool)? Left open; FPP does it now and ordinary blocks don't change (owner, 2026-12-04).
 - Snapping defaults: the prototype's for now; the owner is still trying values.
-- An FPP data block's printout: does each day's block print as its own foundation (with the FPP
-  printing still to be worked out, User Story 2)?
 
 ## Success Criteria
 
