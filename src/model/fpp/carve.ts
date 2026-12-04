@@ -5,7 +5,7 @@
 import type { Pt } from './sew';
 import { area } from './sew';
 import { cross, dist, dot, inPoly, lerp, nearestOn, sub, unit, type Seg } from './geom';
-import { colorAt, hiddenAt, toImg, type Mapping, type Work } from './picture';
+import { colorAt, fromImg, hiddenAt, toImg, type Mapping, type Work } from './picture';
 
 export interface Face {
   key: string;
@@ -177,8 +177,24 @@ export function carveFace(f: Face, S: Samples, set: CarveSettings): { done: bool
   }
   return { done: false, cuts };
 }
-/** Nudge a cut (a step either way, ±2°) onto the strongest picture edge. */
-export function refine(c: Cut, step: number, w: Work, m: Mapping): Cut {
+/**
+ * Nudge a cut (a step either way, ±2°) onto the strongest picture edge, but never so far that the
+ * piece it cuts off is less pure than `set` asks (then the cut stays where it was found).
+ */
+export function refine(c: Cut, S: Samples, set: CarveSettings, w: Work, m: Mapping): Cut {
+  const r = nudge(c, S.step, w, m);
+  if (r === c) return c;
+  const off = S.pts.filter((s) => (r.less ? dot(s.p, r.d) < r.off : dot(s.p, r.d) > r.off));
+  const tol2 = set.tol ** 2;
+  const pure =
+    off.filter(
+      (s) =>
+        (s.c[0] - c.color[0]) ** 2 + (s.c[1] - c.color[1]) ** 2 + (s.c[2] - c.color[2]) ** 2 <=
+        tol2,
+    ).length / Math.max(1, off.length);
+  return pure >= set.purity / 100 ? r : c;
+}
+function nudge(c: Cut, step: number, w: Work, m: Mapping): Cut {
   const th0 = Math.atan2(c.d[1], c.d[0]);
   let best = c,
     bg = gradAlong(c.seg, w, m);
@@ -200,6 +216,68 @@ export function refine(c: Cut, step: number, w: Work, m: Mapping): Cut {
 }
 
 /**
+ * The outline of what shows inside a patch, as block points (for `hug`): pixels that show with a
+ * neighbour that doesn't (hidden, off the picture or outside the patch). A line resting against
+ * what shows always touches one of these, so the inside pixels needn't be looked at.
+ */
+export function shownIn(poly: Pt[], w: Work, m: Mapping): Pt[] {
+  const xs = poly.map((p) => p[0]),
+    ys = poly.map((p) => p[1]);
+  const [ax, ay] = toImg(m, [Math.min(...xs), Math.min(...ys)]),
+    [bx, by] = toImg(m, [Math.max(...xs), Math.max(...ys)]);
+  const x0 = Math.max(0, Math.floor(ax)),
+    y0 = Math.max(0, Math.floor(ay)),
+    x1 = Math.min(w.W - 1, Math.ceil(bx)),
+    y1 = Math.min(w.H - 1, Math.ceil(by));
+  if (x1 < x0 || y1 < y0) return [];
+  const gw = x1 - x0 + 1,
+    gh = y1 - y0 + 1;
+  const on = new Uint8Array(gw * gh);
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++)
+      if ((!w.keep || w.keep[y * w.W + x]) && inPoly(poly, fromImg(m, [x + 0.5, y + 0.5])))
+        on[(y - y0) * gw + (x - x0)] = 1;
+  const at = (x: number, y: number) => x >= 0 && y >= 0 && x < gw && y < gh && on[y * gw + x] === 1;
+  const out: Pt[] = [];
+  for (let y = 0; y < gh; y++)
+    for (let x = 0; x < gw; x++)
+      if (at(x, y) && !(at(x - 1, y) && at(x + 1, y) && at(x, y - 1) && at(x, y + 1)))
+        out.push(fromImg(m, [x0 + x + 0.5, y0 + y + 0.5]));
+  return out;
+}
+/**
+ * A cut of hidden background moved in until it rests against what shows (picture-pixel exact, a few
+ * stray pixels let through), turned up to ±6° to cut off the most: no edge nudge, which can't see
+ * into the hidden part and can swing a long cut into the subject.
+ */
+export function hug(c: Cut, shown: Pt[], m: Mapping): Cut {
+  if (!shown.length) return c;
+  const px = m.frame.w / m.W;
+  const allow = Math.max(3, Math.round(shown.length * 0.005));
+  const A = Math.abs(area(c.face.poly));
+  const th0 = Math.atan2(c.d[1], c.d[0]);
+  let best = c,
+    ba = -1;
+  for (let da = -6; da <= 6; da += 0.5) {
+    const th = th0 + (da * Math.PI) / 180,
+      d: Pt = [Math.cos(th), Math.sin(th)];
+    const pr = shown.map((p) => dot(p, d)).sort((a, b) => a - b);
+    // The line just short of the `allow`-th shown pixel from the cut side.
+    const off = c.less
+      ? pr[Math.min(allow, pr.length - 1)]! - px / 2
+      : pr[Math.max(0, pr.length - 1 - allow)]! + px / 2;
+    const seg = chordAt(c.face.poly, d, off);
+    if (!seg) continue;
+    const a = Math.abs(area(clipHalf(c.face.poly, d, off, c.less)));
+    if (a > ba && a < A * 0.97) {
+      ba = a;
+      best = { ...c, seg, d, off, area: a, frac: a / A };
+    }
+  }
+  return best;
+}
+
+/**
  * Up to `max` cuts over all patches, biggest first: refined, the same cut found again (about the
  * same direction through about the same place) left out, and ones along a line already drawn too.
  * `done` holds the keys of patches already one colour.
@@ -215,20 +293,29 @@ export function carveSuggestions(
 ): { list: Cut[]; done: Set<string> } {
   const blockSize = Math.max(...size);
   const done = new Set<string>();
-  const all: { c: Cut; step: number }[] = [];
+  const all: { c: Cut; S: Samples }[] = [];
   for (const f of faces) {
     if (Math.abs(area(f.poly)) < (size[0] * size[1]) / 2000) continue; // slivers
     const S = samplesOf(f.poly, w, m, blockSize, true);
     const r = carveFace(f, S, set);
     if (r.done) done.add(f.key);
-    for (const c of r.cuts) all.push({ c, step: S.step });
+    for (const c of r.cuts) all.push({ c, S });
   }
   all.sort((a, b) => b.c.area - a.c.area);
   const tol = blockSize / 40;
   const list: Cut[] = [];
-  for (const { c: c0, step } of all) {
+  const shown = new Map<string, Pt[]>();
+  let hugs = 0;
+  for (const { c: c0, S } of all) {
     if (list.length >= max) break;
-    const c = refine(c0, step, w, m);
+    let c: Cut;
+    if (c0.color[0] === HIDDEN[0]) {
+      // Most background cuts settle on the same few lines: fit the biggest few dozen only.
+      if (++hugs > 40) continue;
+      let sh = shown.get(c0.face.key);
+      if (!sh) shown.set(c0.face.key, (sh = shownIn(c0.face.poly, w, m)));
+      c = hug(c0, sh, m);
+    } else c = refine(c0, S, set, w, m);
     const dir = unit(sub(c.seg[1], c.seg[0]))!;
     const mid = lerp(c.seg[0], c.seg[1], 0.5);
     const same = (o: Cut) => {
@@ -243,5 +330,6 @@ export function carveSuggestions(
       continue;
     list.push({ ...c, piece: clipHalf(c.face.poly, c.d, c.off, c.less) });
   }
+  list.sort((a, b) => b.area - a.area); // hugging can change a cut's size
   return { list, done };
 }

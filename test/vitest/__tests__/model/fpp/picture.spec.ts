@@ -111,9 +111,18 @@ describe('FPP picture helpers (spec 056)', () => {
       },
     );
     expect(r.list.length).toBeGreaterThan(0);
-    // Its sides rise 145 px over 75 px (or the base, y 175).
+    // It rests against the triangle: along a side (within 2 px) or the base (y 175).
+    const near = (p: Pt) => {
+      const q: Pt = [p[0] * 20, p[1] * 20];
+      return [0, 1, 2].some((k) => {
+        const a = tri[k]!,
+          b = tri[(k + 1) % 3]!;
+        const t = Math.abs((b[0] - a[0]) * (a[1] - q[1]) - (a[0] - q[0]) * (b[1] - a[1]));
+        return t / Math.hypot(b[0] - a[0], b[1] - a[1]) < 2;
+      });
+    };
     const [a, b] = r.list[0]!.seg;
-    const slope = Math.abs((b[1] - a[1]) / (b[0] - a[0]));
-    expect(Math.abs(slope - 145 / 75) < 0.15 || slope < 0.05, `slope ${slope}`).toBe(true);
+    const mid: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    expect(near(mid) || Math.abs(mid[1] * 20 - 175) < 2, `${String(a)} to ${String(b)}`).toBe(true);
   });
 });
