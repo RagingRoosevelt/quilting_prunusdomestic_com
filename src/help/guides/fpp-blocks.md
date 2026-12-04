@@ -22,6 +22,11 @@ a corner to size it. **Show picture**, **Picture below the patches**, and the pi
 your own view settings. The picture is kept with the block in the project but never prints or shows
 in quilts. Adding the same file again later at another size puts it back in the same place.
 
+To hide a busy background, use **Remove the background**, or paint it yourself with the **Remove**
+and **Keep** brushes (switch back with **Move**). While you paint, the hidden part shows in a color
+you choose, at an opacity you choose, so you can still see what is under it. **Clear the mask**
+shows the whole picture again, and **Hide the background** switches the mask on and off.
+
 **Carve**. The app suggests straight cuts right across a patch that cut off the biggest area of one
 color, working in from the outside. Tap a dashed cut on the block (or its button) to add it.
 **Color range** sets how different a color can be and still count as the same, and **Purity**

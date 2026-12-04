@@ -74,3 +74,34 @@ export function applyMask(
   }
   return c;
 }
+
+const overlays = new Map<string, HTMLCanvasElement>();
+/**
+ * While painting the mask: `color` where the picture is hidden, clear where it's kept (to draw over
+ * the whole picture). Cached by `key`; no key: made fresh (while painting).
+ */
+export function hiddenOverlay(
+  mask: CanvasImageSource,
+  w: number,
+  h: number,
+  color: string,
+  key?: string,
+): HTMLCanvasElement {
+  const k = key && `${key}:${color}`;
+  const hit = k ? overlays.get(k) : undefined;
+  if (hit) return hit;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, w, h);
+  // Kept parts (opaque in the mask) cut out of the color.
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.drawImage(mask, 0, 0, w, h);
+  if (k) {
+    if (overlays.size > 8) overlays.clear();
+    overlays.set(k, c);
+  }
+  return c;
+}

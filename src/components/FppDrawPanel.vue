@@ -64,6 +64,25 @@
           unit=" px"
           @set="(v) => setView({ brush: v })"
         />
+        <template v-if="editor.fppPictureTool !== 'move'">
+          <label class="row items-center no-wrap" style="gap: 8px">
+            <span class="text-caption">Hidden part shows as</span>
+            <input
+              type="color"
+              :value="view.maskColor"
+              aria-label="Mask color"
+              @change="(e) => setView({ maskColor: (e.target as HTMLInputElement).value })"
+            />
+          </label>
+          <SliderRow
+            label="Mask opacity"
+            :value="Math.round(view.maskOpacity * 100)"
+            :min="0"
+            :max="100"
+            unit="%"
+            @set="(v) => setView({ maskOpacity: v / 100 })"
+          />
+        </template>
         <div class="text-caption text-grey-7">
           {{
             editor.fppPictureTool === 'move'

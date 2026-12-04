@@ -15,6 +15,9 @@ export interface FppPrefs {
     mask: boolean;
     /** The mask brush's size, in screen pixels. */
     brush: number;
+    /** While painting the mask: the hidden part shown in this color at this opacity. */
+    maskColor: string;
+    maskOpacity: number;
   };
   /** Gravity `g` in screen pixels (degrees for `angle`). */
   snap: Record<SnapKind, { on: boolean; g: number }> & {
@@ -38,6 +41,8 @@ export const FPP_DEFAULTS: FppPrefs = {
     patchOpacity: 1,
     mask: true,
     brush: 30,
+    maskColor: '#e53935',
+    maskOpacity: 0.5,
   },
   snap: {
     nodes: { on: true, g: 14 },
@@ -106,6 +111,11 @@ export function fppPrefs(raw: unknown): FppPrefs {
       patchOpacity: num(v.patchOpacity, D.view.patchOpacity, [0, 1]),
       mask: bool(v.mask, D.view.mask),
       brush: num(v.brush, D.view.brush, [4, 200]),
+      maskColor:
+        typeof v.maskColor === 'string' && /^#[0-9a-f]{6}$/i.test(v.maskColor)
+          ? v.maskColor
+          : D.view.maskColor,
+      maskOpacity: num(v.maskOpacity, D.view.maskOpacity, [0, 1]),
     },
     snap,
     runOn: bool(r.runOn, D.runOn),
