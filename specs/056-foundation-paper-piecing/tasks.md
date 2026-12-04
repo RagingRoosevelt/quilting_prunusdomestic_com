@@ -38,42 +38,42 @@ splitting, final snapping defaults).
 **Goal**: a quilter makes an FPP block in the wizard and places a reference picture on it.
 **Independent test**: quickstart by-hand 1 and 9.
 
-- [ ] T014 [US0] Add the Standard/FPP `SlidePicker` above the shape picker in `src/components/NewBlockDialog.vue`; FPP makes a seam block with `fpp: {}` via `newBlock` in `src/editor/block-ops.ts` and opens the Draw tab on the Picture step
-- [ ] T015 [US0] Hide the 3D Print tab for FPP blocks and route the Draw and Color tabs to the FPP panels in `src/pages/BlockEditorPage.vue`
-- [ ] T016 [US0] Add `fppStep`, FPP tools, section picker and colour pick to `src/stores/editor.ts`
-- [ ] T017 [US0] Add `src/render/fpp-picture.ts`: decode the block's reference image from the image store, keep an RGBA work image per sha256, invalidate on change
-- [ ] T018 [US0] Picture step in `src/components/FppDrawPanel.vue`: add or replace a picture (downscale choice with preview, stored in the image store, `source` and `frame` kept against the original; same name and pixel size keeps the frame, otherwise a warning), Show picture and Picture below switches, Picture opacity in every step
-- [ ] T019 [US0] `src/components/FppCanvas.vue` on `composables/viewport.ts` and `render/draw-block.ts`: draw the block with the picture above or below at its opacity; in the Picture step a drag handle moves the picture and corner handles scale it (aspect kept), committing `fpp.reference.frame` through `project.change` (one undo step per drag)
+- [X] T014 [US0] Add the Standard/FPP `SlidePicker` above the shape picker in `src/components/NewBlockDialog.vue`; FPP makes a seam block with `fpp: {}` via `newBlock` in `src/editor/block-ops.ts` and opens the Draw tab on the Picture step
+- [X] T015 [US0] Hide the 3D Print tab for FPP blocks and route the Draw and Color tabs to the FPP panels in `src/pages/BlockEditorPage.vue`
+- [X] T016 [US0] Add `fppStep`, FPP tools, section picker and colour pick to `src/stores/editor.ts`
+- [X] T017 [US0] Add `src/render/fpp-picture.ts`: decode the block's reference image from the image store, keep an RGBA work image per sha256, invalidate on change
+- [X] T018 [US0] Picture step in `src/components/FppDrawPanel.vue`: add or replace a picture (downscale choice with preview, stored in the image store, `source` and `frame` kept against the original; same name and pixel size keeps the frame, otherwise a warning), Show picture and Picture below switches, Picture opacity in every step
+- [X] T019 [US0] `src/components/FppCanvas.vue` on `composables/viewport.ts` and `render/draw-block.ts`: draw the block with the picture above or below at its opacity; in the Picture step a drag handle moves the picture and corner handles scale it (aspect kept), committing `fpp.reference.frame` through `project.change` (one undo step per drag)
 
 ## Phase 4: User Story 1 – Draw in steps (P1)
 
 **Goal**: Carve, Detail and drawing tools as prototype I.
 **Independent test**: quickstart by-hand 2 to 4.
 
-- [ ] T020 [US1] Rail tools for FPP blocks in `src/pages/BlockEditorPage.vue`: Line, Vertex, Split, Delete, Clear after Undo/Redo; keys L, V, S, D, H; Escape cancels a drag
-- [ ] T021 [US1] Line, Vertex, Split and Delete gestures in `src/components/FppCanvas.vue` using `model/fpp/graph.ts` and `snap.ts` (gravity from screen px; run-on preview; riders while dragging; outline sliding; drop-on-node joins), every change through `applySeamEdit` and `project.change`
-- [ ] T022 [US1] Canvas overlays in `src/components/FppCanvas.vue`: node markers by kind, snap guides and marker, gravity rings, the readout (snap kind, length, angle)
-- [ ] T023 [US1] Snapping panel (switch and gravity slider per kind with px and inches, angle step, grid spacing, rings switch, values line, reset) and Run lines on switch in `src/components/FppDrawPanel.vue`
-- [ ] T024 [US1] Carve step: suggestions from `model/fpp/carve.ts` cached per drawing, drawn numbered and dashed, hover shows the piece, tap on the canvas or the sidebar entry adds, Suggest cuts switch, Add the biggest, colour range and purity sliders, ticks on one-colour patches, in `FppDrawPanel.vue` and `FppCanvas.vue`
-- [ ] T025 [US1] Detail step: helper list (picture-edge lines tapped to add, fit each drawn line, outline a colour area, none) with their settings, in `FppDrawPanel.vue` and `FppCanvas.vue`
-- [ ] T026 [US1] Status in every step: patches, lines, loose ends; one section (orders) or needs sections and why; crossings and Y junctions (cached per drawing) in `FppDrawPanel.vue`
+- [X] T020 [US1] Rail tools for FPP blocks in `src/pages/BlockEditorPage.vue`: Line, Vertex, Split, Delete, Clear after Undo/Redo; keys L, V, S, D, H; Escape cancels a drag
+- [X] T021 [US1] Line, Vertex, Split and Delete gestures in `src/components/FppCanvas.vue` using `model/fpp/graph.ts` and `snap.ts` (gravity from screen px; run-on preview; riders while dragging; outline sliding; drop-on-node joins), every change through `applySeamEdit` and `project.change`
+- [X] T022 [US1] Canvas overlays in `src/components/FppCanvas.vue`: node markers by kind, snap guides and marker, gravity rings, the readout (snap kind, length, angle)
+- [X] T023 [US1] Snapping panel (switch and gravity slider per kind with px and inches, angle step, grid spacing, rings switch, values line, reset) and Run lines on switch in `src/components/FppDrawPanel.vue`
+- [X] T024 [US1] Carve step: suggestions from `model/fpp/carve.ts` cached per drawing, drawn numbered and dashed, hover shows the piece, tap on the canvas or the sidebar entry adds, Suggest cuts switch, Add the biggest, colour range and purity sliders, ticks on one-colour patches, in `FppDrawPanel.vue` and `FppCanvas.vue`
+- [X] T025 [US1] Detail step: helper list (picture-edge lines tapped to add, fit each drawn line, outline a colour area, none) with their settings, in `FppDrawPanel.vue` and `FppCanvas.vue`
+- [X] T026 [US1] Status in every step: patches, lines, loose ends; one section (orders) or needs sections and why; crossings and Y junctions (cached per drawing) in `FppDrawPanel.vue`
 
 ## Phase 5: User Story 1 – Sections step (P1)
 
 **Goal**: sections and sewing numbers suggested, placed, painted and checked.
 **Independent test**: quickstart by-hand 5.
 
-- [ ] T027 [US1] Suggestion: approach list (hypergraph default, straight cuts, grow), Another, Show suggestion preview (on when the approach changes or Another), Use this suggestion (works out the current one), no-suggestion messages with Switch to Grow sections, in `FppDrawPanel.vue` using `model/fpp/sections.ts`
-- [ ] T028 [US1] Section and number chips (⛔ first; a number shows once its predecessor is placed; picking a section picks its lowest unused number), 🖌 paint switch by the heading, Erase labels switch, Clear labels, Number painted sections, in `FppDrawPanel.vue`
-- [ ] T029 [US1] Tap to place a number and move on; drag to paint or erase; hover or long press a section chip lights its patches; hover a number chip lights that patch, in `FppCanvas.vue`
-- [ ] T030 [US1] Labels sized for the screen and fitted to their patch; section tints; red outlines for a patch that can't be sewn on next or a painted section no order sews; status per section and the join text, in `FppCanvas.vue` and `FppDrawPanel.vue`
+- [X] T027 [US1] Suggestion: approach list (hypergraph default, straight cuts, grow), Another, Show suggestion preview (on when the approach changes or Another), Use this suggestion (works out the current one), no-suggestion messages with Switch to Grow sections, in `FppDrawPanel.vue` using `model/fpp/sections.ts`
+- [X] T028 [US1] Section and number chips (⛔ first; a number shows once its predecessor is placed; picking a section picks its lowest unused number), 🖌 paint switch by the heading, Erase labels switch, Clear labels, Number painted sections, in `FppDrawPanel.vue`
+- [X] T029 [US1] Tap to place a number and move on; drag to paint or erase; hover or long press a section chip lights its patches; hover a number chip lights that patch, in `FppCanvas.vue`
+- [X] T030 [US1] Labels sized for the screen and fitted to their patch; section tints; red outlines for a patch that can't be sewn on next or a painted section no order sews; status per section and the join text, in `FppCanvas.vue` and `FppDrawPanel.vue`
 
 ## Phase 6: User Story 1a – Colour (P1)
 
 **Independent test**: quickstart by-hand 6 and 8.
 
-- [ ] T031 [US1a] `src/components/FppColorPanel.vue` in the Color tab for FPP blocks: colours to pick, Pick colours from the picture (adds project colors named by code, sets `fpp.palette`), Fill every patch from the picture, Add a colour, chips (swatch, code over patch count, × remove clears its patches), ⛔ clear, Section labels switch, Patch colour opacity, status with patch count and finished area per color
-- [ ] T032 [US1a] Patches show no colors in the Draw tab's steps (white; section tints in Sections) in `FppCanvas.vue`
+- [X] T031 [US1a] `src/components/FppColorPanel.vue` in the Color tab for FPP blocks: colours to pick, Pick colours from the picture (adds project colors named by code, sets `fpp.palette`), Fill every patch from the picture, Add a colour, chips (swatch, code over patch count, × remove clears its patches), ⛔ clear, Section labels switch, Patch colour opacity, status with patch count and finished area per color
+- [X] T032 [US1a] Patches show no colors in the Draw tab's steps (white; section tints in Sections) in `FppCanvas.vue`
 - [ ] T033 [US1a] FPP data blocks: the data blocks' Color tab plus Picture opacity, no FPP palette tools; variant drawings edited with the FPP tools and their own `foundation`, in `BlockEditorPage.vue` and `FppDrawPanel.vue`
 
 ## Phase 7: User Story 0 – Sharing and copies (P1/P2)

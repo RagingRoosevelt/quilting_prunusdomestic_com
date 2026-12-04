@@ -2480,6 +2480,7 @@ async function createBlock(
   shape: BlockShape | undefined,
   size: [number, number],
   data: DataKind | undefined,
+  fpp = false,
 ) {
   const made = newBlock(
     name,
@@ -2489,10 +2490,15 @@ async function createBlock(
     project.doc!.project.license,
     shape,
   );
-  const b = data ? { ...made, data: { kind: data } } : made;
+  const b = { ...made, ...(data ? { data: { kind: data } } : {}), ...(fpp ? { fpp: {} } : {}) };
   project.change((d) => void d.project.blocks.push(b));
   editor.blockMode = 'draw';
   editor.blockTool = 'line';
+  // An FPP block starts on its (optional) Picture step (spec 056).
+  if (fpp) {
+    editor.fppStep = 'picture';
+    editor.fppTool = 'line';
+  }
   void router.push(`/project/block/${b.id}`);
 }
 

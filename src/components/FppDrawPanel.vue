@@ -1,0 +1,792 @@
+<template>
+  <!-- An FPP block's Draw tab sidebar (spec 056): its steps and their helpers, snapping, sections
+       and numbers, and what the drawing sews as. -->
+  <div class="fpp-panel column" style="gap: 12px">
+    <SlidePicker v-model="step" :options="STEPS" label="Step" />
+
+    <!-- Picture (optional) -->
+    <template v-if="editor.fppStep === 'picture'">
+      <div class="text-subtitle2">Reference picture</div>
+      <div class="text-caption text-grey-7">
+        Optional: draw over a picture of the design. It never prints or shows in quilts.
+      </div>
+      <q-file
+        v-if="!ro"
+        v-model="file"
+        dense
+        outlined
+        accept="image/*"
+        :label="fpp.reference.value ? 'Replace the picture' : 'Add a picture'"
+        @update:model-value="pickFile"
+      >
+        <template #prepend><q-icon name="image" /></template>
+      </q-file>
+      <template v-if="pending">
+        <q-select
+          v-model="keep"
+          dense
+          outlined
+          emit-value
+          map-options
+          :options="KEEP"
+          label="Keep up to"
+          @update:model-value="previewPending"
+        />
+        <div class="text-caption">{{ pendingInfo }}</div>
+        <div v-if="pendingWarn" class="text-caption text-warning">{{ pendingWarn }}</div>
+        <img v-if="previewUrl" :src="previewUrl" class="preview" alt="Picture preview" />
+        <div class="row" style="gap: 8px">
+          <q-btn unelevated no-caps color="primary" label="Use this picture" @click="use" />
+          <q-btn flat no-caps label="Cancel" @click="cancel" />
+        </div>
+      </template>
+      <div v-else-if="fpp.reference.value" class="text-caption text-grey-7">
+        {{ fpp.reference.value.source.name }}: {{ fpp.reference.value.source.width }} ×
+        {{ fpp.reference.value.source.height }} px, kept at {{ fpp.reference.value.image.width }} ×
+        {{ fpp.reference.value.image.height }}. Drag the middle handle to move it, a corner to size
+        it.
+      </div>
+      <q-toggle
+        :model-value="view.picture"
+        dense
+        label="Show picture"
+        @update:model-value="(v) => setView({ picture: v })"
+      />
+      <q-toggle
+        :model-value="view.below"
+        dense
+        label="Picture below the patches"
+        @update:model-value="(v) => setView({ below: v })"
+      />
+    </template>
+
+    <label v-if="fpp.reference.value" class="row items-center no-wrap" style="gap: 8px">
+      <span class="text-caption">Picture opacity</span>
+      <q-slider
+        :model-value="Math.round(view.pictureOpacity * 100)"
+        :min="0"
+        :max="100"
+        dense
+        class="col"
+        @update:model-value="(v) => setView({ pictureOpacity: (v ?? 50) / 100 })"
+      />
+      <span class="text-caption value">{{ Math.round(view.pictureOpacity * 100) }}%</span>
+    </label>
+
+    <!-- Carve -->
+    <template v-if="editor.fppStep === 'carve'">
+      <div class="text-subtitle2">Carving</div>
+      <q-toggle
+        :model-value="prefs.carve.on"
+        dense
+        label="Suggest cuts"
+        @update:model-value="(v) => setCarve({ on: v })"
+      />
+      <SliderRow
+        label="Colour range"
+        :value="prefs.carve.tol"
+        :min="5"
+        :max="120"
+        @set="(v) => setCarve({ tol: v })"
+      />
+      <SliderRow
+        label="Purity"
+        :value="prefs.carve.purity"
+        :min="60"
+        :max="100"
+        unit="%"
+        @set="(v) => setCarve({ purity: v })"
+      />
+      <div v-if="!fpp.reference.value" class="text-caption text-grey-7">
+        Add a picture in the Picture step to get suggestions.
+      </div>
+      <div v-else-if="prefs.carve.on" class="column" style="gap: 4px">
+        <q-btn
+          v-if="fpp.carve.value.list.length && !ro"
+          dense
+          outline
+          no-caps
+          label="Add the biggest"
+          @click="addSeg(fpp.carve.value.list[0]!.seg)"
+        />
+        <q-btn
+          v-for="(c, i) in fpp.carve.value.list"
+          :key="i"
+          dense
+          flat
+          no-caps
+          align="left"
+          :disable="ro"
+          @click="addSeg(c.seg)"
+        >
+          <span class="chip" :style="{ background: rgb(c.color) }" />
+          {{ i + 1 }}. Cuts off {{ Math.round(c.frac * 100) }}% of its patch
+        </q-btn>
+        <div v-if="!fpp.carve.value.list.length" class="text-caption text-grey-7">
+          No more single-colour areas to cut off at these settings.
+        </div>
+        <div class="text-caption text-grey-7">
+          Straight cuts across a patch that cut off the biggest area of one colour. Tap a dashed
+          cut, or its button, to add it. Patches already one colour get a ✓.
+        </div>
+      </div>
+    </template>
+
+    <!-- Detail -->
+    <template v-if="editor.fppStep === 'detail'">
+      <div class="text-subtitle2">Detail helper</div>
+      <q-select
+        :model-value="prefs.detail.mode"
+        dense
+        outlined
+        emit-value
+        map-options
+        :options="DETAIL"
+        @update:model-value="(v) => setDetail({ mode: v })"
+      />
+      <template v-if="prefs.detail.mode === 'hough'">
+        <q-btn
+          v-for="(l, i) in fpp.detail.value"
+          :key="i"
+          dense
+          flat
+          no-caps
+          align="left"
+          :disable="ro"
+          @click="addSeg(l.seg)"
+        >
+          {{ i + 1 }}. A straight picture edge
+        </q-btn>
+        <div class="text-caption text-grey-7">
+          {{
+            !fpp.reference.value
+              ? 'Add a picture in the Picture step to get suggestions.'
+              : fpp.detail.value.length
+                ? 'Straight edges in the picture, run on to the lines they meet. Tap one to add it.'
+                : 'No straight picture edges left to add.'
+          }}
+        </div>
+      </template>
+      <template v-else-if="prefs.detail.mode === 'fit'">
+        <SliderRow
+          label="Search band"
+          :value="prefs.detail.band"
+          :min="2"
+          :max="40"
+          unit=" px"
+          @set="(v) => setDetail({ band: v })"
+        />
+        <div class="text-caption text-grey-7">
+          Draw roughly along an edge: the line moves onto the straight picture edge within the band.
+        </div>
+      </template>
+      <template v-else-if="prefs.detail.mode === 'outline'">
+        <SliderRow
+          label="Colour range"
+          :value="prefs.detail.tol"
+          :min="5"
+          :max="150"
+          @set="(v) => setDetail({ tol: v })"
+        />
+        <SliderRow
+          label="Simplify"
+          :value="prefs.detail.simp"
+          :min="1"
+          :max="30"
+          unit=" px"
+          @set="(v) => setDetail({ simp: v })"
+        />
+        <div class="text-caption text-grey-7">
+          With the Line tool, tap an area of one colour to outline it with straight lines.
+        </div>
+      </template>
+    </template>
+
+    <!-- Snapping (Carve, Detail) -->
+    <template v-if="editor.fppStep === 'carve' || editor.fppStep === 'detail'">
+      <q-toggle
+        :model-value="prefs.runOn"
+        dense
+        label="Run lines on to the next line"
+        @update:model-value="(v) => fpp.setPrefs('runOn', v)"
+      />
+      <q-expansion-item dense label="Snapping" header-class="text-subtitle2">
+        <div class="column q-py-sm" style="gap: 2px">
+          <template v-for="k in SNAPS" :key="k.k">
+            <q-toggle
+              :model-value="prefs.snap[k.k].on"
+              dense
+              :label="k.name"
+              @update:model-value="(v) => setSnap(k.k, { on: v })"
+            />
+            <SliderRow
+              v-if="prefs.snap[k.k].on"
+              class="q-pl-lg"
+              label=""
+              :value="prefs.snap[k.k].g"
+              :min="k.k === 'angle' ? 1 : 2"
+              :max="k.k === 'angle' ? 22 : 60"
+              :format="k.k === 'angle' ? (v: number) => `±${v}°` : (v: number) => `${v} px`"
+              @set="(v) => setSnap(k.k, { g: v })"
+            />
+            <q-select
+              v-if="k.k === 'angle' && prefs.snap.angle.on"
+              :model-value="prefs.snap.step"
+              dense
+              outlined
+              emit-value
+              map-options
+              class="q-pl-lg"
+              :options="STEP_OPTIONS"
+              @update:model-value="(v) => setSnapExtra({ step: v })"
+            />
+            <q-input
+              v-if="k.k === 'grid' && prefs.snap.grid.on"
+              :model-value="prefs.snap.gridIn"
+              dense
+              outlined
+              type="number"
+              step="0.125"
+              class="q-pl-lg"
+              :label="`Grid spacing (${units})`"
+              @update:model-value="(v) => Number(v) > 0 && setSnapExtra({ gridIn: Number(v) })"
+            />
+          </template>
+          <q-toggle
+            :model-value="prefs.snap.rings"
+            dense
+            label="Show gravity rings while dragging"
+            @update:model-value="(v) => setSnapExtra({ rings: v })"
+          />
+          <div class="text-caption text-grey-7">
+            Gravity is in screen pixels. Nodes win, then grid points, then two guides meeting, then
+            the nearest guide or picture edge.
+          </div>
+        </div>
+      </q-expansion-item>
+    </template>
+
+    <!-- Sections -->
+    <template v-if="editor.fppStep === 'sections'">
+      <div class="text-subtitle2">Suggestion</div>
+      <q-select
+        v-model="pick.approach"
+        dense
+        outlined
+        emit-value
+        map-options
+        :options="APPROACH"
+        @update:model-value="
+          () => {
+            pick.alt = 0;
+            pick.peek = true;
+          }
+        "
+      />
+      <q-toggle
+        :model-value="pick.peek"
+        dense
+        label="Show suggestion"
+        :disable="!fpp.labels.value.size"
+        @update:model-value="(v) => (pick.peek = v)"
+      />
+      <div class="row" style="gap: 6px">
+        <q-btn
+          dense
+          outline
+          no-caps
+          label="Use this suggestion"
+          :disable="ro"
+          @click="useSuggestion"
+        />
+        <q-btn
+          dense
+          flat
+          no-caps
+          label="Another"
+          @click="
+            pick.alt++;
+            pick.peek = true;
+          "
+        />
+        <q-btn
+          dense
+          flat
+          no-caps
+          label="Clear labels"
+          :disable="ro"
+          @click="setFoundation({ sections: [] })"
+        />
+        <q-btn
+          dense
+          flat
+          no-caps
+          label="Number painted sections"
+          :disable="ro || !hasPainted"
+          @click="numberThem"
+        />
+      </div>
+      <div class="row items-center justify-between">
+        <div class="text-subtitle2">Section</div>
+        <q-toggle
+          :model-value="pick.n === null && !pick.erase"
+          dense
+          left-label
+          icon="brush"
+          label="Paint"
+          @update:model-value="(v) => (v ? paintMode() : pickSection(pick.s))"
+        />
+      </div>
+      <div class="chips">
+        <q-btn
+          v-for="s in sectionCount"
+          :key="s"
+          dense
+          no-caps
+          :unelevated="s - 1 === pick.s && !pick.erase"
+          :outline="!(s - 1 === pick.s && !pick.erase)"
+          :color="s - 1 === pick.s && !pick.erase ? 'primary' : undefined"
+          :style="s - 1 === pick.s && !pick.erase ? {} : { color: ink(s - 1) }"
+          :label="LETTERS[s - 1]"
+          @click="pickSection(s - 1)"
+          @mouseenter="pick.hotSection = s - 1"
+          @mouseleave="pick.hotSection = null"
+          @touchstart.passive="hold(s - 1, null)"
+          @touchend="unhold"
+        />
+      </div>
+      <div class="text-subtitle2">Sewing number</div>
+      <div class="chips">
+        <q-btn
+          dense
+          no-caps
+          label="⛔"
+          :unelevated="pick.n === null && !pick.erase"
+          :outline="!(pick.n === null && !pick.erase)"
+          :color="pick.n === null && !pick.erase ? 'primary' : undefined"
+          aria-label="No number: drag to paint the section onto patches"
+          @click="paintMode"
+        />
+        <q-btn
+          v-for="n in shownNumbers"
+          :key="n"
+          dense
+          no-caps
+          :unelevated="n === pick.n && !pick.erase"
+          :outline="!(n === pick.n && !pick.erase)"
+          :color="n === pick.n && !pick.erase ? 'primary' : undefined"
+          :class="{ used: used.has(n) }"
+          :label="`${LETTERS[pick.s]}${n}`"
+          @click="
+            pick.n = n;
+            pick.erase = false;
+          "
+          @mouseenter="hotNumber(n)"
+          @mouseleave="hotNumber(null)"
+          @touchstart.passive="hold(pick.s, n)"
+          @touchend="unhold"
+        />
+      </div>
+      <q-toggle v-model="pick.erase" dense label="Erase labels" />
+      <div class="text-caption text-grey-7">
+        Pick a section, then tap patches in sewing order: each tap places the number and moves on.
+        With ⛔ or Paint, drag over patches to paint the section on without numbers. Hover or press
+        and hold a section to light its patches.
+      </div>
+    </template>
+
+    <!-- Status -->
+    <div class="status q-pa-sm" :class="statusClass">
+      <div v-for="(l, i) in statusLines" :key="i" :class="{ 'text-warning': l.warn }">
+        {{ l.text }}
+      </div>
+      <q-btn
+        v-if="showGrowSwitch"
+        dense
+        outline
+        no-caps
+        class="q-mt-xs"
+        label="Switch to Grow sections"
+        @click="
+          pick.approach = 'grow';
+          pick.alt = 0;
+          pick.peek = true;
+        "
+      />
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import SlidePicker from '@/components/SlidePicker.vue';
+import SliderRow from '@/components/FppSliderRow.vue';
+import type { Fpp } from '@/composables/fpp';
+import { useEditorStore, type FppStep } from '@/stores/editor';
+import type { Foundation, FppReference } from '@/model/schema/block';
+import type { FppPrefs, SnapKind } from '@/model/fpp/prefs';
+import { LETTERS, joinText } from '@/model/fpp/sew';
+import { ordersText } from '@/model/fpp/hyper';
+import { fromSections, numberPainted, usedIn } from '@/model/fpp/sections';
+import { addSeam } from '@/model/fpp/graph';
+import type { Seg } from '@/model/fpp/geom';
+import { SECTION_INKS } from '@/model/fpp/colors';
+import { putImage } from '@/storage/images';
+
+const props = defineProps<{ fpp: Fpp; readonly: boolean; units: string }>();
+const emit = defineEmits<{
+  reference: [r: FppReference];
+  foundation: [f: Foundation, key: string];
+  say: [message: string];
+}>();
+const editor = useEditorStore();
+const pick = editor.fppPick;
+const ro = computed(() => props.readonly);
+const prefs = computed(() => props.fpp.prefs.value);
+const view = computed(() => prefs.value.view);
+
+const STEPS = [
+  { value: 'picture', label: 'Picture' },
+  { value: 'carve', label: 'Carve' },
+  { value: 'detail', label: 'Detail' },
+  { value: 'sections', label: 'Sections' },
+];
+const step = computed({
+  get: () => editor.fppStep,
+  set: (v: string) => (editor.fppStep = v as FppStep),
+});
+const KEEP = [
+  { value: 800, label: '800 px' },
+  { value: 1600, label: '1600 px' },
+  { value: 3200, label: '3200 px' },
+];
+const DETAIL = [
+  { value: 'hough', label: 'Suggest lines along picture edges' },
+  { value: 'fit', label: 'Fit each line I draw to the picture edge' },
+  { value: 'outline', label: 'Tap a colour area to outline it' },
+  { value: 'none', label: 'None' },
+];
+const APPROACH = [
+  { value: 'hyper', label: 'Seam hypergraph (Leake et al.)' },
+  { value: 'cuts', label: 'Straight cuts (fewest sections)' },
+  { value: 'grow', label: 'Grow sections from a patch' },
+];
+const SNAPS: { k: SnapKind; name: string }[] = [
+  { k: 'nodes', name: 'Nodes (corners, ends, crossings)' },
+  { k: 'grid', name: 'Grid points' },
+  { k: 'lines', name: 'Onto lines' },
+  { k: 'align', name: 'In line with other lines' },
+  { k: 'hv', name: 'Level or plumb with the nearest node' },
+  { k: 'angle', name: 'Line angle' },
+  { k: 'edge', name: 'Picture edges' },
+];
+const STEP_OPTIONS = [5, 15, 22.5, 30, 45, 90].map((a) => ({ value: a, label: `every ${a}°` }));
+
+const setView = (v: Partial<FppPrefs['view']>) =>
+  props.fpp.setPrefs('view', { ...view.value, ...v });
+const setCarve = (v: Partial<FppPrefs['carve']>) =>
+  props.fpp.setPrefs('carve', { ...prefs.value.carve, ...v });
+const setDetail = (v: Partial<FppPrefs['detail']>) =>
+  props.fpp.setPrefs('detail', { ...prefs.value.detail, ...v });
+const setSnap = (k: SnapKind, v: Partial<{ on: boolean; g: number }>) =>
+  props.fpp.setPrefs('snap', { ...prefs.value.snap, [k]: { ...prefs.value.snap[k], ...v } });
+const setSnapExtra = (v: Partial<{ step: number; gridIn: number; rings: boolean }>) =>
+  props.fpp.setPrefs('snap', { ...prefs.value.snap, ...v });
+
+const rgb = (c: number[]) => `rgb(${c.map(Math.round).join(',')})`;
+const ink = (s: number) => SECTION_INKS[s % SECTION_INKS.length];
+
+function addSeg(s: Seg) {
+  const g = props.fpp.graph();
+  if (addSeam(g, s[0], s[1])) props.fpp.commit(g);
+}
+
+// --- Picture: read, downscale (picked with a preview), kept against the original ---
+const file = ref<File | null>(null);
+const keep = ref(1600);
+const pending = ref<{ img: HTMLImageElement; name: string } | null>(null);
+const previewUrl = ref('');
+const pendingInfo = ref('');
+const pendingWarn = ref('');
+let previewCanvas: HTMLCanvasElement | null = null;
+function pickFile(f: File | null) {
+  if (!f) return;
+  const url = URL.createObjectURL(f);
+  const img = new Image();
+  img.onload = () => {
+    pending.value = { img, name: f.name };
+    previewPending();
+    URL.revokeObjectURL(url);
+  };
+  img.onerror = () => emit('say', 'That file couldn’t be read as a picture.');
+  img.src = url;
+}
+const sameSource = () => {
+  const r = props.fpp.reference.value,
+    p = pending.value;
+  return (
+    !!r &&
+    !!p &&
+    r.source.name === p.name &&
+    r.source.width === p.img.naturalWidth &&
+    r.source.height === p.img.naturalHeight
+  );
+};
+function previewPending() {
+  const p = pending.value;
+  if (!p) return;
+  const k = Math.min(1, keep.value / Math.max(p.img.naturalWidth, p.img.naturalHeight));
+  const c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(p.img.naturalWidth * k));
+  c.height = Math.max(1, Math.round(p.img.naturalHeight * k));
+  c.getContext('2d')?.drawImage(p.img, 0, 0, c.width, c.height);
+  previewCanvas = c;
+  previewUrl.value = c.toDataURL('image/jpeg', 0.8);
+  pendingInfo.value = `${p.name}: ${p.img.naturalWidth} × ${p.img.naturalHeight} px, kept at ${c.width} × ${c.height}.`;
+  const r = props.fpp.reference.value;
+  pendingWarn.value =
+    r && !sameSource()
+      ? `Not the picture this block was placed on (${r.source.name}, ${r.source.width} × ${r.source.height} px): it will be fitted to the block.`
+      : '';
+}
+function cancel() {
+  pending.value = null;
+  previewUrl.value = '';
+  file.value = null;
+}
+const toBlob = (c: HTMLCanvasElement, type: string, q: number) =>
+  new Promise<Blob | null>((resolve) => c.toBlob(resolve, type, q));
+async function use() {
+  const p = pending.value,
+    c = previewCanvas;
+  if (!p || !c) return;
+  let blob = await toBlob(c, 'image/webp', 0.85);
+  if (!blob || blob.type !== 'image/webp') blob = await toBlob(c, 'image/jpeg', 0.88);
+  if (!blob) return emit('say', 'That picture couldn’t be kept.');
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+  const meta = { type: blob.type, width: c.width, height: c.height };
+  const sha256 = await putImage(bytes, meta);
+  const old = props.fpp.reference.value;
+  // The same original again (name and pixel size): same place and size. Else fitted to the block.
+  let frame = old && sameSource() ? old.frame : null;
+  if (!frame) {
+    const [w, h] = props.fpp.size.value;
+    const aspect = p.img.naturalWidth / p.img.naturalHeight;
+    const rw = Math.min(w, h * aspect),
+      rh = rw / aspect;
+    frame = { x: (w - rw) / 2 / w, y: (h - rh) / 2 / h, w: rw / w, h: rh / h };
+  }
+  emit('reference', {
+    image: { sha256, ...meta },
+    source: { name: p.name.slice(0, 255), width: p.img.naturalWidth, height: p.img.naturalHeight },
+    frame,
+  });
+  cancel();
+}
+
+// --- Sections ---
+const sectionCount = computed(() => {
+  const used = props.fpp.foundation.value?.sections.length ?? 0;
+  return Math.min(26, Math.max(2, used + 1, pick.s + 1));
+});
+const used = computed(() => usedIn(props.fpp.foundation.value, pick.s));
+/** Numbers shown: each once the one before it is placed (1 always; the picked one too). */
+const shownNumbers = computed(() => {
+  const out: number[] = [];
+  const max = Math.max(props.fpp.patches.value.length, pick.n ?? 0);
+  for (let n = 1; n <= max; n++) if (n === 1 || used.value.has(n - 1) || n === pick.n) out.push(n);
+  return out;
+});
+function pickSection(s: number) {
+  pick.s = s;
+  pick.erase = false;
+  pick.n = (props.fpp.foundation.value?.sections[s]?.patches.length ?? 0) + 1;
+}
+function paintMode() {
+  pick.n = null;
+  pick.erase = false;
+}
+function hotNumber(n: number | null) {
+  pick.hotSection = n === null ? null : pick.s;
+  pick.hotNumber = n;
+}
+let holdTimer = 0;
+function hold(s: number, n: number | null) {
+  window.clearTimeout(holdTimer);
+  holdTimer = window.setTimeout(() => {
+    pick.hotSection = s;
+    pick.hotNumber = n;
+  }, 350);
+}
+function unhold() {
+  window.clearTimeout(holdTimer);
+  pick.hotSection = null;
+  pick.hotNumber = null;
+}
+const setFoundation = (f: Foundation) => {
+  pick.peek = false;
+  emit('foundation', f, `fpp-sections-${Date.now()}`);
+};
+const hasPainted = computed(
+  () => !!props.fpp.foundation.value?.sections.some((s) => s.painted?.length),
+);
+function numberThem() {
+  const f = props.fpp.foundation.value;
+  if (!f) return;
+  const r = numberPainted(f, props.fpp.shape.value);
+  setFoundation(r.foundation);
+  if (r.failed.length)
+    emit(
+      'say',
+      `No sewing order found for ${r.failed.map((s) => LETTERS[s]).join(', ')}: those stay unnumbered.`,
+    );
+}
+function useSuggestion() {
+  const s = props.fpp.suggestion.value;
+  if (!s.list) {
+    const name = APPROACH.find((a) => a.value === pick.approach)?.label ?? '';
+    emit(
+      'say',
+      s.gaveUp
+        ? `No suggestion: ${name} gave up on ${props.fpp.patches.value.length} patches. Try “Grow sections from a patch”.`
+        : `No suggestion: ${name} finds no way to sew this design. Try “Grow sections from a patch”.`,
+    );
+    return;
+  }
+  setFoundation(fromSections(s.list));
+  pickSection(0);
+}
+
+// --- Status ---
+const showGrowSwitch = computed(
+  () =>
+    editor.fppStep === 'sections' &&
+    pick.approach !== 'grow' &&
+    !props.fpp.suggestion.value.list &&
+    props.fpp.patches.value.length > 1,
+);
+const statusLines = computed(() => {
+  const out: { text: string; warn?: boolean }[] = [];
+  const st = props.fpp.status.value;
+  if (!st) return out;
+  if (editor.fppStep === 'picture') {
+    const r = props.fpp.reference.value;
+    out.push({
+      text: r
+        ? `${r.source.name} placed. Drag it to move it; drag a corner to size it.`
+        : 'No picture yet. It’s optional: go on to Carve to draw without one.',
+    });
+    return out;
+  }
+  if (editor.fppStep !== 'sections') {
+    out.push({
+      text: `${st.patches} patch${st.patches === 1 ? '' : 'es'}, ${st.lines} line${st.lines === 1 ? '' : 's'}.`,
+    });
+    if (st.loose)
+      out.push({ text: `${st.loose} loose end${st.loose > 1 ? 's' : ''} (orange).`, warn: true });
+    if (editor.fppStep === 'carve' && props.fpp.carve.value.done.size)
+      out.push({
+        text: `${props.fpp.carve.value.done.size} of ${st.patches} patches are one colour (✓).`,
+      });
+    const a = st.analysis;
+    if (a)
+      out.push(
+        a.ok
+          ? { text: `✓ Sews as one section (${ordersText(a.count)}).` }
+          : {
+              text: `Needs sections (${a.why === 'overlap' ? 'seams overlap' : 'seams form a cycle'}): the Sections step suggests them.`,
+            },
+      );
+    if (st.crossings)
+      out.push({
+        text: `${st.crossings} crossing${st.crossings > 1 ? 's' : ''}: seams must end in a T.`,
+        warn: true,
+      });
+    return out;
+  }
+  const f = props.fpp;
+  const labels = f.labels.value;
+  if (!labels.size || pick.peek) {
+    const s = f.suggestion.value;
+    if (!s.list)
+      out.push({
+        text: s.gaveUp
+          ? `This approach gave up on ${st.patches} patches (too many to search). Try “Grow sections from a patch”, or label patches yourself.`
+          : 'This approach finds no way to sew it: some patch can only be reached by a set-in seam. Add lines in Detail, try another approach, or label patches yourself.',
+        warn: true,
+      });
+    else {
+      out.push({
+        text: `Suggestion: ${s.list.length} section${s.list.length > 1 ? 's' : ''}. Use it, or label patches yourself.`,
+      });
+    }
+    return out;
+  }
+  const unl = st.patches - labels.size;
+  if (unl > 0)
+    out.push({ text: `${unl} patch${unl > 1 ? 'es' : ''} without a label.`, warn: true });
+  const r = f.sectionReport.value;
+  f.checks.value.forEach((c, i) => {
+    const L = LETTERS[c.s];
+    if (c.painted)
+      out.push({
+        text: `${L}: ${c.order.length} patches, ${c.painted} without a number: ${c.sews === null ? 'too big to check quickly' : c.sews ? 'it sews in some order' : 'no sewing order works for it (red)'}.`,
+        warn: c.sews === false,
+      });
+    else {
+      const bad = r?.each[i]?.steps.find((x) => !x.ok);
+      out.push({
+        text: `${L}: ${c.order.length} patch${c.order.length > 1 ? 'es' : ''}${bad ? `, ${L}${c.order.indexOf(bad.id) + 1} can’t be sewn on next (red)` : ', sews in order'}.`,
+        warn: !!bad,
+      });
+    }
+  });
+  if (r && r.each.every((e, i) => e.ok || f.checks.value[i]?.painted))
+    out.push(
+      r.tree === null
+        ? { text: 'The sections don’t join two at a time along straight lines.', warn: true }
+        : { text: `✓ ${joinText(r.tree)}` },
+    );
+  return out;
+});
+const statusClass = computed(() => (statusLines.value.some((l) => l.warn) ? 'warnish' : 'ok'));
+</script>
+
+<style scoped>
+.preview {
+  max-width: 100%;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+}
+.chip {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  margin-right: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.25);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.chips .used {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.value {
+  min-width: 3em;
+  text-align: right;
+}
+.status {
+  border-radius: 6px;
+  font-size: 13px;
+  background: rgba(0, 0, 0, 0.04);
+}
+.status.ok {
+  background: rgba(46, 125, 50, 0.1);
+}
+.status.warnish {
+  background: rgba(239, 108, 0, 0.1);
+}
+</style>

@@ -31,6 +31,22 @@ export type BlockTool =
 
 export type LayoutTool = 'swap-strips' | 'strip-style';
 
+/** FPP blocks (spec 056): the Draw tab's steps and tools. */
+export type FppStep = 'picture' | 'carve' | 'detail' | 'sections';
+export type FppTool = 'line' | 'vertex' | 'split' | 'delete' | 'pan';
+export type FppApproach = 'hyper' | 'cuts' | 'grow';
+export interface FppPick {
+  s: number;
+  /** null: painting without numbers (⛔). */
+  n: number | null;
+  erase: boolean;
+  approach: FppApproach;
+  alt: number;
+  peek: boolean;
+  hotSection: number | null;
+  hotNumber: number | null;
+}
+
 export const BLOCK_TOOLS: Tool[] = ['set', 'rotate', 'flip', 'erase', 'split', 'find'];
 export const COLOR_TOOLS: Tool[] = ['paint', 'spray', 'swap', 'eyedropper'];
 
@@ -83,6 +99,23 @@ export const useEditorStore = defineStore('editor', () => {
     numbers: true,
     line: true,
   });
+  /** FPP blocks (spec 056): the Draw tab's step and tool. */
+  const fppStep = ref<FppStep>('picture');
+  const fppTool = ref<FppTool>('line');
+  /** Sections step: the picked section and number (null: painting without numbers, ⛔), erasing,
+   *  the suggestion's approach and alternative, previewing it, and what a picker hover lights. */
+  const fppPick = reactive<FppPick>({
+    s: 0,
+    n: 1,
+    erase: false,
+    approach: 'hyper',
+    alt: 0,
+    peek: false,
+    hotSection: null,
+    hotNumber: null,
+  });
+  /** Colour tab: the chip painting with (null: ⛔, clears). */
+  const fppColor = ref<string | null>(null);
   /** The month data block variant shown in the block editor (days; null: its own, the 31). */
   const blockVariant = ref<number | null>(null);
   /** A data quilt's next number to place (1-based, spec 025). */
@@ -167,6 +200,10 @@ export const useEditorStore = defineStore('editor', () => {
     coloringOf,
     data,
     blockVariant,
+    fppStep,
+    fppTool,
+    fppPick,
+    fppColor,
     dataNext,
     dataHot,
     dataSel,

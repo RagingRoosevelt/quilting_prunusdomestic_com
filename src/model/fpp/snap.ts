@@ -26,9 +26,9 @@ export interface Snapped {
 }
 export interface SnapOptions {
   /** The other ends of the line being drawn or the lines of the node being moved. */
-  froms?: Pt[];
+  froms?: Pt[] | undefined;
   /** Nodes (and their lines) to leave out: the node being moved and its riders. */
-  skip?: Set<string>;
+  skip?: Set<string> | undefined;
   /** The strongest picture edge within r of p, if any. */
   edge?: ((p: Pt, r: number) => Pt | null) | undefined;
 }

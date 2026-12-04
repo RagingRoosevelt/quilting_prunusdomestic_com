@@ -14,7 +14,7 @@
         />
         <q-tab v-if="!libraryView" name="color" icon="palette" label="Color" />
         <q-tab name="print" icon="print" label="Print" />
-        <q-tab name="print3d" icon="view_in_ar" label="3D Print" />
+        <q-tab v-if="!isFpp" name="print3d" icon="view_in_ar" label="3D Print" />
       </q-tabs>
       <HelpLink v-bind="BLOCK_HELP[editor.blockMode] ?? BLOCK_HELP.draw!" />
       <q-btn
@@ -83,7 +83,48 @@
           <q-separator />
           <PrintZoom />
         </template>
-        <template v-if="editor.blockMode === 'draw' || editor.blockMode === 'color'">
+        <template v-if="isFpp && editor.blockMode === 'draw'">
+          <q-separator />
+          <q-btn
+            v-for="t in FPP_TOOLS"
+            :key="t.id"
+            :flat="editor.fppTool !== t.id"
+            :unelevated="editor.fppTool === t.id"
+            :color="editor.fppTool === t.id ? 'primary' : undefined"
+            dense
+            :icon="t.icon"
+            :aria-label="t.label"
+            :disable="ro && t.id !== 'pan'"
+            @click="editor.fppTool = t.id"
+          >
+            <q-tooltip anchor="center right" self="center left">{{ t.label }}</q-tooltip>
+          </q-btn>
+          <q-btn
+            flat
+            dense
+            icon="layers_clear"
+            aria-label="Clear lines"
+            :disable="ro"
+            @click="clearFpp"
+          >
+            <q-tooltip anchor="center right" self="center left">Clear lines</q-tooltip>
+          </q-btn>
+        </template>
+        <template v-else-if="isFpp && editor.blockMode === 'color' && !stored?.data">
+          <q-separator />
+          <q-btn
+            :flat="editor.fppTool !== 'pan'"
+            :unelevated="editor.fppTool === 'pan'"
+            :color="editor.fppTool === 'pan' ? 'primary' : undefined"
+            dense
+            icon="pan_tool"
+            aria-label="Pan"
+            @click="editor.fppTool = editor.fppTool === 'pan' ? 'line' : 'pan'"
+          >
+            <q-tooltip anchor="center right" self="center left">Pan</q-tooltip>
+          </q-btn>
+        </template>
+        <template v-else-if="editor.blockMode === 'draw' || editor.blockMode === 'color'">
           <q-separator />
           <q-btn
             v-for="t in tools"
@@ -110,6 +151,22 @@
         :target="printTarget"
       />
       <StlPreview v-else-if="editor.blockMode === 'print3d'" :stl="stl" />
+      <div v-else-if="fppCanvas" class="col relative-position">
+        <FppCanvas
+          v-model:view="view"
+          :fpp="fpp"
+          :doc="viewDoc"
+          :block="block"
+          :mode="editor.blockMode === 'color' ? 'color' : 'draw'"
+          :coloring-id="coloringId"
+          :readonly="ro"
+          :class="{ gray: gray }"
+          @frame="onFrame"
+          @foundation="onFoundation"
+          @paint="onFppPaint"
+          @say="say"
+        />
+      </div>
       <div v-else class="col relative-position">
         <BlockCanvas
           v-model:view="view"
@@ -158,8 +215,17 @@
           :readonly="ro"
           class="q-mb-md"
         />
+        <FppDrawPanel
+          v-if="isFpp && editor.blockMode === 'draw'"
+          :fpp="fpp"
+          :readonly="ro"
+          :units="units"
+          @reference="onReference"
+          @foundation="onFoundation"
+          @say="say"
+        />
         <BlockInspector
-          v-if="editor.blockMode === 'draw'"
+          v-else-if="editor.blockMode === 'draw'"
           :block="block"
           :settings="settings"
           :selection="selection"
@@ -171,7 +237,20 @@
           @settings="saveSettings"
           @op="onOp"
         />
-        <div v-else-if="editor.blockMode === 'color'" class="column">
+        <FppColorPanel
+          v-if="isFpp && editor.blockMode === 'color' && !stored?.data"
+          :fpp="fpp"
+          :doc="viewDoc"
+          :block="block"
+          :coloring-id="coloringId"
+          :readonly="ro"
+          :units="units"
+          class="q-mb-md"
+          @add="onFppAdd"
+          @fill="onFppFill"
+          @remove="onFppRemove"
+        />
+        <div v-if="editor.blockMode === 'color'" class="column">
           <q-toggle v-model="gray" dense label="View grayscale" class="q-mb-sm" />
           <q-expansion-item
             :model-value="open('Colorings')"
@@ -286,6 +365,15 @@ import { useQuasar } from 'quasar';
 import { computed, onBeforeUnmount, onMounted, ref, watch, watchEffect } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import BlockCanvas from '@/components/BlockCanvas.vue';
+import FppCanvas from '@/components/FppCanvas.vue';
+import FppDrawPanel from '@/components/FppDrawPanel.vue';
+import FppColorPanel from '@/components/FppColorPanel.vue';
+import { useFpp } from '@/composables/fpp';
+import { itemId } from '@/model/identity';
+import { hexOf, type Rgb } from '@/model/fpp/colours';
+import type { Foundation, FppFrame, FppReference } from '@/model/schema/block';
+import type { Color } from '@/model/schema/palette';
+import type { FppTool } from '@/stores/editor';
 import BlockInspector from '@/components/BlockInspector.vue';
 import DetailsPanel from '@/components/DetailsPanel.vue';
 import PaletteTray from '@/components/PaletteTray.vue';
@@ -325,7 +413,7 @@ import { usePaletteOffer } from '@/composables/palette-offer';
 import { isLibraryItem, projectColorings, toUnits } from '@/model/library-items';
 import { useLibraryBlockActions } from '@/composables/library-block-actions';
 import type { Pt } from '@/model/geometry/path';
-import type { Block, Drawing } from '@/model/schema/block';
+import type { Block, Drawing, SeamBlock } from '@/model/schema/block';
 import type { RrqDoc } from '@/model/schema/project';
 import type { View } from '@/render/draw';
 import { blockThumbnail } from '@/render/thumbnail';
@@ -426,6 +514,111 @@ watch(
   },
 );
 const notSeam = computed(() => !!anyBlock.value && !stored.value);
+
+// --- FPP blocks (spec 056) ---
+const isFpp = computed(() => !!stored.value?.fpp);
+/** The FPP canvas: the Draw tab, and the Colour tab of FPP blocks that aren't data blocks. */
+const fppCanvas = computed(
+  () =>
+    isFpp.value &&
+    (editor.blockMode === 'draw' || (editor.blockMode === 'color' && !stored.value?.data)),
+);
+const fpp = useFpp({
+  block: () => (isFpp.value ? block.value : undefined),
+  apply: (d) => applyDrawing(d),
+});
+const FPP_TOOLS: { id: FppTool; icon: string; label: string }[] = [
+  { id: 'line', icon: 'horizontal_rule', label: 'Line (L)' },
+  { id: 'vertex', icon: 'scatter_plot', label: 'Vertex (V)' },
+  { id: 'split', icon: 'content_cut', label: 'Split (S)' },
+  { id: 'delete', icon: ERASER, label: 'Delete (D)' },
+  { id: 'pan', icon: 'pan_tool', label: 'Pan (H)' },
+];
+const say = (message: string) => $q.notify({ message, timeout: 2500 });
+/** Change this FPP block (its fpp record and foundation) as one undo step per `key`. */
+function changeFpp(fn: (b: SeamBlock) => void, key?: string) {
+  const id = stored.value!.id;
+  project.change(
+    (d) => {
+      const b = d.project.blocks.find((x) => x.id === id);
+      if (b?.kind === 'seam') fn(b);
+    },
+    key ? { coalesce: key } : undefined,
+  );
+}
+function onFrame(f: FppFrame, key: string) {
+  changeFpp((b) => {
+    if (b.fpp?.reference) b.fpp.reference.frame = f;
+  }, key);
+}
+function onReference(r: FppReference) {
+  changeFpp((b) => {
+    b.fpp = { ...(b.fpp ?? {}), reference: r };
+  });
+}
+function onFoundation(f: Foundation, key: string) {
+  const days = variantDays.value;
+  changeFpp((b) => {
+    const target = days ? b.data?.variants?.find((v) => v.days === days) : b;
+    if (!target) return;
+    if (f.sections.length) target.foundation = f;
+    else delete target.foundation;
+  }, key);
+}
+function clearFpp() {
+  applyDrawing({ nodes: [], segments: [] });
+}
+function onFppPaint(patchId: string, color: string | null, key: string) {
+  const cid = coloringId.value;
+  if (!cid || ro.value) return;
+  changeFpp((b) => {
+    const c = b.colorings.find((x) => x.id === cid);
+    if (!c) return;
+    if (color) c.fills[patchId] = { color };
+    else delete c.fills[patchId];
+  }, key);
+}
+function onFppAdd(rgbs: Rgb[], replace: boolean) {
+  const id = stored.value!.id;
+  project.change((d) => {
+    const b = d.project.blocks.find((x) => x.id === id);
+    if (b?.kind !== 'seam') return;
+    const colors = d.project.palette.colors;
+    const ids = rgbs.map((rgb) => {
+      const same = colors.find((c) => !c.source && c.rgb.every((v, i) => v === rgb[i]));
+      if (same) return same.id;
+      const c: Color = {
+        id: itemId(appSettings.settings.author),
+        notecard: { name: hexOf(rgb) },
+        rgb,
+        ...(appSettings.settings.author ? { author: appSettings.settings.author } : {}),
+      };
+      colors.push(c);
+      return c.id;
+    });
+    const before = replace ? [] : (b.fpp?.palette ?? []);
+    b.fpp = { ...(b.fpp ?? {}), palette: [...new Set([...before, ...ids])].slice(0, 64) };
+  });
+  editor.fppColor =
+    stored.value?.fpp?.palette?.[replace ? 0 : stored.value.fpp.palette.length - 1] ?? null;
+}
+function onFppFill(fills: Record<string, string>) {
+  const cid = coloringId.value;
+  if (!cid) return;
+  changeFpp((b) => {
+    const c = b.colorings.find((x) => x.id === cid);
+    if (c) for (const [p, color] of Object.entries(fills)) c.fills[p] = { color };
+  });
+}
+function onFppRemove(colorId: string) {
+  changeFpp((b) => {
+    if (b.fpp?.palette) b.fpp.palette = b.fpp.palette.filter((x) => x !== colorId);
+    for (const c of b.colorings)
+      for (const [p, f] of Object.entries(c.fills))
+        if (f && 'color' in f && f.color === colorId) delete c.fills[p];
+  });
+  if (editor.fppColor === colorId) editor.fppColor = stored.value?.fpp?.palette?.[0] ?? null;
+}
 watch(
   anyBlock,
   (b) => {
@@ -440,6 +633,7 @@ watchEffect(() => {
   if (libraryView.value && (editor.blockMode === 'draw' || editor.blockMode === 'color'))
     editor.blockMode = 'details';
   else if (anyBlock.value?.colorVariant && editor.blockMode === 'draw') editor.blockMode = 'color';
+  else if (isFpp.value && editor.blockMode === 'print3d') editor.blockMode = 'draw';
 });
 const offerPalette = usePaletteOffer();
 /** The Help topic for each editor tab. */
@@ -771,6 +965,18 @@ function removeColoring(id: string) {
 function onKey(e: KeyboardEvent) {
   if ((e.target as HTMLElement | null)?.closest('input, textarea')) return;
   if (!block.value || ro.value || editor.blockMode !== 'draw') return;
+  if (isFpp.value) {
+    const k = e.key.toLowerCase();
+    const map: Record<string, FppTool> = {
+      l: 'line',
+      v: 'vertex',
+      s: 'split',
+      d: 'delete',
+      h: 'pan',
+    };
+    if (!e.ctrlKey && !e.metaKey && !e.altKey && map[k]) editor.fppTool = map[k];
+    return;
+  }
   if ((e.key === 'Delete' || e.key === 'Backspace') && selection.value.size) {
     e.preventDefault();
     onOp({ kind: 'delete' });

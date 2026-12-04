@@ -7,6 +7,19 @@
       <q-card-section class="text-h6">New block</q-card-section>
       <q-card-section class="column q-pt-none" style="gap: 12px">
         <q-input v-model="name" dense outlined autofocus label="Name" @keyup.enter="ok" />
+        <!-- Spec 056: an FPP block is drawn over a picture, in steps, and sewn in sections. -->
+        <SlidePicker
+          v-model="type"
+          :options="[
+            { value: 'standard', label: 'Standard' },
+            { value: 'fpp', label: 'FPP' },
+          ]"
+          label="Block type"
+        />
+        <div v-if="type === 'fpp'" class="text-caption text-grey-7 q-mt-n-sm">
+          Foundation paper piecing: drawn with straight seams, over a picture if you like, and sewn
+          in numbered sections. The type stays with the block.
+        </div>
         <div class="nb-shapes" role="radiogroup" aria-label="Shape">
           <button
             v-for="c in CHOICES"
@@ -79,6 +92,7 @@ const emit = defineEmits<{
     shape: BlockShape | undefined,
     size: [number, number],
     data: DataKind | undefined,
+    fpp: boolean,
   ];
 }>();
 
@@ -88,6 +102,7 @@ const units = ref<'in' | 'cm'>('in');
 const shape = ref<BlockShape | undefined>();
 const size = ref<[number, number]>([10, 10]);
 const dataOn = ref(false);
+const type = ref('standard');
 const kind = ref<DataKind>('month');
 
 /** Picture points in a 40 × 40 box, the shape centered at its own proportions. */
@@ -126,6 +141,7 @@ function show(defaultName: string, u: 'in' | 'cm') {
   units.value = u;
   pick(undefined);
   dataOn.value = false;
+  type.value = 'standard';
   open.value = true;
 }
 function ok() {
@@ -136,6 +152,7 @@ function ok() {
     shape.value,
     size.value,
     dataOn.value ? kind.value : undefined,
+    type.value === 'fpp',
   );
 }
 
