@@ -117,7 +117,9 @@ does, with these changes:
 - FPP data blocks: "FPP data block will blend the color tab that other data blocks use with the FPP
   color tab. the only thing we need from the FPP color tab is the reference image opacity." So an
   FPP data block's Colour tab is the data blocks' one (spec 025) plus the reference picture's
-  opacity; the FPP palette tools don't apply.
+  opacity; the FPP palette tools don't apply. "sections and sewing numbers work as any other FPP
+  block. colors are a seperate system from sewing order. like with other data blocks, the user can
+  specify if they're defining a day, week, or month data block."
 - The picture's placement is kept relative to the original: "we want to save the picture position
   and scale based on the origional picture the user uplaoded in case they want to upload it again
   to increase resolution, we'll be able to position it in the same position again" (as decided
@@ -291,9 +293,10 @@ no buttons.
 
 ### User Story 1a - Colour an FPP block (Priority: P1)
 
-0. **Given** an FPP data block, **Then** its Colour tab is the data blocks' Colour tab (spec 025)
-   with the reference picture's opacity added; the palette tools below are for ordinary FPP
-   blocks.
+0. **Given** an FPP data block (day, week or month, picked as for other data blocks), **Then** its
+   Colour tab is the data blocks' Colour tab (spec 025) with the reference picture's opacity
+   added; the palette tools below are for ordinary FPP blocks. Its sections and sewing numbers work
+   as any FPP block's: colours and sewing order are separate.
 1. **Given** the **Colour** tab, **Then** the quilter can pick a number of colours from the picture
    (its main colours, darkest first) or add their own; each colour is a chip with a large swatch,
    its code and its patch count stacked, and a button to remove it (its patches lose it).
@@ -365,7 +368,7 @@ no buttons.
   original at another resolution puts it in the same place at the same size; a mismatch warns but
   never blocks.
 - **FR-005a**: The New block wizard MUST show a sliding switch for the block type (Standard or FPP)
-  right above the shape (not in a block's Details: the type is fixed). The Data block switch stays for both types.
+  right above the shape (not in a block's Details: the type is fixed). The Data block switch stays for both types, with its day, week or month choice.
 - **FR-007**: An FPP block MUST stay FPP and an ordinary block ordinary (no converting). An FPP
   block's shape MUST be changeable only by making a copy in another shape, its seams stretched and
   cut to fit.
@@ -390,8 +393,8 @@ no buttons.
 - Ordinary blocks: should their seam-line tools also stop splitting lines on their own (with a
   Split tool)? Left open; FPP does it now and ordinary blocks don't change (owner, 2026-12-04).
 - Snapping defaults: the prototype's for now; the owner is still trying values.
-- An FPP data block: its Colour tab is settled (above). Do sections and sewing numbers apply to it
-  as to any FPP block, and does each day's block print as its own foundation?
+- An FPP data block's printout: does each day's block print as its own foundation (with the FPP
+  printing still to be worked out, User Story 2)?
 
 ## Success Criteria
 
