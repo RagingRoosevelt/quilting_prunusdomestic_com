@@ -114,6 +114,14 @@ does, with these changes:
   as a toggle for FPP too", so FPP blocks can be data blocks as well. The switch is only in the
   New block wizard: "we don't need to be able to change type in the details, you can scratch that
   part".
+- FPP data blocks: "FPP data block will blend the color tab that other data blocks use with the FPP
+  color tab. the only thing we need from the FPP color tab is the reference image opacity." So an
+  FPP data block's Colour tab is the data blocks' one (spec 025) plus the reference picture's
+  opacity; the FPP palette tools don't apply.
+- The picture's placement is kept relative to the original: "we want to save the picture position
+  and scale based on the origional picture the user uplaoded in case they want to upload it again
+  to increase resolution, we'll be able to position it in the same position again" (as decided
+  2026-11-28, now with the canvas handles: what the handles set is stored against the original).
 
 ## Today
 
@@ -168,10 +176,11 @@ above the design and still draw and select seams, then hide it.
    quilts.
 4a. **Given** a picture to use as the reference, **When** it's imported, **Then** the quilter picks
    how far it's downscaled, seeing a preview at that size before committing, and can crop it.
-4b. **Given** a reference image, **Then** the block keeps its crop and placement in terms of the
-   original file (its file name and size in pixels, the crop within it, and where it sits on the
-   block). **When** the quilter imports the original again with another resolution, **Then** the
-   new picture takes the same crop and placement. A picture whose file name or pixel size differs
+4b. **Given** a reference image, **Then** the block keeps its crop, position and scale in terms of
+   the original file the quilter uploaded (its file name and size in pixels, the crop within it,
+   and where and how big it sits on the block, as set by the canvas handles), not of the
+   downscaled copy. **When** the quilter imports the original again with another resolution, **Then** the
+   new picture takes the same crop, position and scale. A picture whose file name or pixel size differs
    from the original's is still used, with a warning saying which differs.
 5. **Given** an FPP block with a reference image, **When** it's exported as a `.rrqbl` or added to
    My library, **Then** the quilter is asked whether to include the reference image; without it,
@@ -282,6 +291,9 @@ no buttons.
 
 ### User Story 1a - Colour an FPP block (Priority: P1)
 
+0. **Given** an FPP data block, **Then** its Colour tab is the data blocks' Colour tab (spec 025)
+   with the reference picture's opacity added; the palette tools below are for ordinary FPP
+   blocks.
 1. **Given** the **Colour** tab, **Then** the quilter can pick a number of colours from the picture
    (its main colours, darkest first) or add their own; each colour is a chip with a large swatch,
    its code and its patch count stacked, and a button to remove it (its patches lose it).
@@ -348,9 +360,10 @@ no buttons.
   out by default, with a choice. Transparency and above or below are the quilter's view settings
   (app settings).
 - **FR-006a**: Importing a reference picture MUST let the quilter choose its downscaling, with a
-  preview before committing, and crop it. The block MUST keep the crop and placement relative to the
-  original file (recognized by file name and pixel size), so re-importing the original at another
-  resolution keeps them; a mismatch warns but never blocks.
+  preview before committing, and crop it. The block MUST keep the crop, position and scale relative
+  to the original uploaded file (recognized by file name and pixel size), so re-importing the
+  original at another resolution puts it in the same place at the same size; a mismatch warns but
+  never blocks.
 - **FR-005a**: The New block wizard MUST show a sliding switch for the block type (Standard or FPP)
   right above the shape (not in a block's Details: the type is fixed). The Data block switch stays for both types.
 - **FR-007**: An FPP block MUST stay FPP and an ordinary block ordinary (no converting). An FPP
@@ -377,8 +390,8 @@ no buttons.
 - Ordinary blocks: should their seam-line tools also stop splitting lines on their own (with a
   Split tool)? Left open; FPP does it now and ordinary blocks don't change (owner, 2026-12-04).
 - Snapping defaults: the prototype's for now; the owner is still trying values.
-- An FPP data block: how do the data tools (numerals, variants, spec 025) work with sections and
-  sewing numbers, and does each day's block print as its own foundation?
+- An FPP data block: its Colour tab is settled (above). Do sections and sewing numbers apply to it
+  as to any FPP block, and does each day's block print as its own foundation?
 
 ## Success Criteria
 
