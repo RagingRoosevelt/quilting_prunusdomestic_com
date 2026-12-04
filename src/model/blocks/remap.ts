@@ -157,7 +157,7 @@ export interface Section {
 
 /**
  * Foundation sections: drop vanished patches (numbered or painted); flag sections whose patches
- * changed; drop sections left empty.
+ * changed; drop trailing sections left empty (letters go by place).
  */
 export function remapSections(sections: Section[], assignments: Assignment[]): Section[] {
   const kept = new Set(assignments.map((a) => a.id));
@@ -166,7 +166,6 @@ export function remapSections(sections: Section[], assignments: Assignment[]): S
   for (const s of sections) {
     const patches = s.patches.filter((p) => kept.has(p));
     const painted = s.painted?.filter((p) => kept.has(p));
-    if (!patches.length && !painted?.length) continue;
     const all = [...s.patches, ...(s.painted ?? [])];
     const review =
       s.needsReview ||
@@ -181,5 +180,8 @@ export function remapSections(sections: Section[], assignments: Assignment[]): S
       ...(review ? { needsReview: true } : {}),
     });
   }
+  // A section's letter is its place: empty sections between stay; trailing ones go.
+  while (out.length && !out[out.length - 1]!.patches.length && !out[out.length - 1]!.painted)
+    out.pop();
   return out;
 }

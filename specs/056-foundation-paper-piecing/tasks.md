@@ -14,7 +14,7 @@ splitting, final snapping defaults).
 
 ## Phase 1: Setup
 
-- [ ] T001 Create `src/model/fpp/index.ts` re-exporting the FPP model modules, and `test/vitest/__tests__/model/fpp/` with a `fixtures.ts` of the prototype's sample blocks (Log Cabin, Flying Geese, Sawtooth, Kaleidoscope, Square in a Square, Tumbling) and the owner's 85-patch drawing (from `fpp-block(1).json`, lines only, no picture) as block-normalized drawings
+- [X] T001 Create `src/model/fpp/index.ts` re-exporting the FPP model modules, and `test/vitest/__tests__/model/fpp/` with a `fixtures.ts` of the prototype's sample blocks (Log Cabin, Flying Geese, Sawtooth, Kaleidoscope, Square in a Square, Tumbling) and the owner's 85-patch drawing (from `fpp-block(1).json`, lines only, no picture) as block-normalized drawings
 
 ## Phase 2: Foundational (format, settings, model)
 
@@ -23,13 +23,13 @@ splitting, final snapping defaults).
 - [X] T004 [P] Bump `BLOCK_VERSION` to 6 in `src/model/block-file.ts` and `LIBRARY_VERSION` to 10 in `src/model/schema/library.ts` with identity migrations; update `public/schemas/formats.json`; regenerate `public/schemas/rrq.v15.json` (`npm run schema`)
 - [X] T005 Keep `foundation.sections[].painted` in step with patch edits in `src/model/blocks/remap.ts` (dropped ids removed, changed sections `needsReview`), with a test
 - [X] T006 [P] Add the `fpp` app settings (view, snap, runOn, carve, detail, colours; data-model.md defaults) with validation in `src/settings/settings.ts`
-- [ ] T007 [P] Port the no-split drawing operations to `src/model/fpp/graph.ts` on a `Drawing` (add line with run-on ends and collinear sharing, place node, move node with riders and outline sliding, split at a point or at a node, delete node or line, join nodes, loose ends, hosts) with tests in `test/vitest/__tests__/model/fpp/graph.spec.ts`
-- [ ] T008 [P] Port snapping to `src/model/fpp/snap.ts` (nodes and crossings, grid, lines, in line, nearest level/plumb, angle steps, picture edge via a callback; order; result with guides) with tests in `snap.spec.ts`
-- [ ] T009 [P] Port `fpp-core.js` sewing rules to `src/model/fpp/sew.ts` (index, joins, checkOrder, findOrder with deadline, linesOf, splitBy, joinTree, joinLeaves, tidy, propose with deadline and `gaveUp`, grow, labels, joinText) with the prototype's block tests in `sew.spec.ts`
-- [ ] T010 [P] Port `fpp-hyper.js` to `src/model/fpp/hyper.ts` (mesh, seams, hypergraph, leaves, pluck, countOrders with budget, ordersText, analyze, sectionsFrom) with tests in `hyper.spec.ts`, including the 85-patch fixture finishing within budget
-- [ ] T011 [P] Port picture analysis to `src/model/fpp/picture.ts` (work image from RGBA: box blur, color Sobel; edgeNear; Hough segments fitted to their runs; flood; contour; simplify) with a synthetic triangle-and-rectangle image in `picture.spec.ts`
-- [ ] T012 [P] Port carving and detail helpers to `src/model/fpp/carve.ts` and `src/model/fpp/detail.ts` (samples with minimum step and sliver skip, carveFace, refine onto edges, dedupe by direction and place, chordAt, clipHalf; Hough line suggestions run on and deduped; fitToEdge; outline area) with tests in `carve.spec.ts`, `detail.spec.ts`
-- [ ] T013 Add `src/model/fpp/sections.ts`: foundation ↔ picker state (place a number with closing gaps, paint, erase, number painted sections via findOrder, sections for checking, suggestion → foundation) with tests in `sections.spec.ts`
+- [X] T007 [P] Port the no-split drawing operations to `src/model/fpp/graph.ts` on a `Drawing` (add line with run-on ends and collinear sharing, place node, move node with riders and outline sliding, split at a point or at a node, delete node or line, join nodes, loose ends, hosts) with tests in `test/vitest/__tests__/model/fpp/graph.spec.ts`
+- [X] T008 [P] Port snapping to `src/model/fpp/snap.ts` (nodes and crossings, grid, lines, in line, nearest level/plumb, angle steps, picture edge via a callback; order; result with guides) with tests in `snap.spec.ts`
+- [X] T009 [P] Port `fpp-core.js` sewing rules to `src/model/fpp/sew.ts` (index, joins, checkOrder, findOrder with deadline, linesOf, splitBy, joinTree, joinLeaves, tidy, propose with deadline and `gaveUp`, grow, labels, joinText) with the prototype's block tests in `sew.spec.ts`
+- [X] T010 [P] Port `fpp-hyper.js` to `src/model/fpp/hyper.ts` (mesh, seams, hypergraph, leaves, pluck, countOrders with budget, ordersText, analyze, sectionsFrom) with tests in `hyper.spec.ts`, including the 85-patch fixture finishing within budget
+- [X] T011 [P] Port picture analysis to `src/model/fpp/picture.ts` (work image from RGBA: box blur, color Sobel; edgeNear; Hough segments fitted to their runs; flood; contour; simplify) with a synthetic triangle-and-rectangle image in `picture.spec.ts`
+- [X] T012 [P] Port carving and detail helpers to `src/model/fpp/carve.ts` and `src/model/fpp/detail.ts` (samples with minimum step and sliver skip, carveFace, refine onto edges, dedupe by direction and place, chordAt, clipHalf; Hough line suggestions run on and deduped; fitToEdge; outline area) with tests in `carve.spec.ts`, `detail.spec.ts`
+- [X] T013 Add `src/model/fpp/sections.ts`: foundation ↔ picker state (place a number with closing gaps, paint, erase, number painted sections via findOrder, sections for checking, suggestion → foundation) with tests in `sections.spec.ts`
 
 **Checkpoint**: format v15 loads and saves; all FPP model tests pass (`make test`).
 

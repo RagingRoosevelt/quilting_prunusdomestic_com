@@ -7,7 +7,7 @@ export const isFpp = (b: Block): boolean => b.kind === 'seam' && !!b.fpp;
 
 /**
  * A foundation's sections kept to `patchIds`: a patch in at most one section (numbered first),
- * unknown ids dropped, empty sections removed. Returns the cleaned foundation and how many ids went.
+ * unknown ids dropped, trailing empty sections removed (a section's letter is its place). Returns the cleaned foundation and how many ids went.
  */
 export function cleanFoundation(
   f: Foundation,
@@ -29,9 +29,15 @@ export function cleanFoundation(
     const { painted: oldPainted, ...rest } = sec;
     const patches = keep(sec.patches);
     const painted = keep(oldPainted ?? []);
-    if (patches.length || painted.length)
-      sections.push({ ...rest, patches, ...(painted.length ? { painted } : {}) });
+    sections.push({ ...rest, patches, ...(painted.length ? { painted } : {}) });
   }
+  // A section's letter is its place: empty sections between keep the letters; trailing ones go.
+  while (
+    sections.length &&
+    !sections[sections.length - 1]!.patches.length &&
+    !sections[sections.length - 1]!.painted
+  )
+    sections.pop();
   return { foundation: { sections }, dropped };
 }
 
