@@ -15,6 +15,7 @@ import {
   splitAt,
   splitLine,
   startDrag,
+  straightenAt,
   toDrawing,
   type Graph,
 } from '@/model/fpp/graph';
@@ -117,5 +118,22 @@ describe('FPP drawing: nothing splits on its own (spec 056)', () => {
       [1, 0.25],
     ]);
     expect(d.segments[0]!.kind).toBe('line');
+  });
+  it('straightens a line drawn slightly bent, sliding along the line that crosses it', () => {
+    const g = graph();
+    // A line from (2,0) to (8,10) bent a little at (5.1, 5); a level line meets it there.
+    const n = (id: string, p: Pt) => (g.nodes.set(id, p), id);
+    const a = n('a', [2, 0]),
+      m = n('m', [5.1, 5]),
+      b = n('b', [8, 10]),
+      c = n('c', [0, 5]);
+    g.lines.push({ id: 'l1', a, b: m }, { id: 'l2', a: m, b }, { id: 'l3', a: c, b: m });
+    expect(straightenAt(g, m)).toBe(true);
+    const [x, y] = g.nodes.get(m)!;
+    expect(y).toBeCloseTo(5); // still on the level line
+    expect(x).toBeCloseTo(5); // now on the straight line from (2,0) to (8,10)
+    expect(g.nodes.get(c)).toEqual([0, 5]);
+    // Nothing nearly straight at a corner.
+    expect(straightenAt(g, c)).toBe(false);
   });
 });

@@ -5,7 +5,9 @@ import {
   growAll,
   index,
   joins,
+  joinConflicts,
   joinText,
+  joinTree,
   propose,
   yJunctions,
   report,
@@ -99,5 +101,32 @@ describe('FPP sewing rule (spec 056, prototype I)', () => {
         if (o) expect(checkOrder(ix, o).ok).toBe(true);
       }
     }
+  });
+  it('names sections that touch but can never be joined, and none when a plan joins', () => {
+    for (const b of [kaleidoscope(), sawtooth(), logCabin()]) {
+      const p = propose(b)[0]!;
+      expect(joinConflicts(index(b), p.sections)).toEqual([]);
+    }
+    // A Sawtooth Star's middle and one star point as a section: it wraps the next corner's square.
+    const b = sawtooth();
+    const ix = index(b);
+    const all = ids(b);
+    const conflicts = all.flatMap((x) =>
+      all
+        .filter((y) => y > x && ix.between(x, y).length)
+        .map((y) => joinConflicts(ix, [[x, y], all.filter((z) => z !== x && z !== y)])),
+    );
+    expect(conflicts.some((c) => c.length > 0)).toBe(true);
+  });
+  it('keeps the quilter’s sections whole and proposes only the rest', () => {
+    const b = kaleidoscope();
+    const half = propose(b)[0]!.sections[0]!;
+    const p = propose(b, Date.now() + 2000, [half])[0]!;
+    expect(p.sections.flat().sort()).toEqual(
+      ids(b)
+        .filter((id) => !half.includes(id))
+        .sort(),
+    );
+    expect(joinTree(index(b), [half, ...p.sections])).not.toBeNull();
   });
 });

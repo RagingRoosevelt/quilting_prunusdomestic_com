@@ -257,6 +257,56 @@ export function joinTree(ix: Index, sections: string[][]): JoinTree | null {
   return sections.length ? go(sections.map((_, i) => i)) : null;
 }
 
+/**
+ * Pairs of touching sections that can never be joined: every two that touch are joined at some
+ * step (each inside a bigger group, perhaps), and their shared edge is then part of that join's one
+ * straight seam. So their shared edge must be straight, with each wholly on its side of its line.
+ * Each pair (section indexes) with why and where they meet.
+ */
+export function joinConflicts(
+  ix: Index,
+  sections: string[][],
+): { a: number; b: number; why: string; segs: [Pt, Pt][] }[] {
+  const out: { a: number; b: number; why: string; segs: [Pt, Pt][] }[] = [];
+  for (let a = 0; a < sections.length; a++)
+    for (let b = a + 1; b < sections.length; b++) {
+      const segs = sections[a]!.flatMap((x) => sections[b]!.flatMap((y) => ix.between(x, y)));
+      if (!segs.length) continue;
+      const j = joins(ix, sections[a]!, sections[b]!);
+      if (!j.ok)
+        out.push({
+          a,
+          b,
+          why: j.why?.includes('bent') ? 'bent' : 'through',
+          segs,
+        });
+    }
+  return out;
+}
+
+/**
+ * Where sections stop joining (for showing when `joinTree` finds no tree): join any two groups that
+ * meet along one straight seam, again and again, then the seams where the groups left meet.
+ * Greedy, so a hint rather than proof.
+ */
+export function joinBorders(ix: Index, sections: string[][]): [Pt, Pt][] {
+  let groups = sections.map((s) => s.slice());
+  for (let merged = true; merged;) {
+    merged = false;
+    for (let i = 0; i < groups.length && !merged; i++)
+      for (let j = i + 1; j < groups.length && !merged; j++)
+        if (joins(ix, groups[i]!, groups[j]!).ok) {
+          groups = [...groups.filter((_, k) => k !== i && k !== j), [...groups[i]!, ...groups[j]!]];
+          merged = true;
+        }
+  }
+  const out: [Pt, Pt][] = [];
+  for (let i = 0; i < groups.length; i++)
+    for (let j = i + 1; j < groups.length; j++)
+      for (const a of groups[i]!) for (const b of groups[j]!) out.push(...ix.between(a, b));
+  return out;
+}
+
 /** Section indexes in tree order (left to right). */
 export const leaves = (t: JoinTree | null): number[] =>
   t === null ? [] : Array.isArray(t) ? [...leaves(t[0]), ...leaves(t[1])] : [t];
@@ -288,13 +338,30 @@ export interface Proposal {
  * Sections by straight cuts, as patterns are usually planned: a part that sews in order is a
  * section; otherwise cut it along a straight line through the block that crosses no patch, and
  * section each side. Distinct proposals, fewest sections first. Past `deadline` (ms since epoch),
- * what was found so far, with `gaveUp`.
+ * what was found so far, with `gaveUp`. `fixed`: sections the quilter has labelled, kept whole
+ * (a cut goes round them, never through); proposals then hold only the new sections, for the rest.
  */
 export function propose(
   block: FppShape,
   deadline = Date.now() + 2000,
+  fixed: string[][] = [],
 ): Proposal[] & { gaveUp: boolean; stuck: string[] } {
   const ix = index(block);
+  const groupOf = new Map(fixed.flatMap((g, i) => g.map((id) => [id, i] as const)));
+  /** What a cut must keep whole: the fixed sections present, and each other patch. */
+  const unitsOf = (ids: string[]): string[][] => {
+    const seen = new Set<number>();
+    const out: string[][] = [];
+    for (const id of ids) {
+      const g = groupOf.get(id);
+      if (g === undefined) out.push([id]);
+      else if (!seen.has(g)) {
+        seen.add(g);
+        out.push(fixed[g]!);
+      }
+    }
+    return out;
+  };
   const memo = new Map<string, string[][] | null>();
   /** Parts with no sewing order that no straight line cuts: where a set-in seam is. */
   const dead: string[][] = [];
@@ -303,16 +370,15 @@ export function propose(
     const key = ids.slice().sort().join(',');
     if (memo.has(key)) return memo.get(key)!;
     memo.set(key, null);
-    const order = findOrder(ix, ids, deadline);
-    let out: string[][] | null = order ? [order] : null;
+    const units = unitsOf(ids);
+    const fixedHere = units.length - ids.filter((id) => !groupOf.has(id)).length;
+    // One fixed section alone: nothing new. Patches alone: a section if they sew in order.
+    const order = fixedHere === 0 ? findOrder(ix, ids, deadline) : units.length === 1 ? [] : null;
+    let out: string[][] | null = order ? (order.length ? [order] : []) : null;
     let cut = false;
     if (!out)
       for (const l of linesOf(ix, ids)) {
-        const sp = splitBy(
-          ix,
-          ids.map((id) => [id]),
-          l,
-        );
+        const sp = splitBy(ix, units, l);
         if (!sp) continue;
         cut = true;
         const a = best(sp[0].flat()),
@@ -334,6 +400,11 @@ export function propose(
       .join(' | ');
     if (keys.has(k)) return;
     keys.add(k);
+    if (fixed.length) {
+      // After the quilter's sections: how all of them join; the letters stay in cut order.
+      found.push({ sections, tree: joinTree(ix, [...fixed, ...sections]) });
+      return;
+    }
     let tree = joinTree(ix, sections);
     // Letters in joining order (A + B, then AB + C), as the tree is found again from them.
     for (let n = 0; n < 4 && tree !== null; n++) {
@@ -352,11 +423,7 @@ export function propose(
     // the best needs none).
     const lone = top?.some((x) => x.length === 1);
     for (const l of linesOf(ix, all)) {
-      const sp = splitBy(
-        ix,
-        all.map((id) => [id]),
-        l,
-      );
+      const sp = splitBy(ix, unitsOf(all), l);
       if (!sp) continue;
       const a = best(sp[0].flat()),
         b = best(sp[1].flat());
@@ -382,9 +449,10 @@ export function propose(
 /**
  * Points inside the block where three or more seams meet and none carries straight on (a Y): no
  * sewing order or straight cut gets past one, so a set-in seam is forced there. With the patches
- * round each.
+ * round each, and `bend`: how far (degrees) the straightest pair of seams there is from carrying
+ * straight on (a few degrees: a line meant to be straight, drawn slightly bent).
  */
-export function yJunctions(block: FppShape): { p: Pt; ids: string[] }[] {
+export function yJunctions(block: FppShape): { p: Pt; ids: string[]; bend: number }[] {
   const [w, h] = block.size,
     eps = 1e-6;
   const at = new Map<string, { p: Pt; d: number[]; ids: Set<string> }>();
@@ -401,14 +469,21 @@ export function yJunctions(block: FppShape): { p: Pt; ids: string[] }[] {
   }
   const same = (a: number, b: number) =>
     Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 1e-3;
-  const out: { p: Pt; ids: string[] }[] = [];
+  const out: { p: Pt; ids: string[]; bend: number }[] = [];
   for (const e of at.values()) {
     const [x, y] = e.p;
     if (x < eps || y < eps || x > w - eps || y > h - eps) continue;
     const ways: number[] = [];
     for (const a of e.d) if (!ways.some((b) => same(a, b))) ways.push(a);
-    if (ways.length >= 3 && !ways.some((a) => ways.some((b) => same(a, b + Math.PI))))
-      out.push({ p: e.p, ids: [...e.ids] });
+    if (ways.length >= 3 && !ways.some((a) => ways.some((b) => same(a, b + Math.PI)))) {
+      let bend = 180;
+      for (const a of ways)
+        for (const b of ways) {
+          const off = Math.abs(Math.atan2(Math.sin(a - b - Math.PI), Math.cos(a - b - Math.PI)));
+          bend = Math.min(bend, (off * 180) / Math.PI);
+        }
+      out.push({ p: e.p, ids: [...e.ids], bend });
+    }
   }
   return out;
 }

@@ -45,8 +45,15 @@ export interface FppPick {
   peek: boolean;
   hotSection: number | null;
   hotNumber: number | null;
-  /** Outline the patches no suggestion reaches (a set-in seam). */
-  showStuck: boolean;
+  /** What a status message's Show button marks on the block (`key`: that message), or null. */
+  lit: FppLit | null;
+}
+/** Marks for a Sections status message: patches outlined, points ringed, seams drawn. */
+export interface FppLit {
+  key: string;
+  ids?: string[];
+  at?: [number, number][];
+  segs?: [[number, number], [number, number]][];
 }
 
 export const BLOCK_TOOLS: Tool[] = ['set', 'rotate', 'flip', 'erase', 'split', 'find'];
@@ -115,7 +122,7 @@ export const useEditorStore = defineStore('editor', () => {
     peek: false,
     hotSection: null,
     hotNumber: null,
-    showStuck: false,
+    lit: null,
   });
   /** Picture step: move the picture (handles), or paint its mask (keep / remove). */
   const fppPictureTool = ref<'move' | 'keep' | 'remove'>('move');

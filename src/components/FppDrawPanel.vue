@@ -477,16 +477,28 @@
     <div class="status q-pa-sm" :class="statusClass">
       <div v-for="(l, i) in statusLines" :key="i" :class="{ 'text-warning': l.warn }">
         {{ l.text }}
+        <span v-if="l.show || l.fix" class="row q-mt-xs q-mb-xs" style="gap: 6px">
+          <q-btn
+            v-if="l.show"
+            dense
+            outline
+            no-caps
+            size="sm"
+            :label="pick.lit?.key === l.text ? 'Hide' : 'Show'"
+            @click="toggleLit(l.text, l.show)"
+          />
+          <q-btn
+            v-if="l.fix"
+            dense
+            outline
+            no-caps
+            size="sm"
+            :label="l.fix.label"
+            :disable="ro"
+            @click="l.fix.run"
+          />
+        </span>
       </div>
-      <q-btn
-        v-if="stuckCount"
-        dense
-        outline
-        no-caps
-        class="q-mt-xs q-mr-xs"
-        :label="pick.showStuck ? 'Hide them' : 'Show them'"
-        @click="pick.showStuck = !pick.showStuck"
-      />
       <q-btn
         v-if="showGrowSwitch"
         dense
@@ -509,10 +521,11 @@ import type { Fpp } from '@/composables/fpp';
 import { useEditorStore, type FppStep } from '@/stores/editor';
 import type { Foundation, FppReference } from '@/model/schema/block';
 import type { FppPrefs, SnapKind } from '@/model/fpp/prefs';
-import { LETTERS, joinText } from '@/model/fpp/sew';
+import { LETTERS, index as sewIndex, joinBorders, joinConflicts, joinText } from '@/model/fpp/sew';
 import { ordersText } from '@/model/fpp/hyper';
 import { fromSections, numberPainted, usedIn } from '@/model/fpp/sections';
-import { addSeam } from '@/model/fpp/graph';
+import { addSeam, nodeNear, straightenAt } from '@/model/fpp/graph';
+import type { FppLit } from '@/stores/editor';
 import type { Seg } from '@/model/fpp/geom';
 import { SECTION_INKS } from '@/model/fpp/colors';
 import { putImage } from '@/storage/images';
@@ -566,7 +579,7 @@ const APPROACH: { value: 'hyper' | 'grow'; label: string }[] = [
 function propose(a: 'hyper' | 'grow') {
   pick.approach = a;
   pick.alt = 0;
-  pick.showStuck = false;
+  pick.lit = null;
   pick.peek = true;
 }
 const proposalText = computed(() => {
@@ -806,7 +819,12 @@ const showGrowSwitch = computed(
     props.fpp.patches.value.length > 1,
 );
 const statusLines = computed(() => {
-  const out: { text: string; warn?: boolean }[] = [];
+  const out: {
+    text: string;
+    warn?: boolean;
+    show?: Omit<FppLit, 'key'>;
+    fix?: { label: string; run: () => void };
+  }[] = [];
   const st = props.fpp.status.value;
   if (!st) return out;
   if (editor.fppStep === 'picture') {
@@ -846,6 +864,15 @@ const statusLines = computed(() => {
   }
   const f = props.fpp;
   const labels = f.labels.value;
+  // Lines meant to be straight, drawn slightly bent: no section can join or sew along them.
+  const bent = f.junctions.value.filter((y) => y.bend < BENT);
+  if (bent.length)
+    out.push({
+      text: `A line that looks straight bends slightly at ${bent.length === 1 ? 'one point' : `${bent.length} points`} (${bent.map((y) => `${y.bend.toFixed(1)}°`).join(', ')}), so nothing can be sewn or joined straight across ${bent.length === 1 ? 'it' : 'them'}. Straighten puts them on straight lines.`,
+      warn: true,
+      show: { at: bent.map((y) => y.p), ids: [...new Set(bent.flatMap((y) => y.ids))] },
+      fix: { label: 'Straighten', run: () => straighten(bent.map((y) => y.p)) },
+    });
   if (pick.peek) {
     const s = f.suggestion.value;
     if (!s.list)
@@ -858,12 +885,23 @@ const statusLines = computed(() => {
               ? `This approach finds no way to split the ${f.unlabelled.value.length} patches without a label into sections joined along straight lines: no straight line splits them without cutting a patch. Try Grow sections, or label more patches yourself.`
               : 'This approach finds no way to sew it: some patches can only be reached by a set-in seam. Add lines in Detail, try Grow sections, or label patches yourself.',
         warn: true,
+        ...(s.gaveUp
+          ? {}
+          : s.at?.length
+            ? { show: { at: s.at, ids: s.stuck ?? [] } }
+            : s.stuck?.length
+              ? { show: { ids: s.stuck } }
+              : { show: { ids: f.unlabelled.value.map((p) => p.id) } }),
       });
     if (!s.list) return out;
   }
   const unl = st.patches - labels.size;
   if (unl > 0)
-    out.push({ text: `${unl} patch${unl > 1 ? 'es' : ''} without a label.`, warn: true });
+    out.push({
+      text: `${unl} patch${unl > 1 ? 'es' : ''} without a label.`,
+      warn: true,
+      show: { ids: f.unlabelled.value.map((p) => p.id) },
+    });
   const r = f.sectionReport.value;
   f.checks.value.forEach((c, i) => {
     const L = LETTERS[c.s];
@@ -871,29 +909,64 @@ const statusLines = computed(() => {
       out.push({
         text: `${L}: ${c.order.length} patches, ${c.painted} without a number: ${c.sews === null ? 'too big to check quickly' : c.sews ? 'it sews in some order' : 'no sewing order works for it (red)'}.`,
         warn: c.sews === false,
+        ...(c.sews === false ? { show: { ids: c.order } } : {}),
       });
     else {
       const bad = r?.each[i]?.steps.find((x) => !x.ok);
       out.push({
         text: `${L}: ${c.order.length} patch${c.order.length > 1 ? 'es' : ''}${bad ? `, ${L}${c.order.indexOf(bad.id) + 1} can’t be sewn on next (red): it ${bad.why ?? 'doesn’t join along a straight line'}` : ', sews in order'}.`,
         warn: !!bad,
+        ...(bad ? { show: { ids: [bad.id] } } : {}),
       });
     }
   });
   if (r && r.each.every((e, i) => e.ok || f.checks.value[i]?.painted))
     out.push(
       r.tree === null
-        ? { text: 'The sections don’t join two at a time along straight lines.', warn: true }
+        ? joinsText(f.checks.value.map((c) => c.order))
         : { text: `✓ ${joinText(r.tree)}` },
     );
   return out;
 });
-/** How many patches no suggestion reaches, to outline on a button press (0: none to show). */
-const stuckCount = computed(() => {
-  const s = props.fpp.suggestion.value;
-  const showing = pick.peek;
-  return showing && !s.list && !s.gaveUp ? (s.stuck?.length ?? 0) : 0;
-});
+/** Why the sections don't join, and where: pairs that never can, else a hint. */
+function joinsText(sections: string[][]) {
+  const ix = sewIndex(props.fpp.shape.value);
+  const bad = joinConflicts(ix, sections);
+  const name = (i: number) => LETTERS[i] ?? '?';
+  if (!bad.length)
+    return {
+      text: 'The sections don’t join two at a time along straight lines. Show marks where the groups that do join meet.',
+      warn: true,
+      show: { segs: joinBorders(ix, sections) },
+    };
+  const bent = bad.filter((x) => x.why === 'bent').map((x) => name(x.a) + name(x.b));
+  const through = bad.filter((x) => x.why !== 'bent').map((x) => name(x.a) + name(x.b));
+  const parts = [
+    bent.length ? `${bent.join(', ')} meet along a bent line` : '',
+    through.length
+      ? `the line of the seam between ${through.join(', ')} runs through one of them`
+      : '',
+  ].filter(Boolean);
+  return {
+    text: `The sections can’t all be joined along straight seams: ${parts.join('; ')}. Every two sections that touch get joined at some step, so their shared seam has to be straight with each wholly on its side.`,
+    warn: true,
+    show: { segs: bad.flatMap((x) => x.segs) },
+  };
+}
+/** Below this many degrees, a Y junction is a straight line drawn slightly bent. */
+const BENT = 5;
+function toggleLit(key: string, show: Omit<FppLit, 'key'>) {
+  pick.lit = pick.lit?.key === key ? null : { key, ...show };
+}
+/** Put the nodes at these points (and the lines through them) back on straight lines. */
+function straighten(points: [number, number][]) {
+  const g = props.fpp.graph();
+  const ids = points.map((p) => nodeNear(g, p, 1e-4));
+  let moved = false;
+  for (const id of ids) if (id && straightenAt(g, id, BENT)) moved = true;
+  pick.lit = null;
+  if (moved) props.fpp.commit(g);
+}
 const statusClass = computed(() => (statusLines.value.some((l) => l.warn) ? 'warnish' : 'ok'));
 </script>
 

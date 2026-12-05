@@ -228,6 +228,21 @@ export const CHECKS: Check[] = [
     to: '/',
   },
   {
+    id: 'TC-415',
+    group: G.fpp056,
+    text: 'Given an FPP block whose straight-looking line bends slightly, or whose sections can’t all be joined, when you open Sections, then each message has Show, the bend has Straighten, and the join message names the pairs.',
+    steps: [
+      'Import 2025-08-17 04.10.48-cropped(2).rrqbl; Draw › Sections.',
+      'Show the bend message; Straighten; check the patches are unchanged.',
+      'Show the join message; read the pairs it names.',
+      'Clear some sections; Seam hypergraph; Use it.',
+    ],
+    expect:
+      'Show rings the bent points; Straighten removes the message without adding patches. The join message names pairs (DE, JK, …) and Show draws their shared seams in red. Seam hypergraph proposes sections that join the ones kept.',
+    last: '"any messages that are produced there need to be accompanied by a button to highlight the issue"',
+    to: '/',
+  },
+  {
     id: 'TC-414',
     group: G.fpp056,
     text: 'Given an FPP block with some sections labelled, when you press Seam hypergraph or Grow sections, then a proposal for the unlabelled patches shows and is applied only on Use it.',

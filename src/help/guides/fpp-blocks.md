@@ -89,6 +89,13 @@ put patches in a section without numbering them, turn on **Paint** (or pick ⛔)
 then use **Number painted sections**. **Erase labels** takes labels off by tapping or dragging.
 Hover a section or a number (or press and hold it) to light its patches.
 
+Each message in the status has a **Show** button that marks the problem on the block. Where a
+line that looks straight bends by a few degrees, the status says so and **Straighten** puts it on a
+straight line (each node slides along the line crossing it, so that line stays as it was). When
+the sections can't all be joined, it names each pair of touching sections that never can be: two
+sections that touch are always joined at some step, so their shared seam has to be straight with
+each wholly on its side.
+
 Each section is checked as you label it. A patch that cannot be sewn on next is outlined in red,
 and the status says how the sections join, such as "Join A + B, then AB + C".
 

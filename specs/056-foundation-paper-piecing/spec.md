@@ -306,7 +306,14 @@ no buttons.
     patches. they should still show a proposal that has to be accepted"): two buttons, **Seam
     hypergraph** and **Grow sections** (Straight cuts dropped: the hypergraph approach falls back on
     it), each proposing sections for the unlabelled patches only, shown faded after the quilter's own
-    letters; **Use it** adds them after the quilter's sections, **Another** and **Cancel**. (Owner, 2026-12-04: "why does seam
+    letters; **Use it** adds them after the quilter's sections, **Another** and **Cancel**. With sections
+    labelled, Seam hypergraph keeps them whole and cuts across the whole block round them, so the
+    new sections join theirs. Every Sections status message has a **Show** button marking it on the
+    block (owner: "any messages that are produced there need to be accompanied by a button to
+    highlight the issue"). Near-straight junctions (under 5°, a straight line drawn slightly bent,
+    as the prototype's export had) are reported with **Straighten**, which slides each node along
+    its crossing line onto the straight line. When sections don't join, the status names the pairs
+    of touching sections that never can (shared seam bent, or its line running through one). (Owner, 2026-12-04: "why does seam
     hypergraph take so long". The straight-cut search, which the hypergraph approach falls back on
     when the block needs sections, tested each part by trying sewing orders from the first piece,
     exponential when there is none; it now peels pieces off from the last, backing up when needed,
