@@ -2259,7 +2259,7 @@ function templateSheets(src: {
         },
         { pages: [] as ReturnType<typeof pack>['pages'], oversize: [] as number[] },
       )
-    : pack(boxes, aw, ah, gap, false);
+    : pack(boxes, aw, ah, gap, false, !!src.fpp); // FPP sections stay in letter order
   for (const page of pages) {
     out.push({
       kind: 'templates',

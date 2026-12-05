@@ -15,7 +15,15 @@ export interface Placed {
 
 /** Pages of placements for boxes that fit; `oversize` lists indexes that don't fit any page. */
 /** `flat`: turn tall boxes to lie flat when they fit (off when boxes are already oriented). */
-export function pack(boxes: Box[], pageW: number, pageH: number, gap: number, flat = true) {
+/** `ordered`: keep the boxes in the order given (FPP sections, A to Z), not tallest first. */
+export function pack(
+  boxes: Box[],
+  pageW: number,
+  pageH: number,
+  gap: number,
+  flat = true,
+  ordered = false,
+) {
   const fits = (w: number, h: number) => w <= pageW + 1e-9 && h <= pageH + 1e-9;
   const oversize: number[] = [];
   const items = boxes
@@ -30,7 +38,7 @@ export function pack(boxes: Box[], pageW: number, pageH: number, gap: number, fl
       oversize.push(b.index);
       return false;
     });
-  items.sort((a, b) => b.h - a.h);
+  if (!ordered) items.sort((a, b) => b.h - a.h);
   const pages: Placed[][] = [];
   let page: Placed[] = [];
   let x = 0;

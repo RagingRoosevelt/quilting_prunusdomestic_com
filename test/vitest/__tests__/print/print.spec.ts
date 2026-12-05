@@ -83,6 +83,19 @@ describe('print geometry', () => {
   });
 });
 
+describe('packing in order', () => {
+  it('keeps boxes in the order given when asked (FPP sections, A to Z)', () => {
+    const boxes = [
+      { w: 2, h: 1 },
+      { w: 2, h: 3 },
+      { w: 2, h: 2 },
+    ];
+    const order = (r: ReturnType<typeof pack>) => r.pages.flat().map((p) => p.index);
+    expect(order(pack(boxes, 10, 10, 0.1, false))).toEqual([1, 2, 0]); // tallest first
+    expect(order(pack(boxes, 10, 10, 0.1, false, true))).toEqual([0, 1, 2]);
+  });
+});
+
 describe('rotary cutting', () => {
   it('matches standard charts', () => {
     expect(cutFor(piece(sq(3)), 0.25, 0.125)).toMatchObject({ kind: 'square', cut: [3.5, 3.5] });
