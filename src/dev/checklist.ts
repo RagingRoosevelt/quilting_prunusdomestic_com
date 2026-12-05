@@ -230,6 +230,20 @@ export const CHECKS: Check[] = [
     to: '/',
   },
   {
+    id: 'TC-411',
+    group: G.fpp056,
+    text: 'Given an FPP block with seams and a picture, when you choose Copy in another shape, then you can move and scale it on the new shape before it is trimmed.',
+    steps: [
+      'Sketchbook: the FPP block’s menu › Copy in another shape…; pick Hexagon.',
+      'Drag the block in the preview; scale it with the slider and the mouse wheel; Center puts it back.',
+      'Make the copy; look at Draw and Color.',
+    ],
+    expect:
+      'The preview shows the block, its picture and the new outline, with what will be trimmed dimmed. The copy matches the preview: nothing stretched, the picture still lines up with the seams, colors and sections kept where their patches survive, and the old edge a seam where it falls inside.',
+    last: '"let\'s have that tool let you re-position and scale everything before the extra is trimmed"',
+    to: '/',
+  },
+  {
     id: 'TC-409',
     group: G.fpp056,
     text: 'Given an FPP block with a picture, when you export it as .rrqbl, add it to My library and share a pack, then you are asked about the picture each time and packs leave it out unless asked.',
