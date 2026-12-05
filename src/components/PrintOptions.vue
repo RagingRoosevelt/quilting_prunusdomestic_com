@@ -344,7 +344,7 @@
         <q-toggle
           :model-value="poster.labels"
           dense
-          label="Sheet labels (A1, A2…) and joins"
+          label="Page labels and joins"
           :disable="!canSetPoster"
           @update:model-value="(v) => setPoster({ labels: v })"
         />

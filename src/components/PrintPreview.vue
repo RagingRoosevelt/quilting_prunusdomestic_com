@@ -1737,7 +1737,7 @@ function posterSheets(it: PlacedPiece & { w: number; h: number }, src: FppSource
     { ...map, tool: true },
     ...g.sheets.map((sh, k): Sheet => ({
       kind: 'poster',
-      heading: `Template ${it.letter}, sheet ${sh.name} (${k + 1} of ${n})`,
+      heading: `Template ${it.letter}, sheet ${k + 1} of ${n}`,
       piece: it,
       sheet: sh,
       grid: g,
@@ -1756,6 +1756,7 @@ function posterBits(s: Sheet & { kind: 'poster' }) {
     right = has(sh.row, sh.col + 1),
     up = has(sh.row - 1, sh.col),
     down = has(sh.row + 1, sh.col);
+  const pg = (x: PosterSheet) => `pg ${posterPage(g, x)}`;
   const ov = g.overlap;
   const f = font.value;
   // Overlapped: this sheet goes on top of the ones left of and above it.
@@ -1798,18 +1799,18 @@ function posterBits(s: Sheet & { kind: 'poster' }) {
         x: sh.x + pw - pad,
         y: sh.y + ph / 2,
         deg: 90,
-        text: `join to ${right.name} →`,
+        text: `join to ${pg(right)} →`,
       });
     if (left)
-      joins.push({ x: sh.x + pad, y: sh.y + ph / 2, deg: -90, text: `← join to ${left.name}` });
+      joins.push({ x: sh.x + pad, y: sh.y + ph / 2, deg: -90, text: `← join to ${pg(left)}` });
     if (down)
-      joins.push({ x: sh.x + pw / 2, y: sh.y + ph - pad, deg: 0, text: `join to ${down.name} ↓` });
+      joins.push({ x: sh.x + pw / 2, y: sh.y + ph - pad, deg: 0, text: `join to ${pg(down)} ↓` });
     if (up)
       joins.push({
         x: sh.x + pw / 2,
         y: sh.y + pad + f * 0.8,
         deg: 0,
-        text: `↑ join to ${up.name}`,
+        text: `↑ join to ${pg(up)}`,
       });
   }
   // The scale square in a corner clear of the template, if one is.
@@ -1823,7 +1824,12 @@ function posterBits(s: Sheet & { kind: 'poster' }) {
   const clear = (c: Pt) =>
     !posterGrid(s.piece.cut, 0, 0, [sq, sq], 'trim', 0, [-c[0], -c[1]]).sheets.length;
   const square = aids.scale ? (corners.find(clear) ?? corners[0]!) : null;
-  return { shade, trims, joins, square, name: aids.labels ? sh.name : '' };
+  return { shade, trims, joins, square, name: aids.labels ? pg(sh) : '' };
+}
+/** The page number a section's grid sheet prints on (sheets are named by page, not grid place). */
+function posterPage(g: PosterGrid, sh: PosterSheet) {
+  const i = sheets.value.findIndex((x) => x.kind === 'poster' && x.grid === g && x.sheet === sh);
+  return pageNo.value[i] ?? 0;
 }
 /** A registration mark's drawing, centred on `p`, about `r` from its middle to its tips. */
 function markPath(kind: PosterMark, [x, y]: Pt, r: number) {
@@ -1935,7 +1941,7 @@ function mapCells(s: Sheet & { kind: 'posterMap' }) {
       out.push({
         x: c * g.step[0] - s.offset[0],
         y: r * g.step[1] - s.offset[1],
-        name: sh?.name ?? '',
+        name: sh ? `pg ${posterPage(g, sh)}` : '',
         on: !!sh,
       });
     }
