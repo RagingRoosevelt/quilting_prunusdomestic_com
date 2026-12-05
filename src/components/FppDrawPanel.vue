@@ -875,6 +875,21 @@ const statusLines = computed(() => {
     });
   if (pick.peek) {
     const s = f.suggestion.value;
+    // The quilter's own sections already can't all be joined: no sections for the rest can help.
+    const mine = (f.foundation.value?.sections ?? []).map((x) => [
+      ...x.patches,
+      ...(x.painted ?? []),
+    ]);
+    const stuckMine =
+      !s.list && !s.gaveUp && mine.length > 1 ? joinConflicts(sewIndex(f.shape.value), mine) : [];
+    if (stuckMine.length) {
+      const j = joinsText(mine);
+      out.push({
+        ...j,
+        text: `No proposal: your sections already can’t all be joined, whatever the rest become. ${j.text.replace(/^The sections can’t all be joined along straight seams: /, 'Of yours, ')} Erase the labels of one of each pair and try again.`,
+      });
+      return out;
+    }
     if (!s.list)
       out.push({
         text: s.gaveUp
