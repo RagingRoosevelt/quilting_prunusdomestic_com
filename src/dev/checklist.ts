@@ -241,18 +241,18 @@ export const CHECKS: Check[] = [
     to: '/',
   },
   {
-    id: 'TC-425',
+    id: 'TC-426',
     group: G.fpp056,
-    text: 'Given an FPP section bigger than a page, when you print the block, then it prints across sheets with the chosen aids, and you can move it on its sheets from its page map.',
+    text: 'Given an FPP section bigger than a page, when you print the block, then it prints across sheets with the chosen aids; a panel in the preview (not a page, not printed, not numbered) places it on its sheets.',
     steps: [
-      'Print the sectioned block at a custom size of 20″ (Size › Custom).',
-      'Open Multi-page templates: switch Overlap / Trim and butt, the overlap width, shading, trim lines, each mark kind, labels, page map, scale square.',
-      'In the preview, drag a section on its page map; nudge it; Center; Corner; Fewest sheets.',
-      'Close and reopen the block’s Print tab.',
+      'Print the sectioned block on Letter (sections X and Y are wider than a page).',
+      'Change each Multi-page templates option: Overlap / Trim and butt, overlap, shading, trim lines, each mark kind, labels, page map, scale square.',
+      'In the placing panel above each section’s sheets: drag; nudge; Center; Corner; Fewest sheets.',
+      'Check the page count and the footers; print (or print to PDF); reopen the Print tab.',
     ],
     expect:
-      'Sheets follow every choice; marks never sit on the template’s lines and meet across joins; sheets with nothing on them are left out; the sheet count follows each move. The choices and positions are still there after reopening (kept with the block); undo takes a change back.',
-    last: '"we need to implement “poster printing” for these too-large-for-a-single-sheet templates. we should allow selection of several alignment marks (selection saved to the project/block/quilt)"',
+      'The options can be changed and sheets follow them. The placing panel looks like a panel, not a page; it isn’t counted (footers run 1 to N without it) and isn’t printed. The page map prints as a page only when Page map is on. Choices and positions are still there after reopening.',
+    last: '"all of the multi-page template options are disabled so I can\'t change them" · "the overlapping tool shouldn\'t be styled to look like a page and it shouldn\'t increment the page enumeration" · "it also shouldn\'t be part of what prints"',
     to: '/',
   },
   {

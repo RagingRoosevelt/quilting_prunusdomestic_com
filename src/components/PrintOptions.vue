@@ -637,10 +637,11 @@ const fppBlockItem = computed(() => {
 const poster = computed<PosterPrint>(
   () => fppBlockItem.value?.fpp?.poster ?? posterDefaults(units.value),
 );
-const canSetPoster = computed(
-  () =>
-    !!fppBlockItem.value && !project.readOnly && !props.doc && !isLibraryItem(fppBlockItem.value),
-);
+/** Saved with the block: one of the open project's own, not read-only. */
+const canSetPoster = computed(() => {
+  const b = project.doc?.project.blocks.find((x) => x.id === props.id);
+  return !!fppBlockItem.value && !project.readOnly && b?.kind === 'seam' && !isLibraryItem(b);
+});
 function setPoster(patch: Partial<PosterPrint>) {
   if (!canSetPoster.value) return;
   const id = props.id;

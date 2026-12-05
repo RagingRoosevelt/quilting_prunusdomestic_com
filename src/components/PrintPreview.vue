@@ -30,8 +30,8 @@
       </svg>
       <div v-if="!printOnly" class="row items-center q-pa-sm toolbar" style="gap: 8px">
         <div class="col text-caption text-grey-7">
-          {{ sheets.length }} page{{ sheets.length === 1 ? '' : 's' }} · {{ paperLabel }} · print at
-          100% scale<template
+          {{ pageCount }} page{{ pageCount === 1 ? '' : 's' }} · {{ paperLabel }} · print at 100%
+          scale<template
             v-if="
               sheets.some(
                 (x) => x.kind === 'picture' || (x.kind === 'templates' && prefs.squareOnTemplate),
@@ -49,11 +49,14 @@
           v-for="{ s, i, measure } in entries"
           :key="measure ? `m${i}` : i"
           class="sheet"
-          :class="{ flow: !measure && !s.show && FLOW.has(s.kind), measure }"
-          :style="measure ? measureStyle : sheetStyle"
+          :class="{ flow: !measure && !s.show && FLOW.has(s.kind), measure, tool: isTool(s) }"
+          :style="measure ? measureStyle : isTool(s) ? undefined : sheetStyle"
           :data-i="measure ? i : undefined"
         >
-          <header v-if="!measure && onPage(s, 'header')" class="row items-baseline no-wrap">
+          <header
+            v-if="!measure && !isTool(s) && onPage(s, 'header')"
+            class="row items-baseline no-wrap"
+          >
             <div class="col" style="min-width: 0">
               <div class="ellipsis">
                 <b>{{ view.title }}</b> · {{ view.size }} · {{ s.heading }}
@@ -245,10 +248,10 @@
             <div v-else-if="s.kind === 'posterMap'" class="column items-center" style="gap: 8px">
               <svg
                 class="poster-map"
-                :class="{ grab: !printOnly }"
+                :class="{ grab: s.tool }"
                 :width="`${Math.min(area[0], (mapBox(s)[2] / mapBox(s)[3]) * area[1] * 0.6)}${units}`"
                 :viewBox="mapBox(s).join(' ')"
-                @pointerdown="(e) => mapDown(e, s)"
+                @pointerdown="(e) => s.tool && mapDown(e, s)"
                 @pointermove="mapMove"
                 @pointerup="mapUp(s)"
                 @pointercancel="mapUp(s)"
@@ -308,13 +311,9 @@
                     ? `overlapping by ${fmt(s.grid.overlap)}`
                     : 'trimmed and butted'
                 }}).
-                <template v-if="!printOnly">
-                  Drag the template to move it on the sheets{{
-                    s.printHide ? ' (this map isn’t printed: turn on Page map to print it)' : ''
-                  }}.
-                </template>
+                <template v-if="s.tool">Drag the template to move it on the sheets.</template>
               </div>
-              <div v-if="!printOnly" class="row items-center no-print" style="gap: 4px">
+              <div v-if="s.tool" class="row items-center" style="gap: 4px">
                 <q-btn
                   dense
                   flat
@@ -919,9 +918,13 @@
           </div>
 
           <div v-if="measure" class="ruler" :style="{ height: `${area[1]}${units}` }" />
-          <footer v-else-if="onPage(s, 'footer')" class="row no-wrap" style="gap: 12px">
+          <footer
+            v-else-if="!isTool(s) && onPage(s, 'footer')"
+            class="row no-wrap"
+            style="gap: 12px"
+          >
             <div class="col ellipsis">{{ view.title }} · {{ view.byline }}</div>
-            <div>{{ i + 1 }} of {{ sheets.length }}</div>
+            <div>{{ pageNo[i] }} of {{ pageCount }}</div>
           </footer>
         </section>
       </div>
@@ -1718,19 +1721,21 @@ function posterSheets(it: PlacedPiece & { w: number; h: number }, src: FppSource
     ? joinMarks(g, page, lines, units.value === 'in' ? 0.2 : 0.5)
     : [];
   const n = g.sheets.length;
+  const map = {
+    kind: 'posterMap' as const,
+    heading: `Template ${it.letter}: page map (${n} sheets)`,
+    piece: it,
+    grid: g,
+    page,
+    offset,
+    blockId: src.blockId,
+    sectionId: id,
+    aids,
+  };
   return [
-    {
-      kind: 'posterMap',
-      heading: `Template ${it.letter}: page map (${n} sheets)`,
-      piece: it,
-      grid: g,
-      page,
-      offset,
-      blockId: src.blockId,
-      sectionId: id,
-      aids,
-      ...(aids.map ? {} : { printHide: true }),
-    },
+    // The tool to place it (preview only), then the page map when it prints.
+    { ...map, tool: true },
+    ...(aids.map ? [map] : []),
     ...g.sheets.map((sh, k): Sheet => ({
       kind: 'poster',
       heading: `Template ${it.letter}, sheet ${sh.name} (${k + 1} of ${n})`,
@@ -1832,7 +1837,9 @@ function markPath(kind: PosterMark, [x, y]: Pt, r: number) {
 /** Save a section's place on its page grid with the block (null: back to the fewest sheets). */
 function setPosterOffset(blockId: string, sectionId: string, off: [number, number] | null) {
   const key = `${blockId}|${sectionId}`;
-  const canSave = !project.readOnly && !props.doc;
+  // Saved with the block when it's one of the open project's own and the project isn't read-only.
+  const own = project.doc?.project.blocks.find((x) => x.id === blockId);
+  const canSave = !project.readOnly && own?.kind === 'seam' && !isLibraryItem(own);
   if (!canSave) {
     // Not saved (read-only): kept for this preview.
     const m = new Map(livePoster.value);
@@ -2024,8 +2031,8 @@ type Sheet = (
       blockId: string;
       sectionId: string;
       aids: PosterAids;
-      /** Shown in the preview to place the template, but not printed (page map off). */
-      printHide?: boolean;
+      /** The preview's tool to place the template: not a page, never printed or numbered. */
+      tool?: boolean;
     }
   | {
       kind: 'templates';
@@ -3110,8 +3117,8 @@ const measuredHere = ref<Costs>({});
 const costs = computed(() => props.measured ?? measuredHere.value);
 const sheets = computed<Sheet[]>(() =>
   logical.value.flatMap((s, i) => {
-    // A page map shown only to place the template stays out of the printed copy.
-    if (props.printOnly && s.kind === 'posterMap' && s.printHide) return [];
+    // The preview's tools to place templates are not pages: never printed.
+    if (props.printOnly && isTool(s)) return [];
     const items = costs.value[i];
     if (!FLOW.has(s.kind) || !items?.length) return [s];
     return splitFlow(items).map((keys, j) => ({
@@ -3121,6 +3128,14 @@ const sheets = computed<Sheet[]>(() =>
     }));
   }),
 );
+/** A preview tool (placing a template), not a page. */
+const isTool = (s: Sheet) => s.kind === 'posterMap' && !!s.tool;
+/** Pages only (no tools): how many, and each sheet's page number. */
+const pageCount = computed(() => sheets.value.filter((s) => !isTool(s)).length);
+const pageNo = computed(() => {
+  let n = 0;
+  return sheets.value.map((s) => (isTool(s) ? 0 : ++n));
+});
 const entries = computed(() => [
   ...sheets.value.map((s, i) => ({ s, i, measure: false })),
   ...(props.printOnly
@@ -3450,5 +3465,15 @@ td {
 }
 .poster-map.grab {
   cursor: grab;
+}
+/* A preview tool between pages (placing a template): a plain panel, not a page. */
+.sheet.tool {
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: none;
+  border: 1px dashed #999;
+  border-radius: 8px;
+  padding: 8px 12px;
+  width: auto;
+  max-width: 100%;
 }
 </style>
