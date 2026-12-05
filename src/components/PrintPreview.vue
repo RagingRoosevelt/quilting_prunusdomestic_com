@@ -2853,8 +2853,8 @@ function templateSheets(src: {
             f * 0.3,
           ).map((p) => p.row),
         );
-  // As wide as the caption under it too (about 0.47 em a character at its size), so it stays on
-  // the page; no wider than the page.
+  // As wide as the caption under it too (about 0.5 em a character at its size), so it stays on
+  // the page.
   const captionW = (it: PlacedPiece) => {
     const l = lookFor(it).labels;
     const text = [
@@ -2867,7 +2867,8 @@ function templateSheets(src: {
     return text.length * f * 0.85 * 0.5;
   };
   const boxes = all.map((it) => ({
-    w: it.keyBlock ? it.w : Math.min(aw, Math.max(it.w, captionW(it))),
+    // The caption may widen a box up to the page, never shrink a template wider than it.
+    w: it.keyBlock ? it.w : Math.max(it.w, Math.min(aw, captionW(it))),
     h: it.h + f * 4 + pillRows(it) * f * 1.5,
   }));
   // One per page: pack each on its own (still turned to fit, still tiled when too big).
