@@ -871,7 +871,7 @@ const statusLines = computed(() => {
     else {
       const bad = r?.each[i]?.steps.find((x) => !x.ok);
       out.push({
-        text: `${L}: ${c.order.length} patch${c.order.length > 1 ? 'es' : ''}${bad ? `, ${L}${c.order.indexOf(bad.id) + 1} can’t be sewn on next (red)` : ', sews in order'}.`,
+        text: `${L}: ${c.order.length} patch${c.order.length > 1 ? 'es' : ''}${bad ? `, ${L}${c.order.indexOf(bad.id) + 1} can’t be sewn on next (red): it ${bad.why ?? 'doesn’t join along a straight line'}` : ', sews in order'}.`,
         warn: !!bad,
       });
     }

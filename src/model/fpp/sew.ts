@@ -126,7 +126,7 @@ export function joins(ix: Index, sewn: string[], adding: string[]): Join {
   const addLeft = a1 <= 1e-6,
     addRight = a0 >= -1e-6;
   if (!((sewnLeft && addRight) || (sewnRight && addLeft)))
-    return { ok: false, why: 'its seam line runs through what’s sewn so far' };
+    return { ok: false, why: 'needs a seam line through what’s sewn so far' };
   return { ok: true, line: [p, q] };
 }
 
