@@ -99,7 +99,9 @@ export function joins(ix: Index, sewn: string[], adding: string[]): Join {
   const segs: [Pt, Pt][] = [];
   for (const a of sewn) for (const b of adding) segs.push(...ix.between(a, b));
   if (!segs.length) return { ok: false, why: 'doesn’t touch what’s sewn so far' };
-  const [p, q] = segs[0]!;
+  // The line from the longest shared edge: a short one's direction is too rough to test the rest by.
+  const len = ([a, b]: [Pt, Pt]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const [p, q] = segs.reduce((m, x) => (len(x) > len(m) ? x : m));
   const u = sub(q, p);
   const L = Math.hypot(u[0], u[1]);
   const side = (pt: Pt) => cross(u, sub(pt, p)) / L;
@@ -146,34 +148,31 @@ export class Timeout extends Error {
   }
 }
 
-/** A sewing order for these patches, if one exists (depth-first, smallest first). */
+/**
+ * A sewing order for these patches, if one exists. Peeled from the end: the last piece sewn joins
+ * the rest along a straight line, so take such a piece off and find an order for the rest. Only a
+ * few pieces can come off at each step, and sets with no order are remembered, so this searches far
+ * less than building orders up from the first piece (which took exponential time to find there was
+ * none). Peeling one piece can block another, so it backs up and tries the others. Pieces late in
+ * `ids` are tried first, so the order keeps to `ids` where it can.
+ */
 export function findOrder(ix: Index, ids: string[], deadline = Infinity): string[] | null {
-  if (ids.length <= 1) return ids.slice();
-  const seen = new Set<string>();
-  function go(order: string[], left: string[]): string[] | null {
-    if (!left.length) return order;
+  const dead = new Set<string>();
+  function go(left: string[]): string[] | null {
+    if (left.length <= 1) return left.slice();
+    const key = left.slice().sort().join(',');
+    if (dead.has(key)) return null;
     if (Date.now() > deadline) throw new Timeout();
-    const key = order.slice().sort().join(',');
-    if (seen.has(key)) return null;
-    seen.add(key);
-    for (const id of left)
-      if (joins(ix, order, [id]).ok) {
-        const r = go(
-          [...order, id],
-          left.filter((x) => x !== id),
-        );
-        if (r) return r;
-      }
+    for (let i = left.length - 1; i >= 0; i--) {
+      const rest = left.filter((_, j) => j !== i);
+      if (!joins(ix, rest, [left[i]!]).ok) continue;
+      const r = go(rest);
+      if (r) return [...r, left[i]!];
+    }
+    dead.add(key);
     return null;
   }
-  for (const first of ids) {
-    const r = go(
-      [first],
-      ids.filter((x) => x !== first),
-    );
-    if (r) return r;
-  }
-  return null;
+  return go(ids);
 }
 
 interface Line {

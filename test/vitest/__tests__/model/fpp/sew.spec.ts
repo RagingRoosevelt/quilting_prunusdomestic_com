@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { checkOrder, findOrder, growAll, index, joinText, propose, report } from '@/model/fpp/sew';
+import {
+  checkOrder,
+  findOrder,
+  growAll,
+  index,
+  joins,
+  joinText,
+  propose,
+  report,
+} from '@/model/fpp/sew';
 import { analyze, ordersText } from '@/model/fpp/hyper';
 import { kaleidoscope, logCabin, owner85, sawtooth, squareInSquare, tumbling } from './fixtures';
 
@@ -34,16 +43,54 @@ describe('FPP sewing rule (spec 056, prototype I)', () => {
     expect(a.count).toBeGreaterThan(1000);
     expect(ordersText(-1)).toBe('too many sewing orders to count');
   });
-  it('gives up on a big design within its deadline instead of hanging', () => {
+  it('settles a big design quickly instead of giving up', () => {
     const b = owner85();
     expect(b.patches).toHaveLength(85);
     const t = Date.now();
-    const r = propose(b, Date.now() + 300);
-    expect(Date.now() - t).toBeLessThan(1500);
-    expect(r.gaveUp).toBe(true);
+    const r = propose(b, Date.now() + 5000);
+    expect(Date.now() - t).toBeLessThan(1000);
+    expect(r.gaveUp).toBe(false);
     const t2 = Date.now();
     analyze(b, ids(b));
     expect(Date.now() - t2).toBeLessThan(1500);
     expect(growAll(b).flat().sort()).toEqual(ids(b).sort());
+  });
+  it('finds an order exactly when a search over every order does', () => {
+    // Every order, depth first: slow, but certain.
+    const every = (ix: ReturnType<typeof index>, set: string[]) => {
+      const go = (order: string[], left: string[]): boolean =>
+        !left.length ||
+        left.some(
+          (id) =>
+            joins(ix, order, [id]).ok &&
+            go(
+              [...order, id],
+              left.filter((x) => x !== id),
+            ),
+        );
+      return set.some((f) =>
+        go(
+          [f],
+          set.filter((x) => x !== f),
+        ),
+      );
+    };
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (const b of [sawtooth(), kaleidoscope(), tumbling(), squareInSquare(), owner85()]) {
+      const ix = index(b);
+      for (let k = 0; k < 40; k++) {
+        const set = [b.patches[Math.floor(rnd() * b.patches.length)]!.id];
+        const n = 2 + Math.floor(rnd() * 6);
+        while (set.length < n) {
+          const nb = set.flatMap((id) => ix.neighbors(id)).filter((x) => !set.includes(x));
+          if (!nb.length) break;
+          set.push(nb[Math.floor(rnd() * nb.length)]!);
+        }
+        const o = findOrder(ix, set);
+        expect(!!o).toBe(every(ix, set));
+        if (o) expect(checkOrder(ix, o).ok).toBe(true);
+      }
+    }
   });
 });

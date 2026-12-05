@@ -301,7 +301,12 @@ no buttons.
     sections from a patch**. **Another** steps through alternatives; **Show suggestion** previews it
     in place of the labels (on by itself when the approach changes or Another is pressed); **Use
     this suggestion** applies it. When an approach finds none, or gives up on a big design (time
-    limited), it says so and offers to switch to Grow sections.
+    limited), it says so and offers to switch to Grow sections. (Owner, 2026-12-04: "why does seam
+    hypergraph take so long". The straight-cut search, which the hypergraph approach falls back on
+    when the block needs sections, tested each part by trying sewing orders from the first piece,
+    exponential when there is none; it now peels pieces off from the last, backing up when needed,
+    and an 85-patch block settles in milliseconds. The sewing check takes its line from the longest
+    shared edge, so a short one's rough direction no longer makes it depend on patch order.)
 15. **Given** the section pickers (A, B, …) and the sewing-number pickers, **When** the quilter
     picks a section and taps patches, **Then** each tap places the picked number and moves on to
     the next. Picking a section picks its lowest unused number. A number shows only once the one
