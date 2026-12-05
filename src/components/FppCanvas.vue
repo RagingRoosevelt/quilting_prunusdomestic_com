@@ -125,7 +125,12 @@ let paintKey = '';
 const straightFirst = ref<string | null>(null);
 watch(
   () => editor.fppTool,
-  () => (straightFirst.value = null),
+  (t) => {
+    straightFirst.value = null;
+    // Picking Straighten shows the almost-straight lines (the switch turns on).
+    const view = F.value.prefs.value.view;
+    if (t === 'straighten' && !view.bends) F.value.setPrefs('view', { ...view, bends: true });
+  },
 );
 let lastPainted: string | undefined;
 let paintFoundation: Foundation | undefined;
