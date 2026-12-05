@@ -348,7 +348,9 @@
                     </div>
                     <div class="text-caption">
                       {{
-                        s.scale >= 0.999 ? 'True size' : `Scaled to ${Math.round(s.scale * 100)}%`
+                        s.scale >= 0.999
+                          ? 'Picture at true size'
+                          : `Picture at ${Math.round(s.scale * 100)}% scale`
                       }}
                     </div>
                   </div>
@@ -946,11 +948,13 @@ const titleRoom = () => {
     (p.title || p.author ? (p.header ? 0 : 1.2 * f) + 0.5 * f : 0)
   );
 };
-/** "Scaled to 14% · finished 54″ × 54″", each part when it's shown. */
+/** "Picture at 14% scale · finished 54″ × 54″", each part when it's shown. */
 function sizeLine(s: Sheet & { kind: 'picture' }) {
   return [
     onPage(s, 'scale') &&
-      (s.scale >= 0.999 ? 'True size' : `Scaled to ${Math.round(s.scale * 100)}%`),
+      (s.scale >= 0.999
+        ? 'Picture at true size'
+        : `Picture at ${Math.round(s.scale * 100)}% scale`),
     onPage(s, 'finished') && `finished ${view.value!.size}`,
   ]
     .filter(Boolean)
