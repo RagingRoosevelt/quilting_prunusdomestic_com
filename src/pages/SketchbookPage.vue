@@ -1387,6 +1387,10 @@
     </q-dialog>
     <PaletteSwapDialog ref="swapDialog" />
     <NewBlockDialog ref="newBlockDlg" @create="createBlock" />
+    <FppReshapeDialog
+      ref="reshapeDlg"
+      @ok="(shape, place) => reshaping && void copyAs(reshaping, shape, place)"
+    />
 
     <q-dialog :model-value="!!saveColors" @update:model-value="saveColors = null">
       <q-card v-if="saveColors" style="width: 380px; max-width: 95vw">
@@ -1460,9 +1464,18 @@ import PaletteSwapDialog from '@/components/PaletteSwapDialog.vue';
 import NewBlockDialog from '@/components/NewBlockDialog.vue';
 import { useReferenceChoice, withoutReference } from '@/composables/fpp-share';
 import { absorbReference, embedReference } from '@/storage/fabric-files';
-import { SHAPE_NAME, SHAPE_OUTLINE, shapeSize, type BlockShape } from '@/model/blocks/shape';
+import { type BlockShape } from '@/model/blocks/shape';
 import { applySeamEdit } from '@/model/blocks/edit';
-import { cutToOutline } from '@/model/fpp/reshape';
+import {
+  cutToOutline,
+  outlineOf,
+  placePath,
+  placePoint,
+  shapedSize,
+  type Placement,
+  withOutline,
+} from '@/model/fpp/reshape';
+import FppReshapeDialog from '@/components/FppReshapeDialog.vue';
 import {
   fabricOpt,
   optStyle,
@@ -2491,25 +2504,16 @@ async function editCopy(id: string) {
 function copyInShape(id: string) {
   const b = blocks.value.find((x) => x.id === id);
   if (b?.kind !== 'seam') return;
-  const items = [
-    { label: 'Square', value: 'square' },
-    ...(['triangle', 'diamond60', 'hexagon'] as BlockShape[]).map((v) => ({
-      label: SHAPE_NAME[v],
-      value: v,
-    })),
-  ].filter((o) => o.value !== (b.shape ?? 'square'));
-  $q.dialog({
-    title: 'Copy in another shape',
-    message: 'The copy’s seams are stretched to the new shape and cut at its edge.',
-    options: { type: 'radio', model: items[0]!.value, items },
-    cancel: true,
-  }).onOk((value: string) => void copyAs(b, value));
+  reshaping.value = b;
+  reshapeDlg.value?.show(b);
 }
-async function copyAs(b: SeamBlock, value: string) {
-  const shape = value === 'square' ? undefined : (value as BlockShape);
-  const size: [number, number] = shape
-    ? shapeSize(shape, 'width', b.size[0])
-    : [b.size[0], b.size[0]];
+const reshapeDlg = ref<InstanceType<typeof FppReshapeDialog>>();
+const reshaping = ref<SeamBlock>();
+/** The copy: seams, patches (so colors and sections follow) and picture placed, then trimmed. */
+async function copyAs(b: SeamBlock, shape: BlockShape | undefined, place: Placement) {
+  const from = b.size;
+  const size = shapedSize(shape, from);
+  const at1 = (p: readonly [number, number]) => placePoint(p, from, size, place);
   const made = produce(
     copyBlock(
       b,
@@ -2523,18 +2527,19 @@ async function copyAs(b: SeamBlock, value: string) {
       c.size = size;
       if (shape) c.shape = shape;
       else delete c.shape;
+      c.drawing = castDraft(withOutline(c.drawing, outlineOf(b.shape), () => newId()));
+      for (const n of c.drawing.nodes) [n.x, n.y] = at1([n.x, n.y]);
+      for (const p of c.patches) p.path = castDraft(placePath(p.path, at1));
+      const r = c.fpp?.reference;
+      if (r) {
+        const [x, y] = at1([r.frame.x, r.frame.y]);
+        const [x2, y2] = at1([r.frame.x + r.frame.w, r.frame.y + r.frame.h]);
+        r.frame = { x, y, w: x2 - x, h: y2 - y };
+      }
     },
   );
   if (made.kind !== 'seam') return;
-  const outline: [number, number][] = shape
-    ? SHAPE_OUTLINE[shape].map(([x, y]) => [x, y] as [number, number])
-    : [
-        [0, 0],
-        [1, 0],
-        [1, 1],
-        [0, 1],
-      ];
-  const cut = cutToOutline(made.drawing, outline, () => newId());
+  const cut = cutToOutline(made.drawing, outlineOf(shape), () => newId());
   const at = project.doc!.project.blocks.indexOf(b) + 1;
   project.change((d) => {
     const withCopy = produce(d, (x) => void x.project.blocks.splice(at, 0, castDraft(made)));

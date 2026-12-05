@@ -2,6 +2,7 @@
 // drawing is 0…1 across the block, so it stretches as it is) and cut to the new shape's outline;
 // seams wholly outside go. Patches, colors and sections then follow through `applySeamEdit`.
 import type { Drawing } from '../schema/block';
+import { SHAPE_OUTLINE, shapeSize, type BlockShape } from '../blocks/shape';
 import type { Pt } from './sew';
 import { cross, dist, lerp, sub } from './geom';
 
@@ -34,6 +35,16 @@ export function clipToConvex(a: Pt, b: Pt, poly: Pt[]): [Pt, Pt] | null {
   return dist(A, B) > 1e-9 ? [A, B] : null;
 }
 
+/** A segment lying along one of the outline's sides (that side is the block's edge already). */
+function alongEdge([a, b]: [Pt, Pt], outline: Pt[]): boolean {
+  return outline.some((p, i) => {
+    const q = outline[(i + 1) % outline.length]!;
+    const e = sub(q, p),
+      l = dist(p, q);
+    return Math.abs(cross(e, sub(a, p))) / l < 1e-7 && Math.abs(cross(e, sub(b, p))) / l < 1e-7;
+  });
+}
+
 /**
  * The drawing cut to `outline` (normalized 0…1 points). Straight seams only (FPP); nodes no seam uses
  * any more go, and a seam's end moved to the outline gets a node of its own.
@@ -57,8 +68,80 @@ export function cutToOutline(d: Drawing, outline: Pt[], newId: () => string): Dr
       b = at.get(s.to);
     if (!a || !b) continue;
     const c = clipToConvex(a, b, outline);
-    if (!c) continue;
+    if (!c || alongEdge(c, outline)) continue;
     segments.push({ id: s.id, kind: 'line', from: node(s.from, c[0], a), to: node(s.to, c[1], b) });
   }
   return { nodes: [...nodes].map(([id, [x, y]]) => ({ id, x, y })), segments };
+}
+
+/** Where a block goes on a new one: its design units × `s`, then moved by `t` (new design units). */
+export interface Placement {
+  s: number;
+  t: Pt;
+}
+
+/** The old block centred on the new one at its own size. */
+export const centred = (from: [number, number], to: [number, number]): Placement => ({
+  s: 1,
+  t: [(to[0] - from[0]) / 2, (to[1] - from[1]) / 2],
+});
+
+/** A normalized point of a `from`-sized block, placed on a `to`-sized one (normalized). */
+export function placePoint(
+  p: readonly [number, number],
+  from: [number, number],
+  to: [number, number],
+  { s, t }: Placement,
+): Pt {
+  return [(p[0] * from[0] * s + t[0]) / to[0], (p[1] * from[1] * s + t[1]) / to[1]];
+}
+
+/** A path's points placed (scale and move only, so arcs keep their sweep). */
+export function placePath<C extends readonly (string | number)[]>(
+  path: readonly C[],
+  f: (p: [number, number]) => Pt,
+): C[] {
+  return path.map((c) => {
+    const out: (string | number)[] = [c[0]!];
+    const n = c[0] === 'A' ? 2 : c.length - 1; // A: x, y, then the sweep
+    for (let i = 1; i < 1 + n; i += 2) out.push(...f([c[i] as number, c[i + 1] as number]));
+    return [...out, ...c.slice(1 + n)] as unknown as C;
+  });
+}
+
+/** The copy's size in a shape (undefined: square), as wide as the block. */
+export const shapedSize = (
+  shape: BlockShape | undefined,
+  size: [number, number],
+): [number, number] => (shape ? shapeSize(shape, 'width', size[0]) : [size[0], size[0]]);
+
+/** A shape's outline, normalized (undefined: square). */
+export const outlineOf = (shape: BlockShape | undefined): Pt[] =>
+  shape
+    ? SHAPE_OUTLINE[shape].map(([x, y]): Pt => [x, y])
+    : [
+        [0, 0],
+        [1, 0],
+        [1, 1],
+        [0, 1],
+      ];
+
+/**
+ * A drawing with its block's outline (normalized) added as seams: once the block is moved or scaled
+ * on another, its edge is a seam wherever it falls inside the new one.
+ */
+export function withOutline(d: Drawing, outline: Pt[], newId: () => string): Drawing {
+  const ids = outline.map(() => newId());
+  return {
+    nodes: [...d.nodes, ...outline.map(([x, y], i) => ({ id: ids[i]!, x, y }))],
+    segments: [
+      ...d.segments,
+      ...ids.map((from, i) => ({
+        id: newId(),
+        kind: 'line' as const,
+        from,
+        to: ids[(i + 1) % ids.length]!,
+      })),
+    ],
+  };
 }

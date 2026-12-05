@@ -1,0 +1,206 @@
+<template>
+  <!-- Copy an FPP block in another shape (spec 056 FR-007): pick the shape, then move and scale the
+       block (seams, picture) on it before what falls outside is trimmed. -->
+  <q-dialog v-model="open">
+    <q-card style="width: 420px; max-width: 95vw">
+      <DialogClose />
+      <q-card-section class="text-h6">Copy in another shape</q-card-section>
+      <q-card-section class="column q-pt-none" style="gap: 10px">
+        <q-option-group v-model="shape" :options="items" inline dense />
+        <canvas
+          ref="cv"
+          class="preview"
+          :width="PX"
+          :height="PX"
+          aria-label="Drag to move the block on the new shape; scroll to scale it"
+          @pointerdown="down"
+          @pointermove="move"
+          @pointerup="up"
+          @pointercancel="up"
+          @wheel.prevent="wheel"
+        />
+        <label class="row items-center no-wrap" style="gap: 8px">
+          <span class="text-caption">Scale</span>
+          <q-slider
+            :model-value="Math.round(place.s * 100)"
+            :min="20"
+            :max="300"
+            dense
+            class="col"
+            @update:model-value="(v) => scaleTo((v ?? 100) / 100)"
+          />
+          <span class="text-caption" style="min-width: 3em; text-align: right"
+            >{{ Math.round(place.s * 100) }}%</span
+          >
+        </label>
+        <div class="text-caption text-grey-7">
+          Drag the block to move it. What falls outside the new shape is trimmed.
+        </div>
+      </q-card-section>
+      <q-card-actions align="right">
+        <q-btn flat no-caps label="Center" @click="reset" />
+        <q-btn flat no-caps label="Cancel" v-close-popup />
+        <q-btn unelevated no-caps color="primary" label="Make the copy" @click="ok" />
+      </q-card-actions>
+    </q-card>
+  </q-dialog>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch, watchEffect } from 'vue';
+import DialogClose from './DialogClose.vue';
+import { SHAPE_NAME, type BlockShape } from '@/model/blocks/shape';
+import type { SeamBlock } from '@/model/schema/block';
+import { centred, outlineOf, placePoint, shapedSize, type Placement } from '@/model/fpp/reshape';
+import type { Pt } from '@/model/fpp/sew';
+import { fppPictureTick, pictureOf } from '@/render/fpp-picture';
+
+const emit = defineEmits<{ ok: [shape: BlockShape | undefined, place: Placement] }>();
+const PX = 360;
+
+const open = ref(false);
+const block = ref<SeamBlock>();
+const shape = ref<string>('square');
+const place = ref<Placement>({ s: 1, t: [0, 0] });
+const cv = ref<HTMLCanvasElement>();
+
+const shapeOf = (v: string) => (v === 'square' ? undefined : (v as BlockShape));
+const items = computed(() =>
+  [
+    { label: 'Square', value: 'square' },
+    ...(['triangle', 'diamond60', 'hexagon'] as BlockShape[]).map((v) => ({
+      label: SHAPE_NAME[v],
+      value: v,
+    })),
+  ].filter((o) => o.value !== (block.value?.shape ?? 'square')),
+);
+const from = computed<[number, number]>(() => block.value?.size ?? [1, 1]);
+const to = computed(() => shapedSize(shapeOf(shape.value), from.value));
+/** Design units → canvas pixels: the new shape in the middle with room round it. */
+const view = computed(() => {
+  const span = Math.max(...to.value, ...from.value) * 1.5;
+  const k = PX / span;
+  return { k, o: [(PX - to.value[0] * k) / 2, (PX - to.value[1] * k) / 2] as Pt };
+});
+const px = (p: Pt): Pt => [
+  view.value.o[0] + p[0] * view.value.k,
+  view.value.o[1] + p[1] * view.value.k,
+];
+/** An old normalized point on the canvas. */
+const oldPx = (p: readonly [number, number]) => {
+  const q = placePoint(p, from.value, to.value, place.value);
+  return px([q[0] * to.value[0], q[1] * to.value[1]]);
+};
+
+function show(b: SeamBlock) {
+  block.value = b;
+  shape.value = items.value[0]!.value;
+  reset();
+  open.value = true;
+}
+function reset() {
+  place.value = centred(from.value, to.value);
+}
+/** Scale about the block's middle. */
+function scaleTo(s: number) {
+  const { s: s0, t } = place.value;
+  const c: Pt = [t[0] + (from.value[0] * s0) / 2, t[1] + (from.value[1] * s0) / 2];
+  place.value = { s, t: [c[0] - (from.value[0] * s) / 2, c[1] - (from.value[1] * s) / 2] };
+}
+function wheel(e: WheelEvent) {
+  scaleTo(Math.min(3, Math.max(0.2, place.value.s * (e.deltaY < 0 ? 1.05 : 1 / 1.05))));
+}
+let drag: { x: number; y: number; t: Pt } | null = null;
+function down(e: PointerEvent) {
+  (e.target as HTMLElement).setPointerCapture(e.pointerId);
+  drag = { x: e.clientX, y: e.clientY, t: place.value.t };
+}
+function move(e: PointerEvent) {
+  if (!drag) return;
+  // Canvas pixels may be scaled by CSS: go by its shown size.
+  const r = cv.value!.getBoundingClientRect();
+  const k = view.value.k * (r.width / PX);
+  place.value = {
+    s: place.value.s,
+    t: [drag.t[0] + (e.clientX - drag.x) / k, drag.t[1] + (e.clientY - drag.y) / k],
+  };
+}
+const up = () => (drag = null);
+function ok() {
+  emit('ok', shapeOf(shape.value), place.value);
+  open.value = false;
+}
+
+watchEffect(() => {
+  void fppPictureTick.value;
+  const c = cv.value,
+    b = block.value;
+  if (!c || !b || !open.value) return;
+  const ctx = c.getContext('2d')!;
+  ctx.clearRect(0, 0, PX, PX);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, PX, PX);
+  // The picture, where it sits on the block.
+  const r = b.fpp?.reference;
+  const bm = r && pictureOf(r.image).bitmap;
+  if (r && bm) {
+    const a = oldPx([r.frame.x, r.frame.y]),
+      z = oldPx([r.frame.x + r.frame.w, r.frame.y + r.frame.h]);
+    ctx.globalAlpha = 0.5;
+    ctx.drawImage(bm, a[0], a[1], z[0] - a[0], z[1] - a[1]);
+    ctx.globalAlpha = 1;
+  }
+  // The block's seams and outline.
+  const at = new Map(b.drawing.nodes.map((n) => [n.id, [n.x, n.y] as const]));
+  ctx.strokeStyle = '#333';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  for (const s of b.drawing.segments) {
+    const p = at.get(s.from),
+      q = at.get(s.to);
+    if (!p || !q) continue;
+    const A = oldPx(p),
+      B = oldPx(q);
+    ctx.moveTo(A[0], A[1]);
+    ctx.lineTo(B[0], B[1]);
+  }
+  ctx.stroke();
+  const poly = (pts: Pt[]) =>
+    pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+  ctx.setLineDash([4, 3]);
+  ctx.beginPath();
+  poly(outlineOf(b.shape).map((p) => oldPx(p)));
+  ctx.closePath();
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // Outside the new shape dimmed (trimmed), its outline on top.
+  const out = outlineOf(shapeOf(shape.value)).map((p) =>
+    px([p[0] * to.value[0], p[1] * to.value[1]]),
+  );
+  ctx.beginPath();
+  ctx.rect(0, 0, PX, PX);
+  poly(out);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.fill('evenodd');
+  ctx.beginPath();
+  poly(out);
+  ctx.closePath();
+  ctx.strokeStyle = '#1976d2';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+});
+watch(shape, reset);
+
+defineExpose({ show });
+</script>
+
+<style scoped>
+.preview {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 6px;
+  touch-action: none;
+  cursor: grab;
+}
+</style>
