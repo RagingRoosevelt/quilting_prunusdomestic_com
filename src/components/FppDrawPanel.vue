@@ -513,7 +513,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import SlidePicker from '@/components/SlidePicker.vue';
 import TintPicker from '@/components/TintPicker.vue';
 import SliderRow from '@/components/FppSliderRow.vue';
@@ -743,7 +743,7 @@ async function removeBg() {
 // --- Sections ---
 const sectionCount = computed(() => {
   const used = props.fpp.foundation.value?.sections.length ?? 0;
-  return Math.min(26, Math.max(2, used + 1, pick.s + 1));
+  return Math.min(LETTERS.length, Math.max(2, used + 1, pick.s + 1));
 });
 const used = computed(() => usedIn(props.fpp.foundation.value, pick.s));
 /** Numbers shown: each once the one before it is placed (1 always; the picked one too). */
@@ -930,14 +930,18 @@ const statusLines = computed(() => {
   const so = splitOffer.value;
   if (so && so.f === f.foundation.value) {
     const L = LETTERS[so.s]!,
-      next = LETTERS[so.s + 1]!;
+      n = so.runs.length,
+      next =
+        n === 1
+          ? `section ${LETTERS[so.s + 1]}`
+          : `sections ${LETTERS[so.s + 1]} to ${LETTERS[so.s + n]}`;
     out.push({
-      text: `Splitting ${L} after ${L}${so.k} lets all the sections join: ${L}${so.k + 1} on becomes section ${next}, and the letters after it move up one. (The same as joining ${L} part-way and sewing its last pieces on after.)`,
+      text: `Splitting ${L} after ${L}${so.k} ${so.all ? 'lets all the sections join' : `clears ${so.fixed.map(([a, b]) => `${LETTERS[a]} + ${LETTERS[b]}`).join(', ')}, though not everything joins yet`}: ${L}${so.k + 1} on becomes ${next}, and the letters after move up ${n === 1 ? 'one' : n}. (The same as joining ${L} part-way and sewing its last pieces on after.)`,
       warn: true,
-      show: { ids: so.f.sections[so.s]!.patches.slice(so.k) },
+      show: { ids: so.runs.flat() },
       fix: {
         label: `Split ${L}`,
-        run: () => setFoundation(splitSection(so.f, so.s, so.k)),
+        run: () => setFoundation(splitSection(so.f, so.s, so.k, so.runs)),
       },
     });
   }
@@ -972,24 +976,43 @@ function joinsText(sections: string[][]) {
     text: `The sections can’t all be joined along straight seams: ${parts.join('; ')}. Every two sections that touch get joined at some step, so their shared seam has to be straight with each wholly on its side.`,
     warn: true,
     show: { segs: bad.flatMap((x) => x.segs) },
-    ...(hasPainted.value ? {} : { fix: { label: 'Look for a split', run: lookForSplit } }),
   };
 }
 /**
- * A split that lets all the sections join (found on request: it tries each section at each
- * piece), kept with the foundation it was found for.
+ * A split that helps the sections join, looked for by itself a moment after the labels stop
+ * changing while they don't all join (it tries each section at each piece, too slow for every
+ * tap), kept with the foundation it was found for.
  */
-const splitOffer = ref<{ f: Foundation; s: number; k: number } | null>(null);
-function lookForSplit() {
-  const f = props.fpp.foundation.value;
-  if (!f) return;
-  const r = findSplit(
-    sewIndex(props.fpp.shape.value),
-    f.sections.map((x) => x.patches),
-  );
-  if (r) splitOffer.value = { f, ...r };
-  else emit('say', 'No single split lets all the sections join.');
-}
+const splitOffer = ref<{
+  f: Foundation;
+  s: number;
+  k: number;
+  runs: string[][];
+  all: boolean;
+  fixed: [number, number][];
+} | null>(null);
+let splitTimer = 0;
+watch(
+  () => [props.fpp.sectionReport.value, editor.fppStep] as const,
+  ([r]) => {
+    window.clearTimeout(splitTimer);
+    const f = props.fpp.foundation.value;
+    if (splitOffer.value?.f !== f) splitOffer.value = null;
+    if (editor.fppStep !== 'sections' || !f || !r || r.tree !== null || hasPainted.value) return;
+    if (!r.each.every((e) => e.ok)) return;
+    splitTimer = window.setTimeout(() => {
+      if (props.fpp.foundation.value !== f) return;
+      const ix = sewIndex(props.fpp.shape.value);
+      const found = findSplit(
+        ix,
+        f.sections.map((x) => x.patches),
+      );
+      if (found) splitOffer.value = { f, ...found };
+    }, 600);
+  },
+  { immediate: true },
+);
+onBeforeUnmount(() => window.clearTimeout(splitTimer));
 /** Below this many degrees, a Y junction is a straight line drawn slightly bent. */
 const BENT = 5;
 function toggleLit(key: string, show: Omit<FppLit, 'key'>) {

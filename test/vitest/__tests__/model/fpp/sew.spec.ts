@@ -140,7 +140,7 @@ describe('FPP sewing rule (spec 056, prototype I)', () => {
     const secs = [['C', 'A'], ['B'], ['D']];
     expect(checkOrder(ix, secs[0]!).ok).toBe(true);
     expect(joinTree(ix, secs)).toBeNull();
-    expect(findSplit(ix, secs)).toEqual({ s: 0, k: 1 });
+    expect(findSplit(ix, secs)).toMatchObject({ s: 0, k: 1, all: true, runs: [['A']] });
     expect(joinTree(ix, [['C'], ['A'], ['B'], ['D']])).not.toBeNull();
   });
 });

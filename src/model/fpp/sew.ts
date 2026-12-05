@@ -284,33 +284,75 @@ export function joinConflicts(
   return out;
 }
 
+/** Pieces in sewing order as runs that each sew (a new run where the next can't join the last). */
+export function runsOf(ix: Index, ids: string[]): string[][] {
+  const out: string[][] = [];
+  for (const id of ids) {
+    const last = out.at(-1);
+    if (last && joins(ix, last, [id]).ok) last.push(id);
+    else out.push([id]);
+  }
+  return out;
+}
+
 /**
- * One section split in two (after its k-th piece, the rest a section of its own) that lets all
- * the sections join, or null. Joining part of a section early and sewing its last pieces on after
- * is the same as those pieces being a section of their own. Sections in a pair that can't join are
- * tried first, from the latest split back. Past `deadline`, null.
+ * One section split (after its k-th piece; the rest become sections of their own, as few as sew),
+ * for sections that don't all join. Joining part of a section early and sewing its last pieces on after is the same
+ * as those pieces being a section of their own. A split that lets everything join (`all`), else the
+ * one that clears the most pairs that can never join (`fixed`: those pairs, as section indexes),
+ * else null. Sections in such pairs are tried first, from the latest split back. Past `deadline`,
+ * the best so far.
  */
 export function findSplit(
   ix: Index,
   sections: string[][],
   deadline = Date.now() + 2000,
-): { s: number; k: number } | null {
-  const first = new Set(joinConflicts(ix, sections).flatMap((c) => [c.a, c.b]));
+): { s: number; k: number; runs: string[][]; all: boolean; fixed: [number, number][] } | null {
+  const before = joinConflicts(ix, sections);
+  const first = new Set(before.flatMap((c) => [c.a, c.b]));
   const order = [...sections.keys()].sort((a, b) => Number(first.has(b)) - Number(first.has(a)));
+  let best: {
+    s: number;
+    k: number;
+    runs: string[][];
+    all: boolean;
+    fixed: [number, number][];
+  } | null = null;
   for (const s of order)
     for (let k = sections[s]!.length - 1; k >= 1; k--) {
-      if (Date.now() > deadline) return null;
-      const rest = sections[s]!.slice(k);
-      if (!checkOrder(ix, rest).ok) continue;
-      const split = [
-        ...sections.slice(0, s),
-        sections[s]!.slice(0, k),
-        rest,
-        ...sections.slice(s + 1),
-      ];
-      if (joinTree(ix, split)) return { s, k };
+      if (Date.now() > deadline) return best;
+      const tail = sections[s]!.slice(k);
+      // The rest as few sections as sew, else one piece each.
+      const ways = [runsOf(ix, tail), tail.map((id) => [id])];
+      for (const rest of ways.slice(0, ways[0]!.length === tail.length ? 1 : 2)) {
+        const n = rest.length;
+        const split = [
+          ...sections.slice(0, s),
+          sections[s]!.slice(0, k),
+          ...rest,
+          ...sections.slice(s + 1),
+        ];
+        // Old indexes of the new sections: s and its new parts all stand for s.
+        const old = (i: number) => (i <= s ? i : i <= s + n ? s : i - n);
+        const after = new Set(
+          joinConflicts(ix, split)
+            .map((c) => [old(c.a), old(c.b)])
+            .filter(([a, b]) => a !== b)
+            .map(([a, b]) => `${a},${b}`),
+        );
+        const fixed = before
+          .filter((c) => !after.has(`${c.a},${c.b}`))
+          .map((c): [number, number] => [c.a, c.b]);
+        if (joinTree(ix, split)) return { s, k, runs: rest, all: true, fixed };
+        if (
+          fixed.length &&
+          after.size < before.length &&
+          (!best || fixed.length > best.fixed.length)
+        )
+          best = { s, k, runs: rest, all: false, fixed };
+      }
     }
-  return null;
+  return best;
 }
 
 /**
@@ -539,7 +581,9 @@ export function growAll(block: FppShape, start = 0): string[][] {
   return out;
 }
 
-export const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const AZ = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+/** Section letters: A to Z, then AA to ZZ. */
+export const LETTERS: readonly string[] = [...AZ, ...AZ.flatMap((a) => AZ.map((b) => a + b))];
 /** Each section's check, and how they join. */
 export function report(block: FppShape, sections: string[][]) {
   const ix = index(block);
@@ -553,16 +597,32 @@ export function joinText(tree: JoinTree | null): string {
   if (tree === null) return '';
   if (!Array.isArray(tree)) return 'One section: nothing to join.';
   const steps: string[] = [];
-  const name = (t: JoinTree) =>
-    leaves(t)
-      .sort((x, y) => x - y)
-      .map((i) => LETTERS[i])
-      .join('');
+  // A few single letters run together (AB); more as ranges (A–J, L).
+  const name = (t: JoinTree) => {
+    const ix = leaves(t).sort((x, y) => x - y);
+    if (ix.length <= 3 && ix.every((i) => i < 26)) return ix.map((i) => LETTERS[i]).join('');
+    const runs: [number, number][] = [];
+    for (const i of ix) {
+      const r = runs.at(-1);
+      if (r && i === r[1] + 1) r[1] = i;
+      else runs.push([i, i]);
+    }
+    return runs
+      .map(([a, b]) =>
+        b - a >= 2
+          ? `${LETTERS[a]}–${LETTERS[b]}`
+          : a === b
+            ? LETTERS[a]
+            : `${LETTERS[a]}, ${LETTERS[b]}`,
+      )
+      .join(', ');
+  };
   (function walk(t: JoinTree) {
     if (!Array.isArray(t)) return;
     walk(t[0]);
     walk(t[1]);
-    steps.push(`${name(t[0])} + ${name(t[1])}`);
+    const part = (x: JoinTree) => (name(x).includes(', ') ? `(${name(x)})` : name(x));
+    steps.push(`${part(t[0])} + ${part(t[1])}`);
   })(tidy(tree));
   return `Join ${steps.join(', then ')}.`;
 }

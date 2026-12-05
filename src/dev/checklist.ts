@@ -228,16 +228,16 @@ export const CHECKS: Check[] = [
     to: '/',
   },
   {
-    id: 'TC-416',
+    id: 'TC-417',
     group: G.fpp056,
-    text: 'Given sections that can’t all be joined, when you press Look for a split, then a split that fixes it is offered (later letters move up one), or the app says none does.',
+    text: 'Given sections that can’t all be joined, when you stop labelling, then the app offers a split that lets them join or clears some pairs (later letters move up), and looks again after each.',
     steps: [
-      'Label a block so one section runs on past where it should be joined (or import cropped(4).rrqbl).',
-      'Press Look for a split; if offered, Show it, then Split.',
+      'Import 2025-08-17 04.10.48-cropped(4).rrqbl; Draw › Sections; wait a moment.',
+      'Show the offer, then Split; repeat while offers come.',
     ],
     expect:
-      'An offer names the section and piece, shows the pieces that become the new section, and Split relabels with later letters moved up one (one undo step); the status then shows the joins. On cropped(4) it says no single split helps.',
-    last: '"how about when the app detects these situations, it offers to split the section and slide all the section labels up by a alpha+1 name"',
+      'Offers come one after another (on cropped(4): E after E2, then L after L6, then K after K2) and the status ends with the join order, letters going past Z as AA, long groups as ranges.',
+    last: '"can\'t it see if a split improves the situation? to decide if it should offer one"',
     to: '/',
   },
   {
