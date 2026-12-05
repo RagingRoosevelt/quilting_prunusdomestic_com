@@ -806,7 +806,30 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
     ctx.arc(mid[0], mid[1], 14 * onePx, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(25,118,210,0.9)';
     ctx.fill();
-    text(ctx, mid, '✥', 18 * onePx, '#fff', false, 'transparent');
+    // A four-way arrow drawn as paths (a glyph's centre varies by font).
+    const a = 9 * onePx,
+      h = 3.5 * onePx;
+    ctx.strokeStyle = ctx.fillStyle = '#fff';
+    ctx.lineWidth = 2 * onePx;
+    ctx.beginPath();
+    ctx.moveTo(mid[0] - a + h, mid[1]);
+    ctx.lineTo(mid[0] + a - h, mid[1]);
+    ctx.moveTo(mid[0], mid[1] - a + h);
+    ctx.lineTo(mid[0], mid[1] + a - h);
+    ctx.stroke();
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ] as const) {
+      const tip: Pt = [mid[0] + dx * a, mid[1] + dy * a];
+      ctx.beginPath();
+      ctx.moveTo(tip[0], tip[1]);
+      ctx.lineTo(tip[0] - dx * h * 1.4 + dy * h, tip[1] - dy * h * 1.4 + dx * h);
+      ctx.lineTo(tip[0] - dx * h * 1.4 - dy * h, tip[1] - dy * h * 1.4 - dx * h);
+      ctx.fill();
+    }
   }
   // The mask brush's ring.
   const ba = brushAt.value;
