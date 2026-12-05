@@ -62,8 +62,12 @@ The tools down the side of the block are **Line** (L), **Vertex** (V), **Split**
 - **Straighten**: tap one line, then another. The lines from the first to the second become one
   straight line between their outer ends. Lines meeting it stay attached, their nodes slid along
   them onto the new line, and nodes that sat along the old lines sit along the new one.
-- **Delete**: tap a node or a line. Deleting a node between two lines joins them into one straight
-  line.
+- **Delete**: tap a node or a line.
+
+**Show almost-straight lines** (under the drawing options) marks in orange each place where two
+lines meet at a slight bend, under 5 degrees: often a line meant to be straight, which then can't
+be sewn or joined straight across. **Straighten** (T) makes such a run one straight line. Deleting a node between two lines joins them into one straight
+line.
 
 **Snapping** (in the sidebar) pulls the pointer to nodes and crossings, grid points, lines, the
 lines' extensions, the nearest node level or plumb, set angles, and edges in the picture. Each has

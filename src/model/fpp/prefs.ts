@@ -18,6 +18,8 @@ export interface FppPrefs {
     /** While painting the mask: the hidden part shown in this color at this opacity. */
     maskColor: string;
     maskOpacity: number;
+    /** Mark lines that meet at a slight bend (almost straight). */
+    bends: boolean;
   };
   /** Gravity `g` in screen pixels (degrees for `angle`). */
   snap: Record<SnapKind, { on: boolean; g: number }> & {
@@ -43,6 +45,7 @@ export const FPP_DEFAULTS: FppPrefs = {
     brush: 30,
     maskColor: '#e53935',
     maskOpacity: 0.5,
+    bends: false,
   },
   snap: {
     nodes: { on: true, g: 14 },
@@ -116,6 +119,7 @@ export function fppPrefs(raw: unknown): FppPrefs {
           ? v.maskColor
           : D.view.maskColor,
       maskOpacity: num(v.maskOpacity, D.view.maskOpacity, [0, 1]),
+      bends: bool(v.bends, D.view.bends),
     },
     snap,
     runOn: bool(r.runOn, D.runOn),

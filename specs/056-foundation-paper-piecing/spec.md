@@ -330,7 +330,10 @@ no buttons.
     along its length (nudged from their original spot if needed)"): the fewest lines linking the
     two, end to end, become one line between the outer ends (`joinLines`); nodes between slide
     along their other lines onto it and sit along it, riders follow, a node left with no lines
-    goes. (Owner, 2026-12-04: "why does seam
+    goes. **Show almost-straight lines** (a view setting, owner: "an almost-straight-line
+    detector/highlighter option") marks in orange two lines meeting at a bend under 5° with the
+    node more than 0.01% of the block off the line between their far ends (`slightBends`), with a
+    count under the switch. (Owner, 2026-12-04: "why does seam
     hypergraph take so long". The straight-cut search, which the hypergraph approach falls back on
     when the block needs sections, tested each part by trying sewing orders from the first piece,
     exponential when there is none; it now peels pieces off from the last, backing up when needed,

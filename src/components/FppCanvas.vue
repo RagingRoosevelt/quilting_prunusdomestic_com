@@ -677,6 +677,17 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
     ctx.setLineDash([]);
   };
   if (g) for (const l of g.lines) line(g.nodes.get(l.a)!, g.nodes.get(l.b)!, ink, 2);
+  // Almost-straight lines: the two lines at each slight bend, and a ring at the bend.
+  if (g && props.mode === 'draw' && step.value !== 'picture')
+    for (const bnd of fpp.bends.value) {
+      for (const l of bnd.lines) line(g.nodes.get(l.a)!, g.nodes.get(l.b)!, '#fb8c00', 4);
+      const q = g.nodes.get(bnd.n)!;
+      ctx.beginPath();
+      ctx.arc(q[0], q[1], 10 * onePx, 0, Math.PI * 2);
+      ctx.strokeStyle = '#fb8c00';
+      ctx.lineWidth = 2.5 * onePx;
+      ctx.stroke();
+    }
   // Straighten: the first line tapped, waiting for the other.
   const sf = editor.fppTool === 'straighten' && g?.lines.find((l) => l.id === straightFirst.value);
   if (sf && g) line(g.nodes.get(sf.a)!, g.nodes.get(sf.b)!, '#1976d2', 5);

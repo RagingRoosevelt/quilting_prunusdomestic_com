@@ -295,6 +295,15 @@
         label="Run lines on to the next line"
         @update:model-value="(v) => fpp.setPrefs('runOn', v)"
       />
+      <q-toggle
+        :model-value="view.bends"
+        dense
+        label="Show almost-straight lines"
+        @update:model-value="(v) => setView({ bends: v })"
+      />
+      <div v-if="view.bends" class="text-caption text-grey-7">
+        {{ bendText }}
+      </div>
       <q-expansion-item dense label="Snapping" header-class="text-subtitle2">
         <div class="column q-py-sm" style="gap: 2px">
           <template v-for="k in SNAPS" :key="k.k">
@@ -1018,6 +1027,13 @@ watch(
   { immediate: true },
 );
 onBeforeUnmount(() => window.clearTimeout(splitTimer));
+/** What the almost-straight marks found, for the caption under the switch. */
+const bendText = computed(() => {
+  const n = props.fpp.bends.value.length;
+  return n
+    ? `${n} slight bend${n > 1 ? 's' : ''} (orange): lines meant to be straight? Straighten (T) joins them.`
+    : 'No slight bends: lines that look straight are.';
+});
 /** Below this many degrees, a Y junction is a straight line drawn slightly bent. */
 const BENT = 5;
 function toggleLit(key: string, show: Omit<FppLit, 'key'>) {

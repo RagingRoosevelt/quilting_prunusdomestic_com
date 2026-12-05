@@ -228,6 +228,19 @@ export const CHECKS: Check[] = [
     to: '/',
   },
   {
+    id: 'TC-419',
+    group: G.fpp056,
+    text: 'Given an FPP block with lines that bend slightly, when you turn on Show almost-straight lines, then each slight bend is marked in orange with a count, and Straighten clears them.',
+    steps: [
+      'Import the converted prototype block; Draw › Detail; turn on Show almost-straight lines.',
+      'Straighten (T) the triangle’s right side: tap its top piece, then its bottom piece.',
+    ],
+    expect:
+      'Orange lines and rings at each bend (4 on the prototype block), the count under the switch; after straightening, the side’s marks go and the count drops. Straight lines and corners are never marked.',
+    last: '"let\'s also add an almost-straight-line detector/highlighter option"',
+    to: '/',
+  },
+  {
     id: 'TC-418',
     group: G.fpp056,
     text: 'Given a line drawn in pieces that bend slightly, when you use Straighten and tap one piece then another, then they become one straight line and what met them stays attached.',

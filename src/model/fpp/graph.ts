@@ -487,3 +487,31 @@ export function joinLines(g: Graph, l1: GLine, l2: GLine): boolean {
   for (const v of vias) if (!attached(g, v).length) g.nodes.delete(v);
   return true;
 }
+
+/**
+ * Where two lines meet at a slight bend (almost straight): at a node, two of its lines turned less
+ * than `maxDeg` from straight on, yet with the node more than `tol` off the line between their far
+ * ends (closer than that counts as straight). Each with the node, its two lines and the bend
+ * (degrees).
+ */
+export function slightBends(
+  g: Graph,
+  tol: number,
+  maxDeg = 5,
+): { n: string; lines: [GLine, GLine]; bend: number }[] {
+  const out: { n: string; lines: [GLine, GLine]; bend: number }[] = [];
+  for (const n of g.nodes.keys()) {
+    const ls = attached(g, n);
+    const p = P(g, n);
+    for (let i = 0; i < ls.length; i++)
+      for (let j = i + 1; j < ls.length; j++) {
+        const a = P(g, other(ls[i]!, n)),
+          b = P(g, other(ls[j]!, n));
+        const bend = angleDeg(sub(p, a), sub(b, p));
+        const ab = sub(b, a);
+        const off = Math.abs(cross(ab, sub(p, a))) / Math.hypot(...ab);
+        if (bend < maxDeg && off > tol) out.push({ n, lines: [ls[i]!, ls[j]!], bend });
+      }
+  }
+  return out;
+}

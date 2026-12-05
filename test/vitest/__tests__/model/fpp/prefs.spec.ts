@@ -15,6 +15,7 @@ describe('FPP preferences (spec 056)', () => {
     });
     expect(p.view.pictureOpacity).toBe(0.2);
     expect(p.view.below).toBe(false);
+    expect(p.view.bends).toBe(false);
     expect(p.snap.grid).toEqual({ on: true, g: 30 });
     expect(p.snap.angle.g).toBe(4);
     expect(p.snap.step).toBe(45);

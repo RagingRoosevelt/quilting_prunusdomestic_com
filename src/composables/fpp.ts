@@ -12,6 +12,7 @@ import {
   fromDrawing,
   lineCrossings,
   looseEnds,
+  slightBends,
   segs as graphSegs,
   toDrawing,
   type Graph,
@@ -217,6 +218,12 @@ export function useFpp(o: {
       gaveUp: false,
     };
   });
+  /** Slight bends in the drawing (almost-straight lines), when they're asked to show. */
+  const bends = computed(() =>
+    prefs.value.view.bends && current.value
+      ? slightBends(current.value, 1e-4 * Math.max(...size.value))
+      : [],
+  );
   /** Y junctions (three or more seams, none straight on), in the Sections step. */
   const junctions = computed(() =>
     editor.fppStep === 'sections' && patches.value.length > 2 ? yJunctions(shape.value) : [],
@@ -261,6 +268,7 @@ export function useFpp(o: {
     unlabelled,
     suggestion,
     junctions,
+    bends,
     checks,
     sectionReport,
   };

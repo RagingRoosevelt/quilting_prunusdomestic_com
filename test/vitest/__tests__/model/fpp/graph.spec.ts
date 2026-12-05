@@ -13,6 +13,7 @@ import {
   looseEnds,
   nodeNear,
   runOn,
+  slightBends,
   splitAt,
   splitLine,
   startDrag,
@@ -171,5 +172,27 @@ describe('FPP drawing: nothing splits on its own (spec 056)', () => {
         g.lines.find((l) => l.id === 'l4')!,
       ),
     ).toBe(false);
+  });
+  it('finds lines that meet at a slight bend, not straight ones or corners', () => {
+    const g = graph();
+    const n = (id: string, p: Pt) => (g.nodes.set(id, p), id);
+    const a = n('a', [0, 1]),
+      m = n('m', [5, 1.1]), // a slight bend (about 2°)
+      b = n('b', [10, 1]);
+    const c = n('c', [0, 5]),
+      k = n('k', [5, 5.00001]), // a hair off: counts as straight
+      d = n('d', [10, 5]);
+    const e = n('e', [5, 9]); // a corner at k
+    g.lines.push(
+      { id: 'l1', a, b: m },
+      { id: 'l2', a: m, b },
+      { id: 'l3', a: c, b: k },
+      { id: 'l4', a: k, b: d },
+      { id: 'l5', a: k, b: e },
+    );
+    const found = slightBends(g, 1e-3);
+    expect(found.map((x) => x.n)).toEqual(['m']);
+    expect(found[0]!.bend).toBeGreaterThan(1);
+    expect(found[0]!.bend).toBeLessThan(5);
   });
 });
