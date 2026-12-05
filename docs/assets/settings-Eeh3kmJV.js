@@ -1,0 +1,1 @@
+import{Xn as e,Yn as t,r as n}from"./index-BmBw6Yg7.js";var r=n(async()=>{e().applyTheme(),await t().loaded});export{r as default};

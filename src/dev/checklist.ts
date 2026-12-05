@@ -228,6 +228,19 @@ export const CHECKS: Check[] = [
     to: '/',
   },
   {
+    id: 'TC-416',
+    group: G.fpp056,
+    text: 'Given sections that can’t all be joined, when you press Look for a split, then a split that fixes it is offered (later letters move up one), or the app says none does.',
+    steps: [
+      'Label a block so one section runs on past where it should be joined (or import cropped(4).rrqbl).',
+      'Press Look for a split; if offered, Show it, then Split.',
+    ],
+    expect:
+      'An offer names the section and piece, shows the pieces that become the new section, and Split relabels with later letters moved up one (one undo step); the status then shows the joins. On cropped(4) it says no single split helps.',
+    last: '"how about when the app detects these situations, it offers to split the section and slide all the section labels up by a alpha+1 name"',
+    to: '/',
+  },
+  {
     id: 'TC-415',
     group: G.fpp056,
     text: 'Given an FPP block whose straight-looking line bends slightly, or whose sections can’t all be joined, when you open Sections, then each message has Show, the bend has Straighten, and the join message names the pairs.',

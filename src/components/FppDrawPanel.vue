@@ -521,9 +521,16 @@ import type { Fpp } from '@/composables/fpp';
 import { useEditorStore, type FppStep } from '@/stores/editor';
 import type { Foundation, FppReference } from '@/model/schema/block';
 import type { FppPrefs, SnapKind } from '@/model/fpp/prefs';
-import { LETTERS, index as sewIndex, joinBorders, joinConflicts, joinText } from '@/model/fpp/sew';
+import {
+  LETTERS,
+  findSplit,
+  index as sewIndex,
+  joinBorders,
+  joinConflicts,
+  joinText,
+} from '@/model/fpp/sew';
 import { ordersText } from '@/model/fpp/hyper';
-import { fromSections, numberPainted, usedIn } from '@/model/fpp/sections';
+import { fromSections, numberPainted, splitSection, usedIn } from '@/model/fpp/sections';
 import { addSeam, nodeNear, straightenAt } from '@/model/fpp/graph';
 import type { FppLit } from '@/stores/editor';
 import type { Seg } from '@/model/fpp/geom';
@@ -920,6 +927,20 @@ const statusLines = computed(() => {
       });
     }
   });
+  const so = splitOffer.value;
+  if (so && so.f === f.foundation.value) {
+    const L = LETTERS[so.s]!,
+      next = LETTERS[so.s + 1]!;
+    out.push({
+      text: `Splitting ${L} after ${L}${so.k} lets all the sections join: ${L}${so.k + 1} on becomes section ${next}, and the letters after it move up one. (The same as joining ${L} part-way and sewing its last pieces on after.)`,
+      warn: true,
+      show: { ids: so.f.sections[so.s]!.patches.slice(so.k) },
+      fix: {
+        label: `Split ${L}`,
+        run: () => setFoundation(splitSection(so.f, so.s, so.k)),
+      },
+    });
+  }
   if (r && r.each.every((e, i) => e.ok || f.checks.value[i]?.painted))
     out.push(
       r.tree === null
@@ -951,7 +972,23 @@ function joinsText(sections: string[][]) {
     text: `The sections can’t all be joined along straight seams: ${parts.join('; ')}. Every two sections that touch get joined at some step, so their shared seam has to be straight with each wholly on its side.`,
     warn: true,
     show: { segs: bad.flatMap((x) => x.segs) },
+    ...(hasPainted.value ? {} : { fix: { label: 'Look for a split', run: lookForSplit } }),
   };
+}
+/**
+ * A split that lets all the sections join (found on request: it tries each section at each
+ * piece), kept with the foundation it was found for.
+ */
+const splitOffer = ref<{ f: Foundation; s: number; k: number } | null>(null);
+function lookForSplit() {
+  const f = props.fpp.foundation.value;
+  if (!f) return;
+  const r = findSplit(
+    sewIndex(props.fpp.shape.value),
+    f.sections.map((x) => x.patches),
+  );
+  if (r) splitOffer.value = { f, ...r };
+  else emit('say', 'No single split lets all the sections join.');
 }
 /** Below this many degrees, a Y junction is a straight line drawn slightly bent. */
 const BENT = 5;

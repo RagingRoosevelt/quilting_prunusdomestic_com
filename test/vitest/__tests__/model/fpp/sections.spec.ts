@@ -8,6 +8,7 @@ import {
   numberPainted,
   paint,
   placeNumber,
+  splitSection,
 } from '@/model/fpp/sections';
 import { report } from '@/model/fpp/sew';
 import { kaleidoscope, logCabin } from './fixtures';
@@ -62,5 +63,12 @@ describe('FPP sections and numbers (spec 056)', () => {
     f = paint(f, 'l3', 0)!;
     expect(forChecking(f, b)[0]!.sews).toBe(false);
     expect(numberPainted(f, b).failed).toEqual([0]);
+  });
+  it('splits a section after a number, the rest a section right after it', () => {
+    const f = fromSections([['a', 'b', 'c'], ['d']]);
+    const g = splitSection(f, 0, 2);
+    expect(g.sections.map((x) => x.patches)).toEqual([['a', 'b'], ['c'], ['d']]);
+    expect(labelsOf(g).get('d')).toEqual({ s: 2, n: 1 }); // D became C
+    expect(splitSection(f, 0, 3)).toBe(f); // nothing after the last number
   });
 });

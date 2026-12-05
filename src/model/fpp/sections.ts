@@ -119,6 +119,20 @@ export function numberPainted(
   });
   return { foundation: done(secs), failed };
 }
+/**
+ * Section s split after its k-th number: the rest (k+1 on) becomes a new section right after it,
+ * so every later section's letter moves up one. Painted patches stay with the first part.
+ */
+export function splitSection(f: Foundation, s: number, k: number): Foundation {
+  const secs = clone(f);
+  const sec = secs[s];
+  if (!sec || k < 1 || k >= sec.patches.length) return f;
+  const rest = sec.patches.slice(k);
+  sec.patches = sec.patches.slice(0, k);
+  secs.splice(s + 1, 0, { id: newId(), patches: rest });
+  return done(secs);
+}
+
 /** A suggestion (patch ids per section, in sewing order) as a foundation. */
 export const fromSections = (list: string[][]): Foundation => ({
   sections: list.map((patches) => ({ id: newId(), patches: patches.slice() })),

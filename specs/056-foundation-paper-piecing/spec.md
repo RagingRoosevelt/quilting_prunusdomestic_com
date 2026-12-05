@@ -314,7 +314,12 @@ no buttons.
     highlight the issue"). Near-straight junctions (under 5°, a straight line drawn slightly bent,
     as the prototype's export had) are reported with **Straighten**, which slides each node along
     its crossing line onto the straight line. When sections don't join, the status names the pairs
-    of touching sections that never can (shared seam bent, or its line running through one). (Owner, 2026-12-04: "why does seam
+    of touching sections that never can (shared seam bent, or its line running through one). Owner, on
+    joining part of a section before its last pieces ("attaching the partially assembled K to J
+    before attaching K7, K8"): that is the same as those pieces being a section of their own, so
+    **Look for a split** tries each single split (about 0.3 s on 85 patches, so on request) and,
+    if one lets everything join, offers it, the later letters moving up one (owner: "offers to
+    split the section and slide all the section labels up"). (Owner, 2026-12-04: "why does seam
     hypergraph take so long". The straight-cut search, which the hypergraph approach falls back on
     when the block needs sections, tested each part by trying sewing orders from the first piece,
     exponential when there is none; it now peels pieces off from the last, backing up when needed,

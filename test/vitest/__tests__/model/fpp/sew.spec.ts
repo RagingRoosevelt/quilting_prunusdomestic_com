@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import {
   checkOrder,
   findOrder,
+  findSplit,
   growAll,
   index,
   joins,
   joinConflicts,
   joinText,
+  joinTree,
   propose,
   yJunctions,
   report,
@@ -116,5 +118,29 @@ describe('FPP sewing rule (spec 056, prototype I)', () => {
         .map((y) => joinConflicts(ix, [[x, y], all.filter((z) => z !== x && z !== y)])),
     );
     expect(conflicts.some((c) => c.length > 0)).toBe(true);
+  });
+  it('finds a split that lets sections join when one joined too much', () => {
+    // A tall left column A; on the right, B on top and C, D below. Section [C, A] sews, but B then
+    // meets it round a corner; split after C, all four join (C + D, then B, then A).
+    const r = (id: string, x0: number, y0: number, x1: number, y1: number) => ({
+      id,
+      poly: [
+        [x0, y0],
+        [x1, y0],
+        [x1, y1],
+        [x0, y1],
+      ] as [number, number][],
+      m: [(x0 + x1) / 2, (y0 + y1) / 2] as [number, number],
+    });
+    const b = {
+      size: [3, 2] as [number, number],
+      patches: [r('A', 0, 0, 1, 2), r('B', 1, 0, 3, 1), r('C', 1, 1, 2, 2), r('D', 2, 1, 3, 2)],
+    };
+    const ix = index(b);
+    const secs = [['C', 'A'], ['B'], ['D']];
+    expect(checkOrder(ix, secs[0]!).ok).toBe(true);
+    expect(joinTree(ix, secs)).toBeNull();
+    expect(findSplit(ix, secs)).toEqual({ s: 0, k: 1 });
+    expect(joinTree(ix, [['C'], ['A'], ['B'], ['D']])).not.toBeNull();
   });
 });

@@ -285,6 +285,35 @@ export function joinConflicts(
 }
 
 /**
+ * One section split in two (after its k-th piece, the rest a section of its own) that lets all
+ * the sections join, or null. Joining part of a section early and sewing its last pieces on after
+ * is the same as those pieces being a section of their own. Sections in a pair that can't join are
+ * tried first, from the latest split back. Past `deadline`, null.
+ */
+export function findSplit(
+  ix: Index,
+  sections: string[][],
+  deadline = Date.now() + 2000,
+): { s: number; k: number } | null {
+  const first = new Set(joinConflicts(ix, sections).flatMap((c) => [c.a, c.b]));
+  const order = [...sections.keys()].sort((a, b) => Number(first.has(b)) - Number(first.has(a)));
+  for (const s of order)
+    for (let k = sections[s]!.length - 1; k >= 1; k--) {
+      if (Date.now() > deadline) return null;
+      const rest = sections[s]!.slice(k);
+      if (!checkOrder(ix, rest).ok) continue;
+      const split = [
+        ...sections.slice(0, s),
+        sections[s]!.slice(0, k),
+        rest,
+        ...sections.slice(s + 1),
+      ];
+      if (joinTree(ix, split)) return { s, k };
+    }
+  return null;
+}
+
+/**
  * Where sections stop joining (for showing when `joinTree` finds no tree): join any two groups that
  * meet along one straight seam, again and again, then the seams where the groups left meet.
  * Greedy, so a hint rather than proof.
