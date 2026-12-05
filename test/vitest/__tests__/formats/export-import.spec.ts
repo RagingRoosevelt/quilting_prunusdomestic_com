@@ -146,7 +146,22 @@ function withV15(doc0: RrqDoc, reference: FppReference): RrqDoc {
     ...made,
     drawing,
     patches,
-    fpp: { reference, ...(color ? { palette: [color] } : {}) },
+    fpp: {
+      reference,
+      ...(color ? { palette: [color] } : {}),
+      // Poster printing (spec 059): aids and a section's place, kept with the block.
+      poster: {
+        join: 'trim',
+        overlap: 0.5,
+        shade: false,
+        trim: true,
+        marks: ['diamond', 'circle'],
+        labels: true,
+        map: false,
+        scale: true,
+        offsets: { sa: [1.25, 0.5] },
+      },
+    },
     foundation: {
       sections: [
         { id: 'sa', patches: [ids[0]!] },
@@ -406,6 +421,15 @@ it('the projects carry what rrq v13, v14 and v15 added', async () => {
   expect(
     fpp.every(
       (b) => b.kind === 'seam' && b.fpp?.reference && b.foundation?.sections[1]?.painted?.length,
+    ),
+  ).toBe(true);
+  expect(
+    fpp.every(
+      (b) =>
+        b.kind === 'seam' &&
+        b.fpp?.poster?.join === 'trim' &&
+        b.fpp.poster.marks.length === 2 &&
+        b.fpp.poster.offsets?.sa?.[0] === 1.25,
     ),
   ).toBe(true);
   const quilts = docs.flatMap((d) => d.project.quilts);
