@@ -171,6 +171,7 @@ watch(
     editor.fppPick.peek,
     editor.fppPick.approach,
     editor.fppPick.alt,
+    editor.fppPick.showStuck,
     F.value.prefs.value,
     F.value.picture.value,
     F.value.carve.value,
@@ -778,6 +779,20 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
         labels.ghost,
       );
       ctx.restore();
+    }
+  }
+  const stuck = editor.fppPick.showStuck ? fpp.suggestion.value.stuck : undefined;
+  if (step.value === 'sections' && stuck?.length) {
+    const ids = new Set(stuck);
+    for (const p of fpp.patches.value)
+      if (ids.has(p.id)) outlinePatch(ctx, p.poly, '#e53935', 5 * onePx);
+    // The Y junctions: rings where the seams meet.
+    ctx.strokeStyle = '#e53935';
+    ctx.lineWidth = 3 * onePx;
+    for (const q of fpp.suggestion.value.at ?? []) {
+      ctx.beginPath();
+      ctx.arc(q[0], q[1], 12 * onePx, 0, Math.PI * 2);
+      ctx.stroke();
     }
   }
   const hs = editor.fppPick.hotSection,

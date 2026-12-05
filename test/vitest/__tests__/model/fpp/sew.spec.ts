@@ -7,6 +7,7 @@ import {
   joins,
   joinText,
   propose,
+  yJunctions,
   report,
 } from '@/model/fpp/sew';
 import { analyze, ordersText } from '@/model/fpp/hyper';
@@ -31,6 +32,12 @@ describe('FPP sewing rule (spec 056, prototype I)', () => {
   it('needs sections for a Sawtooth Star and none work for a Tumbling Block', () => {
     expect(propose(sawtooth())[0]!.sections.length).toBeGreaterThan(1);
     expect(propose(tumbling())).toHaveLength(0);
+    // None found: the patches a set-in seam holds are named, to show.
+    expect(propose(tumbling()).stuck.length).toBeGreaterThan(1);
+    expect(propose(sawtooth()).stuck).toEqual([]);
+    // A Tumbling Block's middle is a Y: three seams, none straight on.
+    expect(yJunctions(tumbling())).toHaveLength(1);
+    expect(yJunctions(sawtooth())).toHaveLength(0);
   });
   it('agrees with the hypergraph test on every sample section', () => {
     for (const b of [logCabin(), kaleidoscope(), sawtooth(), squareInSquare()])

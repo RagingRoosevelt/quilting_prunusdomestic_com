@@ -230,6 +230,19 @@ export const CHECKS: Check[] = [
     to: '/',
   },
   {
+    id: 'TC-413',
+    group: G.fpp056,
+    text: 'Given an FPP block with a Y junction (three seams meeting, none straight on), when the Sections step finds no suggestion, then Show them circles the junctions and outlines their patches.',
+    steps: [
+      'Import the converted prototype block (or draw a Tumbling Block); Sections; Show suggestion.',
+      'Read the status; press Show them, then Hide them.',
+    ],
+    expect:
+      'The status counts the points that need a set-in seam. Show them rings each in red and outlines the patches round them; Hide them clears it. The search answers at once instead of giving up.',
+    last: '"can these patches be highlighted based on a button press in that message?"',
+    to: '/',
+  },
+  {
     id: 'TC-412',
     group: G.fpp056,
     text: 'Given the Sections step, when you place a sewing number and undo, then the number picked goes back with it.',

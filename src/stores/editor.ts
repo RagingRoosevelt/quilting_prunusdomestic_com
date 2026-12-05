@@ -45,6 +45,8 @@ export interface FppPick {
   peek: boolean;
   hotSection: number | null;
   hotNumber: number | null;
+  /** Outline the patches no suggestion reaches (a set-in seam). */
+  showStuck: boolean;
 }
 
 export const BLOCK_TOOLS: Tool[] = ['set', 'rotate', 'flip', 'erase', 'split', 'find'];
@@ -113,6 +115,7 @@ export const useEditorStore = defineStore('editor', () => {
     peek: false,
     hotSection: null,
     hotNumber: null,
+    showStuck: false,
   });
   /** Picture step: move the picture (handles), or paint its mask (keep / remove). */
   const fppPictureTool = ref<'move' | 'keep' | 'remove'>('move');

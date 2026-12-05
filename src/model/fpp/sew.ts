@@ -293,9 +293,11 @@ export interface Proposal {
 export function propose(
   block: FppShape,
   deadline = Date.now() + 2000,
-): Proposal[] & { gaveUp: boolean } {
+): Proposal[] & { gaveUp: boolean; stuck: string[] } {
   const ix = index(block);
   const memo = new Map<string, string[][] | null>();
+  /** Parts with no sewing order that no straight line cuts: where a set-in seam is. */
+  const dead: string[][] = [];
   function best(ids: string[]): string[][] | null {
     if (Date.now() > deadline) throw new Timeout();
     const key = ids.slice().sort().join(',');
@@ -303,6 +305,7 @@ export function propose(
     memo.set(key, null);
     const order = findOrder(ix, ids, deadline);
     let out: string[][] | null = order ? [order] : null;
+    let cut = false;
     if (!out)
       for (const l of linesOf(ix, ids)) {
         const sp = splitBy(
@@ -311,10 +314,12 @@ export function propose(
           l,
         );
         if (!sp) continue;
+        cut = true;
         const a = best(sp[0].flat()),
           b = best(sp[1].flat());
         if (a && b && (!out || a.length + b.length < out.length)) out = [...a, ...b];
       }
+    if (!out && !cut) dead.push(ids);
     memo.set(key, out);
     return out;
   }
@@ -365,7 +370,67 @@ export function propose(
     (x, y) =>
       Number(y.tree !== null) - Number(x.tree !== null) || x.sections.length - y.sections.length,
   );
-  return Object.assign(found, { gaveUp });
+  // The smallest such parts (none holding another), for showing.
+  const sets = dead.map((d) => new Set(d));
+  const least = sets.filter(
+    (a) => !sets.some((b) => b !== a && b.size < a.size && [...b].every((x) => a.has(x))),
+  );
+  const stuck = found.length ? [] : [...new Set(least.flatMap((a) => knot(ix, [...a])))];
+  return Object.assign(found, { gaveUp, stuck });
+}
+
+/**
+ * Points inside the block where three or more seams meet and none carries straight on (a Y): no
+ * sewing order or straight cut gets past one, so a set-in seam is forced there. With the patches
+ * round each.
+ */
+export function yJunctions(block: FppShape): { p: Pt; ids: string[] }[] {
+  const [w, h] = block.size,
+    eps = 1e-6;
+  const at = new Map<string, { p: Pt; d: number[]; ids: Set<string> }>();
+  for (const pa of block.patches) {
+    const n = pa.poly.length;
+    pa.poly.forEach((p, i) => {
+      const k = `${p[0].toFixed(4)},${p[1].toFixed(4)}`;
+      const e = at.get(k) ?? { p, d: [], ids: new Set<string>() };
+      e.ids.add(pa.id);
+      for (const q of [pa.poly[(i + 1) % n]!, pa.poly[(i + n - 1) % n]!])
+        e.d.push(Math.atan2(q[1] - p[1], q[0] - p[0]));
+      at.set(k, e);
+    });
+  }
+  const same = (a: number, b: number) =>
+    Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < 1e-3;
+  const out: { p: Pt; ids: string[] }[] = [];
+  for (const e of at.values()) {
+    const [x, y] = e.p;
+    if (x < eps || y < eps || x > w - eps || y > h - eps) continue;
+    const ways: number[] = [];
+    for (const a of e.d) if (!ways.some((b) => same(a, b))) ways.push(a);
+    if (ways.length >= 3 && !ways.some((a) => ways.some((b) => same(a, b + Math.PI))))
+      out.push({ p: e.p, ids: [...e.ids] });
+  }
+  return out;
+}
+
+/**
+ * What of a part with no sewing order is in the way: peel off every patch that could be sewn last
+ * (it joins the rest along a straight line) until none can; the patches left hold the set-in seam.
+ */
+export function knot(ix: Index, ids: string[]): string[] {
+  let left = ids.slice();
+  for (;;) {
+    const p = left.find(
+      (id) =>
+        joins(
+          ix,
+          left.filter((x) => x !== id),
+          [id],
+        ).ok,
+    );
+    if (!p || left.length <= 2) return left;
+    left = left.filter((x) => x !== p);
+  }
 }
 
 /** Grow the largest sewable section from `seed` among `free` patches. */

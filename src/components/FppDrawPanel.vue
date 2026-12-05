@@ -486,6 +486,15 @@
         {{ l.text }}
       </div>
       <q-btn
+        v-if="stuckCount"
+        dense
+        outline
+        no-caps
+        class="q-mt-xs q-mr-xs"
+        :label="pick.showStuck ? 'Hide them' : 'Show them'"
+        @click="pick.showStuck = !pick.showStuck"
+      />
+      <q-btn
         v-if="showGrowSwitch"
         dense
         outline
@@ -836,7 +845,9 @@ const statusLines = computed(() => {
       out.push({
         text: s.gaveUp
           ? `This approach gave up on ${st.patches} patches (too many to search). Try “Grow sections from a patch”, or label patches yourself.`
-          : 'This approach finds no way to sew it: some patch can only be reached by a set-in seam. Add lines in Detail, try another approach, or label patches yourself.',
+          : s.at?.length
+            ? `This approach finds no way to sew it: ${s.at.length === 1 ? 'one point has' : `${s.at.length} points have`} three or more seams meeting with none carrying straight on, which needs a set-in seam. Run one of them on as a line in Detail, try another approach, or label patches yourself.`
+            : 'This approach finds no way to sew it: some patches can only be reached by a set-in seam. Add lines in Detail, try another approach, or label patches yourself.',
         warn: true,
       });
     else {
@@ -872,6 +883,12 @@ const statusLines = computed(() => {
         : { text: `✓ ${joinText(r.tree)}` },
     );
   return out;
+});
+/** How many patches no suggestion reaches, to outline on a button press (0: none to show). */
+const stuckCount = computed(() => {
+  const s = props.fpp.suggestion.value;
+  const showing = !props.fpp.labels.value.size || pick.peek;
+  return showing && !s.list && !s.gaveUp ? (s.stuck?.length ?? 0) : 0;
 });
 const statusClass = computed(() => (statusLines.value.some((l) => l.warn) ? 'warnish' : 'ok'));
 </script>

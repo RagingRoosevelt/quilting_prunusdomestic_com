@@ -18,7 +18,7 @@ import {
 } from '@/model/fpp/graph';
 import { sides, type Seg } from '@/model/fpp/geom';
 import type { FppShape, Pt } from '@/model/fpp/sew';
-import { growAll, propose, report } from '@/model/fpp/sew';
+import { growAll, propose, report, yJunctions } from '@/model/fpp/sew';
 import { analyze } from '@/model/fpp/hyper';
 import { carveSuggestions, type Cut } from '@/model/fpp/carve';
 import { edgeLines, houghSegments, type EdgeLine } from '@/model/fpp/detail';
@@ -176,8 +176,16 @@ export function useFpp(o: {
   // --- Sections ---
   const foundation = computed(() => o.block()?.foundation);
   const labels = computed(() => labelsOf(foundation.value));
-  const suggestion = computed(() => {
-    if (editor.fppStep !== 'sections') return { list: null as string[][] | null, gaveUp: false };
+  /** `stuck`: when none is found, the patches a set-in seam holds (`at`: its Y junctions). */
+  type S = { list: string[][] | null; gaveUp: boolean; stuck?: string[]; at?: Pt[] };
+  const suggestion = computed<S>(() => {
+    const why = (stuck: string[]) => {
+      const ys = yJunctions(shape.value);
+      return ys.length
+        ? { stuck: [...new Set(ys.flatMap((y) => y.ids))], at: ys.map((y) => y.p) }
+        : { stuck };
+    };
+    if (editor.fppStep !== 'sections') return { list: null, gaveUp: false };
     const ids = patches.value.map((p) => p.id);
     if (ids.length < 2) return { list: [ids], gaveUp: false };
     const { approach, alt } = editor.fppPick;
@@ -188,7 +196,7 @@ export function useFpp(o: {
       if (a.ok && alt === 0) return { list: [a.order!], gaveUp: false };
       const props = propose(shape.value, deadline);
       const pr = props[(a.ok ? alt - 1 : alt) % Math.max(1, props.length)];
-      if (!pr) return { list: null, gaveUp: props.gaveUp };
+      if (!pr) return { list: null, gaveUp: props.gaveUp, ...why(props.stuck) };
       return {
         list: pr.sections.map((sec) => {
           const r = analyze(shape.value, sec);
@@ -199,7 +207,8 @@ export function useFpp(o: {
     }
     const props = propose(shape.value, deadline);
     const pr = props[alt % Math.max(1, props.length)];
-    return { list: pr ? pr.sections : null, gaveUp: props.gaveUp };
+    if (!pr) return { list: null, gaveUp: props.gaveUp, ...why(props.stuck) };
+    return { list: pr.sections, gaveUp: props.gaveUp };
   });
   const checks = computed(() =>
     editor.fppStep === 'sections' ? forChecking(foundation.value, shape.value) : [],

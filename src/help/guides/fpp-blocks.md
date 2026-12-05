@@ -79,7 +79,9 @@ In the **Sections** step, choose how the app suggests sections:
 
 **Use this suggestion** applies it, **Another** shows the next one, and **Show suggestion** shows it
 in place of your own labels. A very large block can take too long to search, and the app then
-says so.
+says so. When no suggestion is found, the status says why, and **Show them** circles each point
+where three or more seams meet with none carrying straight on (a set-in seam is needed there) and
+outlines the patches round it. Running one of those seams on as a line usually fixes it.
 
 To label by hand, pick a section letter, then tap patches in sewing order. Each tap places the
 picked number and moves on to the next. A number shows only once the one before it is placed. To
