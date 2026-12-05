@@ -241,9 +241,6 @@
           :readonly="ro"
           :units="units"
           class="q-mb-md"
-          @add="onFppAdd"
-          @fill="onFppFill"
-          @remove="onFppRemove"
         />
         <label
           v-if="isFpp && stored?.data && editor.blockMode === 'color' && fpp.reference.value"
@@ -347,6 +344,27 @@
               :count="numeralCount"
               :readonly="ro"
               @clear="clearAllNumerals"
+            />
+          </q-expansion-item>
+          <q-expansion-item
+            v-if="isFpp && !stored?.data"
+            :model-value="open('Colors from the picture')"
+            dense
+            label="Colors from the picture"
+            header-class="text-subtitle2"
+            @update:model-value="(v) => setOpen('Colors from the picture', v)"
+          >
+            <FppColorPanel
+              part="picture"
+              :fpp="fpp"
+              :doc="viewDoc"
+              :block="block"
+              :coloring-id="coloringId"
+              :readonly="ro"
+              :units="units"
+              @add="onFppAdd"
+              @fill="onFppFill"
+              @remove="onFppRemove"
             />
           </q-expansion-item>
           <q-expansion-item

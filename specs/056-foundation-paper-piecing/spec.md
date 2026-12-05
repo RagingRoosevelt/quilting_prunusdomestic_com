@@ -403,8 +403,10 @@ no buttons.
 - **FR-005a**: The New block wizard MUST show a sliding switch for the block type (Standard or FPP)
   right above the shape (not in a block's Details: the type is fixed). The Data block switch stays for both types, with its day, week or month choice.
 - **FR-007**: An FPP block MUST stay FPP and an ordinary block ordinary (no converting). An FPP
-  block's shape MUST be changeable only by making a copy in another shape, its seams stretched and
-  cut to fit.
+  block's shape MUST be changeable only by making a copy in another shape: the quilter moves and
+  scales the block (seams, patches, picture) on the new shape, unstretched, before what falls
+  outside is trimmed; the old edge becomes seams inside it (owner: "let that tool let you
+  re-position and scale everything before the extra is trimmed").
 - **FR-008**: FPP blocks MUST be drawn with the tools of User Story 1 (Line, Vertex, Split, Delete,
   Undo, Redo, Clear on the canvas's tool row), where nothing splits a line unless the quilter
   splits it (straight seams must stay straight to stay sewable; ordinary blocks' tools don't

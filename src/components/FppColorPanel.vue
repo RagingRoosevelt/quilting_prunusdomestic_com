@@ -1,9 +1,9 @@
 <template>
   <!-- An FPP block's Color tab panel (spec 056): colors picked from the reference picture, as chips
        that pick the paint for the block editor's color tools (the palette tray below has the rest);
-       filling every patch from the picture; color areas for fabric. -->
-  <div class="column" style="gap: 10px">
-    <div class="text-subtitle2">Colors from the picture</div>
+       filling every patch from the picture (`part` picture, shown above the palette); else the view
+       settings and color areas for fabric. -->
+  <div v-if="part === 'picture'" class="column q-pb-md" style="gap: 10px">
     <div v-if="chips.length" class="palette">
       <span
         v-for="c in chips"
@@ -66,6 +66,8 @@
         Add a picture in the Draw tab’s Picture step to pick colors from it.
       </div>
     </template>
+  </div>
+  <div v-else class="column" style="gap: 10px">
     <q-toggle
       :model-value="prefs.colours.labels"
       dense
@@ -128,6 +130,8 @@ const props = defineProps<{
   coloringId: string | undefined;
   readonly: boolean;
   units: string;
+  /** `picture`: the colors from the picture (a section above the palette); else the rest. */
+  part?: 'picture';
 }>();
 const emit = defineEmits<{
   /** New colors for the block's chips (`replace`: instead of the ones there). */
