@@ -279,7 +279,11 @@ function onTap(w: World) {
     }
     straightFirst.value = null;
     if (joinLines(g, first, l)) F.value.commit(g);
-    else emit('say', 'Those lines don’t link up end to end, so there’s nothing to join.');
+    else
+      emit(
+        'say',
+        'Those lines aren’t one line carrying on (each turn under 10°), so there’s nothing to straighten.',
+      );
     vp.schedule();
     return;
   }

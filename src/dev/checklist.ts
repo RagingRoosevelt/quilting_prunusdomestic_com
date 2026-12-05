@@ -241,17 +241,17 @@ export const CHECKS: Check[] = [
     to: '/',
   },
   {
-    id: 'TC-418',
+    id: 'TC-420',
     group: G.fpp056,
-    text: 'Given a line drawn in pieces that bend slightly, when you use Straighten and tap one piece then another, then they become one straight line and what met them stays attached.',
+    text: 'Given a line drawn in pieces that bend slightly, when you pick Straighten and tap one piece then another along it, then they become one straight line, its marks go, and no labels are lost.',
     steps: [
-      'Import the converted prototype block; Draw › Detail; press T (or the ruler tool).',
-      'Tap one piece of the triangle’s right side (it lights blue), then a piece further along.',
-      'Undo, then redo. Tap two lines that don’t link.',
+      'Open the block with sections (cropped (2)); Draw › Detail; pick Straighten (the marks turn on).',
+      'Tap the piece between V and U11, then the next piece along towards the edge.',
+      'Tap a piece, then a line off to the side (not along it). Undo.',
     ],
     expect:
-      'The pieces between become one straight line; lines that met it stay joined, their nodes slid along them onto it; patches stay the same in number. Undo puts it back. Lines that don’t link say so.',
-    last: "\"let's add a line straightning tool. you'll click on one line and then the other and the'll be joined\"",
+      'The seam becomes one straight line; its orange mark goes; every patch keeps its label. A line off to the side: a message, nothing changes.',
+    last: '"it doesn\'t seem to cause the almost-straight lines to become unhighlighted. it also seems to cause random patches to become unlabeled"',
     to: '/',
   },
   {

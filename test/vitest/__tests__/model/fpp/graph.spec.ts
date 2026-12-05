@@ -195,4 +195,37 @@ describe('FPP drawing: nothing splits on its own (spec 056)', () => {
     expect(found[0]!.bend).toBeGreaterThan(1);
     expect(found[0]!.bend).toBeLessThan(5);
   });
+  it('straightens only along the line, never round a detour', () => {
+    const g = graph();
+    const n = (id: string, p: Pt) => (g.nodes.set(id, p), id);
+    // A line in three pieces, slightly bent, from (1,2) to (9,2.1); and a detour of as many
+    // lines from its first piece's end up and over to its last piece's start.
+    const a = n('a', [1, 2]),
+      m1 = n('m1', [3.5, 2.05]),
+      m2 = n('m2', [6.5, 2.02]),
+      b = n('b', [9, 2.1]);
+    const u = n('u', [5, 6]);
+    g.lines.push(
+      { id: 'p1', a, b: m1 },
+      { id: 'p2', a: m1, b: m2 },
+      { id: 'p3', a: m2, b },
+      { id: 'd1', a: m1, b: u },
+      { id: 'd2', a: u, b: m2 },
+    );
+    const before = g.lines.find((l) => l.id === 'd1')!;
+    expect(joinLines(g, g.lines[0]!, g.lines[2]!)).toBe(true);
+    // One line a–b; the detour's lines are still there, their ends sitting along it.
+    expect(g.lines.some((l) => (l.a === a && l.b === b) || (l.a === b && l.b === a))).toBe(true);
+    expect(g.lines).toContain(before);
+    expect(hostsOf(g, m1)).toHaveLength(1);
+    expect(hostsOf(g, m2)).toHaveLength(1);
+    // A line off to the side isn't along it.
+    expect(
+      joinLines(
+        g,
+        g.lines.find((l) => l.id === 'd1')!,
+        g.lines.at(-1)!,
+      ),
+    ).toBe(false);
+  });
 });

@@ -442,33 +442,41 @@ function moveOnto(g: Graph, ids: string[], a: Pt, b: Pt, skip: Set<string>): voi
 }
 
 /**
- * Join two lines into one straight line (the Straighten tool): the lines from `l1` to `l2` (the
- * fewest that link them, end to end) become one line between their outer ends. Nodes between, and
+ * Join two lines into one straight line (the Straighten tool): the lines from `l1` to `l2`, following
+ * the line through each node where it carries on straightest (turning 10 degrees at most), become
+ * one line between their outer ends. Nodes between, and
  * nodes sitting along those lines, keep their other lines and sit along the new one (each slid
- * onto it along a line through it, as `moveOnto`); a node left with no lines goes. False when the
- * lines don't link or their outer ends are one node.
+ * onto it along a line through it, as `moveOnto`); a node left with no lines goes. False when `l2`
+ * isn't along the line from `l1` that way, or their outer ends are one node.
  */
 export function joinLines(g: Graph, l1: GLine, l2: GLine): boolean {
   if (l1 === l2) return false;
-  // The fewest lines from l1 to l2, end to end.
-  const prev = new Map<GLine, { line: GLine; via: string } | null>([[l1, null]]);
-  const queue = [l1];
-  while (queue.length && !prev.has(l2)) {
-    const l = queue.shift()!;
-    for (const n of [l.a, l.b])
-      for (const m of attached(g, n))
-        if (!prev.has(m)) {
-          prev.set(m, { line: l, via: n });
-          queue.push(m);
-        }
+  // Along the line from l1 each way, carrying on through each node by the straightest line (no
+  // sharper than 10 degrees), until l2: only lines in line with each other are joined.
+  let path: GLine[] | null = null;
+  let vias: string[] = [];
+  for (const start of [l1.a, l1.b]) {
+    const ls = [l1],
+      ns: string[] = [];
+    let [l, at] = [l1, start];
+    for (let k = 0; k < 256 && !path; k++) {
+      const from = other(l, at);
+      let best: GLine | null = null,
+        bend = 10;
+      for (const m of attached(g, at)) {
+        if (m === l) continue;
+        const b = angleDeg(sub(P(g, at), P(g, from)), sub(P(g, other(m, at)), P(g, at)));
+        if (b < bend) [best, bend] = [m, b];
+      }
+      if (!best || ls.includes(best)) break;
+      ls.push(best);
+      ns.push(at);
+      if (best === l2) [path, vias] = [ls, ns];
+      [l, at] = [best, other(best, at)];
+    }
+    if (path) break;
   }
-  if (!prev.has(l2)) return false;
-  const path: GLine[] = [l2];
-  const vias: string[] = [];
-  for (let at = prev.get(l2); at; at = prev.get(at.line)) {
-    path.unshift(at.line);
-    vias.unshift(at.via);
-  }
+  if (!path) return false;
   const e1 = other(l1, vias[0]!),
     e2 = other(l2, vias.at(-1)!);
   if (e1 === e2) return false;
