@@ -238,7 +238,7 @@ export const CHECKS: Check[] = [
       'Clear some sections; Seam hypergraph; Use it.',
     ],
     expect:
-      'Show rings the bent points; Straighten removes the message without adding patches. The join message names pairs (DE, JK, …) and Show draws their shared seams in red. Seam hypergraph proposes sections that join the ones kept.',
+      'Show rings the bent points; Straighten removes the message without adding patches. The join message names pairs (DE, JK, …) and Show draws their shared seams in red. Seam hypergraph proposes sections for the open patches only, whatever the kept sections are.',
     last: '"any messages that are produced there need to be accompanied by a button to highlight the issue"',
     to: '/',
   },

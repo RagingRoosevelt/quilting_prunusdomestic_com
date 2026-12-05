@@ -7,7 +7,6 @@ import {
   joins,
   joinConflicts,
   joinText,
-  joinTree,
   propose,
   yJunctions,
   report,
@@ -117,16 +116,5 @@ describe('FPP sewing rule (spec 056, prototype I)', () => {
         .map((y) => joinConflicts(ix, [[x, y], all.filter((z) => z !== x && z !== y)])),
     );
     expect(conflicts.some((c) => c.length > 0)).toBe(true);
-  });
-  it('keeps the quilter’s sections whole and proposes only the rest', () => {
-    const b = kaleidoscope();
-    const half = propose(b)[0]!.sections[0]!;
-    const p = propose(b, Date.now() + 2000, [half])[0]!;
-    expect(p.sections.flat().sort()).toEqual(
-      ids(b)
-        .filter((id) => !half.includes(id))
-        .sort(),
-    );
-    expect(joinTree(index(b), [half, ...p.sections])).not.toBeNull();
   });
 });

@@ -338,30 +338,14 @@ export interface Proposal {
  * Sections by straight cuts, as patterns are usually planned: a part that sews in order is a
  * section; otherwise cut it along a straight line through the block that crosses no patch, and
  * section each side. Distinct proposals, fewest sections first. Past `deadline` (ms since epoch),
- * what was found so far, with `gaveUp`. `fixed`: sections the quilter has labelled, kept whole
- * (a cut goes round them, never through); proposals then hold only the new sections, for the rest.
+ * what was found so far, with `gaveUp`.
  */
 export function propose(
   block: FppShape,
   deadline = Date.now() + 2000,
-  fixed: string[][] = [],
 ): Proposal[] & { gaveUp: boolean; stuck: string[] } {
   const ix = index(block);
-  const groupOf = new Map(fixed.flatMap((g, i) => g.map((id) => [id, i] as const)));
-  /** What a cut must keep whole: the fixed sections present, and each other patch. */
-  const unitsOf = (ids: string[]): string[][] => {
-    const seen = new Set<number>();
-    const out: string[][] = [];
-    for (const id of ids) {
-      const g = groupOf.get(id);
-      if (g === undefined) out.push([id]);
-      else if (!seen.has(g)) {
-        seen.add(g);
-        out.push(fixed[g]!);
-      }
-    }
-    return out;
-  };
+  const unitsOf = (ids: string[]) => ids.map((id) => [id]);
   const memo = new Map<string, string[][] | null>();
   /** Parts with no sewing order that no straight line cuts: where a set-in seam is. */
   const dead: string[][] = [];
@@ -371,10 +355,8 @@ export function propose(
     if (memo.has(key)) return memo.get(key)!;
     memo.set(key, null);
     const units = unitsOf(ids);
-    const fixedHere = units.length - ids.filter((id) => !groupOf.has(id)).length;
-    // One fixed section alone: nothing new. Patches alone: a section if they sew in order.
-    const order = fixedHere === 0 ? findOrder(ix, ids, deadline) : units.length === 1 ? [] : null;
-    let out: string[][] | null = order ? (order.length ? [order] : []) : null;
+    const order = findOrder(ix, ids, deadline);
+    let out: string[][] | null = order ? [order] : null;
     let cut = false;
     if (!out)
       for (const l of linesOf(ix, ids)) {
@@ -400,11 +382,6 @@ export function propose(
       .join(' | ');
     if (keys.has(k)) return;
     keys.add(k);
-    if (fixed.length) {
-      // After the quilter's sections: how all of them join; the letters stay in cut order.
-      found.push({ sections, tree: joinTree(ix, [...fixed, ...sections]) });
-      return;
-    }
     let tree = joinTree(ix, sections);
     // Letters in joining order (A + B, then AB + C), as the tree is found again from them.
     for (let n = 0; n < 4 && tree !== null; n++) {

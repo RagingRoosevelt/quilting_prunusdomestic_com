@@ -203,16 +203,11 @@ export function useFpp(o: {
     };
     if (approach === 'grow') return { list: growAll(part, alt), gaveUp: false };
     const deadline = Date.now() + 1500;
-    // The quilter's sections stay whole: cuts run across the whole block round them, so the new
-    // sections join theirs (not only each other).
-    const fixed = (foundation.value?.sections ?? []).map((x) => [
-      ...x.patches,
-      ...(x.painted ?? []),
-    ]);
-    const a = fixed.length ? null : analyze(part, ids);
-    if (a?.ok && alt === 0) return { list: [a.order!], gaveUp: false };
-    const props = fixed.length ? propose(shape.value, deadline, fixed) : propose(part, deadline);
-    const pr = props[(a?.ok ? alt - 1 : alt) % Math.max(1, props.length)];
+    // Only the open patches: the quilter's sections are left as they are, unchecked.
+    const a = analyze(part, ids);
+    if (a.ok && alt === 0) return { list: [a.order!], gaveUp: false };
+    const props = propose(part, deadline);
+    const pr = props[(a.ok ? alt - 1 : alt) % Math.max(1, props.length)];
     if (!pr) return { list: null, gaveUp: props.gaveUp, ...why(props.stuck) };
     return {
       list: pr.sections.map((sec) => {
