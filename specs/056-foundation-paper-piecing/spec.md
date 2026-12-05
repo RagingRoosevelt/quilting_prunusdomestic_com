@@ -322,7 +322,9 @@ no buttons.
     pairs (owner: "can't it see if a split improves the situation? to decide if it should offer
     one"); the split-off pieces become as few sections as sew, or one each, whichever clears more;
     later letters move up (owner: "offers to split the section and slide all the section labels
-    up"). Letters go on past Z (AA…ZZ); long groups in the join order show as ranges (A–J, L). (Owner, 2026-12-04: "why does seam
+    up"). Letters go on past Z (AA…ZZ); long groups in the join order show as ranges (A–J, L). The sewing and
+    joining checks count a point within 0.01% of the block (0.001 in on 10 in) as on a line (it was
+    0.000001): the owner's straight line under Q and O, drawn 0.00009 in off, failed "KL + OPQ". (Owner, 2026-12-04: "why does seam
     hypergraph take so long". The straight-cut search, which the hypergraph approach falls back on
     when the block needs sections, tested each part by trying sewing orders from the first piece,
     exponential when there is none; it now peels pieces off from the last, backing up when needed,

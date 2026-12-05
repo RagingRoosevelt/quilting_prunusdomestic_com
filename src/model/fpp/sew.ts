@@ -56,6 +56,11 @@ function overlap([a, b]: [Pt, Pt], [c, d]: [Pt, Pt]): [Pt, Pt] | null {
 
 export interface Index {
   byId: Map<string, PatchPoly>;
+  /**
+   * How far off a line still counts as on it, in block units: 0.01% of the block (0.001 in on a
+   * 10 in block), so lines drawn a hair off straight (unseen, unsewable) still count as straight.
+   */
+  tol: number;
   /** Segments where patch a meets patch b. */
   between(a: string, b: string): [Pt, Pt][];
   neighbors(id: string): string[];
@@ -82,7 +87,7 @@ export function index(block: FppShape): Index {
   }
   const neighbors = (id: string) =>
     block.patches.filter((p) => p.id !== id && between(id, p.id).length).map((p) => p.id);
-  return { byId, between, neighbors };
+  return { byId, between, neighbors, tol: 1e-4 * Math.max(...block.size) };
 }
 
 export interface Join {
@@ -106,7 +111,7 @@ export function joins(ix: Index, sewn: string[], adding: string[]): Join {
   const L = Math.hypot(u[0], u[1]);
   const side = (pt: Pt) => cross(u, sub(pt, p)) / L;
   for (const [a, b] of segs)
-    if (Math.abs(side(a)) > 1e-6 || Math.abs(side(b)) > 1e-6)
+    if (Math.abs(side(a)) > ix.tol || Math.abs(side(b)) > ix.tol)
       return { ok: false, why: 'meets it along a bent line (a set-in seam)' };
   const sides = (ids: string[]) => {
     let lo = 0,
@@ -121,10 +126,10 @@ export function joins(ix: Index, sewn: string[], adding: string[]): Join {
   };
   const [s0, s1] = sides(sewn);
   const [a0, a1] = sides(adding);
-  const sewnLeft = s1 <= 1e-6,
-    sewnRight = s0 >= -1e-6;
-  const addLeft = a1 <= 1e-6,
-    addRight = a0 >= -1e-6;
+  const sewnLeft = s1 <= ix.tol,
+    sewnRight = s0 >= -ix.tol;
+  const addLeft = a1 <= ix.tol,
+    addRight = a0 >= -ix.tol;
   if (!((sewnLeft && addRight) || (sewnRight && addLeft)))
     return { ok: false, why: 'needs a seam line through what’s sewn so far' };
   return { ok: true, line: [p, q] };
@@ -189,7 +194,9 @@ export function linesOf(ix: Index, ids: string[]): Line[] {
       if (L < EPS) continue;
       const d: Pt = [u[0] / L, u[1] / L];
       if (
-        out.some((l) => Math.abs(cross(l.d, d)) < 1e-9 && Math.abs(cross(l.d, sub(a, l.p))) < 1e-6)
+        out.some(
+          (l) => Math.abs(cross(l.d, d)) < 1e-4 && Math.abs(cross(l.d, sub(a, l.p))) < ix.tol,
+        )
       )
         continue;
       out.push({ p: a, d });
@@ -209,8 +216,8 @@ export function splitBy(ix: Index, groups: string[][], l: Line): [string[][], st
         lo = Math.min(lo, s);
         hi = Math.max(hi, s);
       }
-    if (hi <= 1e-6) L.push(g);
-    else if (lo >= -1e-6) R.push(g);
+    if (hi <= ix.tol) L.push(g);
+    else if (lo >= -ix.tol) R.push(g);
     else return null;
   }
   return L.length && R.length ? [L, R] : null;
