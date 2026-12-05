@@ -175,7 +175,15 @@ export interface PlacedPiece {
   epp?: boolean | undefined;
   /** An FPP section (spec 056): the seams between its patches, and each patch's label and outline. */
   inner?: [Pt, Pt][];
-  parts?: { label: string; p: Pt; room: number; poly: Pt[]; tint?: string | undefined }[];
+  /** `size`: the label's height to fit inside its patch, turned `deg`. */
+  parts?: {
+    label: string;
+    p: Pt;
+    size: number;
+    deg: number;
+    poly: Pt[];
+    tint?: string | undefined;
+  }[];
   x: number;
   y: number;
   w: number;

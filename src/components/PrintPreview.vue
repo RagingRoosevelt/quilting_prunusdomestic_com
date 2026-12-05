@@ -781,7 +781,15 @@ import {
   type Piece,
   type PlacedPiece,
 } from '@/model/print/pieces';
-import { bounds, offset, roomiest, rotate, shapeKey, snugRotation } from '@/model/print/polygon';
+import {
+  bounds,
+  labelBox,
+  offset,
+  roomiest,
+  rotate,
+  shapeKey,
+  snugRotation,
+} from '@/model/print/polygon';
 import {
   FABRIC_STEPS,
   PAPERS,
@@ -1497,11 +1505,13 @@ function sectionItems(sections: SectionPiece[], prefix: string, count: number) {
       inner: sec.inner.map(([a, b]) => [shift(turnVec(a)), shift(turnVec(b))] as [Pt, Pt]),
       parts: sec.parts.map((x) => {
         const poly = place(x.poly);
-        const r = roomiest(poly);
+        // Text about 0.6 em wide a character, a little padding: inside its own patch only.
+        const box = labelBox(poly, (x.label.length * 0.62 + 0.3) / 1.1);
         return {
           label: x.label,
-          p: r.p,
-          room: r.r,
+          p: box.p,
+          size: Math.min(font.value * 1.2, box.size / 1.1),
+          deg: box.deg,
           poly,
           tint: x.fill !== 'none' ? fillInfo(x.fill).css : undefined,
         };
@@ -2247,7 +2257,23 @@ function templateSheets(src: {
             f * 0.3,
           ).map((p) => p.row),
         );
-  const boxes = all.map((it) => ({ w: it.w, h: it.h + f * 4 + pillRows(it) * f * 1.5 }));
+  // As wide as the caption under it too (about 0.47 em a character at its size), so it stays on
+  // the page; no wider than the page.
+  const captionW = (it: PlacedPiece) => {
+    const l = lookFor(it).labels;
+    const text = [
+      l.letter ? '' : it.letter,
+      l.size ? '' : `Finished size ${it.size}`,
+      l.counts ? '' : it.note,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    return text.length * f * 0.85 * 0.5;
+  };
+  const boxes = all.map((it) => ({
+    w: it.keyBlock ? it.w : Math.min(aw, Math.max(it.w, captionW(it))),
+    h: it.h + f * 4 + pillRows(it) * f * 1.5,
+  }));
   // One per page: pack each on its own (still turned to fit, still tiled when too big).
   const { pages, oversize } = prefs.value.onePerPage
     ? boxes.reduce(
@@ -2278,7 +2304,14 @@ function templateSheets(src: {
           marks: it.marks.map((m) => ({ p: t(m.p), n: [-m.n[1], m.n[0]] as Pt })),
           ...(it.inner ? { inner: it.inner.map(([a, b]) => [t(a), t(b)] as [Pt, Pt]) } : {}),
           ...(it.parts
-            ? { parts: it.parts.map((x) => ({ ...x, p: t(x.p), poly: x.poly.map(t) })) }
+            ? {
+                parts: it.parts.map((x) => ({
+                  ...x,
+                  p: t(x.p),
+                  deg: x.deg + 90,
+                  poly: x.poly.map(t),
+                })),
+              }
             : {}),
           x: pl.x,
           y: pl.y,

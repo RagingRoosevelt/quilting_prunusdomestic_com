@@ -241,6 +241,16 @@ export const CHECKS: Check[] = [
     to: '/',
   },
   {
+    id: 'TC-423',
+    group: G.fpp056,
+    text: 'Given an FPP block’s section templates, when they print, then each patch label stays inside its own patch (turned along long thin ones) and no caption runs off the page.',
+    steps: ['Print the sectioned block’s templates; look at sections with slivers (A, U).'],
+    expect:
+      'Labels never cross into a neighbouring patch; slivers’ labels lie along them, smaller when they must be. Captions under templates near the right edge stay on the page.',
+    last: '"we need to make sure the labels of these sewing templates don\'t overlap their neighbors ... and we need to make sure they don\'t run off the edge of the page, either"',
+    to: '/',
+  },
+  {
     id: 'TC-422',
     group: G.fpp056,
     text: 'Given an FPP block, when you print it on its own with Title page ticked, then the first page is a title page like a quilt’s: picture, title, author, size, without patch labels or fabrics.',

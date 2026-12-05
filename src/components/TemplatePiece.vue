@@ -40,14 +40,13 @@
       <text
         v-for="(pt, i) in piece.parts"
         :key="`l${i}`"
-        :x="pt.p[0]"
-        :y="pt.p[1]"
-        :font-size="Math.min(look.font * 1.2, pt.room * 1.2)"
+        :transform="`translate(${pt.p[0]} ${pt.p[1]}) rotate(${upright(pt.deg)})`"
+        :font-size="pt.size"
         text-anchor="middle"
         dominant-baseline="central"
         font-weight="bold"
         class="halo"
-        :stroke-width="Math.min(look.font * 1.2, pt.room * 1.2) * 0.22"
+        :stroke-width="pt.size * 0.22"
       >
         {{ pt.label }}
       </text>
@@ -220,6 +219,8 @@ const props = defineProps<{
   fmt?: (x: number) => string;
 }>();
 
+/** A turn kept readable: left to right or bottom to top (within a quarter turn of level). */
+const upright = (deg: number) => ((((deg + 90) % 180) + 180) % 180) - 90;
 const path = (poly: Pt[]) => (poly.length ? `M${poly.map((p) => p.join(' ')).join('L')}Z` : '');
 const dash = (k: number) => `${props.look.stroke * k} ${props.look.stroke * k}`;
 const bounds = computed(() => {
