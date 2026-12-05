@@ -356,26 +356,43 @@ export function findSplit(
 }
 
 /**
- * Where sections stop joining (for showing when `joinTree` finds no tree): join any two groups that
- * meet along one straight seam, again and again, then the seams where the groups left meet.
- * Greedy, so a hint rather than proof.
+ * Where joining gets stuck (for showing when `joinTree` finds no tree and no pair is to blame):
+ * the smallest group of sections, met on the way, that no straight seam splits into two parts
+ * that each join (section indexes).
  */
-export function joinBorders(ix: Index, sections: string[][]): [Pt, Pt][] {
-  let groups = sections.map((s) => s.slice());
-  for (let merged = true; merged;) {
-    merged = false;
-    for (let i = 0; i < groups.length && !merged; i++)
-      for (let j = i + 1; j < groups.length && !merged; j++)
-        if (joins(ix, groups[i]!, groups[j]!).ok) {
-          groups = [...groups.filter((_, k) => k !== i && k !== j), [...groups[i]!, ...groups[j]!]];
-          merged = true;
-        }
+export function stuckGroup(ix: Index, sections: string[][]): number[] {
+  const memo = new Map<string, boolean>();
+  let least: number[] = sections.map((_, i) => i);
+  function go(idx: number[]): boolean {
+    if (idx.length === 1) return true;
+    const key = idx.join(',');
+    if (memo.has(key)) return memo.get(key)!;
+    memo.set(key, false);
+    const groups = idx.map((i) => sections[i]!);
+    let cut = false;
+    for (const l of linesOf(ix, groups.flat())) {
+      const sp = splitBy(ix, groups, l);
+      if (!sp) continue;
+      const [a, b] = sp.map((side) => side.map((g) => idx[groups.indexOf(g)]!));
+      if (
+        !joins(
+          ix,
+          a!.flatMap((i) => sections[i]!),
+          b!.flatMap((i) => sections[i]!),
+        ).ok
+      )
+        continue;
+      cut = true;
+      if (go(a!) && go(b!)) {
+        memo.set(key, true);
+        return true;
+      }
+    }
+    if (!cut && idx.length < least.length) least = idx;
+    return false;
   }
-  const out: [Pt, Pt][] = [];
-  for (let i = 0; i < groups.length; i++)
-    for (let j = i + 1; j < groups.length; j++)
-      for (const a of groups[i]!) for (const b of groups[j]!) out.push(...ix.between(a, b));
-  return out;
+  go(sections.map((_, i) => i));
+  return least;
 }
 
 /** Section indexes in tree order (left to right). */

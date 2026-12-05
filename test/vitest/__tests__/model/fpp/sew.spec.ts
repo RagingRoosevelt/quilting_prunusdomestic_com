@@ -10,6 +10,7 @@ import {
   joinText,
   joinTree,
   propose,
+  stuckGroup,
   yJunctions,
   report,
 } from '@/model/fpp/sew';
@@ -142,5 +143,13 @@ describe('FPP sewing rule (spec 056, prototype I)', () => {
     expect(joinTree(ix, secs)).toBeNull();
     expect(findSplit(ix, secs)).toMatchObject({ s: 0, k: 1, all: true, runs: [['A']] });
     expect(joinTree(ix, [['C'], ['A'], ['B'], ['D']])).not.toBeNull();
+  });
+  it('names the sections that join in pairs but not all together', () => {
+    // A Tumbling Block's three faces: any two join, but not all three (the middle is a Y).
+    const b = tumbling();
+    const secs = ids(b).map((id) => [id]);
+    expect(joinConflicts(index(b), secs)).toEqual([]);
+    expect(joinTree(index(b), secs)).toBeNull();
+    expect(stuckGroup(index(b), secs)).toEqual([0, 1, 2]);
   });
 });

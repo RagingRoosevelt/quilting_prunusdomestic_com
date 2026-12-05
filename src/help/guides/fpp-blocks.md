@@ -94,7 +94,8 @@ line that looks straight bends by a few degrees, the status says so and **Straig
 straight line (each node slides along the line crossing it, so that line stays as it was). When
 the sections can't all be joined, it names each pair of touching sections that never can be: two
 sections that touch are always joined at some step, so their shared seam has to be straight with
-each wholly on its side. When the sections don't all join, the app looks by itself for a split: one section's
+each wholly on its side. If every pair can be joined but not all of them together, it names the
+smallest group that can't, often a section that meets the others on several sides. When the sections don't all join, the app looks by itself for a split: one section's
 last pieces become sections of their own (the same as joining it part-way and sewing those pieces
 on after). If a split lets everything join, or clears some of the pairs, the status offers it, and
 the letters after it move up. Take one, and it looks again. After Z the letters go on AA, AB, and

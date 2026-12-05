@@ -525,9 +525,9 @@ import {
   LETTERS,
   findSplit,
   index as sewIndex,
-  joinBorders,
   joinConflicts,
   joinText,
+  stuckGroup,
 } from '@/model/fpp/sew';
 import { ordersText } from '@/model/fpp/hyper';
 import { fromSections, numberPainted, splitSection, usedIn } from '@/model/fpp/sections';
@@ -958,12 +958,17 @@ function joinsText(sections: string[][]) {
   const ix = sewIndex(props.fpp.shape.value);
   const bad = joinConflicts(ix, sections);
   const name = (i: number) => LETTERS[i] ?? '?';
-  if (!bad.length)
+  if (!bad.length) {
+    const g = stuckGroup(ix, sections);
+    const names = g.map(name);
+    const list =
+      names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0];
     return {
-      text: 'The sections don’t join two at a time along straight lines. Show marks where the groups that do join meet.',
+      text: `${list} can’t be joined in any order: every two of them can, but no straight seam splits them into two parts that each join (one of them meets the others on several sides).`,
       warn: true,
-      show: { segs: joinBorders(ix, sections) },
+      show: { ids: g.flatMap((i) => sections[i]!) },
     };
+  }
   const bent = bad.filter((x) => x.why === 'bent').map((x) => name(x.a) + name(x.b));
   const through = bad.filter((x) => x.why !== 'bent').map((x) => name(x.a) + name(x.b));
   const parts = [
