@@ -353,47 +353,40 @@
 
     <!-- Sections -->
     <template v-if="editor.fppStep === 'sections'">
-      <div class="text-subtitle2">Suggestion</div>
-      <q-select
-        v-model="pick.approach"
-        dense
-        outlined
-        emit-value
-        map-options
-        :options="APPROACH"
-        @update:model-value="
-          () => {
-            pick.alt = 0;
-            pick.peek = true;
-          }
-        "
-      />
-      <q-toggle
-        :model-value="pick.peek"
-        dense
-        label="Show suggestion"
-        :disable="!fpp.labels.value.size"
-        @update:model-value="(v) => (pick.peek = v)"
-      />
+      <div class="text-subtitle2">Suggest sections</div>
+      <div class="text-caption text-grey-7">
+        For the {{ fpp.unlabelled.value.length }} patches without a label. Nothing changes until you
+        use the proposal.
+      </div>
       <div class="row" style="gap: 6px">
         <q-btn
+          v-for="a in APPROACH"
+          :key="a.value"
           dense
-          outline
           no-caps
-          label="Use this suggestion"
-          :disable="ro"
-          @click="useSuggestion"
+          :outline="!(pick.peek && pick.approach === a.value)"
+          :unelevated="pick.peek && pick.approach === a.value"
+          :color="pick.peek && pick.approach === a.value ? 'primary' : undefined"
+          :label="a.label"
+          :disable="ro || !fpp.unlabelled.value.length"
+          @click="propose(a.value)"
         />
+      </div>
+      <div v-if="pick.peek" class="proposal row items-center q-pa-xs" style="gap: 6px">
+        <span class="text-caption col">{{ proposalText }}</span>
         <q-btn
           dense
-          flat
+          unelevated
           no-caps
-          label="Another"
-          @click="
-            pick.alt++;
-            pick.peek = true;
-          "
+          color="primary"
+          label="Use it"
+          :disable="ro || !fpp.suggestion.value.list"
+          @click="useSuggestion"
         />
+        <q-btn dense flat no-caps label="Another" @click="pick.alt++" />
+        <q-btn dense flat no-caps label="Cancel" @click="pick.peek = false" />
+      </div>
+      <div class="row" style="gap: 6px">
         <q-btn
           dense
           flat
@@ -500,12 +493,8 @@
         outline
         no-caps
         class="q-mt-xs"
-        label="Switch to Grow sections"
-        @click="
-          pick.approach = 'grow';
-          pick.alt = 0;
-          pick.peek = true;
-        "
+        label="Try Grow sections"
+        @click="propose('grow')"
       />
     </div>
   </div>
@@ -569,11 +558,25 @@ const DETAIL = [
   { value: 'outline', label: 'Tap a color area to outline it' },
   { value: 'none', label: 'None' },
 ];
-const APPROACH = [
-  { value: 'hyper', label: 'Seam hypergraph (Leake et al.)' },
-  { value: 'cuts', label: 'Straight cuts (fewest sections)' },
-  { value: 'grow', label: 'Grow sections from a patch' },
+const APPROACH: { value: 'hyper' | 'grow'; label: string }[] = [
+  { value: 'hyper', label: 'Seam hypergraph' },
+  { value: 'grow', label: 'Grow sections' },
 ];
+/** Show a proposal by this approach (the first of its alternatives). */
+function propose(a: 'hyper' | 'grow') {
+  pick.approach = a;
+  pick.alt = 0;
+  pick.showStuck = false;
+  pick.peek = true;
+}
+const proposalText = computed(() => {
+  const s = props.fpp.suggestion.value;
+  if (!s.list) return 'No proposal.';
+  const n = s.list.length,
+    from = props.fpp.foundation.value?.sections.length ?? 0;
+  const letters = n === 1 ? LETTERS[from] : `${LETTERS[from]} to ${LETTERS[from + n - 1]}`;
+  return `Proposal: ${n} new section${n > 1 ? 's' : ''} (${letters}).`;
+});
 const SNAPS: { k: SnapKind; name: string }[] = [
   { k: 'nodes', name: 'Nodes (corners, ends, crossings)' },
   { k: 'grid', name: 'Grid points' },
@@ -781,12 +784,15 @@ function useSuggestion() {
     emit(
       'say',
       s.gaveUp
-        ? `No suggestion: ${name} gave up on ${props.fpp.patches.value.length} patches. Try “Grow sections from a patch”.`
-        : `No suggestion: ${name} finds no way to sew this design. Try “Grow sections from a patch”.`,
+        ? `No suggestion: ${name} gave up on ${props.fpp.unlabelled.value.length} patches. Try Grow sections.`
+        : `No suggestion: ${name} finds no way to sew this design. Try Grow sections.`,
     );
     return;
   }
-  setFoundation(fromSections(s.list));
+  // The new sections go after the quilter's own.
+  setFoundation({
+    sections: [...(props.fpp.foundation.value?.sections ?? []), ...fromSections(s.list).sections],
+  });
   pickSection(0);
 }
 
@@ -794,6 +800,7 @@ function useSuggestion() {
 const showGrowSwitch = computed(
   () =>
     editor.fppStep === 'sections' &&
+    pick.peek &&
     pick.approach !== 'grow' &&
     !props.fpp.suggestion.value.list &&
     props.fpp.patches.value.length > 1,
@@ -839,23 +846,18 @@ const statusLines = computed(() => {
   }
   const f = props.fpp;
   const labels = f.labels.value;
-  if (!labels.size || pick.peek) {
+  if (pick.peek) {
     const s = f.suggestion.value;
     if (!s.list)
       out.push({
         text: s.gaveUp
-          ? `This approach gave up on ${st.patches} patches (too many to search). Try “Grow sections from a patch”, or label patches yourself.`
+          ? `This approach gave up on ${f.unlabelled.value.length} patches (too many to search). Try Grow sections, or label patches yourself.`
           : s.at?.length
-            ? `This approach finds no way to sew it: ${s.at.length === 1 ? 'one point has' : `${s.at.length} points have`} three or more seams meeting with none carrying straight on, which needs a set-in seam. Run one of them on as a line in Detail, try another approach, or label patches yourself.`
-            : 'This approach finds no way to sew it: some patches can only be reached by a set-in seam. Add lines in Detail, try another approach, or label patches yourself.',
+            ? `This approach finds no way to sew it: ${s.at.length === 1 ? 'one point has' : `${s.at.length} points have`} three or more seams meeting with none carrying straight on, which needs a set-in seam. Run one of them on as a line in Detail, try Grow sections, or label patches yourself.`
+            : 'This approach finds no way to sew it: some patches can only be reached by a set-in seam. Add lines in Detail, try Grow sections, or label patches yourself.',
         warn: true,
       });
-    else {
-      out.push({
-        text: `Suggestion: ${s.list.length} section${s.list.length > 1 ? 's' : ''}. Use it, or label patches yourself.`,
-      });
-    }
-    return out;
+    if (!s.list) return out;
   }
   const unl = st.patches - labels.size;
   if (unl > 0)
@@ -887,7 +889,7 @@ const statusLines = computed(() => {
 /** How many patches no suggestion reaches, to outline on a button press (0: none to show). */
 const stuckCount = computed(() => {
   const s = props.fpp.suggestion.value;
-  const showing = !props.fpp.labels.value.size || pick.peek;
+  const showing = pick.peek;
   return showing && !s.list && !s.gaveUp ? (s.stuck?.length ?? 0) : 0;
 });
 const statusClass = computed(() => (statusLines.value.some((l) => l.warn) ? 'warnish' : 'ok'));
@@ -918,6 +920,10 @@ const statusClass = computed(() => (statusLines.value.some((l) => l.warn) ? 'war
 .value {
   min-width: 3em;
   text-align: right;
+}
+.proposal {
+  border: 1px solid var(--q-primary);
+  border-radius: 6px;
 }
 .status {
   border-radius: 6px;

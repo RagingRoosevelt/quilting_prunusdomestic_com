@@ -195,9 +195,7 @@ export const CHECKS: Check[] = [
     steps: [
       {
         case: 'Suggestion',
-        steps: [
-          'Use this suggestion (Seam hypergraph). Pick Grow sections; Show suggestion turns on; Another.',
-        ],
+        steps: ['Press Seam hypergraph and Use it (more in TC-414).'],
       },
       {
         case: 'By hand',
@@ -230,11 +228,25 @@ export const CHECKS: Check[] = [
     to: '/',
   },
   {
+    id: 'TC-414',
+    group: G.fpp056,
+    text: 'Given an FPP block with some sections labelled, when you press Seam hypergraph or Grow sections, then a proposal for the unlabelled patches shows and is applied only on Use it.',
+    steps: [
+      'Label a few sections by hand, leaving patches without labels.',
+      'Press Grow sections; press Another; press Cancel.',
+      'Press Seam hypergraph; then Grow sections again and Use it.',
+    ],
+    expect:
+      'Your labels stay as they are; the proposal shows faded on the unlabelled patches, lettered after yours, with a bar saying how many sections. Cancel leaves everything as it was. Use it adds the proposed sections after yours (one undo step).',
+    last: '"let\'s move the seam hypergraph and grow sections into buttons. and they should work only on the unset patches. they should still show a proposal that has to be accepted before it is applied."',
+    to: '/',
+  },
+  {
     id: 'TC-413',
     group: G.fpp056,
     text: 'Given an FPP block with a Y junction (three seams meeting, none straight on), when the Sections step finds no suggestion, then Show them circles the junctions and outlines their patches.',
     steps: [
-      'Import the converted prototype block (or draw a Tumbling Block); Sections; Show suggestion.',
+      'Import the converted prototype block (or draw a Tumbling Block); Sections; press Seam hypergraph.',
       'Read the status; press Show them, then Hide them.',
     ],
     expect:

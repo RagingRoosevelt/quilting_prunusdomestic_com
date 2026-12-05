@@ -609,6 +609,8 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
 
   // Patches: colors only in the Color tab; section tints in Sections; else plain.
   const labels = labelsShown();
+  /** Labelled by the quilter (a proposal's patches show faded). */
+  const own = (id: string) => fpp.labels.value.has(id);
   if (props.mode === 'color') {
     ctx.save();
     ctx.globalAlpha = pr.view.patchOpacity;
@@ -631,7 +633,7 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
           : dark
             ? '#2f2f2f'
             : '#ffffff';
-      ctx.globalAlpha = pr.view.below ? 0.45 : labels.ghost ? 0.6 : 1;
+      ctx.globalAlpha = pr.view.below ? 0.45 : labels.ghost && !own(p.id) ? 0.6 : 1;
       ctx.fill(path);
       ctx.globalAlpha = 1;
     }
@@ -769,14 +771,15 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
       if (!l) continue;
       const t = `${LETTERS[l.s]}${l.n ?? ''}`;
       ctx.save();
-      if (labels.ghost) ctx.globalAlpha = 0.55;
+      const proposed = labels.ghost && !own(p.id);
+      if (proposed) ctx.globalAlpha = 0.55;
       text(
         ctx,
         p.m,
         t,
         fit(p.poly, t, 26, onePx),
         SECTION_INKS[l.s % SECTION_INKS.length]!,
-        labels.ghost,
+        proposed,
       );
       ctx.restore();
     }
@@ -862,9 +865,15 @@ function labelsShown() {
   const fpp = F.value;
   const own = fpp.labels.value;
   const sug = fpp.suggestion.value.list;
-  const ghost = step.value === 'sections' && !!sug && (!own.size || editor.fppPick.peek);
+  const ghost = step.value === 'sections' && !!sug && editor.fppPick.peek;
+  // A proposal: the quilter's own labels, and the proposed sections after them.
   const map = ghost
-    ? labelsOf({ sections: sug.map((patches, i) => ({ id: String(i), patches })) })
+    ? labelsOf({
+        sections: [
+          ...(fpp.foundation.value?.sections ?? []),
+          ...sug.map((patches, i) => ({ id: `p${i}`, patches })),
+        ],
+      })
     : own;
   const bad = new Set<string>();
   if (!ghost && step.value === 'sections') {

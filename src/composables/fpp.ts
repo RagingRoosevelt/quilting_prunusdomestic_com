@@ -176,39 +176,42 @@ export function useFpp(o: {
   // --- Sections ---
   const foundation = computed(() => o.block()?.foundation);
   const labels = computed(() => labelsOf(foundation.value));
-  /** `stuck`: when none is found, the patches a set-in seam holds (`at`: its Y junctions). */
+  /** Patches without a label: what a proposal sections. */
+  const unlabelled = computed(() => patches.value.filter((p) => !labels.value.has(p.id)));
+  /**
+   * A proposal (Seam hypergraph or Grow sections, picked by a button) of new sections for the
+   * unlabelled patches, shown until used or cancelled (`peek`). `stuck`: when none is found, the
+   * patches a set-in seam holds (`at`: its Y junctions).
+   */
   type S = { list: string[][] | null; gaveUp: boolean; stuck?: string[]; at?: Pt[] };
   const suggestion = computed<S>(() => {
+    const { approach, alt, peek } = editor.fppPick;
+    if (editor.fppStep !== 'sections' || !peek) return { list: null, gaveUp: false };
+    const free = unlabelled.value;
+    const ids = free.map((p) => p.id);
+    if (ids.length < 2) return { list: ids.length ? [ids] : null, gaveUp: false };
+    const part: FppShape = { size: size.value, patches: free };
     const why = (stuck: string[]) => {
-      const ys = yJunctions(shape.value);
+      const mine = new Set(ids);
+      const ys = yJunctions(shape.value).filter((y) => y.ids.some((id) => mine.has(id)));
       return ys.length
         ? { stuck: [...new Set(ys.flatMap((y) => y.ids))], at: ys.map((y) => y.p) }
         : { stuck };
     };
-    if (editor.fppStep !== 'sections') return { list: null, gaveUp: false };
-    const ids = patches.value.map((p) => p.id);
-    if (ids.length < 2) return { list: [ids], gaveUp: false };
-    const { approach, alt } = editor.fppPick;
-    if (approach === 'grow') return { list: growAll(shape.value, alt), gaveUp: false };
+    if (approach === 'grow') return { list: growAll(part, alt), gaveUp: false };
     const deadline = Date.now() + 1500;
-    if (approach === 'hyper') {
-      const a = analyze(shape.value, ids);
-      if (a.ok && alt === 0) return { list: [a.order!], gaveUp: false };
-      const props = propose(shape.value, deadline);
-      const pr = props[(a.ok ? alt - 1 : alt) % Math.max(1, props.length)];
-      if (!pr) return { list: null, gaveUp: props.gaveUp, ...why(props.stuck) };
-      return {
-        list: pr.sections.map((sec) => {
-          const r = analyze(shape.value, sec);
-          return r.ok ? r.order! : sec;
-        }),
-        gaveUp: false,
-      };
-    }
-    const props = propose(shape.value, deadline);
-    const pr = props[alt % Math.max(1, props.length)];
+    const a = analyze(part, ids);
+    if (a.ok && alt === 0) return { list: [a.order!], gaveUp: false };
+    const props = propose(part, deadline);
+    const pr = props[(a.ok ? alt - 1 : alt) % Math.max(1, props.length)];
     if (!pr) return { list: null, gaveUp: props.gaveUp, ...why(props.stuck) };
-    return { list: pr.sections, gaveUp: props.gaveUp };
+    return {
+      list: pr.sections.map((sec) => {
+        const r = analyze(part, sec);
+        return r.ok ? r.order! : sec;
+      }),
+      gaveUp: false,
+    };
   });
   const checks = computed(() =>
     editor.fppStep === 'sections' ? forChecking(foundation.value, shape.value) : [],
@@ -247,6 +250,7 @@ export function useFpp(o: {
     suggestions,
     foundation,
     labels,
+    unlabelled,
     suggestion,
     checks,
     sectionReport,

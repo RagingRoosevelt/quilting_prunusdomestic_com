@@ -301,7 +301,12 @@ no buttons.
     sections from a patch**. **Another** steps through alternatives; **Show suggestion** previews it
     in place of the labels (on by itself when the approach changes or Another is pressed); **Use
     this suggestion** applies it. When an approach finds none, or gives up on a big design (time
-    limited), it says so and offers to switch to Grow sections. (Owner, 2026-12-04: "why does seam
+    limited), it says so and offers to switch to Grow sections. Then (owner, 2026-12-04: "move the
+    seam hypergraph and grow sections into buttons. and they should work only on the unset
+    patches. they should still show a proposal that has to be accepted"): two buttons, **Seam
+    hypergraph** and **Grow sections** (Straight cuts dropped: the hypergraph approach falls back on
+    it), each proposing sections for the unlabelled patches only, shown faded after the quilter's own
+    letters; **Use it** adds them after the quilter's sections, **Another** and **Cancel**. (Owner, 2026-12-04: "why does seam
     hypergraph take so long". The straight-cut search, which the hypergraph approach falls back on
     when the block needs sections, tested each part by trying sewing orders from the first piece,
     exponential when there is none; it now peels pieces off from the last, backing up when needed,

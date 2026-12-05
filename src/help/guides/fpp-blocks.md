@@ -71,15 +71,15 @@ ends or crossings (seams must end in a T), and whether the block sews as one sec
 
 ## Sections and sewing numbers
 
-In the **Sections** step, choose how the app suggests sections:
+In the **Sections** step, two buttons propose sections for the patches that have no label yet:
 
-- **Seam hypergraph** (from Leake et al., SIGGRAPH 2021) gives one section when the block sews as one, otherwise sections cut along straight lines.
-- **Straight cuts** gives the fewest sections.
-- **Grow sections from a patch** grows each section from one patch until nothing more sews on.
+- **Seam hypergraph** (from Leake et al., SIGGRAPH 2021) gives one section when they sew as one,
+  otherwise sections cut along straight lines.
+- **Grow sections** grows each section from one patch until nothing more sews on.
 
-**Use this suggestion** applies it, **Another** shows the next one, and **Show suggestion** shows it
-in place of your own labels. A very large block can take too long to search, and the app then
-says so. When no suggestion is found, the status says why, and **Show them** circles each point
+The proposal shows faded beside your own labels, with the next letters. Nothing changes until you
+choose **Use it**. **Another** shows the next proposal and **Cancel** drops it. A very large block
+can take too long to search, and the app then says so. When no suggestion is found, the status says why, and **Show them** circles each point
 where three or more seams meet with none carrying straight on (a set-in seam is needed there) and
 outlines the patches round it. Running one of those seams on as a line usually fixes it.
 
