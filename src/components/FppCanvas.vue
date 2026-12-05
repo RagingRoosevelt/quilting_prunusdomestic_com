@@ -75,7 +75,8 @@ const emit = defineEmits<{
   /** The picture's frame (block-normalized), as one undo step per `key`. */
   frame: [f: FppFrame, key: string];
   /** New sections, one undo step per `key`. */
-  foundation: [f: Foundation, key: string];
+  /** New sections; `n`: the sewing number picked next (undo puts the picked one back). */
+  foundation: [f: Foundation, key: string, n?: number];
   /** Color a patch with the picked chip (null: clear), one undo step per `key`. */
   /** Color tab: a patch tapped or painted over with the editor's color tool (`key`: a drag). */
   patch: [patchId: string, key?: string];
@@ -315,8 +316,7 @@ function labelTap(p: Pt) {
     const r = paint(fo, f.id, pick.s);
     if (r) emit('foundation', r, key);
   } else {
-    emit('foundation', placeNumber(fo, f.id, pick.s, pick.n), key);
-    pick.n++;
+    emit('foundation', placeNumber(fo, f.id, pick.s, pick.n), key, pick.n + 1);
   }
 }
 

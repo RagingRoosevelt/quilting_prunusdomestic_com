@@ -398,6 +398,7 @@ import { useRoute, useRouter } from 'vue-router';
 import BlockCanvas from '@/components/BlockCanvas.vue';
 import FppCanvas from '@/components/FppCanvas.vue';
 import FppDrawPanel from '@/components/FppDrawPanel.vue';
+import type { SessionRestore } from '@/editor/undo';
 import FppColorPanel from '@/components/FppColorPanel.vue';
 import { useFpp } from '@/composables/fpp';
 import { itemId } from '@/model/identity';
@@ -572,14 +573,14 @@ const FPP_TOOLS: { id: FppTool; icon: string; label: string }[] = [
 ];
 const say = (message: string) => $q.notify({ message, timeout: 2500 });
 /** Change this FPP block (its fpp record and foundation) as one undo step per `key`. */
-function changeFpp(fn: (b: SeamBlock) => void, key?: string) {
+function changeFpp(fn: (b: SeamBlock) => void, key?: string, session?: SessionRestore) {
   const id = stored.value!.id;
   project.change(
     (d) => {
       const b = d.project.blocks.find((x) => x.id === id);
       if (b?.kind === 'seam') fn(b);
     },
-    key ? { coalesce: key } : undefined,
+    { ...(key ? { coalesce: key } : {}), ...(session ? { session } : {}) },
   );
 }
 /** An FPP data block's Color tab: the data blocks' own, with the reference picture (spec 056). */
@@ -614,14 +615,24 @@ function onReference(r: FppReference) {
     b.fpp = { ...(b.fpp ?? {}), reference: r };
   });
 }
-function onFoundation(f: Foundation, key: string) {
+function onFoundation(f: Foundation, key: string, n?: number) {
   const days = variantDays.value;
-  changeFpp((b) => {
-    const target = days ? b.data?.variants?.find((v) => v.days === days) : b;
-    if (!target) return;
-    if (f.sections.length) target.foundation = f;
-    else delete target.foundation;
-  }, key);
+  // Undo and redo put the picked section and number back with the labels.
+  const pick = editor.fppPick;
+  const snap = () => ({ s: pick.s, n: pick.n, erase: pick.erase });
+  const before = snap();
+  if (n !== undefined) pick.n = n;
+  const after = snap();
+  changeFpp(
+    (b) => {
+      const target = days ? b.data?.variants?.find((v) => v.days === days) : b;
+      if (!target) return;
+      if (f.sections.length) target.foundation = f;
+      else delete target.foundation;
+    },
+    key,
+    { undo: () => Object.assign(pick, before), redo: () => Object.assign(pick, after) },
+  );
 }
 function clearFpp() {
   applyDrawing({ nodes: [], segments: [] });

@@ -230,6 +230,16 @@ export const CHECKS: Check[] = [
     to: '/',
   },
   {
+    id: 'TC-412',
+    group: G.fpp056,
+    text: 'Given the Sections step, when you place a sewing number and undo, then the number picked goes back with it.',
+    steps: ['Pick section A; tap a patch to place A1.', 'Undo (Ctrl+Z), then Redo (Ctrl+Shift+Z).'],
+    expect:
+      'Undo takes A1 off and A1 is picked again (no A2 button); Redo puts A1 back with A2 picked.',
+    last: '"if I place B1 on the board, while undo does remove b1, it doesn\'t move the selection back to b1, getting rid of the b2 button"',
+    to: '/',
+  },
+  {
     id: 'TC-411',
     group: G.fpp056,
     text: 'Given an FPP block with seams and a picture, when you choose Copy in another shape, then you can move and scale it on the new shape before it is trimmed.',
