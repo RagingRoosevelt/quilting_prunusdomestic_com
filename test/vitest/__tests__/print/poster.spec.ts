@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import { fewestSheets, joinMarks, posterGrid } from '@/model/print/poster';
+import type { Pt } from '@/model/geometry/path';
+
+const rect = (w: number, h: number): Pt[] => [
+  [0, 0],
+  [w, 0],
+  [w, h],
+  [0, h],
+];
+
+describe('poster printing (spec 059)', () => {
+  it('lays sheets over a template, overlapping or butted, named by row and column', () => {
+    const g = posterGrid(rect(12, 8), 12, 8, [7.5, 10], 'overlap', 0.5);
+    expect(g.step).toEqual([7, 9.5]);
+    expect(g.sheets.map((s) => s.name)).toEqual(['A1', 'A2']);
+    expect(g.sheets[1]!.x).toBe(7);
+    const t = posterGrid(rect(12, 8), 12, 8, [7.5, 10], 'trim', 0.5);
+    expect(t.overlap).toBe(0);
+    expect(t.sheets[1]!.x).toBe(7.5);
+  });
+  it('drops sheets with none of the template on them', () => {
+    // A triangle filling only the top-left half of a 2 × 2 grid.
+    const tri: Pt[] = [
+      [0, 0],
+      [14, 0],
+      [0, 19],
+    ];
+    const g = posterGrid(tri, 14, 19, [7.5, 10], 'trim', 0);
+    expect(g.rows * g.cols).toBe(4);
+    expect(g.sheets.map((s) => s.name)).toEqual(['A1', 'A2', 'B1']);
+  });
+  it('finds the place that takes fewest sheets', () => {
+    // 7.4 wide from a 1 in offset spills onto a second column; from the corner it fits one.
+    const poly = rect(7.4, 9);
+    expect(posterGrid(poly, 7.4, 9, [7.5, 10], 'trim', 0, [1, 0]).sheets).toHaveLength(2);
+    const off = fewestSheets(poly, 7.4, 9, [7.5, 10], 'trim', 0);
+    expect(posterGrid(poly, 7.4, 9, [7.5, 10], 'trim', 0, off).sheets).toHaveLength(1);
+  });
+  it('puts registration marks on the joins, off the template’s lines', () => {
+    const poly = rect(12, 8);
+    const g = posterGrid(poly, 12, 8, [7.5, 10], 'overlap', 0.5);
+    const edges = poly.map((a, i): [Pt, Pt] => [a, poly[(i + 1) % 4]!]);
+    // A line right where a mark would go moves it.
+    const marks = joinMarks(
+      g,
+      [7.5, 10],
+      [
+        ...edges,
+        [
+          [7, 2.5],
+          [7.5, 2.5],
+        ],
+      ],
+      0.2,
+    );
+    expect(marks.length).toBe(2);
+    for (const [x, y] of marks) {
+      expect(x).toBeCloseTo(7.25); // the middle of the overlap
+      expect(Math.abs(y - 2.5)).toBeGreaterThan(0.2);
+    }
+  });
+});

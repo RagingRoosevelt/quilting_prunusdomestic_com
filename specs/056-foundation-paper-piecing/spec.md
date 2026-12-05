@@ -347,7 +347,8 @@ no buttons.
     cutting chart (owner: "let's skip a rotary cutting chart altogether but let's still do a
     yardage guide and show an assembly map before we have the templates pages"). Section templates
     pack densely in letter order (each in the first spot it fits on the page), their labels sized
-    and turned to fit inside their own patches. (Owner, 2026-12-04: "why does seam
+    and turned to fit inside their own patches. Sections bigger than a page print across sheets as spec 059 describes
+    (poster printing, aid choices and positions kept with the block in `fpp.poster`). (Owner, 2026-12-04: "why does seam
     hypergraph take so long". The straight-cut search, which the hypergraph approach falls back on
     when the block needs sections, tested each part by trying sewing orders from the first piece,
     exponential when there is none; it now peels pieces off from the last, backing up when needed,

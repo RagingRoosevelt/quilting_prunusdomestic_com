@@ -36,7 +36,23 @@ What's missing:
 
 ## Clarifications
 
-None yet. Open questions are under [Questions for the owner](#questions-for-the-owner).
+### Session 2026-12-05
+
+- Owner: "implement poster printing for these too-large-for-a-single-sheet templates. we should
+  allow selection of several alignment marks (selection saved to the project/block/quilt) ... and
+  we should implement [positioning] here for FPP templates (we'll get the normal templates
+  addressed later)". So: aid choices and positions are saved in the document (with the FPP block,
+  `fpp.poster`), not the app's print preferences; several registration mark kinds can be chosen
+  at once. Implemented for FPP sections first (block and quilt printouts); other templates keep
+  spec 010's tiling for now.
+- Implemented: join (overlap with width, or trim and butt), overlap shading, trim lines,
+  registration marks (crosshairs, diamonds, circles; any of them; kept off the template's lines),
+  sheet labels and "join to" labels, page map (printed when on; shown in the preview either way to
+  place the section), a scale square per sheet in a corner clear of the template, empty sheets
+  dropped. Position: drag on the page map, nudge, Center, Corner, Fewest sheets (the default, and
+  what clearing a saved position gives); 90° turns not yet. `model/print/poster.ts`.
+- Open questions remaining: rotation, small templates sharing a tiled template's sheets, a reduced
+  one-page preview.
 
 ## Concepts
 

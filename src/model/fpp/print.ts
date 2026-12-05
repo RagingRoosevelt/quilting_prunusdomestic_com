@@ -8,6 +8,8 @@ import { area, ccw, simplify } from '../print/polygon';
 import { LETTERS } from './sew';
 
 export interface SectionPiece {
+  /** The section's id (a patch in no section: the patch's), for keeping its print settings. */
+  id: string;
   /** The section's letter ("?" for a patch in no section). */
   letter: string;
   /** Finished outline of the whole section, project units, counter-clockwise. */
@@ -33,7 +35,7 @@ export function sectionPieces(
   );
   const fill = (id: string) => fillKey(coloring?.fills[id]);
   const used = new Set<string>();
-  const groups: { letter: string; parts: { id: string; label: string }[] }[] = (
+  const groups: { id: string; letter: string; parts: { id: string; label: string }[] }[] = (
     block.foundation?.sections ?? []
   ).map((s, i) => {
     const L = LETTERS[i] ?? '?';
@@ -42,10 +44,10 @@ export function sectionPieces(
       ...(s.painted ?? []).map((id) => ({ id, label: L })),
     ].filter((x) => polys.has(x.id));
     parts.forEach((x) => used.add(x.id));
-    return { letter: L, parts };
+    return { id: s.id, letter: L, parts };
   });
   for (const p of block.patches)
-    if (!used.has(p.id)) groups.push({ letter: '?', parts: [{ id: p.id, label: '?' }] });
+    if (!used.has(p.id)) groups.push({ id: p.id, letter: '?', parts: [{ id: p.id, label: '?' }] });
   return groups
     .filter((g) => g.parts.length)
     .map((g) => {
@@ -58,7 +60,7 @@ export function sectionPieces(
         parts.map((x) => x.poly),
         tol * 1e-2,
       );
-      return { letter: g.letter, poly: outline, inner, parts };
+      return { id: g.id, letter: g.letter, poly: outline, inner, parts };
     });
 }
 

@@ -173,6 +173,8 @@ export interface PlacedPiece {
   fabrics: { n: number; name: string; css: string; pill?: string }[];
   /** EPP templates: fabric (with the EPP seam allowance) or paper; unset: the print settings. */
   epp?: boolean | undefined;
+  /** An FPP section's id (spec 056), for its poster printing settings. */
+  sectionId?: string;
   /** An FPP section (spec 056): the seams between its patches, and each patch's label and outline. */
   inner?: [Pt, Pt][];
   /** `size`: the label's height to fit inside its patch, turned `deg`. */

@@ -276,6 +276,95 @@
       </div>
     </q-expansion-item>
 
+    <!-- An FPP block's sections bigger than a page (spec 059): saved with the block -->
+    <q-expansion-item
+      v-if="fppBlock"
+      :model-value="open('Multi-page templates')"
+      dense
+      label="Multi-page templates"
+      header-class="text-subtitle2"
+      class="op-section"
+      @update:model-value="(v) => setOpen('Multi-page templates', v)"
+    >
+      <div class="column q-pa-sm" style="gap: 8px">
+        <div class="text-caption text-grey-7">
+          Sections bigger than a page print across sheets. These choices are kept with the block.
+          Move a section on its sheets in its page map in the preview.
+        </div>
+        <q-btn-toggle
+          :model-value="poster.join"
+          :options="[
+            { value: 'overlap', label: 'Overlap' },
+            { value: 'trim', label: 'Trim and butt' },
+          ]"
+          no-caps
+          dense
+          unelevated
+          toggle-color="primary"
+          :disable="!canSetPoster"
+          @update:model-value="(v) => setPoster({ join: v })"
+        />
+        <LengthInput
+          v-if="poster.join === 'overlap'"
+          :model-value="poster.overlap"
+          label="Overlap"
+          :units="units"
+          :min="units === 'in' ? 0.25 : 0.5"
+          :disable="!canSetPoster"
+          @update:model-value="(v: number) => setPoster({ overlap: Math.min(5, v) })"
+        />
+        <q-toggle
+          v-if="poster.join === 'overlap'"
+          :model-value="poster.shade"
+          dense
+          label="Shade the overlap"
+          :disable="!canSetPoster"
+          @update:model-value="(v) => setPoster({ shade: v })"
+        />
+        <q-toggle
+          :model-value="poster.trim"
+          dense
+          label="Trim lines"
+          :disable="!canSetPoster"
+          @update:model-value="(v) => setPoster({ trim: v })"
+        />
+        <div class="text-caption">Registration marks</div>
+        <q-option-group
+          :model-value="poster.marks"
+          :options="[
+            { value: 'crosshair', label: 'Crosshairs' },
+            { value: 'diamond', label: 'Diamonds (halves meet across a trimmed join)' },
+            { value: 'circle', label: 'Circles' },
+          ]"
+          type="checkbox"
+          dense
+          :disable="!canSetPoster"
+          @update:model-value="(v: PosterMark[]) => setPoster({ marks: v })"
+        />
+        <q-toggle
+          :model-value="poster.labels"
+          dense
+          label="Sheet labels (A1, A2…) and joins"
+          :disable="!canSetPoster"
+          @update:model-value="(v) => setPoster({ labels: v })"
+        />
+        <q-toggle
+          :model-value="poster.map"
+          dense
+          label="Page map"
+          :disable="!canSetPoster"
+          @update:model-value="(v) => setPoster({ map: v })"
+        />
+        <q-toggle
+          :model-value="poster.scale"
+          dense
+          label="Scale square on each sheet"
+          :disable="!canSetPoster"
+          @update:model-value="(v) => setPoster({ scale: v })"
+        />
+      </div>
+    </q-expansion-item>
+
     <q-expansion-item
       :model-value="open('Templates')"
       dense
@@ -425,6 +514,9 @@
 </template>
 
 <script setup lang="ts">
+import { isLibraryItem } from '@/model/library-items';
+import { posterDefaults } from '@/model/print/poster';
+import type { PosterMark, PosterPrint } from '@/model/schema/block';
 import type { RrqDoc } from '@/model/schema/project';
 import QuiltColorways from '@/components/QuiltColorways.vue';
 import TintPicker from '@/components/TintPicker.vue';
@@ -534,6 +626,30 @@ const fabricStepOptions = computed(() =>
 );
 
 const eppQuilt = computed(() => props.kind === 'quilt' && printQuilt.value?.layout.style === 'epp');
+/** An FPP block's multi-page settings (spec 059), its own or the defaults; saved with it. */
+const fppBlockItem = computed(() => {
+  const b =
+    props.kind === 'block'
+      ? (props.doc ?? project.doc)?.project.blocks.find((x) => x.id === props.id)
+      : undefined;
+  return b?.kind === 'seam' && b.fpp ? b : undefined;
+});
+const poster = computed<PosterPrint>(
+  () => fppBlockItem.value?.fpp?.poster ?? posterDefaults(units.value),
+);
+const canSetPoster = computed(
+  () =>
+    !!fppBlockItem.value && !project.readOnly && !props.doc && !isLibraryItem(fppBlockItem.value),
+);
+function setPoster(patch: Partial<PosterPrint>) {
+  if (!canSetPoster.value) return;
+  const id = props.id;
+  project.change((d) => {
+    const b = d.project.blocks.find((x) => x.id === id);
+    if (b?.kind !== 'seam' || !b.fpp) return;
+    b.fpp.poster = { ...(b.fpp.poster ?? posterDefaults(d.units)), ...patch };
+  });
+}
 /** An FPP block (spec 056): a title page, as a quilt's, in place of the block page. */
 const fppBlock = computed(() => {
   const b =

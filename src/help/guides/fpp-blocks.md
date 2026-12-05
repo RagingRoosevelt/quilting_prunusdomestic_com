@@ -139,6 +139,15 @@ labelled with their sewing numbers, and the seams between them. The seam allowan
 the outside of the section only, none between its patches. Patches in no section print on their
 own, marked with a question mark. The key shows every patch's label.
 
+A section bigger than a page prints across several sheets. Under **Multi-page templates** in the
+print options, choose how the sheets join (**Overlap**, with its width, or **Trim and butt**) and
+which aids print: shading on the overlap, trim lines, registration marks (crosshairs, diamonds,
+circles, any of them), sheet labels with the sheet each edge joins, a page map, and a scale square
+on each sheet. These choices are kept with the block. In the preview, each such section has a page
+map: drag the section on its sheets, nudge it with the arrows, or choose **Center**, **Corner**,
+or **Fewest sheets**. Sheets with none of the section on them are left out, and the place you
+choose is kept with the block.
+
 ## Sharing
 
 Exporting an FPP block as a block file, or adding it to **My library**, asks whether to include the

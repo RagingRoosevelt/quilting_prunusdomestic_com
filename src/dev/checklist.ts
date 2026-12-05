@@ -241,6 +241,21 @@ export const CHECKS: Check[] = [
     to: '/',
   },
   {
+    id: 'TC-425',
+    group: G.fpp056,
+    text: 'Given an FPP section bigger than a page, when you print the block, then it prints across sheets with the chosen aids, and you can move it on its sheets from its page map.',
+    steps: [
+      'Print the sectioned block at a custom size of 20″ (Size › Custom).',
+      'Open Multi-page templates: switch Overlap / Trim and butt, the overlap width, shading, trim lines, each mark kind, labels, page map, scale square.',
+      'In the preview, drag a section on its page map; nudge it; Center; Corner; Fewest sheets.',
+      'Close and reopen the block’s Print tab.',
+    ],
+    expect:
+      'Sheets follow every choice; marks never sit on the template’s lines and meet across joins; sheets with nothing on them are left out; the sheet count follows each move. The choices and positions are still there after reopening (kept with the block); undo takes a change back.',
+    last: '"we need to implement “poster printing” for these too-large-for-a-single-sheet templates. we should allow selection of several alignment marks (selection saved to the project/block/quilt)"',
+    to: '/',
+  },
+  {
     id: 'TC-424',
     group: G.fpp056,
     text: 'Given an FPP block, when you print it on its own, then it prints a title page, a yardage estimate, an assembly map and the section templates, with no rotary cutting chart.',

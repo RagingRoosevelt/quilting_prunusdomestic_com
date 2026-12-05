@@ -84,10 +84,44 @@ export const FppReference = Type.Object({
 });
 
 /** Marks a foundation paper piecing block (spec 056). */
+/** A registration mark's kind (spec 059): printed on both sheets at a join, they line up. */
+export const PosterMark = Type.Union([
+  Type.Literal('crosshair'),
+  Type.Literal('diamond'),
+  Type.Literal('circle'),
+]);
+
+/**
+ * Printing a section bigger than a page across sheets (spec 059, for FPP first): how sheets join,
+ * which alignment aids print, and each section's place on its page grid. Kept with the block, so
+ * the next printout matches.
+ */
+export const PosterPrint = Type.Object({
+  /** Sheets overlap by `overlap` (project units), or are trimmed and butted edge to edge. */
+  join: Type.Union([Type.Literal('overlap'), Type.Literal('trim')]),
+  overlap: Type.Number({ minimum: 0, maximum: 5 }),
+  /** Shade the overlap on the sheet that goes on top. */
+  shade: Type.Boolean(),
+  /** Dashed lines where sheets are cut. */
+  trim: Type.Boolean(),
+  /** Registration marks at the joins, any of these kinds. */
+  marks: Type.Array(PosterMark, { maxItems: 3 }),
+  /** Each sheet's name (A1, A2…) and "join to" at its edges. */
+  labels: Type.Boolean(),
+  /** A page map of the sheets before them. */
+  map: Type.Boolean(),
+  /** A scale-check square on each sheet. */
+  scale: Type.Boolean(),
+  /** Each section's place on its page grid: its corner's offset into the first sheet. */
+  offsets: Type.Optional(Type.Record(Id, Type.Tuple([Type.Number(), Type.Number()]))),
+});
+
 export const FppInfo = Type.Object({
   reference: Type.Optional(FppReference),
   /** The block's color chips: project color ids, in order. */
   palette: Type.Optional(Type.Array(ItemId, { maxItems: 64 })),
+  /** Printing its sections across sheets (spec 059). */
+  poster: Type.Optional(PosterPrint),
 });
 
 export const GridType = Type.Union([
@@ -204,3 +238,5 @@ export type Foundation = Type.Static<typeof Foundation>;
 export type FppInfo = Type.Static<typeof FppInfo>;
 export type FppReference = Type.Static<typeof FppReference>;
 export type FppFrame = Type.Static<typeof FppFrame>;
+export type PosterPrint = Type.Static<typeof PosterPrint>;
+export type PosterMark = Type.Static<typeof PosterMark>;
