@@ -349,13 +349,6 @@
           @update:model-value="(v) => setPoster({ labels: v })"
         />
         <q-toggle
-          :model-value="poster.map"
-          dense
-          label="Page map"
-          :disable="!canSetPoster"
-          @update:model-value="(v) => setPoster({ map: v })"
-        />
-        <q-toggle
           :model-value="poster.scale"
           dense
           label="Scale square on each sheet"

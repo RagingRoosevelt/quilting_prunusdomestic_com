@@ -47,8 +47,9 @@ What's missing:
   spec 010's tiling for now.
 - Implemented: join (overlap with width, or trim and butt), overlap shading, trim lines,
   registration marks (crosshairs, diamonds, circles; any of them; kept off the template's lines),
-  sheet labels and "join to" labels, page map (printed when on; shown in the preview either way to
-  place the section), a scale square per sheet in a corner clear of the template, empty sheets
+  sheet labels and "join to" labels, no printed page map (owner: "we still have the overlap view
+  as a printed page. that should be removed"; the preview's placing panel shows the sheets and is
+  never printed or numbered), a scale square per sheet in a corner clear of the template, empty sheets
   dropped. Position: drag on the page map, nudge, Center, Corner, Fewest sheets (the default, and
   what clearing a saved position gives); 90° turns not yet. `model/print/poster.ts`.
 - Open questions remaining: rotation, small templates sharing a tiled template's sheets, a reduced

@@ -1733,9 +1733,8 @@ function posterSheets(it: PlacedPiece & { w: number; h: number }, src: FppSource
     aids,
   };
   return [
-    // The tool to place it (preview only), then the page map when it prints.
+    // The panel to place it on its sheets (preview only: not a page, never printed).
     { ...map, tool: true },
-    ...(aids.map ? [map] : []),
     ...g.sheets.map((sh, k): Sheet => ({
       kind: 'poster',
       heading: `Template ${it.letter}, sheet ${sh.name} (${k + 1} of ${n})`,

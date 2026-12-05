@@ -1777,7 +1777,6 @@
                           "trim",
                           "marks",
                           "labels",
-                          "map",
                           "scale"
                         ],
                         "properties": {
@@ -1825,9 +1824,6 @@
                             "maxItems": 3
                           },
                           "labels": {
-                            "type": "boolean"
-                          },
-                          "map": {
                             "type": "boolean"
                           },
                           "scale": {
@@ -3176,7 +3172,6 @@
                           "trim",
                           "marks",
                           "labels",
-                          "map",
                           "scale"
                         ],
                         "properties": {
@@ -3224,9 +3219,6 @@
                             "maxItems": 3
                           },
                           "labels": {
-                            "type": "boolean"
-                          },
-                          "map": {
                             "type": "boolean"
                           },
                           "scale": {
@@ -4437,7 +4429,6 @@
                           "trim",
                           "marks",
                           "labels",
-                          "map",
                           "scale"
                         ],
                         "properties": {
@@ -4485,9 +4476,6 @@
                             "maxItems": 3
                           },
                           "labels": {
-                            "type": "boolean"
-                          },
-                          "map": {
                             "type": "boolean"
                           },
                           "scale": {
@@ -5901,7 +5889,6 @@
                           "trim",
                           "marks",
                           "labels",
-                          "map",
                           "scale"
                         ],
                         "properties": {
@@ -5949,9 +5936,6 @@
                             "maxItems": 3
                           },
                           "labels": {
-                            "type": "boolean"
-                          },
-                          "map": {
                             "type": "boolean"
                           },
                           "scale": {
@@ -7251,7 +7235,6 @@
                           "trim",
                           "marks",
                           "labels",
-                          "map",
                           "scale"
                         ],
                         "properties": {
@@ -7299,9 +7282,6 @@
                             "maxItems": 3
                           },
                           "labels": {
-                            "type": "boolean"
-                          },
-                          "map": {
                             "type": "boolean"
                           },
                           "scale": {

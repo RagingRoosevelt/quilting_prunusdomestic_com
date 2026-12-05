@@ -14,7 +14,6 @@ export const posterDefaults = (units: Units): PosterAids => ({
   trim: false,
   marks: ['crosshair'],
   labels: true,
-  map: true,
   scale: true,
 });
 

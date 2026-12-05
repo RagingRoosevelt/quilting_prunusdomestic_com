@@ -157,7 +157,6 @@ function withV15(doc0: RrqDoc, reference: FppReference): RrqDoc {
         trim: true,
         marks: ['diamond', 'circle'],
         labels: true,
-        map: false,
         scale: true,
         offsets: { sa: [1.25, 0.5] },
       },

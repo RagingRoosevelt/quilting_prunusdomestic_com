@@ -108,8 +108,6 @@ export const PosterPrint = Type.Object({
   marks: Type.Array(PosterMark, { maxItems: 3 }),
   /** Each sheet's name (A1, A2…) and "join to" at its edges. */
   labels: Type.Boolean(),
-  /** A page map of the sheets before them. */
-  map: Type.Boolean(),
   /** A scale-check square on each sheet. */
   scale: Type.Boolean(),
   /** Each section's place on its page grid: its corner's offset into the first sheet. */

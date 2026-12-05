@@ -142,8 +142,8 @@ own, marked with a question mark. The key shows every patch's label.
 A section bigger than a page prints across several sheets. Under **Multi-page templates** in the
 print options, choose how the sheets join (**Overlap**, with its width, or **Trim and butt**) and
 which aids print: shading on the overlap, trim lines, registration marks (crosshairs, diamonds,
-circles, any of them), sheet labels with the sheet each edge joins, a page map, and a scale square
-on each sheet. These choices are kept with the block. In the preview, a panel above each such
+circles, any of them), sheet labels with the sheet each edge joins, and a scale square on each
+sheet. These choices are kept with the block. In the preview, a panel above each such
 section's sheets (not printed) shows them: drag the section on its sheets, nudge it with the arrows, or choose **Center**, **Corner**,
 or **Fewest sheets**. Sheets with none of the section on them are left out, and the place you
 choose is kept with the block.
