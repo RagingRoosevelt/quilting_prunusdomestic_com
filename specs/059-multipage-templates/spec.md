@@ -93,9 +93,9 @@ Print options, and check that the preview and the printout follow.
 4. **Given** **Registration marks** on, **Then** matching marks print on both sides of every join,
    and they line up when the sheets are placed correctly. The quilter can choose the kind:
    crosshairs, half-diamonds that complete across the join, or circles.
-5. **Given** **Sheet labels** on, **Then** each sheet is named by the page number it prints on (for
-   example "pg 7"), not by a grid name like A1 that would clash with FPP patch labels. Each edge
-   with a neighbour says which page it joins ("join to pg 8").
+5. **Given** **Sheet labels** on, **Then** each edge with a neighbour says which page it joins, by the
+   page number in the footer ("join to pg 8"), not by a grid name like A1 that would clash with FPP
+   patch labels. The sheet's own number is the footer's; it isn't repeated on the sheet.
 6. **Given** **Page map** on, **Then** a small diagram of the whole template shows the grid and its
    sheet names. It prints on the first sheet if it fits, otherwise on a page of its own.
 7. **Given** **Scale check** on, **Then** each sheet (or only the first) carries a square of known

@@ -167,7 +167,7 @@
               :height="`${s.page[1]}${units}`"
               :viewBox="`${s.sheet.x} ${s.sheet.y} ${s.page[0]} ${s.page[1]}`"
             >
-              <template v-for="b in [posterBits(s)]" :key="b.name">
+              <template v-for="(b, bi) in [posterBits(s)]" :key="bi">
                 <rect
                   v-for="(o, j) in b.shade"
                   :key="`o${j}`"
@@ -200,17 +200,6 @@
                     :stroke-width="stroke"
                   />
                 </template>
-                <text
-                  v-if="b.name"
-                  :x="s.sheet.x + font * 0.5"
-                  :y="s.sheet.y + font * 1.3"
-                  :font-size="font * 1.1"
-                  font-weight="bold"
-                  class="halo"
-                  :stroke-width="font * 0.25"
-                >
-                  {{ s.piece.letter }} · {{ b.name }}
-                </text>
                 <text
                   v-for="(j, n) in b.joins"
                   :key="`j${n}`"
@@ -1824,7 +1813,7 @@ function posterBits(s: Sheet & { kind: 'poster' }) {
   const clear = (c: Pt) =>
     !posterGrid(s.piece.cut, 0, 0, [sq, sq], 'trim', 0, [-c[0], -c[1]]).sheets.length;
   const square = aids.scale ? (corners.find(clear) ?? corners[0]!) : null;
-  return { shade, trims, joins, square, name: aids.labels ? pg(sh) : '' };
+  return { shade, trims, joins, square };
 }
 /** The page number a section's grid sheet prints on (sheets are named by page, not grid place). */
 function posterPage(g: PosterGrid, sh: PosterSheet) {
