@@ -341,7 +341,13 @@ no buttons.
     allowance round the outside; the key labels patches A1, A2… Printed on its own, an FPP block's first page is a
     title page laid out like a quilt's (picture, title, author, size, based-on, notes), with no
     patch labels or fabric list, in place of the block page (owner: "FPP blocks need a title page
-    ... similar layout to the quilt title page"). (Owner, 2026-12-04: "why does seam
+    ... similar layout to the quilt title page"). Its printout's parts (print setting `fppSections`): Title page,
+    Yardage estimate (the quilts' estimate, no backing or binding), Assembly map (sections tinted,
+    outlined and lettered, patch seams faint, the join order under it), Templates; no rotary
+    cutting chart (owner: "let's skip a rotary cutting chart altogether but let's still do a
+    yardage guide and show an assembly map before we have the templates pages"). Section templates
+    pack densely in letter order (each in the first spot it fits on the page), their labels sized
+    and turned to fit inside their own patches. (Owner, 2026-12-04: "why does seam
     hypergraph take so long". The straight-cut search, which the hypergraph approach falls back on
     when the block needs sections, tested each part by trying sewing orders from the first piece,
     exponential when there is none; it now peels pieces off from the last, backing up when needed,

@@ -82,23 +82,36 @@
                     v-for="(d, j) in p.keyBlock.paths"
                     :key="j"
                     :d="d"
-                    fill="none"
+                    :fill="p.keyBlock.fills?.[j] ?? 'none'"
                     stroke="#000"
-                    :stroke-width="stroke"
+                    :stroke-width="p.keyBlock.fills ? stroke * 1.6 : stroke"
+                  />
+                  <path
+                    v-for="(d, j) in p.keyBlock.thin ?? []"
+                    :key="`t${j}`"
+                    :d="d"
+                    fill="none"
+                    stroke="#777"
+                    :stroke-width="stroke * 0.5"
                   />
                   <text
                     v-for="(l, j) in p.keyBlock.labels"
                     :key="`l${j}`"
                     :x="l.x"
-                    :y="l.y + font * 0.6 * 0.35"
-                    :font-size="font * 0.6"
+                    :y="l.y + (p.keyBlock.labelSize ?? font * 0.6) * 0.35"
+                    :font-size="p.keyBlock.labelSize ?? font * 0.6"
+                    :font-weight="p.keyBlock.labelSize ? 'bold' : undefined"
                     text-anchor="middle"
+                    :class="{ halo: !!p.keyBlock.labelSize }"
+                    :stroke-width="(p.keyBlock.labelSize ?? 0) * 0.22"
                   >
                     {{ l.text }}
                   </text>
-                  <text :x="0" :y="p.keyBlock.height + font" :font-size="font * 0.8">Key</text>
+                  <text :x="0" :y="p.keyBlock.height + font" :font-size="font * 0.8">
+                    {{ p.keyBlock.title ?? 'Key' }}
+                  </text>
                   <text
-                    v-if="fabricLegend"
+                    v-if="fabricLegend && !p.keyBlock.title"
                     :x="0"
                     :y="p.keyBlock.height + font * 2.1"
                     :font-size="font * 0.7"
@@ -109,7 +122,10 @@
                     v-for="(line, j) in p.keyBlock.note ?? []"
                     :key="`n${j}`"
                     :x="0"
-                    :y="p.keyBlock.height + font * ((fabricLegend ? 3.1 : 2) + j * 0.9)"
+                    :y="
+                      p.keyBlock.height +
+                      font * ((fabricLegend && !p.keyBlock.title ? 3.1 : 2) + j * 0.9)
+                    "
                     :font-size="font * 0.7"
                   >
                     {{ line }}
@@ -273,7 +289,7 @@
                     </tr>
                   </template>
                 </tbody>
-                <tbody v-if="on(s, 'y>extra')" data-m="y>extra">
+                <tbody v-if="!s.block && on(s, 'y>extra')" data-m="y>extra">
                   <tr>
                     <td>Backing ({{ fmt(prefs.overhang[units]) }} extra each side, pieced)</td>
                     <td v-for="c in s.cols" :key="c.opt.id">
@@ -740,7 +756,8 @@ import HelpLink from '@/components/HelpLink.vue';
 import TemplatePiece from '@/components/TemplatePiece.vue';
 import { sectionPieces, type SectionPiece } from '@/model/fpp/print';
 import { labelsOf } from '@/model/fpp/sections';
-import { LETTERS } from '@/model/fpp/sew';
+import { LETTERS, joinText, report } from '@/model/fpp/sew';
+import { SECTION_TINTS } from '@/model/fpp/colors';
 import { fillKey } from '@/model/coloring';
 import { placesOf, scaleEntries, slotColoring } from '@/model/data-quilt';
 import {
@@ -1550,6 +1567,8 @@ type Sheet = (
   | {
       kind: 'yardage';
       heading: string;
+      /** A block's (no backing or binding rows). */
+      block?: boolean;
       fills: string[];
       cols: (NeedCol & { backing?: number; binding?: { strips: number; length: number } })[];
     }
@@ -1666,6 +1685,12 @@ interface KeyBlock {
   labels: { x: number; y: number; text: string }[];
   /** A note under the key, in lines. */
   note?: string[];
+  /** The assembly map (FPP): a fill for each path, faint lines (patch seams), bigger labels, its
+   *  own title and no fabric line. */
+  fills?: string[];
+  thin?: string[];
+  labelSize?: number;
+  title?: string;
 }
 
 /** `text` in lines of at most about `width` (project units) at `size`. */
@@ -1690,7 +1715,9 @@ const logical = computed<Sheet[]>(() => {
     props.kind === 'quilt' &&
     doc.value!.project.quilts.find((q) => q.id === props.id)?.layout.style === 'epp';
   const wanted: string[] = isBlock
-    ? prefs.value.blockSections
+    ? fppTitle.value
+      ? prefs.value.fppSections
+      : prefs.value.blockSections
     : eppQuilt
       ? prefs.value.eppQuiltSections
       : prefs.value.quiltSections;
@@ -1702,7 +1729,9 @@ const logical = computed<Sheet[]>(() => {
   // One order whatever order the boxes were ticked in — quilt: picture, yardage, rotary, blocks,
   // templates (credits last); block: block page ("picture"), rotary, templates.
   const ORDER = isBlock
-    ? ['picture', 'rotary', 'templates']
+    ? fppTitle.value
+      ? ['picture', 'yardage', 'assembly', 'templates']
+      : ['picture', 'rotary', 'templates']
     : eppQuilt
       ? ['picture', 'yardage', 'paper', 'fabric']
       : ['picture', 'yardage', 'rotary', 'blocks', 'templates'];
@@ -1929,7 +1958,12 @@ const logical = computed<Sheet[]>(() => {
       });
       out.push(...miterSheets(lines));
     }
-    if (section === 'yardage' && !isBlock) {
+    if (section === 'assembly' && fppTitle.value && v.block?.kind === 'seam') {
+      const b = v.block;
+      const coloring = b.colorings.find((c) => c.id === props.target?.coloring) ?? b.colorings[0];
+      out.push(assemblySheet(b, v.blockSize!, coloring));
+    }
+    if (section === 'yardage' && (!isBlock || fppTitle.value)) {
       const fstep = prefs.value.fabricStep[units.value];
       const [x0, y0, x1, y1] = v.pictureBox;
       // Data places with no day yet (spec 025) are places, not fabric.
@@ -1940,9 +1974,10 @@ const logical = computed<Sheet[]>(() => {
         kind: 'yardage',
         heading: 'Yardage estimate',
         fills,
-        // Backing and binding aren't pieced from fat quarters.
+        ...(isBlock ? { block: true } : {}),
+        // Backing and binding aren't pieced from fat quarters, nor wanted for a block.
         cols: cols.map((c) =>
-          c.opt.fatQuarter
+          c.opt.fatQuarter || isBlock
             ? c
             : {
                 ...c,
@@ -1995,6 +2030,82 @@ const fabricLegend = computed(() =>
 );
 
 /** Each patch's template code at its center (block coordinates), for keys. */
+/**
+ * An FPP block's assembly map (spec 056): the block with its sections tinted, outlined and
+ * lettered, the patch seams faint, and how the sections join under it.
+ */
+function assemblySheet(
+  block: SeamBlock,
+  size: [number, number],
+  coloring: ColoringBody | undefined,
+): Sheet {
+  const [aw, ah] = area.value;
+  const f = font.value;
+  const secs = sectionPieces(block, size, coloring);
+  const shape = {
+    size,
+    patches: block.patches.map((p) => {
+      const poly = flattenLoop(pathToSegs(p.path, size), 1e-3 * Math.max(...size));
+      return { id: p.id, poly, m: poly[0]! };
+    }),
+  };
+  const sections = (block.foundation?.sections ?? []).map((x) => [
+    ...x.patches,
+    ...(x.painted ?? []),
+  ]);
+  const r = sections.length > 1 ? report(shape, sections) : null;
+  const text =
+    sections.length === 1
+      ? 'One section: nothing to join.'
+      : r?.tree != null
+        ? joinText(r.tree)
+        : 'The sections don’t all join along straight seams yet: see the Sections step of the Draw tab.';
+  const note = wrapText(text, aw, f * 0.7);
+  const k = Math.min(aw / size[0], (ah - f * (3 + note.length)) / size[1]);
+  const sc = (poly: Pt[]) => poly.map(([x, y]): Pt => [x * k, y * k]);
+  return {
+    kind: 'templates',
+    heading: 'Assembly map',
+    items: [
+      {
+        key: 'assembly',
+        letter: '',
+        cut: [],
+        sew: [],
+        center: [0, 0],
+        room: 0,
+        grain: [1, 0],
+        grainLength: 0,
+        note: '',
+        size: '',
+        marks: [],
+        fabrics: [],
+        x: 0,
+        y: 0,
+        w: size[0] * k,
+        h: size[1] * k + f * (2 + note.length * 0.9),
+        keyBlock: {
+          height: size[1] * k,
+          title: 'Assembly: join the sections in this order',
+          paths: secs.map((x) => d(sc(x.poly))),
+          fills: secs.map((x) =>
+            x.letter === '?'
+              ? '#fff'
+              : SECTION_TINTS[LETTERS.indexOf(x.letter) % SECTION_TINTS.length]!,
+          ),
+          thin: secs.flatMap((x) => x.inner.map(([a, b]) => d(sc([a, b])).replace(/Z$/, ''))),
+          labels: secs.map((x) => {
+            const at = roomiest(sc(x.poly)).p;
+            return { x: at[0], y: at[1], text: x.letter };
+          }),
+          labelSize: f * 1.6,
+          note,
+        },
+      },
+    ],
+  };
+}
+
 function keyLabels(keyPieces: Piece[], prefix: string) {
   const letters = new Map(templates(keyPieces, prefix).map((t) => [shapeKey(t.poly), t.letter]));
   return keyPieces.map((p) => {

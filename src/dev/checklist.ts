@@ -241,6 +241,19 @@ export const CHECKS: Check[] = [
     to: '/',
   },
   {
+    id: 'TC-424',
+    group: G.fpp056,
+    text: 'Given an FPP block, when you print it on its own, then it prints a title page, a yardage estimate, an assembly map and the section templates, with no rotary cutting chart.',
+    steps: [
+      'Open the sectioned block; Print tab; look at the parts offered and the pages.',
+      'Look at the assembly map and the template pages’ packing.',
+    ],
+    expect:
+      'Parts: Title page, Yardage estimate, Assembly map, Templates (no rotary chart). The yardage has no backing or binding rows. The map shows each section tinted and lettered with the join order under it. Templates run A to Z, small ones beside big ones, never overlapping.',
+    last: '"let\'s skip a rotary cutting chart alltogether but let\'still do a yardage guide and show an assembly map before we have the templates pages"',
+    to: '/',
+  },
+  {
     id: 'TC-423',
     group: G.fpp056,
     text: 'Given an FPP block’s section templates, when they print, then each patch label stays inside its own patch (turned along long thin ones) and no caption runs off the page.',

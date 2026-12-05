@@ -545,53 +545,61 @@ const fppBlock = computed(() => {
 const { seams, canSet: canSetSeam, set: setSeam } = useProjectSeams();
 const seamKind = computed(() => (props.kind === 'rosette' || eppQuilt.value ? 'epp' : 'piecing'));
 const sectionOptions = computed(() =>
-  eppQuilt.value
+  fppBlock.value
     ? [
-        { value: 'picture', label: 'Quilt picture' },
+        { value: 'picture', label: 'Title page' },
         { value: 'yardage', label: 'Yardage estimate' },
-        { value: 'paper', label: 'Paper templates (finished size)' },
-        { value: 'fabric', label: 'Fabric templates (with the quilt’s seam allowance)' },
+        { value: 'assembly', label: 'Assembly map (sections and how they join)' },
+        { value: 'templates', label: 'Templates (one per section)' },
       ]
-    : props.kind === 'rosette'
+    : eppQuilt.value
       ? [
-          { value: 'picture', label: 'Rosette sheet' },
+          { value: 'picture', label: 'Quilt picture' },
+          { value: 'yardage', label: 'Yardage estimate' },
           { value: 'paper', label: 'Paper templates (finished size)' },
-          { value: 'fabric', label: 'Fabric templates (with seam allowance)' },
+          { value: 'fabric', label: 'Fabric templates (with the quilt’s seam allowance)' },
         ]
-      : props.kind === 'block'
+      : props.kind === 'rosette'
         ? [
-            {
-              value: 'picture',
-              label: fppBlock.value ? 'Title page' : 'Block page (picture, fabric, credits)',
-            },
-            { value: 'rotary', label: 'Rotary cutting chart' },
-            { value: 'templates', label: 'Templates' },
+            { value: 'picture', label: 'Rosette sheet' },
+            { value: 'paper', label: 'Paper templates (finished size)' },
+            { value: 'fabric', label: 'Fabric templates (with seam allowance)' },
           ]
-        : [
-            { value: 'picture', label: 'Quilt picture' },
-            { value: 'blocks', label: 'Block pages (picture, fabric, credits)' },
-            { value: 'yardage', label: 'Yardage estimate' },
-            { value: 'rotary', label: 'Rotary cutting chart' },
-            { value: 'templates', label: 'Templates (blocks and quilt pieces)' },
-          ],
+        : props.kind === 'block'
+          ? [
+              { value: 'picture', label: 'Block page (picture, fabric, credits)' },
+              { value: 'rotary', label: 'Rotary cutting chart' },
+              { value: 'templates', label: 'Templates' },
+            ]
+          : [
+              { value: 'picture', label: 'Quilt picture' },
+              { value: 'blocks', label: 'Block pages (picture, fabric, credits)' },
+              { value: 'yardage', label: 'Yardage estimate' },
+              { value: 'rotary', label: 'Rotary cutting chart' },
+              { value: 'templates', label: 'Templates (blocks and quilt pieces)' },
+            ],
 );
 const sections = computed<string[]>(() =>
-  eppQuilt.value
-    ? prefs.value.eppQuiltSections
-    : props.kind === 'rosette'
-      ? prefs.value.rosetteSections
-      : props.kind === 'block'
-        ? prefs.value.blockSections
-        : prefs.value.quiltSections,
+  fppBlock.value
+    ? prefs.value.fppSections
+    : eppQuilt.value
+      ? prefs.value.eppQuiltSections
+      : props.kind === 'rosette'
+        ? prefs.value.rosetteSections
+        : props.kind === 'block'
+          ? prefs.value.blockSections
+          : prefs.value.quiltSections,
 );
 const setSections = (v: string[]) =>
-  eppQuilt.value
-    ? set('eppQuiltSections', v as PrintPrefs['eppQuiltSections'])
-    : props.kind === 'rosette'
-      ? set('rosetteSections', v as PrintPrefs['rosetteSections'])
-      : props.kind === 'block'
-        ? set('blockSections', v as PrintPrefs['blockSections'])
-        : set('quiltSections', v as PrintPrefs['quiltSections']);
+  fppBlock.value
+    ? set('fppSections', v as PrintPrefs['fppSections'])
+    : eppQuilt.value
+      ? set('eppQuiltSections', v as PrintPrefs['eppQuiltSections'])
+      : props.kind === 'rosette'
+        ? set('rosetteSections', v as PrintPrefs['rosetteSections'])
+        : props.kind === 'block'
+          ? set('blockSections', v as PrintPrefs['blockSections'])
+          : set('quiltSections', v as PrintPrefs['quiltSections']);
 
 // Block size: its own, as used in a quilt (counts from that quilt), or custom. Blocks only: the
 // steps printout may come from a project that isn't open.
