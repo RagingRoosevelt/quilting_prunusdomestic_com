@@ -854,7 +854,9 @@ const statusLines = computed(() => {
           ? `This approach gave up on ${f.unlabelled.value.length} patches (too many to search). Try Grow sections, or label patches yourself.`
           : s.at?.length
             ? `This approach finds no way to sew it: ${s.at.length === 1 ? 'one point has' : `${s.at.length} points have`} three or more seams meeting with none carrying straight on, which needs a set-in seam. Run one of them on as a line in Detail, try Grow sections, or label patches yourself.`
-            : 'This approach finds no way to sew it: some patches can only be reached by a set-in seam. Add lines in Detail, try Grow sections, or label patches yourself.',
+            : f.labels.value.size
+              ? `This approach finds no way to split the ${f.unlabelled.value.length} patches without a label into sections joined along straight lines: no straight line splits them without cutting a patch. Try Grow sections, or label more patches yourself.`
+              : 'This approach finds no way to sew it: some patches can only be reached by a set-in seam. Add lines in Detail, try Grow sections, or label patches yourself.',
         warn: true,
       });
     if (!s.list) return out;

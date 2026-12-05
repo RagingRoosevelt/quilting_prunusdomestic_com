@@ -191,12 +191,15 @@ export function useFpp(o: {
     const ids = free.map((p) => p.id);
     if (ids.length < 2) return { list: ids.length ? [ids] : null, gaveUp: false };
     const part: FppShape = { size: size.value, patches: free };
+    // A Y junction blocks only inside the unlabelled area (patches all round it unlabelled): on
+    // its edge, or between patches of one section, it's no reason.
     const why = (stuck: string[]) => {
       const mine = new Set(ids);
-      const ys = yJunctions(shape.value).filter((y) => y.ids.some((id) => mine.has(id)));
-      return ys.length
-        ? { stuck: [...new Set(ys.flatMap((y) => y.ids))], at: ys.map((y) => y.p) }
-        : { stuck };
+      const ys = yJunctions(shape.value).filter((y) => y.ids.every((id) => mine.has(id)));
+      if (ys.length)
+        return { stuck: [...new Set(ys.flatMap((y) => y.ids))], at: ys.map((y) => y.p) };
+      // None inside: with labels, it's the area's shape; without, the parts no cut or order reaches.
+      return labels.value.size ? {} : { stuck };
     };
     if (approach === 'grow') return { list: growAll(part, alt), gaveUp: false };
     const deadline = Date.now() + 1500;
