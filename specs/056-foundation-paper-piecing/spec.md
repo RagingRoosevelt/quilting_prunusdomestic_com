@@ -338,7 +338,10 @@ no buttons.
     the outside of the section"): the Templates printout of an FPP block (alone or in a quilt)
     prints one template per section (`model/fpp/print.ts` `sectionPieces`: the patches' outlines
     merged, shared edges becoming the seams inside), labelled by sewing number, the project seam
-    allowance round the outside; the key labels patches A1, A2… (Owner, 2026-12-04: "why does seam
+    allowance round the outside; the key labels patches A1, A2… Printed on its own, an FPP block's first page is a
+    title page laid out like a quilt's (picture, title, author, size, based-on, notes), with no
+    patch labels or fabric list, in place of the block page (owner: "FPP blocks need a title page
+    ... similar layout to the quilt title page"). (Owner, 2026-12-04: "why does seam
     hypergraph take so long". The straight-cut search, which the hypergraph approach falls back on
     when the block needs sections, tested each part by trying sewing orders from the first piece,
     exponential when there is none; it now peels pieces off from the last, backing up when needed,

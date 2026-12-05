@@ -534,6 +534,14 @@ const fabricStepOptions = computed(() =>
 );
 
 const eppQuilt = computed(() => props.kind === 'quilt' && printQuilt.value?.layout.style === 'epp');
+/** An FPP block (spec 056): a title page, as a quilt's, in place of the block page. */
+const fppBlock = computed(() => {
+  const b =
+    props.kind === 'block'
+      ? (props.doc ?? project.doc)?.project.blocks.find((x) => x.id === props.id)
+      : undefined;
+  return b?.kind === 'seam' && !!b.fpp;
+});
 const { seams, canSet: canSetSeam, set: setSeam } = useProjectSeams();
 const seamKind = computed(() => (props.kind === 'rosette' || eppQuilt.value ? 'epp' : 'piecing'));
 const sectionOptions = computed(() =>
@@ -552,7 +560,10 @@ const sectionOptions = computed(() =>
         ]
       : props.kind === 'block'
         ? [
-            { value: 'picture', label: 'Block page (picture, fabric, credits)' },
+            {
+              value: 'picture',
+              label: fppBlock.value ? 'Title page' : 'Block page (picture, fabric, credits)',
+            },
             { value: 'rotary', label: 'Rotary cutting chart' },
             { value: 'templates', label: 'Templates' },
           ]

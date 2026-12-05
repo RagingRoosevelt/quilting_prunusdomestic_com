@@ -131,7 +131,8 @@ trimmed, and the old block's edge becomes a seam wherever it falls inside.
 
 ## Printing
 
-In the **Print** tab, **Templates** prints each section as one foundation: its patches together,
+In the **Print** tab, **Title page** prints the block's picture with its title and author, as a
+quilt's first page does (no patch labels or fabric list). **Templates** prints each section as one foundation: its patches together,
 labelled with their sewing numbers, and the seams between them. The seam allowance goes round
 the outside of the section only, none between its patches. Patches in no section print on their
 own, marked with a question mark. The key shows every patch's label.

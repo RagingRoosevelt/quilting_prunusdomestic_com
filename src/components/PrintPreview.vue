@@ -665,26 +665,28 @@
                 </div>
                 <!-- Under the picture: a title and author for the quilt (print settings › Quilt picture). -->
                 <div
-                  v-if="!isBlockKind && (prefs.picture.title || prefs.picture.author)"
+                  v-if="fppTitle || (!isBlockKind && (prefs.picture.title || prefs.picture.author))"
                   class="text-center"
                 >
-                  <h1 v-if="prefs.picture.title" class="pic-title">
+                  <h1 v-if="fppTitle || prefs.picture.title" class="pic-title">
                     {{ view.title
-                    }}<template v-if="prefs.picture.projectName">
+                    }}<template v-if="!fppTitle && prefs.picture.projectName">
                       • {{ doc.project.name }}</template
                     >
                   </h1>
-                  <h2 v-if="prefs.picture.author" class="pic-author">
+                  <h2 v-if="fppTitle || prefs.picture.author" class="pic-author">
                     By {{ view.author ?? 'anonymous' }}
                   </h2>
-                  <div v-if="!prefs.picture.header" class="byline">Designed in RRQuilts</div>
+                  <div v-if="!fppTitle && !prefs.picture.header" class="byline">
+                    Designed in RRQuilts
+                  </div>
                 </div>
                 <div v-if="sizeLine(s)" class="text-caption">{{ sizeLine(s) }}</div>
                 <div v-if="s.trim && onPage(s, 'trimNote')" class="text-caption">
                   Pieces at the edge are cut larger. Trim the quilt top to the marked edge after
                   piecing.
                 </div>
-                <div v-if="!isBlockKind && view.basedOn.length" class="text-caption">
+                <div v-if="(fppTitle || !isBlockKind) && view.basedOn.length" class="text-caption">
                   Based on {{ view.basedOn.map(creditLine).join('; ') }}
                 </div>
                 <div v-if="view.notes && onPage(s, 'notes')" class="notes self-stretch">
@@ -936,6 +938,8 @@ const onPage = (s: Sheet, item: PictureItem) =>
 const titleRoom = () => {
   const p = prefs.value.picture;
   const f = font.value;
+  // An FPP block's title page: its title and author always.
+  if (fppTitle.value) return 4.7 * f;
   return (
     (p.title ? 2.4 * f : 0) +
     (p.author ? 1.8 * f : 0) +
@@ -1704,7 +1708,7 @@ const logical = computed<Sheet[]>(() => {
       );
       continue;
     }
-    if (section === 'picture' && isBlock && v.block) {
+    if (section === 'picture' && isBlock && v.block && !fppTitle.value) {
       const quilt = doc.value!.project.quilts.find((q) => q.id === props.target?.quilt);
       out.push(
         blockPage(
@@ -1761,7 +1765,7 @@ const logical = computed<Sheet[]>(() => {
       // Leave room for the notes under the picture and the scale square above the footer.
       const room =
         (v.notes ? ah * 0.7 : ah - 2 * font.value) -
-        (isBlock ? 0 : titleRoom()) -
+        (isBlock && !fppTitle.value ? 0 : titleRoom()) -
         font.value * 1.5 -
         room3d;
       // The quilt's picture can be made smaller (print settings › Quilt picture › Picture size).
@@ -2348,6 +2352,12 @@ function miterSheets(lines: CutLine[]): Sheet[] {
 }
 
 const isBlockKind = computed(() => props.kind === 'block');
+/** An FPP block printed on its own (spec 056): a title page like a quilt's, not the block page. */
+const fppTitle = computed(() => {
+  if (props.kind !== 'block') return false;
+  const b = doc.value?.project.blocks.find((x) => x.id === props.id);
+  return b?.kind === 'seam' && !!b.fpp;
+});
 const count = (quilt: Quilt, blockId: string) =>
   Object.values(quilt.layers[0].slots).filter((c) => c.block === blockId).length;
 

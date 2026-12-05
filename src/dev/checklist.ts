@@ -241,6 +241,16 @@ export const CHECKS: Check[] = [
     to: '/',
   },
   {
+    id: 'TC-422',
+    group: G.fpp056,
+    text: 'Given an FPP block, when you print it on its own with Title page ticked, then the first page is a title page like a quilt’s: picture, title, author, size, without patch labels or fabrics.',
+    steps: ['Open an FPP block; Print tab; tick Title page (the block page’s place).'],
+    expect:
+      'The first page shows the block’s colored picture, its title large under it, “By …”, the scale and finished size, credits and notes; no patch letters, no fabric list. A standard block still prints its block page.',
+    last: '"FPP blocks need a title page that\'s produced when they\'re printed stand-alone. the title page should skip the patch labels and fabric for the block."',
+    to: '/',
+  },
+  {
     id: 'TC-421',
     group: G.fpp056,
     text: 'Given an FPP block with sections, when you print its templates, then each section prints as one template with its patches together and the seam allowance round the outside only.',
