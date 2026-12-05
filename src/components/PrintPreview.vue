@@ -2263,7 +2263,7 @@ function templateSheets(src: {
     const l = lookFor(it).labels;
     const text = [
       l.letter ? '' : it.letter,
-      l.size ? '' : `Finished size ${it.size}`,
+      l.size ? '' : `Finished size ${splitApprox(it.size)[0]}`, // ruler fractions go under
       l.counts ? '' : it.note,
     ]
       .filter(Boolean)

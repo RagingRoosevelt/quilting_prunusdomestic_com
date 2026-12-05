@@ -15,7 +15,8 @@ export interface Placed {
 
 /** Pages of placements for boxes that fit; `oversize` lists indexes that don't fit any page. */
 /** `flat`: turn tall boxes to lie flat when they fit (off when boxes are already oriented). */
-/** `ordered`: keep the boxes in the order given (FPP sections, A to Z), not tallest first. */
+/** `ordered`: keep the boxes in the order given (FPP sections, A to Z), not tallest first; each
+ *  goes in the first spot on the page where it fits, so later small ones fill gaps. */
 export function pack(
   boxes: Box[],
   pageW: number,
@@ -38,7 +39,8 @@ export function pack(
       oversize.push(b.index);
       return false;
     });
-  if (!ordered) items.sort((a, b) => b.h - a.h);
+  if (ordered) return { pages: packInOrder(items, pageW, pageH, gap), oversize };
+  items.sort((a, b) => b.h - a.h);
   const pages: Placed[][] = [];
   let page: Placed[] = [];
   let x = 0;
@@ -120,5 +122,55 @@ export function splitFlow(items: { key: string; cost: number }[]): string[][] {
     used += cost;
   }
   if (page.length) pages.push(page);
+  return pages;
+}
+
+/**
+ * Boxes in order, each at the first spot on the current page (top to bottom, then left to right)
+ * where it fits with `gap` clear all round; a new page when it fits nowhere on this one. Spots
+ * tried: the page's corner, and right of and below each box placed.
+ */
+function packInOrder(
+  items: { index: number; w: number; h: number; turned: boolean }[],
+  pageW: number,
+  pageH: number,
+  gap: number,
+): Placed[][] {
+  const pages: Placed[][] = [];
+  let page: (Placed & { w: number; h: number })[] = [];
+  const clear = (x: number, y: number, w: number, h: number) =>
+    x + w <= pageW + 1e-9 &&
+    y + h <= pageH + 1e-9 &&
+    page.every(
+      (b) =>
+        x >= b.x + b.w + gap - 1e-9 ||
+        x + w + gap <= b.x + 1e-9 ||
+        y >= b.y + b.h + gap - 1e-9 ||
+        y + h + gap <= b.y + 1e-9,
+    );
+  const spot = (w: number, h: number) => {
+    const xs = [0, ...page.map((b) => b.x + b.w + gap)];
+    const ys = [0, ...page.map((b) => b.y + b.h + gap)];
+    let best: [number, number] | null = null;
+    for (const y of ys)
+      for (const x of xs)
+        if (
+          (!best || y < best[1] - 1e-9 || (Math.abs(y - best[1]) < 1e-9 && x < best[0])) &&
+          clear(x, y, w, h)
+        )
+          best = [x, y];
+    return best;
+  };
+  for (const it of items) {
+    let at = spot(it.w, it.h);
+    if (!at && page.length) {
+      pages.push(page.map(({ index, x, y, turned }) => ({ index, x, y, turned })));
+      page = [];
+      at = [0, 0];
+    }
+    const [x, y] = at ?? [0, 0];
+    page.push({ index: it.index, x, y, turned: it.turned, w: it.w, h: it.h });
+  }
+  if (page.length) pages.push(page.map(({ index, x, y, turned }) => ({ index, x, y, turned })));
   return pages;
 }

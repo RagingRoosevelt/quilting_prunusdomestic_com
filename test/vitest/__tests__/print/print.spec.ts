@@ -93,6 +93,25 @@ describe('packing in order', () => {
     const order = (r: ReturnType<typeof pack>) => r.pages.flat().map((p) => p.index);
     expect(order(pack(boxes, 10, 10, 0.1, false))).toEqual([1, 2, 0]); // tallest first
     expect(order(pack(boxes, 10, 10, 0.1, false, true))).toEqual([0, 1, 2]);
+    // A small box after a tall one fills the gap beside it, not a new row; nothing overlaps.
+    const r = pack(
+      [
+        { w: 6, h: 8 },
+        { w: 3, h: 3 },
+        { w: 6, h: 3 },
+      ],
+      10,
+      10,
+      0.5,
+      false,
+      true,
+    );
+    expect(r.pages).toHaveLength(2);
+    expect(r.pages[0]!.map((p) => [p.index, p.x, p.y])).toEqual([
+      [0, 0, 0],
+      [1, 6.5, 0],
+    ]);
+    expect(r.pages[1]!.map((p) => p.index)).toEqual([2]); // never back to an earlier page
   });
 });
 
