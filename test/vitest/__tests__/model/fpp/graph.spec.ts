@@ -8,6 +8,7 @@ import {
   dropNode,
   fromDrawing,
   hostsOf,
+  joinLines,
   lineNear,
   looseEnds,
   nodeNear,
@@ -135,5 +136,40 @@ describe('FPP drawing: nothing splits on its own (spec 056)', () => {
     expect(g.nodes.get(c)).toEqual([0, 5]);
     // Nothing nearly straight at a corner.
     expect(straightenAt(g, c)).toBe(false);
+  });
+  it('joins two lines into one straight line, keeping what was attached', () => {
+    const g = graph();
+    const n = (id: string, p: Pt) => (g.nodes.set(id, p), id);
+    // (2,0) → (5.1,5) → (8,10), bent at m; a level line from (0,5) meets m; r rides on the first.
+    const a = n('a', [2, 0]),
+      m = n('m', [5.1, 5]),
+      b = n('b', [8, 10]),
+      c = n('c', [0, 5]);
+    const r = n('r', [3.55, 2.5]); // halfway along a–m
+    const rx = n('rx', [0, 2.5]);
+    g.lines.push(
+      { id: 'l1', a, b: m },
+      { id: 'l2', a: m, b },
+      { id: 'l3', a: c, b: m },
+      { id: 'l4', a: rx, b: r },
+    );
+    expect(joinLines(g, g.lines[0]!, g.lines[1]!)).toBe(true);
+    // One line a–b now, m and r sitting along it, still on their own lines.
+    expect(
+      g.lines.filter((l) => (l.a === a && l.b === b) || (l.a === b && l.b === a)),
+    ).toHaveLength(1);
+    expect(g.lines.some((l) => l.id === 'l1' || l.id === 'l2')).toBe(false);
+    expect(hostsOf(g, m)).toHaveLength(1);
+    expect(hostsOf(g, r)).toHaveLength(1);
+    expect(g.nodes.get(m)![1]).toBeCloseTo(5); // slid along the level line
+    expect(g.nodes.get(r)![1]).toBeCloseTo(2.5); // slid along its own level line
+    // Lines that don't link: nothing.
+    expect(
+      joinLines(
+        g,
+        g.lines.find((l) => l.id === 'l3')!,
+        g.lines.find((l) => l.id === 'l4')!,
+      ),
+    ).toBe(false);
   });
 });

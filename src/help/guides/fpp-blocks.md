@@ -47,8 +47,8 @@ how much of each strip along a cut must be that color. Patches already one color
 
 ## Drawing tools
 
-The tools down the side of the block are **Line** (L), **Vertex** (V), **Split** (S), **Delete** (D),
-and **Pan** (H), with **Clear lines**.
+The tools down the side of the block are **Line** (L), **Vertex** (V), **Split** (S),
+**Straighten** (T), **Delete** (D), and **Pan** (H), with **Clear lines**.
 
 - **Line**: drag from one point to another. Each end that is not on a line carries straight on to
   the next line or the block's edge. Turn off **Run lines on to the next line** to stop that.
@@ -59,6 +59,9 @@ and **Pan** (H), with **Clear lines**.
   to join them.
 - **Split**: tap a line to split it there, or tap a blue node to split the line it sits on.
   Dragging that node then bends the line.
+- **Straighten**: tap one line, then another. The lines from the first to the second become one
+  straight line between their outer ends. Lines meeting it stay attached, their nodes slid along
+  them onto the new line, and nodes that sat along the old lines sit along the new one.
 - **Delete**: tap a node or a line. Deleting a node between two lines joins them into one straight
   line.
 

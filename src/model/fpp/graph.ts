@@ -378,33 +378,45 @@ export function straightenAt(g: Graph, n: string, maxDeg = 5): boolean {
   const left = walk(n, pair[0]),
     right = walk(n, pair[1]);
   const ends = [left.at(-1)!, right.at(-1)!];
-  const a = P(g, ends[0]!),
-    b = P(g, ends[1]!);
+  moveOnto(
+    g,
+    [...left.slice(0, -1), n, ...right.slice(0, -1)],
+    P(g, ends[0]!),
+    P(g, ends[1]!),
+    new Set([...left, n, ...right]),
+  );
+  return true;
+}
+
+/**
+ * Move nodes onto the straight line a–b, each sliding along another line through it (the longest,
+ * counting where it carries on dead straight; not one to a node in `skip`) to where it meets a–b,
+ * so that line stays as it was; with none, to the nearest point. Nodes riding on the moved lines
+ * follow.
+ */
+function moveOnto(g: Graph, ids: string[], a: Pt, b: Pt, skip: Set<string>): void {
   const ab = sub(b, a);
-  const chain = new Set([...left, n, ...right]);
+  const dir = (x: string, y: string) => sub(P(g, y), P(g, x));
+  const run = (from: string, to: string) => {
+    let len = dist(P(g, from), P(g, to));
+    let [pv, c] = [from, to];
+    for (let k = 0; k < 64; k++) {
+      const nx = attached(g, c)
+        .map((l) => other(l, c))
+        .find((o) => o !== pv && angleDeg(dir(pv, c), dir(c, o)) < 0.05);
+      if (!nx) break;
+      len += dist(P(g, c), P(g, nx));
+      [pv, c] = [c, nx];
+    }
+    return len;
+  };
   const targets = new Map<string, Pt>();
-  for (const id of [...left.slice(0, -1), n, ...right.slice(0, -1)]) {
+  for (const id of ids) {
     const p = P(g, id);
-    // Slide along another line through the node to where it meets the straight line, so that
-    // line stays as it was; with none, the nearest point.
     let q = lerp(a, b, dot(sub(p, a), ab) / dot(ab, ab));
-    // The longest first, counting where it carries on dead straight past its far end.
-    const run = (from: string, to: string) => {
-      let len = dist(P(g, from), P(g, to));
-      let [pv, c] = [from, to];
-      for (let k = 0; k < 64; k++) {
-        const nx = attached(g, c)
-          .map((l) => other(l, c))
-          .find((o) => o !== pv && angleDeg(dir(pv, c), dir(c, o)) < 0.05);
-        if (!nx) break;
-        len += dist(P(g, c), P(g, nx));
-        [pv, c] = [c, nx];
-      }
-      return len;
-    };
     const along = attached(g, id)
       .map((l) => other(l, id))
-      .filter((o) => !chain.has(o))
+      .filter((o) => !skip.has(o))
       .sort((x, y) => run(id, y) - run(id, x));
     for (const o of along) {
       const d = sub(P(g, o), p);
@@ -417,8 +429,8 @@ export function straightenAt(g: Graph, n: string, maxDeg = 5): boolean {
     }
     targets.set(id, q);
   }
-  // Riders of every moving node, found before anything moves; then all move at once, and riders
-  // follow their lines (a few passes, as a rider's line may hang on another rider).
+  // Riders found before anything moves; then all move at once, and riders follow their lines (a
+  // few passes, as a rider's line may hang on another rider).
   const riders = new Map<string, Rider>();
   for (const id of targets.keys())
     for (const r of ridersOf(g, id))
@@ -427,5 +439,51 @@ export function straightenAt(g: Graph, n: string, maxDeg = 5): boolean {
   for (let pass = 0; pass < 4; pass++)
     for (const r of riders.values())
       if (g.nodes.has(r.a) && g.nodes.has(r.b)) g.nodes.set(r.id, lerp(P(g, r.a), P(g, r.b), r.t));
+}
+
+/**
+ * Join two lines into one straight line (the Straighten tool): the lines from `l1` to `l2` (the
+ * fewest that link them, end to end) become one line between their outer ends. Nodes between, and
+ * nodes sitting along those lines, keep their other lines and sit along the new one (each slid
+ * onto it along a line through it, as `moveOnto`); a node left with no lines goes. False when the
+ * lines don't link or their outer ends are one node.
+ */
+export function joinLines(g: Graph, l1: GLine, l2: GLine): boolean {
+  if (l1 === l2) return false;
+  // The fewest lines from l1 to l2, end to end.
+  const prev = new Map<GLine, { line: GLine; via: string } | null>([[l1, null]]);
+  const queue = [l1];
+  while (queue.length && !prev.has(l2)) {
+    const l = queue.shift()!;
+    for (const n of [l.a, l.b])
+      for (const m of attached(g, n))
+        if (!prev.has(m)) {
+          prev.set(m, { line: l, via: n });
+          queue.push(m);
+        }
+  }
+  if (!prev.has(l2)) return false;
+  const path: GLine[] = [l2];
+  const vias: string[] = [];
+  for (let at = prev.get(l2); at; at = prev.get(at.line)) {
+    path.unshift(at.line);
+    vias.unshift(at.via);
+  }
+  const e1 = other(l1, vias[0]!),
+    e2 = other(l2, vias.at(-1)!);
+  if (e1 === e2) return false;
+  const lines = new Set(path);
+  // Nodes sitting along the joined lines (not their ends).
+  const on = [...g.nodes.keys()].filter(
+    (id) =>
+      !vias.includes(id) &&
+      id !== e1 &&
+      id !== e2 &&
+      path.some((l) => l.a !== id && l.b !== id && onLine(g, l, P(g, id))),
+  );
+  moveOnto(g, [...vias, ...on], P(g, e1), P(g, e2), new Set([e1, e2, ...vias]));
+  g.lines = g.lines.filter((l) => !lines.has(l));
+  g.lines.push({ id: g.newId(), a: e1, b: e2 });
+  for (const v of vias) if (!attached(g, v).length) g.nodes.delete(v);
   return true;
 }

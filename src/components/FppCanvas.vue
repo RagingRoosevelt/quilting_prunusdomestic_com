@@ -49,6 +49,7 @@ import {
   splitLine,
   startDrag,
   attached,
+  joinLines,
   type Graph,
   type NodeDrag,
 } from '@/model/fpp/graph';
@@ -120,6 +121,12 @@ let maskLast: [number, number] | null = null;
 const brushAt = shallowRef<Pt | null>(null);
 const hoverPatch = ref<string | null>(null);
 let paintKey = '';
+/** Straighten: the first line tapped (its id), waiting for the second. */
+const straightFirst = ref<string | null>(null);
+watch(
+  () => editor.fppTool,
+  () => (straightFirst.value = null),
+);
 let lastPainted: string | undefined;
 let paintFoundation: Foundation | undefined;
 const TAP = 18;
@@ -255,6 +262,22 @@ function onTap(w: World) {
     return outlineTap(p);
   const g = F.value.graph();
   const node = nodeNear(g, p, px(TAP));
+  if (tool === 'straighten') {
+    // Two taps: the first line, then the other; the lines from one to the other become one.
+    const l = lineNear(g, p, px(TAP));
+    if (!l) return;
+    const first = straightFirst.value && g.lines.find((x) => x.id === straightFirst.value);
+    if (!first || first.id === l.id) {
+      straightFirst.value = l.id;
+      vp.schedule();
+      return;
+    }
+    straightFirst.value = null;
+    if (joinLines(g, first, l)) F.value.commit(g);
+    else emit('say', 'Those lines don’t link up end to end, so there’s nothing to join.');
+    vp.schedule();
+    return;
+  }
   if (tool === 'vertex') {
     if (node) return;
     newNode(g, snap(g, p).p);
@@ -654,6 +677,9 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
     ctx.setLineDash([]);
   };
   if (g) for (const l of g.lines) line(g.nodes.get(l.a)!, g.nodes.get(l.b)!, ink, 2);
+  // Straighten: the first line tapped, waiting for the other.
+  const sf = editor.fppTool === 'straighten' && g?.lines.find((l) => l.id === straightFirst.value);
+  if (sf && g) line(g.nodes.get(sf.a)!, g.nodes.get(sf.b)!, '#1976d2', 5);
   ctx.lineWidth = 3 * onePx;
   ctx.strokeStyle = ink;
   ctx.stroke(outline);

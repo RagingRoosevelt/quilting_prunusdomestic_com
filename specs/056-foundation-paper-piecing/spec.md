@@ -324,7 +324,13 @@ no buttons.
     later letters move up (owner: "offers to split the section and slide all the section labels
     up"). Letters go on past Z (AA…ZZ); long groups in the join order show as ranges (A–J, L). The sewing and
     joining checks count a point within 0.01% of the block (0.001 in on 10 in) as on a line (it was
-    0.000001): the owner's straight line under Q and O, drawn 0.00009 in off, failed "KL + OPQ". (Owner, 2026-12-04: "why does seam
+    0.000001): the owner's straight line under Q and O, drawn 0.00009 in off, failed "KL + OPQ". A
+    **Straighten** tool (T) on the Draw tools (owner: "click on one line and then the other and
+    they'll be joined. any connections are maintained and any vertices ... attached to the line
+    along its length (nudged from their original spot if needed)"): the fewest lines linking the
+    two, end to end, become one line between the outer ends (`joinLines`); nodes between slide
+    along their other lines onto it and sit along it, riders follow, a node left with no lines
+    goes. (Owner, 2026-12-04: "why does seam
     hypergraph take so long". The straight-cut search, which the hypergraph approach falls back on
     when the block needs sections, tested each part by trying sewing orders from the first piece,
     exponential when there is none; it now peels pieces off from the last, backing up when needed,

@@ -33,7 +33,7 @@ export type LayoutTool = 'swap-strips' | 'strip-style';
 
 /** FPP blocks (spec 056): the Draw tab's steps and tools. */
 export type FppStep = 'picture' | 'carve' | 'detail' | 'sections';
-export type FppTool = 'line' | 'vertex' | 'split' | 'delete' | 'pan';
+export type FppTool = 'line' | 'vertex' | 'split' | 'straighten' | 'delete' | 'pan';
 export type FppApproach = 'hyper' | 'cuts' | 'grow';
 export interface FppPick {
   s: number;

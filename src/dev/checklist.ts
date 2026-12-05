@@ -228,6 +228,20 @@ export const CHECKS: Check[] = [
     to: '/',
   },
   {
+    id: 'TC-418',
+    group: G.fpp056,
+    text: 'Given a line drawn in pieces that bend slightly, when you use Straighten and tap one piece then another, then they become one straight line and what met them stays attached.',
+    steps: [
+      'Import the converted prototype block; Draw › Detail; press T (or the ruler tool).',
+      'Tap one piece of the triangle’s right side (it lights blue), then a piece further along.',
+      'Undo, then redo. Tap two lines that don’t link.',
+    ],
+    expect:
+      'The pieces between become one straight line; lines that met it stay joined, their nodes slid along them onto it; patches stay the same in number. Undo puts it back. Lines that don’t link say so.',
+    last: "\"let's add a line straightning tool. you'll click on one line and then the other and the'll be joined\"",
+    to: '/',
+  },
+  {
     id: 'TC-417',
     group: G.fpp056,
     text: 'Given sections that can’t all be joined, when you stop labelling, then the app offers a split that lets them join or clears some pairs (later letters move up), and looks again after each.',

@@ -568,6 +568,7 @@ const FPP_TOOLS: { id: FppTool; icon: string; label: string }[] = [
   { id: 'line', icon: 'horizontal_rule', label: 'Line (L)' },
   { id: 'vertex', icon: 'scatter_plot', label: 'Vertex (V)' },
   { id: 'split', icon: 'content_cut', label: 'Split (S)' },
+  { id: 'straighten', icon: 'straighten', label: 'Straighten: tap one line, then another (T)' },
   { id: 'delete', icon: ERASER, label: 'Delete (D)' },
   { id: 'pan', icon: 'pan_tool', label: 'Pan (H)' },
 ];
@@ -1034,6 +1035,7 @@ function onKey(e: KeyboardEvent) {
       l: 'line',
       v: 'vertex',
       s: 'split',
+      t: 'straighten',
       d: 'delete',
       h: 'pan',
     };
