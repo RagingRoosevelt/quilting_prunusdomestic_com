@@ -15,6 +15,43 @@
       fill-rule="evenodd"
       stroke="none"
     />
+    <!-- An FPP section: each patch's fabric tint, the seams between them, each patch's label -->
+    <template v-if="piece.parts">
+      <template v-if="look.tint">
+        <path
+          v-for="(pt, i) in piece.parts.filter((x) => x.tint)"
+          :key="`t${i}`"
+          :d="path(pt.poly)"
+          :fill="pt.tint"
+          fill-opacity="0.25"
+          stroke="none"
+        />
+      </template>
+      <line
+        v-for="(s, i) in piece.inner ?? []"
+        :key="`s${i}`"
+        :x1="s[0][0]"
+        :y1="s[0][1]"
+        :x2="s[1][0]"
+        :y2="s[1][1]"
+        stroke="#000"
+        :stroke-width="look.stroke * 0.8"
+      />
+      <text
+        v-for="(pt, i) in piece.parts"
+        :key="`l${i}`"
+        :x="pt.p[0]"
+        :y="pt.p[1]"
+        :font-size="Math.min(look.font * 1.2, pt.room * 1.2)"
+        text-anchor="middle"
+        dominant-baseline="central"
+        font-weight="bold"
+        class="halo"
+        :stroke-width="Math.min(look.font * 1.2, pt.room * 1.2) * 0.22"
+      >
+        {{ pt.label }}
+      </text>
+    </template>
     <path
       :d="path(piece.cut)"
       fill="none"

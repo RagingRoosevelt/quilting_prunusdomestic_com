@@ -734,6 +734,9 @@ import {
 } from 'vue';
 import HelpLink from '@/components/HelpLink.vue';
 import TemplatePiece from '@/components/TemplatePiece.vue';
+import { sectionPieces, type SectionPiece } from '@/model/fpp/print';
+import { labelsOf } from '@/model/fpp/sections';
+import { LETTERS } from '@/model/fpp/sew';
 import { fillKey } from '@/model/coloring';
 import { placesOf, scaleEntries, slotColoring } from '@/model/data-quilt';
 import {
@@ -796,7 +799,8 @@ import {
   fabricNeeds,
   type FabricNeed,
 } from '@/model/print/yardage';
-import type { Block } from '@/model/schema/block';
+import type { Block, SeamBlock } from '@/model/schema/block';
+import type { ColoringBody } from '@/model/schema/coloring';
 import type { RrqDoc } from '@/model/schema/project';
 import type { Quilt } from '@/model/schema/quilt';
 import { shownColorway, swapper } from '@/model/colorways';
@@ -965,9 +969,34 @@ const look = computed(() => ({
   seam: prefs.value.seamAllowance && prefs.value.seamLabel ? seam.value : 0,
   seamText: `SA = ${fmt(seam.value)}`,
 }));
+/** An FPP block's sections to print, `count` of each, and its key's labels by patch. */
+function fppSource(
+  block: SeamBlock,
+  size: [number, number],
+  coloring: ColoringBody | undefined,
+  count: number,
+) {
+  const labels = labelsOf(block.foundation);
+  return {
+    sections: sectionPieces(block, size, coloring),
+    count,
+    keyNames: block.patches.map((p) => {
+      const l = labels.get(p.id);
+      return l ? `${LETTERS[l.s] ?? '?'}${l.n ?? ''}` : '?';
+    }),
+  };
+}
 /** An EPP template's look: its own seam allowance, fabric (`epp`) or paper, whatever the print's
  *  Include seam allowance. */
 function lookFor(p: PlacedPiece) {
+  // An FPP section: patch labels inside, the rest under it; no grain or curve marks.
+  if (p.parts)
+    return {
+      ...look.value,
+      grain: false,
+      marks: false,
+      labels: { letter: false, counts: false, size: false, color: true },
+    };
   if (p.epp === undefined) return look.value;
   const s = eppSeam.value;
   return {
@@ -1413,6 +1442,70 @@ function templateItems(
   return items;
 }
 
+/**
+ * FPP sections (spec 056) as templates: each section's patches together, the seams between them,
+ * the seam allowance round the outside only; `count` blocks' worth to make.
+ */
+function sectionItems(sections: SectionPiece[], prefix: string, count: number) {
+  const { mirror, trimPoints } = prefs.value;
+  const sa = seam.value;
+  return sections.map((sec): PlacedPiece & { w: number; h: number } => {
+    const cut = offset(sec.poly, sa, trimPoints);
+    let rad = snugRotation(cut);
+    const turnVec = ([x, y]: Pt): Pt => {
+      const [rx, ry] = rotate([[x, y]], rad)[0]!;
+      return mirror ? [-rx, ry] : [rx, ry];
+    };
+    const turn = (poly: Pt[]) => poly.map(turnVec);
+    let c = turn(cut);
+    let [x0, y0, x1, y1] = bounds(c);
+    if (y1 - y0 > (x1 - x0) * (1 + 1e-6)) {
+      rad += Math.PI / 2;
+      c = turn(cut);
+      [x0, y0, x1, y1] = bounds(c);
+    }
+    const shift = ([x, y]: Pt): Pt => [x - x0, y - y0];
+    const place = (poly: Pt[]) => turn(poly).map(shift);
+    const sew = place(sec.poly);
+    const spot = roomiest(sew);
+    const n = sec.parts.length;
+    return {
+      key: `${prefix}${sec.letter}|${sec.parts.map((x) => x.label).join()}`,
+      letter: sec.letter === '?' ? `${prefix}?` : `${prefix}${sec.letter}`,
+      cut: c.map(shift),
+      sew,
+      center: spot.p,
+      room: spot.r,
+      grain: [1, 0],
+      grainLength: 0,
+      note:
+        (sec.letter === '?'
+          ? 'In no section'
+          : `Section ${sec.letter}, ${n} patch${n > 1 ? 'es' : ''}`) +
+        (count > 1 ? ` · make ${count}` : ''),
+      size: finishedLabel(cutFor({ poly: sec.poly, curved: false, fill: '', marks: [] }, 0, 0)),
+      marks: [],
+      fabrics: [],
+      inner: sec.inner.map(([a, b]) => [shift(turnVec(a)), shift(turnVec(b))] as [Pt, Pt]),
+      parts: sec.parts.map((x) => {
+        const poly = place(x.poly);
+        const r = roomiest(poly);
+        return {
+          label: x.label,
+          p: r.p,
+          room: r.r,
+          poly,
+          tint: x.fill !== 'none' ? fillInfo(x.fill).css : undefined,
+        };
+      }),
+      x: 0,
+      y: 0,
+      w: x1 - x0,
+      h: y1 - y0,
+    };
+  });
+}
+
 type Sheet = (
   | {
       kind: 'templates';
@@ -1721,6 +1814,9 @@ const logical = computed<Sheet[]>(() => {
       });
     }
     if (section === 'templates' && isBlock && v.block && v.keyPieces) {
+      const b = v.block;
+      const quilt = doc.value!.project.quilts.find((q) => q.id === props.target?.quilt);
+      const coloring = b.colorings.find((c) => c.id === props.target?.coloring) ?? b.colorings[0];
       out.push(
         ...templateSheets({
           pieces: v.pieces,
@@ -1728,6 +1824,9 @@ const logical = computed<Sheet[]>(() => {
           keyPieces: v.keyPieces,
           heading: 'Templates',
           noKey: prefs.value.keyOnBlockPage && wanted.includes('picture'),
+          ...(b.kind === 'seam' && b.fpp
+            ? { fpp: fppSource(b, v.blockSize!, coloring, quilt ? count(quilt, b.id) : 1) }
+            : {}),
         }),
       );
     }
@@ -1741,6 +1840,9 @@ const logical = computed<Sheet[]>(() => {
             heading: `Templates: ${u.number} · ${u.block.notecard.name}`,
             prefix: String(u.number),
             noKey: prefs.value.keyOnBlockPage && wanted.includes('blocks'),
+            ...(u.block.kind === 'seam' && u.block.fpp
+              ? { fpp: fppSource(u.block, u.size, u.coloring, u.slots.length) }
+              : {}),
           }),
         );
       }
@@ -2070,12 +2172,17 @@ function templateSheets(src: {
   withSeam?: boolean;
   /** A note under the key. */
   keyNote?: string;
+  /** An FPP block (spec 056): its sections as templates, made `count` times, and the key's labels
+   *  (A1, A2… by patch, in `keyPieces` order). */
+  fpp?: { sections: SectionPiece[]; count: number; keyNames: string[] };
 }): Sheet[] {
   const out: Sheet[] = [];
   const [aw, ah] = area.value;
   const gap = units.value === 'in' ? 0.25 : 0.6;
   const prefix = src.prefix ?? '';
-  const items = templateItems(src.pieces, prefix, src.letters, src.days, src.withSeam);
+  const items = src.fpp
+    ? sectionItems(src.fpp.sections, prefix, src.fpp.count)
+    : templateItems(src.pieces, prefix, src.letters, src.days, src.withSeam);
   // Key: the block with each patch's letter, about a quarter of the page wide.
   const keyScale = src.bigKey
     ? Math.min(aw, ah * 0.8) / Math.max(...src.size)
@@ -2109,8 +2216,9 @@ function templateSheets(src: {
       ...(note.length ? { note } : {}),
       height: src.size[1] * keyScale,
       paths: src.keyPieces.map((p) => d(p.poly.map(([x, y]): Pt => [x * keyScale, y * keyScale]))),
-      labels: keyLabels(src.keyPieces, prefix).map((l) => ({
+      labels: keyLabels(src.keyPieces, prefix).map((l, i) => ({
         ...l,
+        ...(src.fpp ? { text: `${prefix}${src.fpp.keyNames[i] ?? ''}` } : {}),
         x: l.x * keyScale,
         y: l.y * keyScale,
       })),
@@ -2160,6 +2268,10 @@ function templateSheets(src: {
           center: t(it.center),
           grain: [-it.grain[1], it.grain[0]] as Pt,
           marks: it.marks.map((m) => ({ p: t(m.p), n: [-m.n[1], m.n[0]] as Pt })),
+          ...(it.inner ? { inner: it.inner.map(([a, b]) => [t(a), t(b)] as [Pt, Pt]) } : {}),
+          ...(it.parts
+            ? { parts: it.parts.map((x) => ({ ...x, p: t(x.p), poly: x.poly.map(t) })) }
+            : {}),
           x: pl.x,
           y: pl.y,
           w: it.h,

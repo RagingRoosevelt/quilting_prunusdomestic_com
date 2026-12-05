@@ -129,6 +129,13 @@ hexagon, or square. Pick the shape, then drag the block to move it on the new sh
 with the slider or the mouse wheel. The picture moves with it. What falls outside the new shape is
 trimmed, and the old block's edge becomes a seam wherever it falls inside.
 
+## Printing
+
+In the **Print** tab, **Templates** prints each section as one foundation: its patches together,
+labelled with their sewing numbers, and the seams between them. The seam allowance goes round
+the outside of the section only, none between its patches. Patches in no section print on their
+own, marked with a question mark. The key shows every patch's label.
+
 ## Sharing
 
 Exporting an FPP block as a block file, or adding it to **My library**, asks whether to include the

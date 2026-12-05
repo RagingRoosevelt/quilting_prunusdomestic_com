@@ -241,6 +241,20 @@ export const CHECKS: Check[] = [
     to: '/',
   },
   {
+    id: 'TC-421',
+    group: G.fpp056,
+    text: 'Given an FPP block with sections, when you print its templates, then each section prints as one template with its patches together and the seam allowance round the outside only.',
+    steps: [
+      'Open the sectioned block; Print tab; Templates on.',
+      'Look at a section’s template; try Mirror templates and Tint by fabric.',
+      'Put the block in a quilt and print the quilt’s templates.',
+    ],
+    expect:
+      'One template per section, its patches labelled (U1, U2…) with the seams between them drawn, the sewing line round the section and the cutting line a seam allowance outside it, none inside. The key labels each patch. In a quilt, the note says how many to make.',
+    last: '"for FPP templates, all patches in a section print together. no seam allowance is present between them but we do have SA around the outside of the section."',
+    to: '/',
+  },
+  {
     id: 'TC-420',
     group: G.fpp056,
     text: 'Given a line drawn in pieces that bend slightly, when you pick Straighten and tap one piece then another along it, then they become one straight line, its marks go, and no labels are lost.',
