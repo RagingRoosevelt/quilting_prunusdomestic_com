@@ -342,17 +342,46 @@
               :options="STEP_OPTIONS"
               @update:model-value="(v) => setSnapExtra({ step: v })"
             />
-            <q-input
-              v-if="k.k === 'grid' && prefs.snap.grid.on"
-              :model-value="prefs.snap.gridIn"
-              dense
-              outlined
-              type="number"
-              step="0.125"
-              class="q-pl-lg"
-              :label="`Grid spacing (${units})`"
-              @update:model-value="(v) => Number(v) > 0 && setSnapExtra({ gridIn: Number(v) })"
-            />
+            <template v-if="k.k === 'grid' && prefs.snap.grid.on">
+              <!-- As the block editor's grid: a step, or the block cut into divisions. -->
+              <q-btn-toggle
+                :model-value="prefs.snap.gridMode"
+                dense
+                no-caps
+                spread
+                class="q-ml-lg"
+                :options="[
+                  { label: 'Step', value: 'step' },
+                  { label: 'Divisions', value: 'divisions' },
+                ]"
+                @update:model-value="(m) => setSnapExtra({ gridMode: m })"
+              />
+              <q-input
+                v-if="prefs.snap.gridMode === 'step'"
+                :model-value="prefs.snap.gridIn"
+                dense
+                outlined
+                type="number"
+                step="0.125"
+                class="q-pl-lg"
+                :label="`Grid spacing (${units})`"
+                @update:model-value="(v) => Number(v) > 0 && setSnapExtra({ gridIn: Number(v) })"
+              />
+              <div v-else class="row no-wrap q-pl-lg" style="gap: 8px">
+                <q-input
+                  v-for="(lbl, i) in ['Across', 'Down']"
+                  :key="lbl"
+                  :model-value="prefs.snap.divisions[i]"
+                  class="col"
+                  dense
+                  outlined
+                  type="number"
+                  min="1"
+                  :label="lbl"
+                  @update:model-value="(v) => setDivision(i, v)"
+                />
+              </div>
+            </template>
           </template>
           <q-toggle
             :model-value="prefs.snap.rings"
@@ -633,8 +662,23 @@ const setDetail = (v: Partial<FppPrefs['detail']>) =>
   props.fpp.setPrefs('detail', { ...prefs.value.detail, ...v });
 const setSnap = (k: SnapKind, v: Partial<{ on: boolean; g: number }>) =>
   props.fpp.setPrefs('snap', { ...prefs.value.snap, [k]: { ...prefs.value.snap[k], ...v } });
-const setSnapExtra = (v: Partial<{ step: number; gridIn: number; rings: boolean }>) =>
-  props.fpp.setPrefs('snap', { ...prefs.value.snap, ...v });
+/** One of the grid's divisions (Across, Down): a whole number, 1 to 64. */
+function setDivision(i: number, v: string | number | null) {
+  const n = Math.round(Number(v));
+  if (!Number.isFinite(n) || n < 1 || n > 64) return;
+  const d: [number, number] = [...props.fpp.prefs.value.snap.divisions];
+  d[i] = n;
+  setSnapExtra({ divisions: d });
+}
+const setSnapExtra = (
+  v: Partial<{
+    step: number;
+    gridIn: number;
+    gridMode: 'step' | 'divisions';
+    divisions: [number, number];
+    rings: boolean;
+  }>,
+) => props.fpp.setPrefs('snap', { ...prefs.value.snap, ...v });
 
 /** Carving the hidden background: a checkerboard, the usual sign for see-through. */
 const HIDDEN_CHIP = 'repeating-conic-gradient(#bbb 0 25%, #fff 0 50%) 0 0 / 8px 8px';

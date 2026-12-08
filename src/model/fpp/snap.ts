@@ -33,6 +33,23 @@ export interface SnapOptions {
   edge?: ((p: Pt, r: number) => Pt | null) | undefined;
 }
 
+/** Grid points: from the outline's top-left corner, every `gridIn` (Step) or the outline's box cut
+ *  into `divisions` (Divisions), as the block editor's grid. */
+export function gridOf(
+  outline: readonly Pt[],
+  sn: Pick<FppPrefs['snap'], 'gridMode' | 'gridIn' | 'divisions'>,
+): { o: Pt; s: Pt; size: Pt } {
+  const xs = outline.map((q) => q[0]),
+    ys = outline.map((q) => q[1]);
+  const o: Pt = [Math.min(...xs), Math.min(...ys)];
+  const size: Pt = [Math.max(...xs) - o[0], Math.max(...ys) - o[1]];
+  const s: Pt =
+    sn.gridMode === 'step'
+      ? [sn.gridIn, sn.gridIn]
+      : [size[0] / sn.divisions[0], size[1] / sn.divisions[1]];
+  return { o, s, size };
+}
+
 const project = (c: Guide, p: Pt): Pt => {
   if (c.seg) return nearestOn([c.seg], p, Infinity) ?? c.seg[0];
   const t = dot(sub(p, c.a), c.d);
@@ -71,8 +88,11 @@ export function snapAt(
     if (best) return { p: best, kind: 'node', guides: [] };
   }
   if (sn.grid.on) {
-    const s = sn.gridIn;
-    const q: Pt = [Math.round(p[0] / s) * s, Math.round(p[1] / s) * s];
+    const {
+      o: [ox, oy],
+      s: [sx, sy],
+    } = gridOf(g.outline, sn);
+    const q: Pt = [ox + Math.round((p[0] - ox) / sx) * sx, oy + Math.round((p[1] - oy) / sy) * sy];
     if (dist(q, p) < px(sn.grid.g)) return { p: q, kind: 'grid', guides: [] };
   }
   const C: Guide[] = [];

@@ -53,7 +53,7 @@ import {
   type Graph,
   type NodeDrag,
 } from '@/model/fpp/graph';
-import { snapAt, type Snapped } from '@/model/fpp/snap';
+import { gridOf, snapAt, type Snapped } from '@/model/fpp/snap';
 import { edgeNear, fromImg, toImg, unitsPerPx } from '@/model/fpp/picture';
 import { fitToEdge, outlineArea } from '@/model/fpp/detail';
 import { erase, labelsOf, paint, placeNumber } from '@/model/fpp/sections';
@@ -671,6 +671,26 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
     }
   }
   if (!pr.view.below && step.value !== 'picture') drawPicture();
+
+  // Grid points while drawing (Carve, Detail), inside the block, as the block editor's: only
+  // when they'd be at least 6 px apart.
+  if (
+    props.mode === 'draw' &&
+    (step.value === 'carve' || step.value === 'detail') &&
+    pr.snap.grid.on
+  ) {
+    const { o, s, size } = gridOf(fpp.outline.value, pr.snap);
+    if (s[0] / onePx >= 6 && s[1] / onePx >= 6) {
+      ctx.save();
+      ctx.clip(outline);
+      ctx.fillStyle = dark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.35)';
+      const r = 1.5 * onePx;
+      for (let x = o[0]; x <= o[0] + size[0] + 1e-9; x += s[0])
+        for (let y = o[1]; y <= o[1] + size[1] + 1e-9; y += s[1])
+          ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
+      ctx.restore();
+    }
+  }
 
   // Lines and the outline.
   const g = live.value ?? fpp.current.value;

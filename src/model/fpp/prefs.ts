@@ -24,7 +24,10 @@ export interface FppPrefs {
   /** Gravity `g` in screen pixels (degrees for `angle`). */
   snap: Record<SnapKind, { on: boolean; g: number }> & {
     step: number;
+    /** Grid points every `gridIn` block units (Step), or the block cut into `divisions`. */
+    gridMode: 'step' | 'divisions';
     gridIn: number;
+    divisions: [number, number];
     rings: boolean;
   };
   /** Drawn lines run on to the next line at each free end. */
@@ -49,14 +52,16 @@ export const FPP_DEFAULTS: FppPrefs = {
   },
   snap: {
     nodes: { on: true, g: 14 },
-    grid: { on: false, g: 10 },
+    grid: { on: true, g: 10 },
     lines: { on: true, g: 10 },
     align: { on: true, g: 8 },
     hv: { on: true, g: 8 },
     angle: { on: true, g: 4 },
     edge: { on: true, g: 8 },
     step: 15,
+    gridMode: 'divisions',
     gridIn: 0.5,
+    divisions: [3, 3],
     rings: false,
   },
   runOn: true,
@@ -71,6 +76,7 @@ export const FPP_RANGES = {
   angle: [1, 22],
   step: [5, 15, 22.5, 30, 45, 90],
   gridIn: [0.0625, 12],
+  divisions: [1, 64],
   tol: [5, 150],
   purity: [60, 100],
   band: [2, 40],
@@ -105,6 +111,12 @@ export function fppPrefs(raw: unknown): FppPrefs {
     ? (s.step as number)
     : D.snap.step;
   snap.gridIn = num(s.gridIn, D.snap.gridIn, FPP_RANGES.gridIn);
+  snap.gridMode =
+    s.gridMode === 'step' || s.gridMode === 'divisions' ? s.gridMode : D.snap.gridMode;
+  const dv = Array.isArray(s.divisions) ? (s.divisions as unknown[]) : [];
+  snap.divisions = [0, 1].map((i) =>
+    Math.round(num(dv[i], D.snap.divisions[i]!, FPP_RANGES.divisions)),
+  ) as [number, number];
   snap.rings = bool(s.rings, D.snap.rings);
   return {
     view: {

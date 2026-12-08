@@ -36,7 +36,7 @@ Pick a tool on the left rail and drag on the block:
 4. Seams that don't join at both ends are shown in red. Join them so the shapes close.
 
 Points snap to guides so seams stay tidy. Open **Snapping & graph paper** in the sidebar to choose
-**Step** (**Snap every**) or **Divisions** (**Across** / **Down**). Turn **Snap to nodes**, **Snap to seams**,
+**Divisions** (**Across** / **Down**, the start for a new block) or **Step** (**Snap every**). Turn **Snap to nodes**, **Snap to seams**,
 **Aligned to nearest neighbors** and **Snap to grid points** on or off, and show **Graph paper**. The grid
 belongs to each block. The snap toggles are yours, the same in every block and every project. With **Snap to
 seams** off, points still snap to the block's edges, just not to the seams inside it. With **Snap to

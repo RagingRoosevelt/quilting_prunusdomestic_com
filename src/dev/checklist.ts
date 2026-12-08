@@ -83,10 +83,36 @@ const G = {
   ui0100: '0.10.0 other changes',
   fpp056: 'Foundation paper piecing blocks (spec 056)',
 };
-// Groups stay for the next round's checks, also when every check has worked and gone.
-void G;
 
-export const CHECKS: Check[] = [];
+export const CHECKS: Check[] = [
+  {
+    id: 'TC-440',
+    group: G.fpp056,
+    text: 'Given an FPP block in Draw › Carve or Detail, when grid points are on, then dots show the grid and the pointer snaps to them; the grid is Divisions at first, as a new standard block’s.',
+    steps: [
+      {
+        case: 'FPP',
+        steps: [
+          'Open an FPP block › Draw › Carve; open Snapping in the sidebar.',
+          'Grid points: Divisions, Across 3, Down 3 at first. Draw a line from near a dot.',
+          'Set Across 6; then switch to Step and change the spacing; then turn Grid points off.',
+          'Look in Detail too, and in Picture and Sections (no dots there).',
+        ],
+      },
+      {
+        case: 'Standard block',
+        steps: [
+          'Blocks tab › New block; open Snapping & graph paper.',
+          'Open an older block that used Step.',
+        ],
+      },
+    ],
+    expect:
+      'FPP: dots inside the block at the divisions, the line ends on a dot ("Snapped: grid"), 6 across moves them; Step spaces them by the step; off, no dots and no pull. Standard: a new block starts on Divisions; an older one keeps Step.',
+    last: '"let\'s add snapping points to the FPP carve/detail editor like we have in the block editor.  let\'s also change the default snap type for both interfaces to divisions instead of step"',
+    to: '/',
+  },
+];
 
 /** `build`: the exact build it was tested on. `iterate`: works, but needs another round (see note). */
 export type CheckState = {

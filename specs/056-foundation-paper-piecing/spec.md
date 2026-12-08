@@ -170,6 +170,11 @@ does, with these changes:
   with the Blocks tab's list (filters, My FPP blocks, library sections, card menus) showing only FPP
   blocks; the Blocks tab shows only standard ones. New FPP block makes one; the New block dialog
   has no type switch.
+- Owner, 2026-12-08: "let's add snapping points to the FPP carve/detail editor like we have in the
+  block editor. let's also change the default snap type for both interfaces to divisions instead of
+  step". Grid points (on at first) show as dots in Carve and Detail; app setting `fpp.snap.gridMode`
+  Step (`gridIn`) or Divisions (`divisions`, 3 × 3 at first, over the outline's box). New standard
+  blocks start on Divisions too (blocks keep what they saved).
 - Owner, 2026-12-08: "I'm fine with not keeping a reference to the image name when exporting without
   the picture but we should keep a record of position and scale when exporting, even when exporting
   with no image". Leaving the picture out keeps `fpp.placed` (the original's pixel size and its

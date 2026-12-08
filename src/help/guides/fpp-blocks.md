@@ -77,7 +77,9 @@ line.
 
 **Snapping** (in the sidebar) pulls the pointer to nodes and crossings, grid points, lines, the
 lines' extensions, the nearest node level or plumb, set angles, and edges in the picture. Each has
-its own switch and pull, measured in screen pixels.
+its own switch and pull, measured in screen pixels. Grid points show as dots in Carve and Detail,
+as in the block editor: **Divisions** (at first) cuts the block into **Across** × **Down** parts, and
+**Step** puts a point every so far.
 
 The status under the sidebar says how many patches and lines there are, whether there are loose
 ends or crossings (seams must end in a T), and whether the block sews as one section.
