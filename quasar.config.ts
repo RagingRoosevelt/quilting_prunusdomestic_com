@@ -96,6 +96,8 @@ export default defineConfig(() => ({
             '**/fabric_collections/**',
             '**/specs/**',
             '**/.specify/**',
+            // Claude Code's worktrees (whole checkouts, with build output) and settings.
+            '**/.claude/**',
           ],
           // Container bind mounts on some hosts miss file events; RRQ_POLL=1 forces polling.
           ...(poll ? { usePolling: true, interval: 300 } : {}),
