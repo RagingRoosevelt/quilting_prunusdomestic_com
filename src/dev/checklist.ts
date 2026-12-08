@@ -241,6 +241,44 @@ export const CHECKS: Check[] = [
     to: '/',
   },
   {
+    id: 'TC-429',
+    group: G.fpp056,
+    text: 'Given an FPP section printed across sheets, when you look at its sheets, then each join is labelled with the page number it joins ("join to pg 12"), matching the footers, and no grid name like A1 or page number is printed in the sheet’s corner.',
+    steps: [
+      'Print the sectioned block on Letter; find sections X and Y (each on two sheets).',
+      'Turn Join labels (page numbers) off, then on again.',
+      'Look at the placing panel above each section’s sheets.',
+    ],
+    expect:
+      'Each edge with a neighbour says "join to pg N", and N is the neighbour’s footer page number. The sheet’s corner has no label (its number is in the footer). The panel names each sheet by page number. With the option off the join labels go.',
+    last: '"we\'re using A# to designate the pages that it covers. This feels overloaded / confusing given that we\'re also using A# for patch ordering within the A section. Can we use `pg #`" · "We don\'t need that top left page number since it\'s already present in the footer"',
+    to: '/',
+  },
+  {
+    id: 'TC-428',
+    group: G.fpp056,
+    text: 'Given an FPP block with a picture, when you open Color, then Colors from the picture is its own section right above the palette, with its chips, buttons and sliders.',
+    steps: ['Open the Color tab; open and close the Colors from the picture section; pick a chip.'],
+    expect:
+      'The section sits above the palette tray’s colors. Picking a chip selects that color for Paint and Spray.',
+    last: '"let\'s move the "colros from the picture" and associated buttons/sliders into a section right above palettes"',
+    to: '/',
+  },
+  {
+    id: 'TC-427',
+    group: G.fpp056,
+    text: 'Given an FPP picture with a mask, when the background is hidden, then the hidden part shows in the chosen mask color, whether or not Keep or Remove is picked.',
+    steps: [
+      'Draw › Picture: Remove the background (or paint with Remove); with Remove picked, set Hidden part shows as to a color.',
+      'Pick Move; tick Hide the background. Untick it, tick it again.',
+      'Go to Carve and back to Picture.',
+    ],
+    expect:
+      'The hidden part shows in the chosen color with Move picked too, never black; Hidden part shows as stays offered while the background is hidden.',
+    last: '"when I\'m not on keep/remove, the masked region only shows as black, not as the selected color."',
+    to: '/',
+  },
+  {
     id: 'TC-426',
     group: G.fpp056,
     text: 'Given an FPP section bigger than a page, when you print the block, then it prints across sheets with the chosen aids; a panel in the preview (not a page, not printed, not numbered) places it on its sheets.',
