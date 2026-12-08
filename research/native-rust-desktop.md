@@ -111,6 +111,24 @@ Why: the expensive, fast-changing half of the app is UI. Any plan with two UIs d
 forever; any plan with one UI and a shared core makes migration free in both directions, which is
 the stated requirement. Tauri gets there in weeks and keeps every later step open.
 
+## How a Rust core keeps the web app static
+
+The core never runs on a server. It is compiled to WebAssembly, a file the browser downloads and
+runs locally, like the JS bundle.
+
+- Build: the Docker `build` stage adds a pinned Rust toolchain + `wasm-pack`; `wasm-pack build
+  --target web` emits `rrq_core_bg.wasm` + JS glue, which Vite imports and writes into `docs/assets/`
+  with a content hash. Pin the toolchain so `make build` stays reproducible (CI checks `docs/`).
+- Offline: Workbox precaches it with the rest of the app. Add `wasm` to `globPatterns` and raise
+  `maximumFileSizeToCacheInBytes` if the file passes 2 MiB (default limit).
+- Calls: TS modules keep their signatures and forward to the WASM export, so callers don't change.
+  Documents cross the boundary as JSON/`serde-wasm-bindgen`: keep calls coarse (one call per layout,
+  not per point). Heavy calls go in a Web Worker so the UI doesn't freeze.
+- Desktop (Tauri): the same `.wasm` runs in the webview, so both apps run identical code. Calling the
+  crate natively through Tauri commands is optional and still local (in-process IPC, no network).
+- Precedent: onnxruntime-web (FPP background removal, branch `fpp-bg-removal`) already ships a
+  `.wasm` in this app the same way.
+
 ## Decision needed from the owner
 
 - Is the goal a **desktop product** (native install, files, menus, offline, speed) or **a UI written
