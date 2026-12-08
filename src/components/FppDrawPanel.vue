@@ -342,8 +342,9 @@
               :options="STEP_OPTIONS"
               @update:model-value="(v) => setSnapExtra({ step: v })"
             />
-            <template v-if="k.k === 'grid' && prefs.snap.grid.on">
-              <!-- As the block editor's grid: a step, or the block cut into divisions. -->
+            <template v-if="k.k === 'grid'">
+              <!-- As the block editor's grid: a step, or the block cut into divisions; shown with
+                   grid points off too, as there. -->
               <q-btn-toggle
                 :model-value="prefs.snap.gridMode"
                 dense
