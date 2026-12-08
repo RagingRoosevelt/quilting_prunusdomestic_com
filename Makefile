@@ -27,7 +27,7 @@ RUN = docker run --rm $(TTY) -u $$(id -u):$$(id -g) \
 	-e RRQ_BASE="$(RRQ_BASE)" -e RRQ_POLL="$(POLL)" \
 	-v "$(CURDIR)":/app -w /app $(1) $(IMAGE)
 
-.PHONY: help image wasm install dev build test lint format check serve clean commit push release ensure-clean ensure-docs-clean
+.PHONY: help image wasm desktop desktop-image native-demo install dev build test lint format check serve clean commit push release ensure-clean ensure-docs-clean
 
 help: ## List targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -49,6 +49,28 @@ wasm: ## Test the Rust core natively, then build it to WebAssembly in src/wasm/
 	$(RUST_RUN) sh -c 'cargo test --release -q \
 		&& cargo build --release --target wasm32-unknown-unknown \
 		&& wasm-bindgen --target web --out-dir ../src/wasm target/wasm32-unknown-unknown/release/rrq_core.wasm'
+
+# Desktop prototypes (Linux binaries, run on the host; need WebKitGTK 4.1 / GL there).
+DESKTOP_IMG := rrquilts-desktop
+DESKTOP_RUN = docker run --rm $(TTY) -u $$(id -u):$$(id -g) \
+	-e HOME=/tmp -e CARGO_HOME=/cargo-cache -v "$(CARGO_CACHE)":/cargo-cache \
+	-v "$(CURDIR)":/app -w /app/$(1) $(DESKTOP_IMG)
+
+desktop-image:
+	@mkdir -p "$(CARGO_CACHE)"
+	@docker build -q --target desktop -t $(DESKTOP_IMG) . >/dev/null
+
+desktop: build desktop-image ## Tauri shell around docs/ → src-tauri/target/release/rrquilts
+	@# Served from tauri://localhost/RRQuilts/ like the site; index.html at the root too so a
+	@# reload on a deep link falls back to the app.
+	rm -rf src-tauri/frontend && mkdir -p src-tauri/frontend && cp -r docs src-tauri/frontend/RRQuilts \
+		&& cp docs/index.html src-tauri/frontend/index.html
+	$(call DESKTOP_RUN,src-tauri) cargo build --release --features custom-protocol
+	@echo "Run: ./src-tauri/target/release/rrquilts"
+
+native-demo: desktop-image ## egui window on rrq-core, no webview → native-demo/target/release/native-demo
+	$(call DESKTOP_RUN,native-demo) cargo build --release
+	@echo "Run: ./native-demo/target/release/native-demo"
 
 # Dockerfile: a new base image needs its own native packages (esbuild, rollup), so reinstall.
 node_modules/.package-lock.json: package-lock.json src-pwa/package-lock.json Dockerfile | image

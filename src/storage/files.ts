@@ -173,8 +173,24 @@ export async function exportFile(
   }
 }
 
-/** Fallback save: download a copy. */
+interface Tauri {
+  core: { invoke: (cmd: string, args: Record<string, unknown>) => Promise<unknown> };
+}
+/** Set in the desktop app (src-tauri/, `withGlobalTauri`). */
+const tauri = () => (window as { __TAURI__?: Tauri }).__TAURI__;
+
+/** Fallback save: download a copy (in the desktop app, a native save dialog). */
 export function download(name: string, text: string | Uint8Array<ArrayBuffer>, ext = 'rrq') {
+  const t = tauri();
+  if (t) {
+    const bytes = typeof text === 'string' ? new TextEncoder().encode(text) : text;
+    // shortcut: bytes go as a JSON number array (slow for big image-embedding projects); send a
+    // raw body (tauri InvokeBody::Raw) when this is kept.
+    t.core
+      .invoke('save_as', { name: fileNameFor(name, ext), contents: Array.from(bytes) })
+      .catch((e: unknown) => window.alert(`Couldn't save the file: ${String(e)}`));
+    return;
+  }
   // Not application/json: Android browsers append ".json" to the name for that type.
   const type = ext === 'png' ? 'image/png' : 'application/octet-stream';
   const url = URL.createObjectURL(new Blob([text], { type }));

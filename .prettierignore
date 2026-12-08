@@ -10,3 +10,7 @@ package-lock.json
 public/schemas
 src/wasm
 rrq-core/target
+src-tauri/target
+src-tauri/frontend
+src-tauri/gen
+native-demo/target

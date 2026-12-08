@@ -93,6 +93,8 @@ export default defineConfig(() => ({
             '**/.cache/**',
             '**/docs/**',
             '**/reference/**',
+            '**/target/**',
+            '**/src-tauri/frontend/**',
             '**/fabric_collections/**',
             '**/specs/**',
             '**/.specify/**',

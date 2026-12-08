@@ -12,7 +12,10 @@
     "./fabric_collections",
     "./reference",
     "./specs",
-    "./.specify"
+    "./.specify",
+    "./src-tauri",
+    "./native-demo",
+    "./rrq-core"
   ],
   "watchOptions": {
     "excludeDirectories": [
@@ -21,7 +24,10 @@
       "./fabric_collections",
       "./reference",
       "./specs",
-      "./.specify"
+      "./.specify",
+      "./src-tauri",
+      "./native-demo",
+      "./rrq-core"
     ]
   }
 }

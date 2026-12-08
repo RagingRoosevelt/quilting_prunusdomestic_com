@@ -164,6 +164,35 @@ What it showed:
   `make wasm` and fail on a diff, like `docs/`). Not tried in a real browser yet: open `make serve`
   and see that the console has no "Rust core not loaded" warning.
 
+## Desktop prototypes (2026-12-08)
+
+Both build in Docker (`desktop` stage: Rust + WebKitGTK/GTK dev libraries) and run on the Linux host.
+
+|                   | Tauri shell (`src-tauri/`)                                                    | egui demo (`native-demo/`)                                           |
+| ----------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Build             | `make desktop` (runs `make build` first)                                      | `make native-demo`                                                   |
+| Run               | `./src-tauri/target/release/rrquilts`                                         | `./native-demo/target/release/native-demo`                           |
+| What it is        | The whole app from `docs/`, embedded, served at `tauri://localhost/RRQuilts/` | A window that clips a draggable star with `rrq-core` called natively |
+| Rust code         | 30 lines: window + `save_as` (native save dialog)                             | 120 lines of UI                                                      |
+| Web code changed  | `storage/files.ts` `download()`: native save in the desktop app               | none                                                                 |
+| Build time (cold) | 1 min 20 s                                                                    | 31 s                                                                 |
+| Host needs        | WebKitGTK 4.1, GTK 3 (present)                                                | GL, xkbcommon (present)                                              |
+
+Smoke-tested on a virtual display: the Tauri app boots to the welcome wizard; the egui demo draws
+the clipped outline.
+
+Findings:
+
+- Tauri: only one web function changed to make saving native. Opening uses the file input, which
+  WebKitGTK shows as the GTK file chooser. File System Access isn't in WebKit, so Save is
+  Save-a-copy each time (no overwrite of the open file) until the store gets a Tauri file handle.
+- The service worker doesn't run on `tauri://` (not needed: the files are local).
+- Not yet checked in WebKitGTK: whether the `.wasm` core loads (the boot falls back to TS silently),
+  3D EPP (WebGL) and FPP background removal (onnxruntime). Release builds have no dev tools; a
+  debug build (`cargo build` without `--release`) has them.
+- egui: linking `rrq-core` natively needed nothing beyond a path dependency.
+- Not tried: macOS/Windows builds (need those machines or CI runners), installers (`bundle.active`).
+
 ## Decision needed from the owner
 
 - Is the goal a **desktop product** (native install, files, menus, offline, speed) or **a UI written

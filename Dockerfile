@@ -11,6 +11,12 @@ RUN rustup target add wasm32-unknown-unknown \
  && rm -rf /usr/local/cargo/registry
 WORKDIR /app
 
+# Desktop prototypes (src-tauri/ Tauri shell, native-demo/ egui): Linux build libraries.
+FROM rust AS desktop
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libxdo-dev \
+ && rm -rf /var/lib/apt/lists/*
+
 # Static host for the built site in docs/ (self-hosting or local preview).
 FROM nginx:1.30.5-alpine3.24 AS serve
 ENV RRQ_BASE=/RRQuilts/

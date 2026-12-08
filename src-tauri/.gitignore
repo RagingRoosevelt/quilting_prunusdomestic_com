@@ -1,0 +1,4 @@
+/target
+/gen
+# Copied from docs/ by `make desktop`.
+/frontend
