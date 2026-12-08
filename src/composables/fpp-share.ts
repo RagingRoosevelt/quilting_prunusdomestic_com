@@ -3,12 +3,18 @@
 import { useQuasar } from 'quasar';
 import type { Block } from '@/model/schema/block';
 
-/** The block without its reference picture (it stays an FPP block). */
+/** The block without its reference picture (it stays an FPP block). Where the picture sat is
+ *  kept (`placed`, no image or file name), so adding the same picture again puts it back. */
 export function withoutReference<B extends Block>(b: B): B {
   if (b.kind !== 'seam' || !b.fpp?.reference) return b;
-  const fpp = { ...b.fpp };
-  delete fpp.reference;
-  return { ...b, fpp };
+  const { reference: r, ...fpp } = b.fpp;
+  return {
+    ...b,
+    fpp: {
+      ...fpp,
+      placed: { width: r.source.width, height: r.source.height, frame: r.frame },
+    },
+  };
 }
 
 /** Ask whether to include an FPP block's reference picture: true to include (or it has none). */

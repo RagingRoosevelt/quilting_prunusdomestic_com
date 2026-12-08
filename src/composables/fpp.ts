@@ -86,6 +86,8 @@ export function useFpp(o: {
 
   // --- The reference picture ---
   const reference = computed(() => o.block()?.fpp?.reference);
+  /** Where a picture left out of a shared copy sat (no picture now). */
+  const placed = computed(() => o.block()?.fpp?.placed);
   const picture = computed(() => {
     void fppPictureTick.value;
     const r = reference.value;
@@ -252,6 +254,7 @@ export function useFpp(o: {
     patches,
     shape,
     reference,
+    placed,
     picture,
     mask,
     shown,

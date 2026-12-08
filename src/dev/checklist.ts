@@ -86,6 +86,21 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
+    id: 'TC-439',
+    group: G.fpp056,
+    text: 'Given an FPP block exported without its picture, when you import it and add the same photo again (any file name), then the photo goes back where it was on the block, at the same size.',
+    steps: [
+      'FPP tab: a block with a picture you’ve moved and sized › Export (.rrqbl) › Leave it out.',
+      'Import that file into another project (or delete the block and import it).',
+      'Open it › Draw › Picture: add the same photo, renamed; read the note before Use this picture.',
+      'Try a different photo too.',
+    ],
+    expect:
+      'The same photo: the note says it goes back where the old one was, and it lands lined up with the seams. A photo of another pixel size: the note says it will be fitted to the block. The exported file has no picture and no file name in it.',
+    last: '"I\'m fine with not keeping a reference to the image name when exporting without the picture but we should keep a record of position and scale when exporiting, even when exporting with no image"',
+    to: '/',
+  },
+  {
     id: 'TC-438',
     group: G.fpp056,
     text: 'Given Copy in another shape, when you press Center beside the scale, then the block moves to the middle of the new shape at its scale; Ctrl + an arrow nudges in big steps.',

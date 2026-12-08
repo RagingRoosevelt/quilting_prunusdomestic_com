@@ -155,4 +155,6 @@ choose is kept with the block.
 ## Sharing
 
 Exporting an FPP block as a block file, or adding it to **My library**, asks whether to include the
-reference picture. A pack leaves pictures out unless you choose to include them.
+reference picture. A pack leaves pictures out unless you choose to include them. Left out, the
+picture's place and size on the block are still kept (not the picture or its file name), so adding
+the same picture again in the Picture step puts it back where it was.

@@ -677,6 +677,12 @@ const sameSource = () => {
     r.source.height === p.img.naturalHeight
   );
 };
+/** A picture left out of a shared copy (only its place kept): the same pixel size. */
+const samePlaced = () => {
+  const was = props.fpp.placed.value,
+    p = pending.value;
+  return !!was && !!p && was.width === p.img.naturalWidth && was.height === p.img.naturalHeight;
+};
 function previewPending() {
   const p = pending.value;
   if (!p) return;
@@ -689,10 +695,15 @@ function previewPending() {
   previewUrl.value = c.toDataURL('image/jpeg', 0.8);
   pendingInfo.value = `${p.name}: ${p.img.naturalWidth} × ${p.img.naturalHeight} px, kept at ${c.width} × ${c.height}.`;
   const r = props.fpp.reference.value;
+  const was = props.fpp.placed.value;
   pendingWarn.value =
     r && !sameSource()
       ? `Not the picture this block was placed on (${r.source.name}, ${r.source.width} × ${r.source.height} px): it will be fitted to the block.`
-      : '';
+      : !r && was
+        ? samePlaced()
+          ? 'The same size as the picture this block was drawn over: it goes back where that one was.'
+          : `Not the size of the picture this block was drawn over (${was.width} × ${was.height} px): it will be fitted to the block.`
+        : '';
 }
 function cancel() {
   pending.value = null;
@@ -713,7 +724,9 @@ async function use() {
   const sha256 = await putImage(bytes, meta);
   const old = props.fpp.reference.value;
   // The same original again (name and pixel size): same place and size. Else fitted to the block.
-  let frame = old && sameSource() ? old.frame : null;
+  // A picture left out of a shared copy: by its pixel size alone (the name wasn't kept).
+  let frame =
+    old && sameSource() ? old.frame : !old && samePlaced() ? props.fpp.placed.value!.frame : null;
   // The same original keeps its mask too (stretched over the new copy).
   const mask = old && sameSource() ? old.mask : undefined;
   if (!frame) {

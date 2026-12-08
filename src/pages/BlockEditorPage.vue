@@ -614,7 +614,9 @@ function onMask(mask: Asset | null, key: string) {
 }
 function onReference(r: FppReference) {
   changeFpp((b) => {
+    // A picture again: where a left-out one sat (`placed`) is no longer needed.
     b.fpp = { ...(b.fpp ?? {}), reference: r };
+    delete b.fpp.placed;
   });
 }
 function onFoundation(f: Foundation, key: string, n?: number) {

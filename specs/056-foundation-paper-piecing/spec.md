@@ -170,6 +170,11 @@ does, with these changes:
   with the Blocks tab's list (filters, My FPP blocks, library sections, card menus) showing only FPP
   blocks; the Blocks tab shows only standard ones. New FPP block makes one; the New block dialog
   has no type switch.
+- Owner, 2026-12-08: "I'm fine with not keeping a reference to the image name when exporting without
+  the picture but we should keep a record of position and scale when exporting, even when exporting
+  with no image". Leaving the picture out keeps `fpp.placed` (the original's pixel size and its
+  `frame`, no image or name); a picture of that pixel size added again goes back there (by size
+  alone), any other is fitted to the block. Adding a picture drops `placed`.
 - Copy in another shape: the arrow keys nudge the block on the new shape (1% of its size, Ctrl or ⌘
   10%) (owner's notes after TC-411 and TC-435), and Center beside the scale puts it in the middle
   at its scale (Reset: middle at 100%).

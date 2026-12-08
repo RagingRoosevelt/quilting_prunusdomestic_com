@@ -121,6 +121,17 @@ export const PosterPrint = Type.Object({
 
 export const FppInfo = Type.Object({
   reference: Type.Optional(FppReference),
+  /**
+   * Where a picture left out of a shared copy sat (no image, no file name): the original's pixel
+   * size and its `frame`. A picture of that size added again goes back there.
+   */
+  placed: Type.Optional(
+    Type.Object({
+      width: Type.Integer({ minimum: 1 }),
+      height: Type.Integer({ minimum: 1 }),
+      frame: FppFrame,
+    }),
+  ),
   /** The block's color chips: project color ids, in order. */
   palette: Type.Optional(Type.Array(ItemId, { maxItems: 64 })),
 });

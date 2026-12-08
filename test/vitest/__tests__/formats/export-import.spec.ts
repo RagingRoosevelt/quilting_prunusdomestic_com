@@ -149,6 +149,8 @@ function withV15(doc0: RrqDoc, reference: FppReference): RrqDoc {
     fpp: {
       reference,
       ...(color ? { palette: [color] } : {}),
+      // Where a left-out picture sat (shared without it).
+      placed: { width: 4000, height: 3000, frame: { x: -0.1, y: 0, w: 1.2, h: 0.9 } },
     },
     // Poster printing (spec 059): aids and templates' places, kept with the block.
     poster: {
@@ -439,6 +441,8 @@ it('the projects carry what rrq v13, v14 and v15 added', async () => {
     fpp.every(
       (b) =>
         b.kind === 'seam' &&
+        b.fpp?.placed?.width === 4000 &&
+        b.fpp.placed.frame.x === -0.1 &&
         b.poster?.join === 'trim' &&
         b.poster.marks.length === 2 &&
         b.poster.offsets?.sa?.[0] === 1.25 &&
