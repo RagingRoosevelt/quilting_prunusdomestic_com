@@ -75,6 +75,23 @@ describe('FPP format (spec 056)', () => {
     expect(r.report.some((x) => x.includes('section'))).toBe(true);
   });
 
+  it('moves poster printing kept under fpp (early 0.11 files) onto the block', () => {
+    const poster = {
+      join: 'trim' as const,
+      overlap: 0.5,
+      shade: false,
+      trim: true,
+      marks: [],
+      labels: true,
+      scale: false,
+      offsets: { s1: [1, 2] as [number, number] },
+    };
+    const b = { ...fpp(), fpp: { poster } } as unknown as Block;
+    const got = repairFppBlock(b).block;
+    expect(got.poster).toEqual(poster);
+    expect(got.kind === 'seam' && got.fpp).toEqual({});
+  });
+
   it('opens a v14 project unchanged', async () => {
     const doc = createProject();
     const r = await parseProject(JSON.stringify({ ...doc, version: 14 }));

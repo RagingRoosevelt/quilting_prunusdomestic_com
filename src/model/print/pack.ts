@@ -1,5 +1,6 @@
 // Arrange pieces on pages: shelves, tallest first, turning a piece 90° when that fits better.
-// Pieces bigger than a page in both orientations are tiled across pages (`tiles`).
+// Pieces bigger than a page in both orientations come back as `oversize` (printed across sheets,
+// `poster.ts`).
 
 export interface Box {
   w: number;
@@ -66,18 +67,6 @@ export function pack(
   }
   if (page.length) pages.push(page);
   return { pages, oversize };
-}
-
-/** Tile origins covering a `w`×`h` piece with `pageW`×`pageH` tiles that overlap by `overlap`. */
-export function tiles(w: number, h: number, pageW: number, pageH: number, overlap: number) {
-  const stepX = pageW - overlap;
-  const stepY = pageH - overlap;
-  const cols = Math.max(1, Math.ceil((w - overlap) / stepX));
-  const rows = Math.max(1, Math.ceil((h - overlap) / stepY));
-  const out: { x: number; y: number; row: number; col: number }[] = [];
-  for (let row = 0; row < rows; row++)
-    for (let col = 0; col < cols; col++) out.push({ x: col * stepX, y: row * stepY, row, col });
-  return { cols, rows, tiles: out };
 }
 
 /** A fabric pill's width at font size `f`: swatch + "2 · Cream" (0.42 em per character). */

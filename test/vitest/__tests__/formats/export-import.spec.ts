@@ -149,17 +149,17 @@ function withV15(doc0: RrqDoc, reference: FppReference): RrqDoc {
     fpp: {
       reference,
       ...(color ? { palette: [color] } : {}),
-      // Poster printing (spec 059): aids and a section's place, kept with the block.
-      poster: {
-        join: 'trim',
-        overlap: 0.5,
-        shade: false,
-        trim: true,
-        marks: ['diamond', 'circle'],
-        labels: true,
-        scale: true,
-        offsets: { sa: [1.25, 0.5] },
-      },
+    },
+    // Poster printing (spec 059): aids and templates' places, kept with the block.
+    poster: {
+      join: 'trim',
+      overlap: 0.5,
+      shade: false,
+      trim: true,
+      marks: ['diamond', 'circle'],
+      labels: true,
+      scale: true,
+      offsets: { sa: [1.25, 0.5], 'B|fabric:x.y': [0.25, 0] },
     },
     foundation: {
       sections: [
@@ -168,6 +168,19 @@ function withV15(doc0: RrqDoc, reference: FppReference): RrqDoc {
       ],
     },
   });
+  // A quilt's poster printing (spec 059): its templates' aids and places.
+  const q = doc.project.quilts[0];
+  if (q)
+    q.poster = {
+      join: 'overlap',
+      overlap: 0.75,
+      shade: true,
+      trim: false,
+      marks: ['crosshair'],
+      labels: false,
+      scale: true,
+      offsets: { '2A|color:x': [0.5, 1] },
+    };
   return doc;
 }
 
@@ -426,12 +439,21 @@ it('the projects carry what rrq v13, v14 and v15 added', async () => {
     fpp.every(
       (b) =>
         b.kind === 'seam' &&
-        b.fpp?.poster?.join === 'trim' &&
-        b.fpp.poster.marks.length === 2 &&
-        b.fpp.poster.offsets?.sa?.[0] === 1.25,
+        b.poster?.join === 'trim' &&
+        b.poster.marks.length === 2 &&
+        b.poster.offsets?.sa?.[0] === 1.25 &&
+        b.poster.offsets['B|fabric:x.y']?.[0] === 0.25,
     ),
   ).toBe(true);
   const quilts = docs.flatMap((d) => d.project.quilts);
+  expect(
+    docs.every(
+      (d) =>
+        !d.project.quilts.length ||
+        (d.project.quilts[0]!.poster?.overlap === 0.75 &&
+          d.project.quilts[0]!.poster.offsets?.['2A|color:x']?.[1] === 1),
+    ),
+  ).toBe(true);
   const colorways = quilts.flatMap((q) => q.colorways ?? []);
   expect(colorways.some((c) => c.recolor)).toBe(true);
   expect(colorways.some((c) => c.source && c.auto)).toBe(true);

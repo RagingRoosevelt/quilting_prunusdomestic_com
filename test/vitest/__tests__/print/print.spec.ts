@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { builtinItems } from '@/content/starter';
 import type { Pt } from '@/model/geometry/path';
 import { fmtFabric, fmtLen, roundUp } from '@/model/print/format';
-import { pack, splitFlow, tiles } from '@/model/print/pack';
+import { pack, splitFlow } from '@/model/print/pack';
 import { generateSlots } from '@/model/layout/slots';
 import { ensurePlainBlock, ensureSlotContent } from '@/model/plain';
 import { blockPieces, quiltPieces, templates, type Piece } from '@/model/print/pieces';
@@ -246,7 +246,7 @@ describe('yardage', () => {
     expect(binding(280, 2.5, 10, 40, 4.5)).toEqual({ strips: 8, length: 22.5 });
   });
 
-  it('packs pieces on pages and tiles big ones', () => {
+  it('packs pieces on pages and leaves big ones for poster printing', () => {
     const { pages, oversize } = pack(
       [
         { w: 4, h: 4 },
@@ -261,6 +261,5 @@ describe('yardage', () => {
     expect(oversize).toEqual([3]);
     expect(pages.flat()).toHaveLength(3);
     expect(pages[0]!.find((p) => p.index === 2)!.turned).toBe(true); // 9 wide only fits turned
-    expect(tiles(20, 20, 7.5, 9, 0.5)).toMatchObject({ cols: 3, rows: 3 });
   });
 });

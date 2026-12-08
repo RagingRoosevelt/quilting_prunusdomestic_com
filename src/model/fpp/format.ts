@@ -70,6 +70,13 @@ export function repairFppBlock(
       );
     }
   }
+  // Early 0.11 development files kept poster printing under `fpp` (now `poster`, any block).
+  const old = (b.fpp as { poster?: Block['poster'] } | undefined)?.poster;
+  if (b.fpp && old) {
+    const fpp: Record<string, unknown> = { ...b.fpp };
+    delete fpp.poster;
+    b = { ...b, fpp, ...(b.poster ? {} : { poster: old }) };
+  }
   if (b.kind === 'seam' && b.fpp?.palette && colorIds) {
     const palette = b.fpp.palette.filter((id) => colorIds.has(id));
     if (palette.length !== b.fpp.palette.length) {

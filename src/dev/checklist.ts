@@ -241,6 +241,38 @@ export const CHECKS: Check[] = [
     to: '/',
   },
   {
+    id: 'TC-430',
+    group: G.fpp056,
+    text: 'Given a standard block, a quilt or a data quilt with a template bigger than a page, when you print it, then it prints across sheets as FPP sections do, with the Multi-page templates aids and a placing panel.',
+    steps: [
+      {
+        case: 'Standard block',
+        steps: [
+          'New block (Standard). Print tab › Size › Custom size 30 × 30.',
+          'Open Multi-page templates: switch Overlap / Trim and butt, marks, join labels, scale square.',
+          'In the panel above template A’s sheets: drag; nudge; Center; Corner; Fewest sheets. Reopen the Print tab.',
+        ],
+      },
+      {
+        case: 'Quilt',
+        steps: [
+          'Open a quilt with a big template (a large setting triangle or border piece); Print tab › Templates.',
+          'Change a Multi-page templates option and move a template in its panel; reopen the Print tab.',
+        ],
+      },
+      {
+        case: 'Library block',
+        steps: [
+          'Print a block from the library (a demo quilt’s block) at a large custom size; change an option.',
+        ],
+      },
+    ],
+    expect:
+      'No more automatic “part 3 of 4” tiling: big templates print on sheets with the chosen aids and “join to pg N”, empty sheets left out. Choices and places are kept with your own block or quilt. On a library block the options still change the printout and the caption says they last until you close the app. An FPP block prints as before.',
+    last: '"let\'s re-use the mutli-page tempalte handling that we built for FPP to work for other quilt types that tackle multi-page tempalte printing"',
+    to: '/',
+  },
+  {
     id: 'TC-429',
     group: G.fpp056,
     text: 'Given an FPP section printed across sheets, when you look at its sheets, then each join is labelled with the page number it joins ("join to pg 12"), matching the footers, and no grid name like A1 or page number is printed in the sheet’s corner.',

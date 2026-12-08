@@ -52,6 +52,15 @@ What's missing:
   never printed or numbered), a scale square per sheet in a corner clear of the template, empty sheets
   dropped. Position: drag on the page map, nudge, Center, Corner, Fewest sheets (the default, and
   what clearing a saved position gives); 90° turns not yet. `model/print/poster.ts`.
+- Owner, 2026-12-08: "let's re-use the multi-page template handling that we built for FPP to work
+  for other quilt types that tackle multi-page template printing". Every template bigger than a page
+  now prints this way (spec 010's tiling is gone): standard blocks, quilts' own pieces, EPP and data
+  quilt instructions. The settings moved from `fpp.poster` to what is printed: `block.poster` (any
+  block) and `quilt.poster` (quilt and data quilt printouts), each with `offsets` by template (an FPP
+  section's id, with its block's number in a quilt; else the template's key, letter and fabrics).
+  Early 0.11 files' `fpp.poster` is moved on load. Library blocks, rosettes and read-only projects
+  can't keep them: changes there last until the app closes. Sheets are named by page number
+  ("join to pg 8"); the sheet's own number is only in the footer.
 - Open questions remaining: rotation, small templates sharing a tiled template's sheets, a reduced
   one-page preview.
 

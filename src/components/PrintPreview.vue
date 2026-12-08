@@ -138,29 +138,7 @@
               </g>
             </svg>
 
-            <!-- A template too big for one page, one tile per sheet -->
-            <svg
-              v-else-if="s.kind === 'tile'"
-              :width="`${s.tile.w}${units}`"
-              :height="`${s.tile.h}${units}`"
-              :viewBox="`${s.tile.x} ${s.tile.y} ${s.tile.w} ${s.tile.h}`"
-            >
-              <TemplatePiece :piece="s.piece" :look="lookFor(s.piece)" :fmt="fmt" />
-              <rect
-                v-for="(o, j) in s.tile.overlaps"
-                :key="j"
-                :x="o[0]"
-                :y="o[1]"
-                :width="o[2]"
-                :height="o[3]"
-                fill="rgba(0,0,0,0.06)"
-                stroke="#999"
-                :stroke-width="stroke"
-                :stroke-dasharray="`${stroke * 4} ${stroke * 4}`"
-              />
-            </svg>
-
-            <!-- An FPP section across sheets (spec 059): one sheet, with its alignment aids -->
+            <!-- A template bigger than a page (spec 059): one of its sheets, with its alignment aids -->
             <svg
               v-else-if="s.kind === 'poster'"
               :width="`${s.page[0]}${units}`"
@@ -233,7 +211,7 @@
               </template>
             </svg>
 
-            <!-- Its page map: the sheets over the whole section; drag it (or nudge) to move it -->
+            <!-- Its page map: the sheets over the whole template; drag it (or nudge) to move it -->
             <div v-else-if="s.kind === 'posterMap'" class="column items-center" style="gap: 8px">
               <svg
                 class="poster-map"
@@ -332,19 +310,13 @@
                   @click="nudge(s, 1, 0)"
                 />
                 <q-btn dense flat no-caps label="Center" @click="centre(s)" />
-                <q-btn
-                  dense
-                  flat
-                  no-caps
-                  label="Corner"
-                  @click="setPosterOffset(s.blockId, s.sectionId, [0, 0])"
-                />
+                <q-btn dense flat no-caps label="Corner" @click="poster.setOffset(s.key, [0, 0])" />
                 <q-btn
                   dense
                   flat
                   no-caps
                   label="Fewest sheets"
-                  @click="setPosterOffset(s.blockId, s.sectionId, null)"
+                  @click="poster.setOffset(s.key, null)"
                 />
               </div>
             </div>
@@ -950,12 +922,10 @@ import {
 } from 'vue';
 import HelpLink from '@/components/HelpLink.vue';
 import TemplatePiece from '@/components/TemplatePiece.vue';
-import { isLibraryItem } from '@/model/library-items';
 import { sectionPieces, type SectionPiece } from '@/model/fpp/print';
 import {
   fewestSheets,
   joinMarks,
-  posterDefaults,
   posterGrid,
   type PosterAids,
   type PosterGrid,
@@ -996,7 +966,8 @@ import { START_VIEW, type View3d } from '@/render/epp3d-picture';
 import { eppQuiltPieces, rosettePieces, shapeAsRosette } from '@/model/epp/print';
 import { generateFor } from '@/model/layout/slots';
 import { fmtFabric, fmtLen, splitApprox } from '@/model/print/format';
-import { pack, pillWidth, splitFlow, tiles, wrapPills } from '@/model/print/pack';
+import { pack, pillWidth, splitFlow, wrapPills } from '@/model/print/pack';
+import { usePoster } from '@/composables/poster';
 import {
   blockPieces,
   quiltPieces,
@@ -1034,7 +1005,7 @@ import {
   fabricNeeds,
   type FabricNeed,
 } from '@/model/print/yardage';
-import type { Block, PosterMark, PosterPrint, SeamBlock } from '@/model/schema/block';
+import type { Block, PosterMark, SeamBlock } from '@/model/schema/block';
 import type { ColoringBody } from '@/model/schema/coloring';
 import type { RrqDoc } from '@/model/schema/project';
 import type { Quilt } from '@/model/schema/quilt';
@@ -1208,14 +1179,11 @@ const look = computed(() => ({
   seam: prefs.value.seamAllowance && prefs.value.seamLabel ? seam.value : 0,
   seamText: `SA = ${fmt(seam.value)}`,
 }));
-/** An FPP block's sections to print, `count` of each, its key's labels by patch, and how its
- *  sections print across sheets (spec 059). */
+/** An FPP block's sections to print, `count` of each, and its key's labels by patch. */
 interface FppSource {
   sections: SectionPiece[];
   count: number;
   keyNames: string[];
-  blockId: string;
-  poster: PosterPrint | undefined;
 }
 function fppSource(
   block: SeamBlock,
@@ -1227,8 +1195,6 @@ function fppSource(
   return {
     sections: sectionPieces(block, size, coloring),
     count,
-    blockId: block.id,
-    poster: block.fpp?.poster,
     keyNames: block.patches.map((p) => {
       const l = labels.get(p.id);
       return l ? `${LETTERS[l.s] ?? '?'}${l.n ?? ''}` : '?';
@@ -1691,18 +1657,21 @@ function templateItems(
   return items;
 }
 
-// --- Poster printing (spec 059): FPP sections bigger than a page, across sheets ---
-/** Offsets being dragged on a page map (block|section → offset), before they're saved. */
-const livePoster = ref(new Map<string, [number, number]>());
+// --- Poster printing (spec 059): templates bigger than a page, across sheets ---
+/** The aids and templates' places, kept with the block or quilt printed. */
+const poster = usePoster(
+  () => props.kind,
+  () => props.id,
+  () => doc.value,
+);
 const edgesOf = (poly: Pt[]) => poly.map((a, i): [Pt, Pt] => [a, poly[(i + 1) % poly.length]!]);
-function posterSheets(it: PlacedPiece & { w: number; h: number }, src: FppSource): Sheet[] {
+/** A template's sheets: `key` names it among the printout's templates, for its saved place. */
+function posterSheets(it: PlacedPiece & { w: number; h: number }, key: string): Sheet[] {
   const [aw, ah] = area.value;
   const page: [number, number] = [aw, ah];
-  const aids: PosterAids = src.poster ?? posterDefaults(units.value);
-  const id = it.sectionId!;
-  const saved = livePoster.value.get(`${src.blockId}|${id}`) ?? src.poster?.offsets?.[id];
+  const aids = poster.aids.value;
   const offset =
-    saved ??
+    poster.offsetOf(key) ??
     fewestSheets(it.cut, it.w, it.h, page, aids.join, aids.overlap, [...it.cut, ...it.sew]);
   const g = posterGrid(it.cut, it.w, it.h, page, aids.join, aids.overlap, offset);
   const lines = [...edgesOf(it.cut), ...edgesOf(it.sew), ...(it.inner ?? [])];
@@ -1717,8 +1686,7 @@ function posterSheets(it: PlacedPiece & { w: number; h: number }, src: FppSource
     grid: g,
     page,
     offset,
-    blockId: src.blockId,
-    sectionId: id,
+    key,
     aids,
   };
   return [
@@ -1828,33 +1796,6 @@ function markPath(kind: PosterMark, [x, y]: Pt, r: number) {
   if (kind === 'diamond') return `M${x} ${y - r}L${x + r} ${y}L${x} ${y + r}L${x - r} ${y}Z`;
   return `${ring(0.7)}${ring(0.12)}`;
 }
-/** Save a section's place on its page grid with the block (null: back to the fewest sheets). */
-function setPosterOffset(blockId: string, sectionId: string, off: [number, number] | null) {
-  const key = `${blockId}|${sectionId}`;
-  // Saved with the block when it's one of the open project's own and the project isn't read-only.
-  const own = project.doc?.project.blocks.find((x) => x.id === blockId);
-  const canSave = !project.readOnly && own?.kind === 'seam' && !isLibraryItem(own);
-  if (!canSave) {
-    // Not saved (read-only): kept for this preview.
-    const m = new Map(livePoster.value);
-    if (off) m.set(key, off);
-    else m.delete(key);
-    livePoster.value = m;
-    return;
-  }
-  const m = new Map(livePoster.value);
-  m.delete(key);
-  livePoster.value = m;
-  project.change((d) => {
-    const b = d.project.blocks.find((x) => x.id === blockId);
-    if (b?.kind !== 'seam' || !b.fpp || isLibraryItem(b)) return;
-    const p: PosterPrint = b.fpp.poster ?? posterDefaults(d.units);
-    const offsets = { ...(p.offsets ?? {}) };
-    if (off) offsets[sectionId] = [off[0], off[1]];
-    else delete offsets[sectionId];
-    b.fpp.poster = { ...p, offsets };
-  });
-}
 // Dragging the template on a page map.
 let mapDrag: {
   key: string;
@@ -1869,7 +1810,7 @@ function mapDown(e: PointerEvent, s: Sheet & { kind: 'posterMap' }) {
   svg.setPointerCapture(e.pointerId);
   const r = svg.getBoundingClientRect();
   mapDrag = {
-    key: `${s.blockId}|${s.sectionId}`,
+    key: s.key,
     from: [e.clientX, e.clientY],
     start: s.offset,
     k: r.width / mapBox(s)[2],
@@ -1884,18 +1825,18 @@ function mapMove(e: PointerEvent) {
     keep(d.start[0] + (e.clientX - d.from[0]) / d.k, d.step[0]),
     keep(d.start[1] + (e.clientY - d.from[1]) / d.k, d.step[1]),
   ];
-  livePoster.value = new Map(livePoster.value).set(d.key, off);
+  poster.drag(d.key, off);
 }
 function mapUp(s: Sheet & { kind: 'posterMap' }) {
   if (!mapDrag) return;
-  const off = livePoster.value.get(mapDrag.key);
+  const off = poster.offsetOf(mapDrag.key);
   mapDrag = null;
-  if (off) setPosterOffset(s.blockId, s.sectionId, off);
+  if (off) poster.setOffset(s.key, off);
 }
 function nudge(s: Sheet & { kind: 'posterMap' }, dx: number, dy: number) {
   const step = units.value === 'in' ? 0.125 : 0.5;
   const [sx, sy] = s.grid.step;
-  setPosterOffset(s.blockId, s.sectionId, [
+  poster.setOffset(s.key, [
     Math.min(sx, Math.max(0, s.offset[0] + dx * step)),
     Math.min(sy, Math.max(0, s.offset[1] + dy * step)),
   ]);
@@ -1904,10 +1845,7 @@ function centre(s: Sheet & { kind: 'posterMap' }) {
   const g = s.grid;
   const W = g.cols * g.step[0] + g.overlap,
     H = g.rows * g.step[1] + g.overlap;
-  setPosterOffset(s.blockId, s.sectionId, [
-    Math.max(0, (W - s.piece.w) / 2),
-    Math.max(0, (H - s.piece.h) / 2),
-  ]);
+  poster.setOffset(s.key, [Math.max(0, (W - s.piece.w) / 2), Math.max(0, (H - s.piece.h) / 2)]);
 }
 /** The page map's view: the whole grid with a little room. */
 function mapBox(s: Sheet & { kind: 'posterMap' }): [number, number, number, number] {
@@ -2022,8 +1960,8 @@ type Sheet = (
       grid: PosterGrid;
       page: [number, number];
       offset: [number, number];
-      blockId: string;
-      sectionId: string;
+      /** The template among the printout's, for its saved place. */
+      key: string;
       aids: PosterAids;
       /** The preview's tool to place the template: not a page, never printed or numbered. */
       tool?: boolean;
@@ -2032,18 +1970,6 @@ type Sheet = (
       kind: 'templates';
       heading: string;
       items: (PlacedPiece & { keyBlock?: KeyBlock; h: number })[];
-    }
-  | {
-      kind: 'tile';
-      heading: string;
-      piece: PlacedPiece;
-      tile: {
-        x: number;
-        y: number;
-        w: number;
-        h: number;
-        overlaps: [number, number, number, number][];
-      };
     }
   | {
       kind: 'rotary';
@@ -2919,26 +2845,12 @@ function templateSheets(src: {
       }),
     });
   }
-  const overlap = units.value === 'in' ? 0.5 : 1.25;
+  // Across sheets, with the alignment aids and its own place (spec 059). Named by its block's
+  // number and FPP section, else its letter and fabrics (unique in the printout).
   for (const i of oversize) {
     const it = all[i]!;
-    // An FPP section: across sheets, with its alignment aids and its own place (spec 059).
-    if (src.fpp && it.sectionId) {
-      out.push(...posterSheets(it, src.fpp));
-      continue;
-    }
-    const t = tiles(it.w, it.h, aw, ah, overlap);
-    for (const tile of t.tiles) {
-      const overlaps: [number, number, number, number][] = [];
-      if (tile.col > 0) overlaps.push([tile.x, tile.y, overlap, ah]);
-      if (tile.row > 0) overlaps.push([tile.x, tile.y, aw, overlap]);
-      out.push({
-        kind: 'tile',
-        heading: `Template ${it.letter}, part ${tile.row * t.cols + tile.col + 1} of ${t.cols * t.rows} (row ${tile.row + 1}, column ${tile.col + 1}; shaded strips overlap the previous part)`,
-        piece: it,
-        tile: { x: tile.x, y: tile.y, w: aw, h: ah, overlaps },
-      });
-    }
+    const key = it.sectionId ? `${prefix ? `${prefix}|` : ''}${it.sectionId}` : it.key;
+    out.push(...posterSheets(it, key));
   }
   return out;
 }
