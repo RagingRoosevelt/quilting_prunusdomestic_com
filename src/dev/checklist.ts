@@ -83,70 +83,10 @@ const G = {
   ui0100: '0.10.0 other changes',
   fpp056: 'Foundation paper piecing blocks (spec 056)',
 };
+// Groups stay for the next round's checks, also when every check has worked and gone.
+void G;
 
-export const CHECKS: Check[] = [
-  {
-    id: 'TC-439',
-    group: G.fpp056,
-    text: 'Given an FPP block exported without its picture, when you import it and add the same photo again (any file name), then the photo goes back where it was on the block, at the same size.',
-    steps: [
-      'FPP tab: a block with a picture you’ve moved and sized › Export (.rrqbl) › Leave it out.',
-      'Import that file into another project (or delete the block and import it).',
-      'Open it › Draw › Picture: add the same photo, renamed; read the note before Use this picture.',
-      'Try a different photo too.',
-    ],
-    expect:
-      'The same photo: the note says it goes back where the old one was, and it lands lined up with the seams. A photo of another pixel size: the note says it will be fitted to the block. The exported file has no picture and no file name in it.',
-    last: '"I\'m fine with not keeping a reference to the image name when exporting without the picture but we should keep a record of position and scale when exporiting, even when exporting with no image"',
-    to: '/',
-  },
-  {
-    id: 'TC-438',
-    group: G.fpp056,
-    text: 'Given Copy in another shape, when you press Center beside the scale, then the block moves to the middle of the new shape at its scale; Ctrl + an arrow nudges in big steps.',
-    steps: [
-      'Sketchbook › FPP tab: a block’s menu › Copy in another shape…; pick a shape.',
-      'Scale it to 60% and drag it to a corner; press Center (beside the scale).',
-      'Press an arrow key, then Ctrl + the arrow (⌘ on a Mac). Press Reset.',
-    ],
-    expect:
-      'Center keeps 60% and puts the block in the middle. An arrow moves it 1% of its size, Ctrl + arrow 10%; Shift no longer makes a difference. Reset puts it back in the middle at 100%.',
-    last: '"let\'s also add a "center" button that centers the design in the block" · "let\'s use ctrl instead of shift as the modifier."',
-    to: '/',
-  },
-  {
-    id: 'TC-188',
-    group: G.data046,
-    text: 'Given a Weeks data quilt that covers a leap day, when you choose how Feb 29 is handled in Details › Data quilt, then the numbers and the Entries dialog follow that choice.',
-    steps: [
-      {
-        case: 'Weeks in 2028',
-        steps: [
-          'Start a data quilt by weeks from 1 January 2028.',
-          'Open Details › Data quilt and find Leap day.',
-          'Choose Extra single-day number and look at the list of numbers.',
-          'Give the week block a 2-day variant (Draw tab › Variant › 2 days).',
-          'Choose Average, then Ignore, and each time open the Entries dialog on Feb 29.',
-        ],
-      },
-      {
-        case: 'Category values',
-        steps: ['Add a category value such as Mood, with Leap day on Average.'],
-      },
-      {
-        case: 'Other years and plans',
-        steps: [
-          'Change the start to 2027, then the plan to Months.',
-          'Change the plan to Days, place a block on Feb 29, then choose Ignore.',
-        ],
-      },
-    ],
-    expect:
-      'Leap day shows only when the quilt covers Feb 29 (not for 2027 or Months). Extra: the numbers run Jan 1, Wk 1 … Wk 52, Dec 31; with the 2-day variant the last number is Dec 30–31 and shows that variant. Average and Ignore: 53 numbers, and Entries marks Feb 29 “Averaged into Feb 28” or “Not shown in the quilt”. With a category value and Average, Categories round (Down / Up) appears. A Days plan offers Average, Ignore and Extra, and switching to Ignore with a block on Feb 29 asks first.',
-    last: '"let’s have the leap year question be a setting in the details / data quilt section" / "for day mode, let’s give the user the option between “average feb 28 & feb 29”…" / "no let’s just have this as a setting for the whole quilt for any category series"',
-    to: '/',
-  },
-];
+export const CHECKS: Check[] = [];
 
 /** `build`: the exact build it was tested on. `iterate`: works, but needs another round (see note). */
 export type CheckState = {
