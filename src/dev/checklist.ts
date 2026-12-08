@@ -118,6 +118,35 @@ export const CHECKS: Check[] = [
     to: '/',
   },
   {
+    id: 'TC-437',
+    group: G.fpp056,
+    text: 'Given the project’s EPP tab, when you look at Mine, then New shape, New rosette and Import are stacked in one card space, a row each, as New and Import are on the other tabs.',
+    steps: [
+      'Open the EPP tab with no shapes or rosettes of your own, then with some.',
+      'Try it on a phone-width window too.',
+    ],
+    expect:
+      'The three buttons fill one card’s space in the Mine grid, a third of its height each, with your shapes and rosettes beside them. Each still works.',
+    last: '"let\'s stack up the EPP "new shape", "new rosette", "import" buttons like we do for the other tabs. let\'s have the three buttons occupy one column, split into three rows" · "of a card space"',
+    to: '/',
+  },
+  {
+    id: 'TC-436',
+    group: G.fpp056,
+    text: 'Given a project with standard and FPP blocks, when you open the sketchbook, then FPP blocks have their own FPP tab, listed as the Blocks tab lists blocks, and the Blocks tab shows only standard ones.',
+    steps: [
+      'Open a project with both kinds (import an FPP .rrqbl if needed). Look at the tab counts.',
+      'Blocks tab: New block; look at the dialog. Cancel.',
+      'FPP tab: filters, My FPP blocks, library sections (add an FPP block to My library first); each card’s menu (Copy in another shape, Print, Export, Add to My library).',
+      'FPP tab: New FPP block; make it. Go back to the project.',
+      'Palettes: delete a color an FPP block uses.',
+    ],
+    expect:
+      'Tabs: Quilts, Blocks (standard count), FPP (FPP count), EPP, Palettes, Details. The New block dialog has no Standard/FPP switch; from the FPP tab it’s titled New FPP block and makes an FPP block that opens on Draw › Picture. Back in the project the FPP tab is still open and lists it. Deleting the color warns about the FPP block too. The help “?” on the FPP tab opens Foundation paper piecing.',
+    last: '"let\'s update FPP blocks to occupy their own tab. with this change we won\'t need the new block dialog to have the switch from standard to fpp" · ""their own tab" in the same sense that EPP does" · "let\'s use the same list structure that standard blocks have"',
+    to: '/',
+  },
+  {
     id: 'TC-435',
     group: G.fpp056,
     text: 'Given Copy in another shape open, when you press the arrow keys, then the block moves on the new shape: a small step, a bigger one with Shift.',
@@ -188,7 +217,7 @@ export const CHECKS: Check[] = [
       {
         case: 'Standard block',
         steps: [
-          'New block (Standard). Print tab › Size › Custom size 30 × 30.',
+          'Blocks tab › New block. Print tab › Size › Custom size 30 × 30.',
           'Open Multi-page templates: switch Overlap / Trim and butt, marks, join labels, scale square.',
           'In the panel above template A’s sheets: drag; nudge; Center; Corner; Fewest sheets. Reopen the Print tab.',
         ],

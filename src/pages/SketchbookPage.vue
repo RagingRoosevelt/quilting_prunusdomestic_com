@@ -17,7 +17,8 @@
     <div class="row items-center no-wrap">
       <q-tabs v-model="tab" dense no-caps align="left" class="col proj-tabs">
         <q-tab name="quilts" :label="`Quilts (${quilts.length})`" />
-        <q-tab name="blocks" :label="`Blocks (${blocks.length})`" />
+        <q-tab name="blocks" :label="`Blocks (${blockCount.standard})`" />
+        <q-tab name="fpp" :label="`FPP (${blockCount.fpp})`" />
         <q-tab name="epp" :label="`EPP (${eppCount})`" />
         <q-tab name="colors" :label="`Palettes (${ownPalettes.length + pickedPalettes.length})`" />
         <q-tab name="details" label="Details" />
@@ -28,14 +29,18 @@
             ? 'guides/colors-and-palettes'
             : tab === 'epp'
               ? 'guides/epp-quilts'
-              : 'guides/sketchbook'
+              : tab === 'fpp'
+                ? 'guides/fpp-blocks'
+                : 'guides/sketchbook'
         "
         :label="
           tab === 'colors'
             ? 'Colors and palettes'
             : tab === 'epp'
               ? 'English paper piecing'
-              : 'The project sketchbook'
+              : tab === 'fpp'
+                ? 'Foundation paper piecing'
+                : 'The project sketchbook'
         "
       />
       <template v-if="!project.readOnly">
@@ -153,7 +158,8 @@
       </div>
     </div>
 
-    <template v-else-if="tab === 'blocks'">
+    <!-- Blocks and FPP blocks (spec 056): one list, each tab its own kind. -->
+    <template v-else-if="tab === 'blocks' || tab === 'fpp'">
       <div class="row no-wrap-md" style="gap: 16px">
         <!-- Filter sidebar, as on the Libraries page (no library management). Phones: flies over. -->
         <div
@@ -230,7 +236,7 @@
           <FilterCard :label="tocLabel">
             <nav class="toc column" aria-label="Contents">
               <a href="#" class="toc-lib" @click.prevent="jumpTo('my-blocks')"
-                >My blocks <span class="text-grey-6">{{ shownBlocks.length }}</span></a
+                >{{ myLabel }} <span class="text-grey-6">{{ shownBlocks.length }}</span></a
               >
               <template v-if="!settings.settings.hideLibraryBlocks">
                 <template v-for="g in libGroups" :key="g.lib">
@@ -255,12 +261,12 @@
           <div v-if="$q.screen.lt.md" class="row justify-end">
             <q-btn flat no-caps icon="filter_list" label="Filters" @click="toggleSide" />
           </div>
-          <div id="my-blocks" class="text-subtitle2 q-mb-sm anchor">My blocks</div>
+          <div id="my-blocks" class="text-subtitle2 q-mb-sm anchor">{{ myLabel }}</div>
           <div class="cards">
             <div v-if="!project.readOnly" class="stack">
               <button class="card add" @click="newBlockDialog">
                 <q-icon name="add" size="md" />
-                <div>New block</div>
+                <div>{{ tab === 'fpp' ? 'New FPP block' : 'New block' }}</div>
               </button>
               <button class="card add" @click="importBlocksFile">
                 <q-icon name="upload_file" size="md" />
@@ -1587,6 +1593,7 @@ import { absorbFabrics, absorbImages, embedFabrics } from '@/storage/fabric-file
 import EppItems from '@/components/EppItems.vue';
 import { importProjectQuilts } from '@/model/import-quilts';
 import { projectSeams } from '@/model/seams';
+import { isFpp } from '@/model/fpp/format';
 import {
   fabricToUnits,
   isLibraryItem,
@@ -1731,11 +1738,25 @@ const split = computed(() => {
       )
       .map((b) => b.source!.itemId),
   );
+  // The Blocks tab lists standard blocks, the FPP tab FPP blocks (spec 056).
+  const fppTab = tab.value === 'fpp';
   return splitItems(
-    own,
-    library.items.blocks.filter((b) => !linked.has(b.id)),
+    own.filter((b) => isFpp(b) === fppTab),
+    library.items.blocks.filter((b) => !linked.has(b.id) && isFpp(b) === fppTab),
   );
 });
+/** Own blocks of both kinds (standard and FPP). */
+const allMine = computed(() =>
+  project.doc!.project.blocks.filter(
+    (b) => !b.notecard.tags?.includes('system') && !isLibraryItem(b),
+  ),
+);
+/** For the tabs' counts. */
+const blockCount = computed(() => {
+  const fpp = allMine.value.filter(isFpp).length;
+  return { fpp, standard: allMine.value.length - fpp };
+});
+const myLabel = computed(() => (tab.value === 'fpp' ? 'My FPP blocks' : 'My blocks'));
 const blocks = computed(() => split.value.mine);
 const libBlocks = computed(() => split.value.library);
 /** Block filters, as on the Libraries page: categories (with subcategories), tags, styles, words,
@@ -2327,7 +2348,7 @@ const affected = computed((): Affected[] => {
     ...quilts.value
       .filter((q) => [...quiltColors(project.doc!, q)].some((id) => going.has(id)))
       .map((q) => ({ key: `q:${q.id}`, kind: 'quilt' as const, id: q.id, name: q.notecard.name })),
-    ...blocks.value.flatMap((b) => {
+    ...allMine.value.flatMap((b) => {
       const k = b.colorings.find((c) => hits(c.fills));
       return k
         ? [
@@ -2485,7 +2506,7 @@ async function editCopy(id: string) {
   const copy = produce(
     copyBlock(
       b,
-      blocks.value.map((x) => x.notecard.name),
+      allMine.value.map((x) => x.notecard.name),
       await askAuthor(),
       project.doc!.project.license,
     ),
@@ -2517,7 +2538,7 @@ async function copyAs(b: SeamBlock, shape: BlockShape | undefined, place: Placem
   const made = produce(
     copyBlock(
       b,
-      blocks.value.map((x) => x.notecard.name),
+      allMine.value.map((x) => x.notecard.name),
       await askAuthor(),
       project.doc!.project.license,
     ),
@@ -2552,7 +2573,12 @@ async function copyAs(b: SeamBlock, shape: BlockShape | undefined, place: Placem
 const newBlockDlg = ref<InstanceType<typeof NewBlockDialog>>();
 const askReference = useReferenceChoice();
 function newBlockDialog() {
-  newBlockDlg.value?.show(`Block ${blocks.value.length + 1}`, project.doc!.units);
+  const fpp = tab.value === 'fpp';
+  newBlockDlg.value?.show(
+    `${fpp ? 'FPP block' : 'Block'} ${blocks.value.length + 1}`,
+    project.doc!.units,
+    fpp,
+  );
 }
 
 async function createBlock(

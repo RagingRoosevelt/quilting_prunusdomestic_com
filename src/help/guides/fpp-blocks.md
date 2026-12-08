@@ -8,8 +8,9 @@ A **foundation paper piecing** (FPP) block is sewn onto paper printed with its s
 piece at a time in number order. Each piece covers a straight line across what is already sewn, so
 an FPP block is drawn only with straight seams, and the app checks as you go whether it can be sewn.
 
-To make one, choose **New block** in the sketchbook's **Blocks** tab and pick **FPP** on the switch
-above the shapes. The type stays with the block. FPP blocks have the **Details**, **Draw**,
+FPP blocks have their own **FPP** tab in the sketchbook, laid out like the **Blocks** tab: your
+FPP blocks first, then the libraries' ones. To make one, choose **New FPP block** there. The type
+stays with the block. FPP blocks have the **Details**, **Draw**,
 **Color**, and **Print** tabs.
 
 ## Drawing in steps

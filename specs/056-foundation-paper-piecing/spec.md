@@ -164,6 +164,12 @@ does, with these changes:
 - A quilt with FPP blocks: their fabric counts in the yardage estimate, but their patches are left
   out of the rotary cutting chart, since that cutting happens as each piece is sewn (owner's note
   after TC-422). `Piece.fpp` from `quiltPieces`.
+- Owner, 2026-12-08: "let's update FPP blocks to occupy their own tab ... we won't need the new
+  block dialog to have the switch from standard to fpp", "in the same sense that EPP does", "the
+  same list structure that standard blocks have". The sketchbook has an FPP tab (after Blocks)
+  with the Blocks tab's list (filters, My FPP blocks, library sections, card menus) showing only FPP
+  blocks; the Blocks tab shows only standard ones. New FPP block makes one; the New block dialog
+  has no type switch.
 - Copy in another shape: the arrow keys nudge the block on the new shape (1% of its size, Shift
   10%) (owner's note after TC-411).
 
@@ -196,10 +202,10 @@ does, with these changes:
 reference, draw over it, set the patch colors to 50% and the reference to 70%, put the reference
 above the design and still draw and select seams, then hide it.
 
-1. **Given** New block, **Then** FPP is a block type beside the usual one, with a shape (square,
-   triangle, 60° diamond, hexagon) and a finished size, as other blocks have. The type is picked
-   by a sliding switch, **Standard** or **FPP** (the multi-position switch the app already uses,
-   `SlidePicker`), right above the shape picker. The **Data block** switch stays for both types.
+1. **Given** the sketchbook's **FPP** tab, **When** New FPP block, **Then** an FPP block is made,
+   with a shape (square, triangle, 60° diamond, hexagon) and a finished size, as other blocks have.
+   (Revised 2026-12-08: FPP blocks have their own tab, listed like the Blocks tab; the New block
+   dialog has no Standard/FPP switch.) The **Data block** switch stays for both types.
    The type can't be changed later, so a block's Details tab has no type switch. It's drawn with the
    same seam-line tools as other blocks, plus FPP's own (reference image, sections and sewing
    order, sewability). An FPP block stays FPP and an ordinary block stays ordinary: there's no

@@ -319,8 +319,8 @@ Framework-free (lint forbids Vue/Quasar/stores imports) — pure functions over 
 
 - An FPP block is a seam block with `fpp` (`FppInfo`: `reference` picture placed by `frame` against
   the original upload, `palette` = its color chips); sections in `foundation` (section i = letter i,
-  `patches` = sewing order, `painted` = no number yet). Made by the New block wizard's Standard/FPP
-  switch; no 3D Print tab; copies in another shape: `model/fpp/reshape.ts` (Sketchbook menu).
+  `patches` = sewing order, `painted` = no number yet). Listed and made in the project's FPP tab (the
+  Blocks tab's list, `isFpp` blocks only; the Blocks tab leaves them out); no 3D Print tab; copies in another shape: `model/fpp/reshape.ts` (Sketchbook menu).
 - `src/model/fpp/` (framework-free, from the prototype `prototypes/fpp/i-design.js` on branch
   `proto/fpp-sections`): `graph.ts` no-split drawing (nodes sit along lines unsplit and ride with
   them; Split splits), `snap.ts`, `sew.ts` (sewing rule, straight-cut sections, `propose` with a
