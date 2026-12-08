@@ -79,7 +79,8 @@ line.
 lines' extensions, the nearest node level or plumb, set angles, and edges in the picture. Each has
 its own switch and pull, measured in screen pixels. Grid points show as dots in Carve and Detail,
 as in the block editor: **Divisions** (at first) cuts the block into **Across** × **Down** parts, and
-**Step** puts a point every so far.
+**Step** puts a point every so far. A triangle, diamond or hexagon block has a triangle grid
+instead, as in the block editor: **Grid steps per side** cuts each side into that many steps.
 
 The status under the sidebar says how many patches and lines there are, whether there are loose
 ends or crossings (seams must end in a T), and whether the block sews as one section.

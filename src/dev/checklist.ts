@@ -100,6 +100,13 @@ export const CHECKS: Check[] = [
         ],
       },
       {
+        case: 'Diamond (or triangle, hexagon) FPP block',
+        steps: [
+          'Make one with Copy in another shape › Diamond; open it › Draw › Carve › Snapping.',
+          'Set Grid steps per side to 3, then 6; draw a line near a grid crossing.',
+        ],
+      },
+      {
         case: 'Standard block',
         steps: [
           'Blocks tab › New block; open Snapping & graph paper.',
@@ -108,8 +115,8 @@ export const CHECKS: Check[] = [
       },
     ],
     expect:
-      'FPP: dots inside the block at the divisions, the line ends on a dot ("Snapped: grid"), 6 across moves them; Step spaces them by the step; off, no dots and no pull. Standard: a new block starts on Divisions; an older one keeps Step.',
-    last: '"let\'s add snapping points to the FPP carve/detail editor like we have in the block editor.  let\'s also change the default snap type for both interfaces to divisions instead of step"',
+      'FPP: dots inside the block at the divisions (a shaped block: faint triangle-grid lines through its corners instead, Grid steps per side in place of Step / Divisions, lines end on the crossings), the line ends on a dot ("Snapped: grid"), 6 across moves them; Step spaces them by the step; off, no dots and no pull. Standard: a new block starts on Divisions; an older one keeps Step.',
+    last: '"I have a diamond FPP block but I\'m getting a weird rectangular snapping grid" · "let\'s add snapping points to the FPP carve/detail editor like we have in the block editor.  let\'s also change the default snap type for both interfaces to divisions instead of step"',
     to: '/',
   },
 ];

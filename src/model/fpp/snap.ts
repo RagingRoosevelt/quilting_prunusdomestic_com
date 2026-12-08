@@ -29,6 +29,8 @@ export interface SnapOptions {
   froms?: Pt[] | undefined;
   /** Nodes (and their lines) to leave out: the node being moved and its riders. */
   skip?: Set<string> | undefined;
+  /** A shaped block's triangle grid: its nearest point, in place of the square grid. */
+  lattice?: { nearest(p: Pt): Pt } | undefined;
   /** The strongest picture edge within r of p, if any. */
   edge?: ((p: Pt, r: number) => Pt | null) | undefined;
 }
@@ -92,7 +94,9 @@ export function snapAt(
       o: [ox, oy],
       s: [sx, sy],
     } = gridOf(g.outline, sn);
-    const q: Pt = [ox + Math.round((p[0] - ox) / sx) * sx, oy + Math.round((p[1] - oy) / sy) * sy];
+    const q: Pt = o.lattice
+      ? o.lattice.nearest(p)
+      : [ox + Math.round((p[0] - ox) / sx) * sx, oy + Math.round((p[1] - oy) / sy) * sy];
     if (dist(q, p) < px(sn.grid.g)) return { p: q, kind: 'grid', guides: [] };
   }
   const C: Guide[] = [];

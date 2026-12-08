@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Pt } from '@/model/fpp/sew';
 import { addSeam, fromDrawing, type Graph } from '@/model/fpp/graph';
 import { snapAt } from '@/model/fpp/snap';
+import { lattice } from '@/model/blocks/shape';
 import { FPP_DEFAULTS } from '@/model/fpp/prefs';
 
 const square: Pt[] = [
@@ -60,6 +61,14 @@ describe('FPP snapping (spec 056)', () => {
     addSeam(g, [6, 2.07], [6, 0]);
     expect(snapAt(g, [4.3, 2.03], only('hv'), px).p[1]).toBeCloseTo(2.07);
     expect(snapAt(g, [2.6, 2.03], only('hv'), px).p[1]).toBeCloseTo(1.99);
+  });
+  it('a shaped block snaps to its triangle grid instead of the square one', () => {
+    const lat = lattice('diamond60', [10, 10], 4);
+    const near = lat.nearest([3.1, 2.9]);
+    const at: Pt = [near[0] + 0.1, near[1] - 0.1];
+    const s = snapAt(graph(), at, only('grid'), (n) => n / 20, { lattice: lat });
+    expect(s.kind).toBe('grid');
+    expect(s.p).toEqual(near);
   });
   it('snaps to a grid point, and to a picture edge last', () => {
     const g = graph();

@@ -205,7 +205,12 @@ const edgeFn = computed(() => {
   };
 });
 function snap(g: Graph, p: Pt, froms: Pt[] = [], skip?: Set<string>): Snapped {
-  return snapAt(g, p, F.value.prefs.value.snap, px, { froms, skip, edge: edgeFn.value });
+  return snapAt(g, p, F.value.prefs.value.snap, px, {
+    froms,
+    skip,
+    edge: edgeFn.value,
+    lattice: F.value.lattice.value,
+  });
 }
 
 // --- Gestures ---
@@ -325,7 +330,9 @@ function outlineTap(p: Pt) {
   const r = outlineArea(w, m, p, d.tol, px(d.simp), F.value.outline.value);
   if ('why' in r) return emit('say', r.why);
   const g = F.value.graph();
-  const poly = r.poly.map((q) => snapAt(g, q, F.value.prefs.value.snap, px).p);
+  const poly = r.poly.map(
+    (q) => snapAt(g, q, F.value.prefs.value.snap, px, { lattice: F.value.lattice.value }).p,
+  );
   let added = false;
   poly.forEach((a, i) => {
     const b = poly[(i + 1) % poly.length]!;
@@ -680,7 +687,21 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
     pr.snap.grid.on
   ) {
     const { o, s, size } = gridOf(fpp.outline.value, pr.snap);
-    if (s[0] / onePx >= 6 && s[1] / onePx >= 6) {
+    const lat = fpp.lattice.value;
+    if (lat) {
+      // A shaped block: the block editor's triangle grid, faint lines inside the outline.
+      ctx.save();
+      ctx.clip(outline);
+      ctx.beginPath();
+      for (const [a, bb] of lat.lines()) {
+        ctx.moveTo(...a);
+        ctx.lineTo(...bb);
+      }
+      ctx.lineWidth = onePx;
+      ctx.strokeStyle = dark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.25)';
+      ctx.stroke();
+      ctx.restore();
+    } else if (s[0] / onePx >= 6 && s[1] / onePx >= 6) {
       ctx.save();
       ctx.clip(outline);
       ctx.fillStyle = dark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.35)';

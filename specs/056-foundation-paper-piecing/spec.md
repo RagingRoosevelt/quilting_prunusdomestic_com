@@ -174,7 +174,10 @@ does, with these changes:
   block editor. let's also change the default snap type for both interfaces to divisions instead of
   step". Grid points (on at first) show as dots in Carve and Detail; app setting `fpp.snap.gridMode`
   Step (`gridIn`) or Divisions (`divisions`, 3 × 3 at first, over the outline's box). New standard
-  blocks start on Divisions too (blocks keep what they saved).
+  blocks start on Divisions too (blocks keep what they saved). A shaped FPP block (triangle,
+  diamond, hexagon) gets the block editor's triangle grid instead (`fpp.snap.perSide`, 4), drawn as
+  faint lines (owner: "I have a diamond FPP block but I'm getting a weird rectangular snapping
+  grid").
 - Owner, 2026-12-08: "I'm fine with not keeping a reference to the image name when exporting without
   the picture but we should keep a record of position and scale when exporting, even when exporting
   with no image". Leaving the picture out keeps `fpp.placed` (the original's pixel size and its

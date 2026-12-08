@@ -3,7 +3,7 @@
 // sections), checks and status. Everything derived is cached per block object (edits make a new one).
 import { computed, type ComputedRef } from 'vue';
 import type { Drawing, SeamBlock } from '@/model/schema/block';
-import { SHAPE_OUTLINE } from '@/model/blocks/shape';
+import { lattice, SHAPE_OUTLINE } from '@/model/blocks/shape';
 import { blockPolygons } from '@/render/hit';
 import { fppPictureTick, pictureOf, workOf } from '@/render/fpp-picture';
 import { applyMask } from '@/render/fpp-mask';
@@ -83,6 +83,11 @@ export function useFpp(o: {
     });
   });
   const shape = computed<FppShape>(() => ({ size: size.value, patches: patches.value }));
+  /** A shaped block's triangle grid (as the block editor's), `perSide` steps per side. */
+  const lat = computed(() => {
+    const b = o.block();
+    return b?.shape ? lattice(b.shape, b.size, prefs.value.snap.perSide) : undefined;
+  });
 
   // --- The reference picture ---
   const reference = computed(() => o.block()?.fpp?.reference);
@@ -253,6 +258,7 @@ export function useFpp(o: {
     current,
     patches,
     shape,
+    lattice: lat,
     reference,
     placed,
     picture,

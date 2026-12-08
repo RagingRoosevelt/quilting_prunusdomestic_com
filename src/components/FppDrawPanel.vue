@@ -342,7 +342,20 @@
               :options="STEP_OPTIONS"
               @update:model-value="(v) => setSnapExtra({ step: v })"
             />
-            <template v-if="k.k === 'grid'">
+            <!-- A shaped block: the block editor's triangle grid. -->
+            <q-input
+              v-if="k.k === 'grid' && fpp.lattice.value"
+              :model-value="prefs.snap.perSide"
+              dense
+              outlined
+              type="number"
+              min="1"
+              class="q-pl-lg"
+              label="Grid steps per side"
+              hint="A triangle grid; each side is cut into this many steps."
+              @update:model-value="setPerSide"
+            />
+            <template v-else-if="k.k === 'grid'">
               <!-- As the block editor's grid: a step, or the block cut into divisions; shown with
                    grid points off too, as there. -->
               <q-btn-toggle
@@ -663,6 +676,10 @@ const setDetail = (v: Partial<FppPrefs['detail']>) =>
   props.fpp.setPrefs('detail', { ...prefs.value.detail, ...v });
 const setSnap = (k: SnapKind, v: Partial<{ on: boolean; g: number }>) =>
   props.fpp.setPrefs('snap', { ...prefs.value.snap, [k]: { ...prefs.value.snap[k], ...v } });
+function setPerSide(v: string | number | null) {
+  const n = Math.round(Number(v));
+  if (Number.isFinite(n) && n >= 1 && n <= 32) setSnapExtra({ perSide: n });
+}
 /** One of the grid's divisions (Across, Down): a whole number, 1 to 64. */
 function setDivision(i: number, v: string | number | null) {
   const n = Math.round(Number(v));
@@ -677,6 +694,7 @@ const setSnapExtra = (
     gridIn: number;
     gridMode: 'step' | 'divisions';
     divisions: [number, number];
+    perSide: number;
     rings: boolean;
   }>,
 ) => props.fpp.setPrefs('snap', { ...prefs.value.snap, ...v });
