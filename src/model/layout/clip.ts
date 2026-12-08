@@ -14,10 +14,33 @@ import {
 import type { PathCommand } from '../schema/shared';
 import type { Bounds } from './slots';
 
+import { core, flat, points } from '../core';
+
 const EPS = 1e-9;
+const RELATIONS = ['in', 'out', 'cross'] as const;
+
+// The straight-edged functions run in the Rust core when it's loaded (rrq-core/src/lib.rs, same
+// math); the *Ts versions are the reference and the fallback.
 
 /** Where an outline lies relative to `r`: wholly inside, wholly outside, or crossing it. */
-export function relation(poly: Pt[], [x0, y0, x1, y1]: Bounds): 'in' | 'out' | 'cross' {
+export function relation(poly: Pt[], r: Bounds): 'in' | 'out' | 'cross' {
+  const c = core();
+  return c ? RELATIONS[c.relation(flat(poly), r)]! : relationTs(poly, r);
+}
+
+/** Clip a straight-edged polygon to the rectangle (Sutherland–Hodgman); [] when nothing's left. */
+export function clipPolygon(poly: Pt[], r: Bounds): Pt[] {
+  const c = core();
+  return c ? points(c.clipPolygon(flat(poly), r)) : clipPolygonTs(poly, r);
+}
+
+/** `poly` cut to a convex `window` (both straight-edged). */
+export function clipConvex(poly: Pt[], window: Pt[]): Pt[] {
+  const c = core();
+  return c ? points(c.clipConvex(flat(poly), flat(window))) : clipConvexTs(poly, window);
+}
+
+export function relationTs(poly: Pt[], [x0, y0, x1, y1]: Bounds): 'in' | 'out' | 'cross' {
   const xs = poly.map((p) => p[0]);
   const ys = poly.map((p) => p[1]);
   const [a, b, c, d] = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
@@ -26,8 +49,7 @@ export function relation(poly: Pt[], [x0, y0, x1, y1]: Bounds): 'in' | 'out' | '
   return 'cross';
 }
 
-/** Clip a straight-edged polygon to the rectangle (Sutherland–Hodgman); [] when nothing's left. */
-export function clipPolygon(poly: Pt[], [x0, y0, x1, y1]: Bounds): Pt[] {
+export function clipPolygonTs(poly: Pt[], [x0, y0, x1, y1]: Bounds): Pt[] {
   const edges: [(p: Pt) => number, (a: Pt, b: Pt) => Pt][] = [
     [(p) => p[0] - x0, (a, b) => at(a, b, (x0 - a[0]) / (b[0] - a[0]))],
     [(p) => x1 - p[0], (a, b) => at(a, b, (x1 - a[0]) / (b[0] - a[0]))],
@@ -63,8 +85,7 @@ export function clipByLine(poly: Pt[], a: Pt, b: Pt, keep: Pt): Pt[] {
   return out;
 }
 
-/** `poly` cut to a convex `window` (both straight-edged). */
-export function clipConvex(poly: Pt[], window: Pt[]): Pt[] {
+export function clipConvexTs(poly: Pt[], window: Pt[]): Pt[] {
   const mid: Pt = [
     window.reduce((s, p) => s + p[0], 0) / window.length,
     window.reduce((s, p) => s + p[1], 0) / window.length,

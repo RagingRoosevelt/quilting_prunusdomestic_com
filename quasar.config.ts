@@ -41,7 +41,7 @@ function devBuild(): string {
 }
 
 export default defineConfig(() => ({
-  boot: ['settings', 'dialogs'],
+  boot: ['core', 'settings', 'dialogs'],
   css: ['app.css'],
   // Fonts/icons are bundled locally, so they work offline.
   extras: ['roboto-font', 'material-icons'],

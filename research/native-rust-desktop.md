@@ -5,15 +5,15 @@ Rust, with an easy path to move features web → desktop and desktop → web.
 
 ## What the codebase looks like today
 
-| Part | Files | Lines | Depends on browser/Vue? |
-|---|---|---|---|
-| `src/model/` (formats, geometry, layout engine, print, EPP, FPP) | 112 | 22.7k | No. Lint forbids Vue/Quasar/stores. Only `crypto.subtle` (hash), `DecompressionStream` (zip), `structuredClone`, Immer |
-| `src/content/` (built-in blocks, shapes, palettes) | 20 | 19.3k | No. Pure data-building code |
-| `src/render/` (Canvas 2D drawing, hit tests) | 17 | 2.4k | Canvas 2D (`Path2D`), image decode |
-| `src/editor/` (pure tap → doc actions, undo) | 10 | 1.6k | Immer only |
-| `src/components/` + `src/pages/` + `src/composables/` + `src/stores/` | 144 | 45.4k | Vue, Quasar, Pinia |
-| `src/storage/` + `src/session/` | 17 | 1.5k | File System Access (7 files, core `storage/files.ts`), IndexedDB (one wrapper, `storage/idb.ts`), Web Locks |
-| Tests | 118 specs | | Vitest |
+| Part                                                                  | Files     | Lines | Depends on browser/Vue?                                                                                                |
+| --------------------------------------------------------------------- | --------- | ----- | ---------------------------------------------------------------------------------------------------------------------- |
+| `src/model/` (formats, geometry, layout engine, print, EPP, FPP)      | 112       | 22.7k | No. Lint forbids Vue/Quasar/stores. Only `crypto.subtle` (hash), `DecompressionStream` (zip), `structuredClone`, Immer |
+| `src/content/` (built-in blocks, shapes, palettes)                    | 20        | 19.3k | No. Pure data-building code                                                                                            |
+| `src/render/` (Canvas 2D drawing, hit tests)                          | 17        | 2.4k  | Canvas 2D (`Path2D`), image decode                                                                                     |
+| `src/editor/` (pure tap → doc actions, undo)                          | 10        | 1.6k  | Immer only                                                                                                             |
+| `src/components/` + `src/pages/` + `src/composables/` + `src/stores/` | 144       | 45.4k | Vue, Quasar, Pinia                                                                                                     |
+| `src/storage/` + `src/session/`                                       | 17        | 1.5k  | File System Access (7 files, core `storage/files.ts`), IndexedDB (one wrapper, `storage/idb.ts`), Web Locks            |
+| Tests                                                                 | 118 specs |       | Vitest                                                                                                                 |
 
 Other assets that matter for parity:
 
@@ -84,14 +84,14 @@ Two codebases, every feature hand-copied both ways. Worst for the stated goal.
 
 ## Comparison
 
-| | Desktop available | Web → desktop feature | Desktop → web feature | Up-front cost | Rust share |
-|---|---|---|---|---|---|
-| A. Tauri shell | weeks | free | free | low | shell, then grows |
-| A + B core (recommended) | weeks | free | free | low, then incremental | grows module by module |
-| B. Rust core + native UI | months | model free, UI twice | model free, UI twice | high | most |
-| C. Rust rewrite for both | many months | free after | free after | very high | all |
-| D. JS engine + Rust UI | months | model free, UI twice | model free, UI twice | medium | UI only |
-| E. Separate port | many months | by hand | by hand | very high | all |
+|                          | Desktop available | Web → desktop feature | Desktop → web feature | Up-front cost         | Rust share             |
+| ------------------------ | ----------------- | --------------------- | --------------------- | --------------------- | ---------------------- |
+| A. Tauri shell           | weeks             | free                  | free                  | low                   | shell, then grows      |
+| A + B core (recommended) | weeks             | free                  | free                  | low, then incremental | grows module by module |
+| B. Rust core + native UI | months            | model free, UI twice  | model free, UI twice  | high                  | most                   |
+| C. Rust rewrite for both | many months       | free after            | free after            | very high             | all                    |
+| D. JS engine + Rust UI   | months            | model free, UI twice  | model free, UI twice  | medium                | UI only                |
+| E. Separate port         | many months       | by hand               | by hand               | very high             | all                    |
 
 ## Recommendation
 
@@ -116,11 +116,12 @@ the stated requirement. Tauri gets there in weeks and keeps every later step ope
 The core never runs on a server. It is compiled to WebAssembly, a file the browser downloads and
 runs locally, like the JS bundle.
 
-- Build: the Docker `build` stage adds a pinned Rust toolchain + `wasm-pack`; `wasm-pack build
-  --target web` emits `rrq_core_bg.wasm` + JS glue, which Vite imports and writes into `docs/assets/`
-  with a content hash. Pin the toolchain so `make build` stays reproducible (CI checks `docs/`).
-- Offline: Workbox precaches it with the rest of the app. Add `wasm` to `globPatterns` and raise
-  `maximumFileSizeToCacheInBytes` if the file passes 2 MiB (default limit).
+- Build: a separate Docker `rust` stage (pinned Rust + `wasm-bindgen-cli`) and `make wasm` emit
+  `src/wasm/rrq_core_bg.wasm` + JS glue, committed like `docs/`, so the Node build image and CI need
+  no Rust. Vite picks the `.wasm` up from the glue's `new URL(..., import.meta.url)` and writes it
+  into `docs/assets/` with a content hash.
+- Offline: Workbox precaches it with the rest of the app, no config change (verified). Raise
+  `maximumFileSizeToCacheInBytes` only if the file passes 2 MiB.
 - Calls: TS modules keep their signatures and forward to the WASM export, so callers don't change.
   Documents cross the boundary as JSON/`serde-wasm-bindgen`: keep calls coarse (one call per layout,
   not per point). Heavy calls go in a Web Worker so the UI doesn't freeze.
@@ -128,6 +129,40 @@ runs locally, like the JS bundle.
   crate natively through Tauri commands is optional and still local (in-process IPC, no network).
 - Precedent: onnxruntime-web (FPP background removal, branch `fpp-bg-removal`) already ships a
   `.wasm` in this app the same way.
+
+## Prototype: `clip.ts` in Rust (2026-12-08)
+
+`rrq-core/` ports the straight-edged half of `model/layout/clip.ts` (`relation`, `clipPolygon`,
+`clipByLine`, `clipConvex`). `clip.ts` forwards to it once loaded and keeps the TS as `*Ts` (the
+reference and fallback). `src/boot/core.ts` awaits the load before the app starts;
+`test/vitest/setup-file.ts` loads it for every test. Spec: `__tests__/model/rust-core.spec.ts`.
+
+| Check                                                                      | Result                                                |
+| -------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Native Rust tests (`cargo test`, the desktop's way in)                     | pass                                                  |
+| Parity, 2,006 polygons (random + edge cases) and a 40 × 40 on-point layout | bit-identical to TS                                   |
+| Whole suite with every test going through Rust                             | 1,329 pass                                            |
+| `make lint` (ESLint, vue-tsc, Prettier)                                    | pass (generated `src/wasm/` ignored)                  |
+| `.wasm` size (no `wasm-opt`)                                               | 32 KB                                                 |
+| In `docs/` and the service worker precache list                            | yes, `assets/rrq_core_bg-<hash>.wasm`                 |
+| nginx serves it                                                            | `application/wasm`, immutable cache                   |
+| Reproducible: clean `make wasm` again, `make build` again                  | byte-identical                                        |
+| Speed, single calls                                                        | Rust 1.2-2.8× faster (64-point clip 1.7 µs vs 4.9 µs) |
+| Speed, `generateSlots` 40 × 40 on-point                                    | no gain (18.6 ms vs 17.6 ms)                          |
+
+What it showed:
+
+- The route works for a static site with no server and no change to hosting or CI.
+- **Port whole hot paths, not leaf functions.** Clipping is a small part of a layout, and each call
+  copies points across the boundary. A gain needs the whole `tile` (or FPP `propose`, EPP cloth sim)
+  in Rust, with one call per layout.
+- Porting traps are small but real: Rust's `signum(0.0)` is 1 where JS `Math.sign(0)` is 0; sums
+  must keep JS's left-to-right order to stay bit-identical. Keeping the TS as the reference in a
+  parity spec catches these.
+- Loading is async but model functions are sync: a boot file plus a TS fallback handles it.
+- Nothing yet checks that committed `src/wasm/` matches `rrq-core/` (a `make check` step could run
+  `make wasm` and fail on a diff, like `docs/`). Not tried in a real browser yet: open `make serve`
+  and see that the console has no "Rust core not loaded" warning.
 
 ## Decision needed from the owner
 
@@ -141,4 +176,5 @@ runs locally, like the JS bundle.
   3D EPP (WebGL) and FPP background removal (onnxruntime WASM) in WebKitGTK.
 - `rrq-core` with types generated from the newest `rrq.vN.json` (via `typify`), parsing every
   `test/fixtures/formats/` sample, built to WASM and called from a Vitest spec.
-- Port `model/layout/clip.ts` to Rust/WASM and time it against TS on the Extremes dev page.
+- Port all of `model/layout/engine.ts` `tile` (one call per layout) and time it on the Extremes dev
+  page, to see whether a coarse call gives the speed the leaf-function prototype didn't.

@@ -27,7 +27,7 @@ RUN = docker run --rm $(TTY) -u $$(id -u):$$(id -g) \
 	-e RRQ_BASE="$(RRQ_BASE)" -e RRQ_POLL="$(POLL)" \
 	-v "$(CURDIR)":/app -w /app $(1) $(IMAGE)
 
-.PHONY: help image install dev build test lint format check serve clean commit push release ensure-clean ensure-docs-clean
+.PHONY: help image wasm install dev build test lint format check serve clean commit push release ensure-clean ensure-docs-clean
 
 help: ## List targets
 	@grep -hE '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
@@ -35,6 +35,20 @@ help: ## List targets
 image:
 	@mkdir -p "$(NPM_CACHE)"
 	@docker build -q --target build -t $(IMAGE) . >/dev/null
+
+# Rust core: own image, crates cached outside the repo like npm's.
+RUST_IMG   := rrquilts-rust
+CARGO_CACHE ?= $(HOME)/.cache/rrquilts-cargo
+RUST_RUN = docker run --rm $(TTY) -u $$(id -u):$$(id -g) \
+	-e HOME=/tmp -e CARGO_HOME=/cargo-cache -v "$(CARGO_CACHE)":/cargo-cache \
+	-v "$(CURDIR)":/app -w /app/rrq-core $(RUST_IMG)
+
+wasm: ## Test the Rust core natively, then build it to WebAssembly in src/wasm/
+	@mkdir -p "$(CARGO_CACHE)"
+	@docker build -q --target rust -t $(RUST_IMG) . >/dev/null
+	$(RUST_RUN) sh -c 'cargo test --release -q \
+		&& cargo build --release --target wasm32-unknown-unknown \
+		&& wasm-bindgen --target web --out-dir ../src/wasm target/wasm32-unknown-unknown/release/rrq_core.wasm'
 
 # Dockerfile: a new base image needs its own native packages (esbuild, rollup), so reinstall.
 node_modules/.package-lock.json: package-lock.json src-pwa/package-lock.json Dockerfile | image

@@ -1,0 +1,1 @@
+import{pt as e,r as t}from"./index-CEUJQAm0.js";var n=t(async()=>{try{await e()}catch(e){console.warn(`Rust core not loaded; using TypeScript`,e)}});export{n as default};
