@@ -28381,7 +28381,7 @@
           "unused": "filler",
           "waiting": "designed",
           "filler": {"color": "rrquilts.black"},
-          "show": "real",
+          "show": "simulation",
           "sim": {"source": "builtin", "set": "sample", "series": ["high"]},
           "entries": {
             "2027-01-01": [31],
@@ -29398,7 +29398,7 @@
           "unused": "filler",
           "waiting": "designed",
           "filler": {"color": "rrquilts.black"},
-          "show": "real",
+          "show": "simulation",
           "sim": {"source": "builtin", "set": "sample", "series": ["high"]},
           "entries": {
             "2027-01-01": [31],
@@ -31118,7 +31118,7 @@
           "unused": "filler",
           "waiting": "designed",
           "filler": {"color": "rrquilts.black"},
-          "show": "real",
+          "show": "simulation",
           "sim": {"source": "builtin", "set": "sample", "series": ["high", "low"]},
           "entries": {
             "2027-01-01": [31, 16],
