@@ -266,9 +266,34 @@ export const CHECKS: Check[] = [
           'Print a block from the library (a demo quilt’s block) at a large custom size; change an option.',
         ],
       },
+      {
+        case: 'Data quilt instructions',
+        steps: [
+          'Open a data quilt with big blocks (or set a big block size); Print its instructions (/data/steps) with templates.',
+          'Change a Multi-page templates option; move a template in its panel; reopen the instructions.',
+        ],
+      },
+      {
+        case: 'EPP quilt',
+        steps: [
+          'Open an EPP quilt; set its unit large enough that a shape is bigger than a page; Print tab with Paper and Fabric templates.',
+        ],
+      },
+      {
+        case: 'FPP block from earlier this round',
+        steps: [
+          'Import an FPP .rrqbl saved before this change (one whose sections you had placed on their sheets, such as cropped (2)); Print tab.',
+        ],
+      },
+      {
+        case: 'Read-only project',
+        steps: [
+          'Open the project in a second tab (read-only there); in that tab change a Multi-page templates option and move a template.',
+        ],
+      },
     ],
     expect:
-      'No more automatic “part 3 of 4” tiling: big templates print on sheets with the chosen aids and “join to pg N”, empty sheets left out. Choices and places are kept with your own block or quilt. On a library block the options still change the printout and the caption says they last until you close the app. An FPP block prints as before.',
+      'No more automatic “part 3 of 4” tiling: big templates print on sheets with the chosen aids and “join to pg N”, empty sheets left out. Choices and places are kept with your own block or quilt. On a library block the options still change the printout and the caption says they last until you close the app. An FPP block prints as before, its earlier choices and places kept. Data quilt instructions and EPP templates print big ones the same way. In the read-only tab the options change that tab’s printout only, nothing is saved, and the other tab is unchanged.',
     last: '"let\'s re-use the mutli-page tempalte handling that we built for FPP to work for other quilt types that tackle multi-page tempalte printing"',
     to: '/',
   },
