@@ -34,14 +34,15 @@
           <span class="text-caption" style="min-width: 3em; text-align: right"
             >{{ Math.round(place.s * 100) }}%</span
           >
+          <q-btn dense flat no-caps label="Center" @click="centre" />
         </label>
         <div class="text-caption text-grey-7">
-          Drag the block, or nudge it with the arrow keys (Shift for bigger steps), to move it. What
-          falls outside the new shape is trimmed.
+          Drag the block, or nudge it with the arrow keys (Ctrl for bigger steps), to move it.
+          Center puts it in the middle at its scale. What falls outside the new shape is trimmed.
         </div>
       </q-card-section>
       <q-card-actions align="right">
-        <q-btn flat no-caps label="Center" @click="reset" />
+        <q-btn flat no-caps label="Reset" @click="reset" />
         <q-btn flat no-caps label="Cancel" v-close-popup />
         <q-btn unelevated no-caps color="primary" label="Make the copy" @click="ok" />
       </q-card-actions>
@@ -101,6 +102,28 @@ function show(b: SeamBlock) {
   reset();
   open.value = true;
 }
+/** The block's middle on the new shape's middle (its centroid: a triangle's sits low), at its
+ *  scale. */
+function centre() {
+  const s = place.value.s;
+  const pts = outlineOf(shapeOf(shape.value)).map(([x, y]): Pt => [
+    x * to.value[0],
+    y * to.value[1],
+  ]);
+  let A = 0,
+    cx = 0,
+    cy = 0;
+  pts.forEach(([x0, y0], i) => {
+    const [x1, y1] = pts[(i + 1) % pts.length]!;
+    const k = x0 * y1 - x1 * y0;
+    A += k;
+    cx += (x0 + x1) * k;
+    cy += (y0 + y1) * k;
+  });
+  const c: Pt = A ? [cx / (3 * A), cy / (3 * A)] : [to.value[0] / 2, to.value[1] / 2];
+  place.value = { s, t: [c[0] - (from.value[0] * s) / 2, c[1] - (from.value[1] * s) / 2] };
+}
+/** Centered at its own size. */
 function reset() {
   place.value = centred(from.value, to.value);
 }
@@ -135,12 +158,12 @@ const ARROWS: Record<string, Pt> = {
   ArrowUp: [0, -1],
   ArrowDown: [0, 1],
 };
-/** Arrow keys nudge the block 1% of its size (10% with Shift). */
+/** Arrow keys nudge the block 1% of its size (10% with Ctrl, or ⌘ on a Mac). */
 function key(e: KeyboardEvent) {
   const d = ARROWS[e.key];
   if (!d) return;
   e.preventDefault();
-  const step = (Math.max(...from.value) * place.value.s * (e.shiftKey ? 10 : 1)) / 100;
+  const step = (Math.max(...from.value) * place.value.s * (e.ctrlKey || e.metaKey ? 10 : 1)) / 100;
   const { s, t } = place.value;
   place.value = { s, t: [t[0] + d[0] * step, t[1] + d[1] * step] };
 }
