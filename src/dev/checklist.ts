@@ -256,7 +256,7 @@ export const CHECKS: Check[] = [
       {
         case: 'Quilt',
         steps: [
-          'Open a quilt with a big template (a large setting triangle or border piece); Print tab › Templates.',
+          'Open a quilt with a big template (a large setting triangle or border piece); Print tab › Templates. (Tests tab › Print › P5 has one ready: G030, three big templates.)',
           'Change a Multi-page templates option and move a template in its panel; reopen the Print tab.',
         ],
       },

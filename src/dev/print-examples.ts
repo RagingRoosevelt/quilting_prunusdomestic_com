@@ -34,4 +34,13 @@ export const PRINT_EXAMPLES: { id: string; quilt: string; check: string[] }[] = 
       'Patches trimmed by the quilt edge are counted with the whole patches they are cut from.',
     ],
   },
+  {
+    id: 'P5',
+    quilt: 'G030',
+    check: [
+      'Templates bigger than a page (three here) print across sheets (spec 059), not as “part 3 of 4” tiles: each has a placing panel above its sheets that isn’t a page, isn’t numbered and doesn’t print.',
+      'Each sheet’s joins say “join to pg N”, matching the footers; registration marks sit on the joins, off the template’s lines; sheets with none of the template are left out.',
+      'Dragging, nudging, Center, Corner and Fewest sheets in a panel move that template on its sheets, and the sheets after it follow (kept until the app closes: Tests tab quilts aren’t saved). The aids are the defaults: overlap ½″ shaded, crosshairs, join labels, scale square.',
+    ],
+  },
 ];
