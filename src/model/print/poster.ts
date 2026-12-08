@@ -103,6 +103,21 @@ function crosses(a: Pt, b: Pt, c: Pt, d: Pt): boolean {
   return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
 }
 
+/** The offset that puts the template in the middle of the fewest rows and columns it can take. */
+export function centredOffset(
+  poly: Pt[],
+  w: number,
+  h: number,
+  page: [number, number],
+  join: PosterAids['join'],
+  overlapWidth: number,
+): [number, number] {
+  const g = posterGrid(poly, w, h, page, join, overlapWidth);
+  const W = g.cols * g.step[0] + g.overlap,
+    H = g.rows * g.step[1] + g.overlap;
+  return [Math.max(0, (W - w) / 2), Math.max(0, (H - h) / 2)];
+}
+
 /**
  * The offset that takes the fewest sheets; among those, the one keeping the joins furthest from
  * the template's corners (`points`), which are hard to match across a join.

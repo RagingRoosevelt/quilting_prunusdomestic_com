@@ -202,6 +202,33 @@ describe('rotary cutting', () => {
     expect(templates(pieces).length).toBe(2 * templates(blockPieces(star(), [9, 9])).length);
   });
 
+  it('marks an FPP block’s patches in a quilt: yardage only, no rotary cuts (spec 056)', () => {
+    const doc = structuredClone(fixture());
+    const fppStar = { ...structuredClone(star()), id: 'fppstar', fpp: {} };
+    doc.project.blocks.push(structuredClone(star()), fppStar);
+    const q = doc.project.quilts[0]!;
+    q.layout = {
+      style: 'straight-set',
+      cols: 2,
+      rows: 1,
+      block: [9, 9],
+      sash: [0, 0],
+      sashBorder: false,
+    };
+    q.borders = [];
+    const at = (block: string) => ({
+      block,
+      coloring: star().colorings[0]!.id,
+      rotation: 0 as const,
+      flip: false,
+    });
+    q.layers[0].slots = { 'b:r1c1': at(star().id), 'b:r1c2': at('fppstar') };
+    const pieces = quiltPieces(doc, q);
+    const n = blockPieces(star(), [9, 9]).length;
+    expect(pieces.filter((p) => p.fpp)).toHaveLength(n);
+    expect(pieces.filter((p) => !p.fpp)).toHaveLength(n);
+  });
+
   it('Ohio Star: 4 squares + center, 8 QSTs; strips across the fabric', () => {
     const lines = cutPlan(blockPieces(star(), [9, 9], star().colorings[0]), 0.25, 0.125, 40);
     const kinds = lines.map((l) => `${l.cut.kind}:${l.count}`).sort();

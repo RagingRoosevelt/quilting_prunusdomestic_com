@@ -157,6 +157,10 @@
     <!-- Carve -->
     <template v-if="editor.fppStep === 'carve'">
       <div class="text-subtitle2">Carving</div>
+      <div class="text-caption">
+        Work in from the outside: cut away big areas of one solid color first, ideally with lines
+        that run from one edge of the block to the other. The fine shapes come later, in Detail.
+      </div>
       <q-toggle
         :model-value="prefs.carve.on"
         dense
@@ -220,6 +224,10 @@
     <!-- Detail -->
     <template v-if="editor.fppStep === 'detail'">
       <div class="text-subtitle2">Detail helper</div>
+      <div class="text-caption">
+        Refine the real shapes of the design here, after Carve has cut away the big areas. Now and
+        then look at the Sections step to check the design can still be pieced.
+      </div>
       <q-select
         :model-value="prefs.detail.mode"
         dense

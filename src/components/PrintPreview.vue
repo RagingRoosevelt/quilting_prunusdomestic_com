@@ -311,13 +311,7 @@
                 />
                 <q-btn dense flat no-caps label="Center" @click="centre(s)" />
                 <q-btn dense flat no-caps label="Corner" @click="poster.setOffset(s.key, [0, 0])" />
-                <q-btn
-                  dense
-                  flat
-                  no-caps
-                  label="Fewest sheets"
-                  @click="poster.setOffset(s.key, null)"
-                />
+                <q-btn dense flat no-caps label="Fewest sheets" @click="fewest(s)" />
               </div>
             </div>
 
@@ -430,7 +424,7 @@
               <div v-if="on(s, 'cap')" data-m="cap" class="text-caption">
                 {{ widthsLabel }}; rounded up to the next {{ fabricStepLabel }}. Borders are cut
                 from strips across the fabric; estimates never come out short.
-                <template v-if="view?.yardPieces">
+                <template v-if="view?.legend">
                   Data quilt: each range or category counts its most days expected (set in the Data
                   tab; at first its days in the sample) in the largest piece of its value.</template
                 >
@@ -924,6 +918,7 @@ import HelpLink from '@/components/HelpLink.vue';
 import TemplatePiece from '@/components/TemplatePiece.vue';
 import { sectionPieces, type SectionPiece } from '@/model/fpp/print';
 import {
+  centredOffset,
   fewestSheets,
   joinMarks,
   posterGrid,
@@ -1414,8 +1409,10 @@ const view = computed<View | undefined>(() => {
     if (quilt.layout.style === 'epp') return eppQuiltView(dd, quilt);
     const g = generateFor(quilt);
     const all = quiltPieces(dd, quilt);
-    // Rosettes' patches (spec 027 FR-015) get paper and fabric templates, not rotary cuts.
-    const pieces = all.filter((p) => !p.epp);
+    // Rosettes' patches (spec 027 FR-015) get paper and fabric templates, not rotary cuts; FPP
+    // blocks' patches (spec 056) count for yardage only (owner: "cutting is directly related to FPP
+    // assembly"). Their blocks' templates come per block.
+    const pieces = all.filter((p) => !p.epp && !p.fpp);
     const eppPieces = all.filter((p) => p.epp);
     const [x0, y0, x1, y1] = g.bounds;
     return {
@@ -1432,7 +1429,8 @@ const view = computed<View | undefined>(() => {
         basedOn: u.credits,
       })),
       pieces,
-      ...(eppPieces.length ? { eppPieces, yardPieces: all } : {}),
+      ...(pieces.length < all.length ? { yardPieces: all } : {}),
+      ...(eppPieces.length ? { eppPieces } : {}),
       ...(quilt.data?.on
         ? {
             yardPieces: dataYardagePieces(dd, quilt),
@@ -1670,9 +1668,9 @@ function posterSheets(it: PlacedPiece & { w: number; h: number }, key: string): 
   const [aw, ah] = area.value;
   const page: [number, number] = [aw, ah];
   const aids = poster.aids.value;
+  // Centered unless placed (owner: "the pieces should default to centered").
   const offset =
-    poster.offsetOf(key) ??
-    fewestSheets(it.cut, it.w, it.h, page, aids.join, aids.overlap, [...it.cut, ...it.sew]);
+    poster.offsetOf(key) ?? centredOffset(it.cut, it.w, it.h, page, aids.join, aids.overlap);
   const g = posterGrid(it.cut, it.w, it.h, page, aids.join, aids.overlap, offset);
   const lines = [...edgesOf(it.cut), ...edgesOf(it.sew), ...(it.inner ?? [])];
   const marks = aids.marks.length
@@ -1842,10 +1840,15 @@ function nudge(s: Sheet & { kind: 'posterMap' }, dx: number, dy: number) {
   ]);
 }
 function centre(s: Sheet & { kind: 'posterMap' }) {
-  const g = s.grid;
-  const W = g.cols * g.step[0] + g.overlap,
-    H = g.rows * g.step[1] + g.overlap;
-  poster.setOffset(s.key, [Math.max(0, (W - s.piece.w) / 2), Math.max(0, (H - s.piece.h) / 2)]);
+  const { piece: it, page, aids } = s;
+  poster.setOffset(s.key, centredOffset(it.cut, it.w, it.h, page, aids.join, aids.overlap));
+}
+function fewest(s: Sheet & { kind: 'posterMap' }) {
+  const { piece: it, page, aids } = s;
+  poster.setOffset(
+    s.key,
+    fewestSheets(it.cut, it.w, it.h, page, aids.join, aids.overlap, [...it.cut, ...it.sew]),
+  );
 }
 /** The page map's view: the whole grid with a little room. */
 function mapBox(s: Sheet & { kind: 'posterMap' }): [number, number, number, number] {
@@ -2424,8 +2427,13 @@ const logical = computed<Sheet[]>(() => {
 const fabricNos = computed(
   () =>
     new Map(
-      [...new Set(view.value?.pieces.map((p) => p.fill) ?? [])]
-        .filter((f) => f !== 'none')
+      // Fabrics only counted for yardage (FPP blocks, rosettes) after the ones cut here.
+      [
+        ...new Set(
+          [...(view.value?.pieces ?? []), ...(view.value?.yardPieces ?? [])].map((p) => p.fill),
+        ),
+      ]
+        .filter((f) => f !== 'none' && !f.startsWith('data:'))
         .map((f, i) => [f, i + 1]),
     ),
 );

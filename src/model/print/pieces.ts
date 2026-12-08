@@ -39,6 +39,9 @@ export interface Piece {
   /** A patch of a rosette in a block quilt (spec 027 FR-015): paper and fabric templates, never
    *  rotary cut. */
   epp?: boolean;
+  /** A patch of an FPP block in a quilt (spec 056): counted for yardage, never rotary cut (its
+   *  fabric is cut as each piece is sewn to the foundation). */
+  fpp?: boolean;
 }
 
 const isCurved = (path: readonly (readonly (string | number)[])[]) =>
@@ -140,6 +143,7 @@ export function quiltPieces(
       ...(window ? { shown: clipConvex(piece.poly.map(at), window) } : {}),
       ...(slotPoly && slot.kind === 'set' ? { setting: true } : {}),
       ...(block.rosette ? { epp: true } : {}),
+      ...(block.kind === 'seam' && block.fpp ? { fpp: true } : {}),
       curved: slotPoly ? isCurved(slot.cut ?? slot.outline) : piece.curved,
       marks: piece.marks.map((m) => ({ p: at(m.p), n: dir(m.n) })),
     }));

@@ -61,6 +61,11 @@ What's missing:
   Early 0.11 files' `fpp.poster` is moved on load. Library blocks, rosettes and read-only projects
   can't keep them: changes there last until the app closes. Sheets are named by page number
   ("join to pg 8"); the sheet's own number is only in the footer.
+- Owner's test round, 2026-12-08: "the pieces should default to centered". A template with no saved
+  place now sits in the middle of the fewest rows and columns it needs from the corner
+  (`centredOffset`); Fewest sheets is a button that saves that place, as Center and Corner do.
+- Owner, 2026-12-08, for later: "try to have several multi-page template pieces print together for
+  efficiency" (FR-008).
 - Open questions remaining: rotation, small templates sharing a tiled template's sheets, a reduced
   one-page preview.
 
@@ -190,6 +195,9 @@ The same aids and positioning work wherever templates print:
   Print tabs, EPP templates, and FPP foundations once spec 056 prints them.
 - **FR-007**: Aid choices MUST be saved in the print preferences. Positions MUST be kept as
   decided in the questions below.
+- **FR-008** (later, owner 2026-12-08): Several templates that each need more than one sheet SHOULD
+  be able to share sheets where they fit together, so a printout uses fewer sheets. Each still keeps
+  its alignment aids, and a sheet's joins name the pages each template continues on.
 
 ## Success Criteria
 

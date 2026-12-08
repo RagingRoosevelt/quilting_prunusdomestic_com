@@ -118,126 +118,66 @@ export const CHECKS: Check[] = [
     to: '/',
   },
   {
-    id: 'TC-403',
+    id: 'TC-435',
     group: G.fpp056,
-    text: 'Given a project, when you make a block with the FPP switch, then it opens on Draw › Picture, and a picture added there can be moved and sized on the canvas and stays put.',
+    text: 'Given Copy in another shape open, when you press the arrow keys, then the block moves on the new shape: a small step, a bigger one with Shift.',
     steps: [
-      'Blocks tab › New block: pick FPP on the switch above the shapes, square, 10 in. Make block.',
-      'Add a picture (try Keep up to 800, then 1600: the preview and size change). Use this picture.',
-      'Drag the round middle handle, then a corner handle. Undo once. Save, reopen the project.',
-      'Add the same file again at another Keep up to; then a different file.',
+      'Sketchbook: an FPP block’s menu › Copy in another shape…; pick a shape.',
+      'Without clicking anything, press each arrow key; then Shift + an arrow. Click the preview and press them again.',
     ],
     expect:
-      'The tabs are Details, Draw, Color, Print (no 3D Print). The picture moves with the middle handle and scales from a corner (keeping its shape); undo takes back one drag. After reopening it is where you left it. The same file again lands in the same place; a different one says it is not the picture the block was placed on and is fitted to the block.',
-    last: '"I want to handle placing the image for the block by having resize handles and a drag handle for the block. I think the slider approach we’re doing now is cludgy"',
+      'The preview has a focus outline when the dialog opens. Each arrow moves the block 1% of its size that way (Shift: 10%); the page doesn’t scroll. Make the copy keeps the place.',
+    last: '"this cropping tool should have support for keyboard arrow nudging for positioning the existing block on the shape."',
     to: '/',
   },
   {
-    id: 'TC-404',
+    id: 'TC-434',
     group: G.fpp056,
-    text: 'Given an FPP block with a picture, when you go to Carve and tap a dashed suggestion on the canvas, then that cut is added, and the patches it leaves of one color get a tick.',
+    text: 'Given a quilt with an FPP block, when you print it, then the FPP block’s fabrics are in the yardage estimate but its patches are not in the rotary cutting chart.',
     steps: [
-      'Draw › Carve. Hover the dashed cuts (the area each cuts off lights up).',
-      'Tap a cut on the canvas, then use Add the biggest twice.',
-      'Change Color range and Purity.',
+      'Put an FPP block (with colors) into a quilt’s spaces alongside a standard block.',
+      'Print tab: Yardage estimate, Rotary cutting, Templates on.',
     ],
     expect:
-      'Each tap or button adds the cut as a line, the status counts patches and lines, and patches already one color get a ✓. The suggestions change with the sliders. No cut is offered twice.',
-    last: '"tapping on a suggested cut should add the cut, it shouldn’t be based only on the buttons in the sidebar"',
+      'Yardage lists the FPP block’s fabrics (a fabric only it uses too). Rotary cutting lists only the other blocks’ and the quilt’s pieces. The FPP block still prints its section templates.',
+    last: '"when printing a quilt with an FPP block, the fabric for the FPP block should be included in the yardage estimates but shouldn\'t be included in the rotary cutting guide since cutting is directly related to FPP assembly"',
     to: '/',
   },
   {
-    id: 'TC-405',
+    id: 'TC-433',
     group: G.fpp056,
-    text: 'Given an FPP block, when you draw with Line, Vertex, Split and Delete (rail, or L, V, S, D), then lines run on to the next line, nothing splits unless you split it, and a node sitting on a line slides along it.',
+    text: 'Given a template bigger than a page with no place set, when you print, then it sits centered on its sheets; Fewest sheets moves it to the place that takes the fewest.',
     steps: [
-      {
-        case: 'Lines',
-        steps: [
-          'Draw a short line in the middle of the block, then a short one up from it.',
-          'Turn off Run lines on and draw another.',
-        ],
-      },
-      {
-        case: 'Nodes',
-        steps: [
-          'Vertex: drag the T where the second line meets the first along it; then drag the first line’s end along the block’s side.',
-          'Split: tap the T, then drag it with Vertex. Delete: tap that node.',
-        ],
-      },
-      {
-        case: 'Snapping',
-        steps: ['Open Snapping, change a gravity, turn on rings, draw near another line’s end.'],
-      },
+      'Print the sectioned FPP block (sections X and Y), or a Standard block at a custom 30 × 30.',
+      'Look at each placing panel; press Fewest sheets, then Center, then Corner.',
     ],
     expect:
-      'Free ends run on to the next line or edge (shown faintly while dragging); with Run lines on off they stay. The T is a blue diamond and slides along its line; it rides along when that line’s end moves. After Split, dragging it bends the line; Delete joins the halves back into one straight line. The readout names what it snapped to. Undo and redo (Ctrl+Z, Ctrl+Shift+Z) work for each step.',
-    last: '"we should instead add a \\"split\\" tool that when clicking on a line places a vertex at that spot and split the line"',
+      'At first each template is in the middle of its sheets (an even margin round it). Fewest sheets, Center and Corner each move it and keep the place.',
+    last: '"the pieces should default to centered"',
     to: '/',
   },
   {
-    id: 'TC-406',
+    id: 'TC-432',
     group: G.fpp056,
-    text: 'Given an FPP block with a picture, when you pick each Detail helper, then picture-edge lines can be tapped in, a rough line fits onto the picture edge, and a tapped color area is outlined.',
-    steps: [
-      'Draw › Detail: Suggest lines along picture edges; tap one on the canvas.',
-      'Fit each line I draw to the picture edge; draw roughly along an edge.',
-      'Tap a color area to outline it (Line tool); tap an area.',
-    ],
+    text: 'Given an FPP block, when you open Draw › Carve and Draw › Detail, then each says what it is for.',
+    steps: ['Open the Carve step, then the Detail step; read the text under each heading.'],
     expect:
-      'Each adds straight lines along the picture: suggested ones run on to the lines they meet, a fitted line lies on the edge, and an outline shares edges with lines already drawn.',
+      'Carve: work in from the outside, cutting away big areas of one solid color, ideally from one edge of the block to the other. Detail: refine the real shapes, and check the Sections step now and then that the design can still be pieced. The FPP help topic says the same.',
+    last: '"we need some in-module guidance on the difference between "carve" and "detail". on the carve page, add a note that the user should, coming in from the outside, remove large chunks of solid color. ideally starting from one edge of the block to the other. in detail the instructions should indicate that the user is refining the actual shape and can occasionally check the sections tab to see if their design is pieceable"',
     to: '/',
   },
   {
-    id: 'TC-407',
+    id: 'TC-431',
     group: G.fpp056,
-    text: 'Given a drawn FPP block, when you go to Sections, then you can use a suggestion, place numbers by tapping, paint sections without numbers, and see each section checked.',
+    text: 'Given an FPP block with a picture and some lines drawn, when you tap a picture-edge suggestion in Detail, then it stops where it meets a drawn line and never runs over one.',
     steps: [
-      {
-        case: 'Suggestion',
-        steps: ['Press Seam hypergraph and Use it (more in TC-414).'],
-      },
-      {
-        case: 'By hand',
-        steps: [
-          'Clear labels. Pick A and tap patches in order. Pick B (its number starts at 1); hover chip B.',
-          'Turn on Paint (or ⛔) and drag over patches; Number painted sections.',
-          'Turn on Erase labels and drag over a patch.',
-        ],
-      },
+      'Draw › Detail: Suggest lines along picture edges.',
+      'Find a suggestion that meets a drawn line at a shallow angle (draw one nearly along a picture edge if needed); tap it.',
+      'Also try Fit each line I draw to the picture edge, and Tap a color area to outline it.',
     ],
     expect:
-      'Numbers appear one at a time (A2 only after A1 is placed). Hovering or holding a section chip lights its patches; hovering a number lights that patch. The status says whether each section sews, whether painted ones sew in some order, and how they join; a patch that can’t be sewn next is outlined red. On a big design the suggestion gives up with a message and offers Grow sections.',
-    last: '"hovering/long-pressing a section picker button should highlight the patches of that section. hovering over a sewing number should highlight that section’s sewing number"',
-    to: '/',
-  },
-  {
-    id: 'TC-410',
-    group: G.fpp056,
-    text: 'Given an FPP block with a picture, when you open Color, then it paints as other blocks do: Paint, Spray and Eyedropper, with colors and fabrics from the palette tray, plus chips of colors from the picture.',
-    steps: [
-      'Color: Pick colors from the picture; Fill every patch from the picture.',
-      'Pick a chip and drag over patches with Paint; Spray a patch; Eyedropper a patch.',
-      'Pick a fabric in the palette tray below and paint a patch with it.',
-      'Remove a chip with ×. Change Patch color opacity and Picture opacity; turn Section labels off.',
-      'Draw › Picture with a mask: pick the hidden part’s color from the swatch.',
-    ],
-    expect:
-      'Chips show a large swatch, the code and its patch count; picking one selects it in the tray too. × takes the color off its patches. The status lists each color’s and fabric’s patches and area. The mask color opens the same picker as the overlay tint. The Draw tab’s steps show no colors.',
-    last: '"we need to use the same general color system for fpp blocks as we do elsewhere since we\'ll need to support painting from palettes"',
-    to: '/',
-  },
-  {
-    id: 'TC-419',
-    group: G.fpp056,
-    text: 'Given an FPP block with lines that bend slightly, when you turn on Show almost-straight lines, then each slight bend is marked in orange with a count, and Straighten clears them.',
-    steps: [
-      'Import the converted prototype block; Draw › Detail; turn on Show almost-straight lines.',
-      'Straighten (T) the triangle’s right side: tap its top piece, then its bottom piece.',
-    ],
-    expect:
-      'Orange lines and rings at each bend (4 on the prototype block), the count under the switch; after straightening, the side’s marks go and the count drops. Straight lines and corners are never marked.',
-    last: '"let\'s also add an almost-straight-line detector/highlighter option"',
+      'Suggestions end on the first line they reach, and where one meets a line at a shallow angle it ends there instead of running along it. A suggestion that starts on a line isn’t offered. The other helpers work as before.',
+    last: '"the line suggestions don\'t seem to account for the existing lines sometimes. I tapped a line suggestion and it ran over top of an existing line. seems like it should cut off at the existing line?"',
     to: '/',
   },
   {
@@ -295,199 +235,6 @@ export const CHECKS: Check[] = [
     expect:
       'No more automatic “part 3 of 4” tiling: big templates print on sheets with the chosen aids and “join to pg N”, empty sheets left out. Choices and places are kept with your own block or quilt. On a library block the options still change the printout and the caption says they last until you close the app. An FPP block prints as before, its earlier choices and places kept. Data quilt instructions and EPP templates print big ones the same way. In the read-only tab the options change that tab’s printout only, nothing is saved, and the other tab is unchanged.',
     last: '"let\'s re-use the mutli-page tempalte handling that we built for FPP to work for other quilt types that tackle multi-page tempalte printing"',
-    to: '/',
-  },
-  {
-    id: 'TC-429',
-    group: G.fpp056,
-    text: 'Given an FPP section printed across sheets, when you look at its sheets, then each join is labelled with the page number it joins ("join to pg 12"), matching the footers, and no grid name like A1 or page number is printed in the sheet’s corner.',
-    steps: [
-      'Print the sectioned block on Letter; find sections X and Y (each on two sheets).',
-      'Turn Join labels (page numbers) off, then on again.',
-      'Look at the placing panel above each section’s sheets.',
-    ],
-    expect:
-      'Each edge with a neighbour says "join to pg N", and N is the neighbour’s footer page number. The sheet’s corner has no label (its number is in the footer). The panel names each sheet by page number. With the option off the join labels go.',
-    last: '"we\'re using A# to designate the pages that it covers. This feels overloaded / confusing given that we\'re also using A# for patch ordering within the A section. Can we use `pg #`" · "We don\'t need that top left page number since it\'s already present in the footer"',
-    to: '/',
-  },
-  {
-    id: 'TC-428',
-    group: G.fpp056,
-    text: 'Given an FPP block with a picture, when you open Color, then Colors from the picture is its own section right above the palette, with its chips, buttons and sliders.',
-    steps: ['Open the Color tab; open and close the Colors from the picture section; pick a chip.'],
-    expect:
-      'The section sits above the palette tray’s colors. Picking a chip selects that color for Paint and Spray.',
-    last: '"let\'s move the "colros from the picture" and associated buttons/sliders into a section right above palettes"',
-    to: '/',
-  },
-  {
-    id: 'TC-427',
-    group: G.fpp056,
-    text: 'Given an FPP picture with a mask, when the background is hidden, then the hidden part shows in the chosen mask color, whether or not Keep or Remove is picked.',
-    steps: [
-      'Draw › Picture: Remove the background (or paint with Remove); with Remove picked, set Hidden part shows as to a color.',
-      'Pick Move; tick Hide the background. Untick it, tick it again.',
-      'Go to Carve and back to Picture.',
-    ],
-    expect:
-      'The hidden part shows in the chosen color with Move picked too, never black; Hidden part shows as stays offered while the background is hidden.',
-    last: '"when I\'m not on keep/remove, the masked region only shows as black, not as the selected color."',
-    to: '/',
-  },
-  {
-    id: 'TC-426',
-    group: G.fpp056,
-    text: 'Given an FPP section bigger than a page, when you print the block, then it prints across sheets with the chosen aids; a panel in the preview (not a page, not printed, not numbered) places it on its sheets.',
-    steps: [
-      'Print the sectioned block on Letter (sections X and Y are wider than a page).',
-      'Change each Multi-page templates option: Overlap / Trim and butt, overlap, shading, trim lines, each mark kind, labels, scale square.',
-      'In the placing panel above each section’s sheets: drag; nudge; Center; Corner; Fewest sheets.',
-      'Check the page count and the footers; print (or print to PDF); reopen the Print tab.',
-    ],
-    expect:
-      'The options can be changed and sheets follow them. The placing panel looks like a panel, not a page; it isn’t counted (footers run 1 to N without it) and isn’t printed; no page map page prints. Choices and positions are still there after reopening.',
-    last: '"all of the multi-page template options are disabled so I can\'t change them" · "the overlapping tool shouldn\'t be styled to look like a page and it shouldn\'t increment the page enumeration" · "it also shouldn\'t be part of what prints" · "we still have the overlap view as a printed page. that should be removed"',
-    to: '/',
-  },
-  {
-    id: 'TC-424',
-    group: G.fpp056,
-    text: 'Given an FPP block, when you print it on its own, then it prints a title page, a yardage estimate, an assembly map and the section templates, with no rotary cutting chart.',
-    steps: [
-      'Open the sectioned block; Print tab; look at the parts offered and the pages.',
-      'Look at the assembly map and the template pages’ packing.',
-    ],
-    expect:
-      'Parts: Title page, Yardage estimate, Assembly map, Templates (no rotary chart). The yardage has no backing or binding rows. The map shows each section tinted and lettered with the join order under it. Templates run A to Z, small ones beside big ones, never overlapping.',
-    last: '"let\'s skip a rotary cutting chart alltogether but let\'still do a yardage guide and show an assembly map before we have the templates pages"',
-    to: '/',
-  },
-  {
-    id: 'TC-423',
-    group: G.fpp056,
-    text: 'Given an FPP block’s section templates, when they print, then each patch label stays inside its own patch (turned along long thin ones) and no caption runs off the page.',
-    steps: ['Print the sectioned block’s templates; look at sections with slivers (A, U).'],
-    expect:
-      'Labels never cross into a neighbouring patch; slivers’ labels lie along them, smaller when they must be. Captions under templates near the right edge stay on the page.',
-    last: '"we need to make sure the labels of these sewing templates don\'t overlap their neighbors ... and we need to make sure they don\'t run off the edge of the page, either"',
-    to: '/',
-  },
-  {
-    id: 'TC-422',
-    group: G.fpp056,
-    text: 'Given an FPP block, when you print it on its own with Title page ticked, then the first page is a title page like a quilt’s: picture, title, author, size, without patch labels or fabrics.',
-    steps: ['Open an FPP block; Print tab; tick Title page (the block page’s place).'],
-    expect:
-      'The first page shows the block’s colored picture, its title large under it, “By …”, the scale and finished size, credits and notes; no patch letters, no fabric list. A standard block still prints its block page.',
-    last: '"FPP blocks need a title page that\'s produced when they\'re printed stand-alone. the title page should skip the patch labels and fabric for the block."',
-    to: '/',
-  },
-  {
-    id: 'TC-421',
-    group: G.fpp056,
-    text: 'Given an FPP block with sections, when you print its templates, then each section prints as one template with its patches together and the seam allowance round the outside only.',
-    steps: [
-      'Open the sectioned block; Print tab; Templates on.',
-      'Look at a section’s template; try Mirror templates and Tint by fabric.',
-      'Put the block in a quilt and print the quilt’s templates.',
-    ],
-    expect:
-      'One template per section, its patches labelled (U1, U2…) with the seams between them drawn, the sewing line round the section and the cutting line a seam allowance outside it, none inside. The key labels each patch. In a quilt, the note says how many to make.',
-    last: '"for FPP templates, all patches in a section print together. no seam allowance is present between them but we do have SA around the outside of the section."',
-    to: '/',
-  },
-  {
-    id: 'TC-420',
-    group: G.fpp056,
-    text: 'Given a line drawn in pieces that bend slightly, when you pick Straighten and tap one piece then another along it, then they become one straight line, its marks go, and no labels are lost.',
-    steps: [
-      'Open the block with sections (cropped (2)); Draw › Detail; pick Straighten (the marks turn on).',
-      'Tap the piece between V and U11, then the next piece along towards the edge.',
-      'Tap a piece, then a line off to the side (not along it). Undo.',
-    ],
-    expect:
-      'The seam becomes one straight line; its orange mark goes; every patch keeps its label. A line off to the side: a message, nothing changes.',
-    last: '"it doesn\'t seem to cause the almost-straight lines to become unhighlighted. it also seems to cause random patches to become unlabeled"',
-    to: '/',
-  },
-  {
-    id: 'TC-417',
-    group: G.fpp056,
-    text: 'Given sections that can’t all be joined, when you stop labelling, then the app offers a split that lets them join or clears some pairs (later letters move up), and looks again after each.',
-    steps: [
-      'Import 2025-08-17 04.10.48-cropped(4).rrqbl; Draw › Sections; wait a moment.',
-      'Show the offer, then Split; repeat while offers come.',
-    ],
-    expect:
-      'Offers come one after another (on cropped(4): E after E2, then L after L6, then K after K2) and the status ends with the join order, letters going past Z as AA, long groups as ranges.',
-    last: '"can\'t it see if a split improves the situation? to decide if it should offer one"',
-    to: '/',
-  },
-  {
-    id: 'TC-415',
-    group: G.fpp056,
-    text: 'Given an FPP block whose straight-looking line bends slightly, or whose sections can’t all be joined, when you open Sections, then each message has Show, the bend has Straighten, and the join message names the pairs.',
-    steps: [
-      'Import 2025-08-17 04.10.48-cropped(2).rrqbl; Draw › Sections.',
-      'Show the bend message; Straighten; check the patches are unchanged.',
-      'Show the join message; read the pairs it names.',
-      'Clear some sections; Seam hypergraph; Use it.',
-    ],
-    expect:
-      'Show rings the bent points; Straighten removes the message without adding patches. The join message names pairs (DE, JK, …) and Show draws their shared seams in red. Seam hypergraph proposes sections for the open patches only, whatever the kept sections are.',
-    last: '"any messages that are produced there need to be accompanied by a button to highlight the issue"',
-    to: '/',
-  },
-  {
-    id: 'TC-414',
-    group: G.fpp056,
-    text: 'Given an FPP block with some sections labelled, when you press Seam hypergraph or Grow sections, then a proposal for the unlabelled patches shows and is applied only on Use it.',
-    steps: [
-      'Label a few sections by hand, leaving patches without labels.',
-      'Press Grow sections; press Another; press Cancel.',
-      'Press Seam hypergraph; then Grow sections again and Use it.',
-    ],
-    expect:
-      'Your labels stay as they are; the proposal shows faded on the unlabelled patches, lettered after yours, with a bar saying how many sections. Cancel leaves everything as it was. Use it adds the proposed sections after yours (one undo step).',
-    last: '"let\'s move the seam hypergraph and grow sections into buttons. and they should work only on the unset patches. they should still show a proposal that has to be accepted before it is applied."',
-    to: '/',
-  },
-  {
-    id: 'TC-413',
-    group: G.fpp056,
-    text: 'Given an FPP block with a Y junction (three seams meeting, none straight on), when the Sections step finds no suggestion, then Show them circles the junctions and outlines their patches.',
-    steps: [
-      'Import the converted prototype block (or draw a Tumbling Block); Sections; press Seam hypergraph.',
-      'Read the status; press Show them, then Hide them.',
-    ],
-    expect:
-      'The status counts the points that need a set-in seam. Show them rings each in red and outlines the patches round them; Hide them clears it. The search answers at once instead of giving up.',
-    last: '"can these patches be highlighted based on a button press in that message?"',
-    to: '/',
-  },
-  {
-    id: 'TC-412',
-    group: G.fpp056,
-    text: 'Given the Sections step, when you place a sewing number and undo, then the number picked goes back with it.',
-    steps: ['Pick section A; tap a patch to place A1.', 'Undo (Ctrl+Z), then Redo (Ctrl+Shift+Z).'],
-    expect:
-      'Undo takes A1 off and A1 is picked again (no A2 button); Redo puts A1 back with A2 picked.',
-    last: '"if I place B1 on the board, while undo does remove b1, it doesn\'t move the selection back to b1, getting rid of the b2 button"',
-    to: '/',
-  },
-  {
-    id: 'TC-411',
-    group: G.fpp056,
-    text: 'Given an FPP block with seams and a picture, when you choose Copy in another shape, then you can move and scale it on the new shape before it is trimmed.',
-    steps: [
-      'Sketchbook: the FPP block’s menu › Copy in another shape…; pick Hexagon.',
-      'Drag the block in the preview; scale it with the slider and the mouse wheel; Center puts it back.',
-      'Make the copy; look at Draw and Color.',
-    ],
-    expect:
-      'The preview shows the block, its picture and the new outline, with what will be trimmed dimmed. The copy matches the preview: nothing stretched, the picture still lines up with the seams, colors and sections kept where their patches survive, and the old edge a seam where it falls inside.',
-    last: '"let\'s have that tool let you re-position and scale everything before the extra is trimmed"',
     to: '/',
   },
   {

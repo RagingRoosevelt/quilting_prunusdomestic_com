@@ -3,7 +3,7 @@ import type { Pt } from '@/model/fpp/sew';
 import { inPoly } from '@/model/fpp/geom';
 import { colorAt, edgeNear, houghSegments, workImage, type Mapping } from '@/model/fpp/picture';
 import { carveSuggestions } from '@/model/fpp/carve';
-import { edgeLines, fitToEdge, outlineArea } from '@/model/fpp/detail';
+import { edgeLines, fitToEdge, outlineArea, stopAlongside } from '@/model/fpp/detail';
 import { sides } from '@/model/fpp/geom';
 
 // 200 px picture over a 10 in block: a red triangle with a blue rectangle in it, on cream.
@@ -46,6 +46,23 @@ describe('FPP picture helpers (spec 056)', () => {
     // The rectangle's two sides and top, the triangle's sides and base: one line each.
     const vertical = lines.filter((l) => Math.abs(l.dir[0]) < 0.1);
     expect(vertical.map((l) => Math.round(l.mid[0] * 20)).sort((a, b) => a - b)).toEqual([82, 118]);
+  });
+  it('stops a suggested line where it meets a drawn line at a shallow angle (TC-406)', () => {
+    // A level line at y = 4; the suggestion climbs 1 in 10 from (8, 3) and crosses it at x = -2.
+    const drawn: [Pt, Pt][] = [
+      [
+        [-10, 4],
+        [10, 4],
+      ],
+    ];
+    // Shallow: within reach of the line from about x = 0 on, so it ends on the line there.
+    const end = stopAlongside(drawn, [8, 3], [-2, 4], 0.2)!;
+    expect(end[0]).toBeGreaterThan(-0.5);
+    expect(end[1]).toBe(4);
+    // Steep: straight up to the line, its exact crossing.
+    expect(stopAlongside(drawn, [8, 3], [8, 4], 0.2)).toEqual([8, 4]);
+    // Starting on a line: no suggestion.
+    expect(stopAlongside(drawn, [5, 4], [5, 9], 0.2)).toBeNull();
   });
   it('carves the triangle’s sides off first', () => {
     const r = carveSuggestions([{ key: 'all', poly: outline }], sides(outline), w, m, [10, 10], {

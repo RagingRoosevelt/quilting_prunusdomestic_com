@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fewestSheets, joinMarks, posterGrid } from '@/model/print/poster';
+import { centredOffset, fewestSheets, joinMarks, posterGrid } from '@/model/print/poster';
 import type { Pt } from '@/model/geometry/path';
 
 const rect = (w: number, h: number): Pt[] => [
@@ -36,6 +36,13 @@ describe('poster printing (spec 059)', () => {
     expect(posterGrid(poly, 7.4, 9, [7.5, 10], 'trim', 0, [1, 0]).sheets).toHaveLength(2);
     const off = fewestSheets(poly, 7.4, 9, [7.5, 10], 'trim', 0);
     expect(posterGrid(poly, 7.4, 9, [7.5, 10], 'trim', 0, off).sheets).toHaveLength(1);
+  });
+  it('centers a template on the fewest rows and columns it needs from the corner', () => {
+    // 12 × 8 on 7.5 × 10 overlapping ½: two columns (14.5 wide), one row (10 high).
+    const off = centredOffset(rect(12, 8), 12, 8, [7.5, 10], 'overlap', 0.5);
+    expect(off[0]).toBeCloseTo(1.25);
+    expect(off[1]).toBeCloseTo(1);
+    expect(posterGrid(rect(12, 8), 12, 8, [7.5, 10], 'overlap', 0.5, off).sheets).toHaveLength(2);
   });
   it('puts registration marks on the joins, off the template’s lines', () => {
     const poly = rect(12, 8);

@@ -1,7 +1,7 @@
 <template>
   <!-- Copy an FPP block in another shape (spec 056 FR-007): pick the shape, then move and scale the
        block (seams, picture) on it before what falls outside is trimmed. -->
-  <q-dialog v-model="open">
+  <q-dialog v-model="open" @show="cv?.focus()">
     <q-card style="width: 420px; max-width: 95vw">
       <DialogClose />
       <q-card-section class="text-h6">Copy in another shape</q-card-section>
@@ -12,7 +12,9 @@
           class="preview"
           :width="PX"
           :height="PX"
-          aria-label="Drag to move the block on the new shape; scroll to scale it"
+          tabindex="0"
+          aria-label="Drag or use the arrow keys to move the block on the new shape; scroll to scale it"
+          @keydown="key"
           @pointerdown="down"
           @pointermove="move"
           @pointerup="up"
@@ -34,7 +36,8 @@
           >
         </label>
         <div class="text-caption text-grey-7">
-          Drag the block to move it. What falls outside the new shape is trimmed.
+          Drag the block, or nudge it with the arrow keys (Shift for bigger steps), to move it. What
+          falls outside the new shape is trimmed.
         </div>
       </q-card-section>
       <q-card-actions align="right">
@@ -126,6 +129,21 @@ function move(e: PointerEvent) {
   };
 }
 const up = () => (drag = null);
+const ARROWS: Record<string, Pt> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+/** Arrow keys nudge the block 1% of its size (10% with Shift). */
+function key(e: KeyboardEvent) {
+  const d = ARROWS[e.key];
+  if (!d) return;
+  e.preventDefault();
+  const step = (Math.max(...from.value) * place.value.s * (e.shiftKey ? 10 : 1)) / 100;
+  const { s, t } = place.value;
+  place.value = { s, t: [t[0] + d[0] * step, t[1] + d[1] * step] };
+}
 function ok() {
   emit('ok', shapeOf(shape.value), place.value);
   open.value = false;
@@ -202,5 +220,9 @@ defineExpose({ show });
   border-radius: 6px;
   touch-action: none;
   cursor: grab;
+}
+.preview:focus-visible {
+  outline: 2px solid var(--q-primary);
+  outline-offset: 2px;
 }
 </style>

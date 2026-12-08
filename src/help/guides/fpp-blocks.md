@@ -36,10 +36,13 @@ picture leave the hidden part out.
 color, working in from the outside. Tap a dashed cut on the block (or its button) to add it.
 **Color range** sets how different a color can be and still count as the same, and **Purity**
 how much of each strip along a cut must be that color. Patches already one color get a tick.
+Start from the outside and remove big chunks of solid color first, ideally with lines that run
+from one edge of the block to the other.
 
-**Detail**. Pick a helper for the finer lines:
+**Detail**. Here you refine the actual shapes of the design. Check the **Sections** step now and
+then to see that the design can still be pieced. Pick a helper for the finer lines:
 
-- **Suggest lines along picture edges** offers straight edges found in the picture. Tap one to add it.
+- **Suggest lines along picture edges** offers straight edges found in the picture. Tap one to add it. A suggestion stops where it meets a line you've drawn.
 - **Fit each line I draw to the picture edge** moves a rough line onto the edge it follows.
 - **Tap a color area to outline it** draws straight lines round the area you tap.
 

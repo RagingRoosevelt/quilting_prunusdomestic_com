@@ -153,6 +153,20 @@ does, with these changes:
   which is outside the constitution's offline rule (Principle II allows only library repositories
   and gists). Either amend the constitution for this, or put them in the offline download.
 
+### Session 2026-12-08 (owner's test round)
+
+- Carve and Detail say what each is for: Carve works in from the outside, cutting away big areas of
+  one solid color, ideally edge to edge; Detail refines the actual shapes, checking the Sections
+  step now and then that the design can still be pieced (owner's note after TC-404).
+- A suggested picture-edge line stops where it first runs alongside a drawn line (meeting it at a
+  shallow angle) instead of running over it (TC-406: "seems like it should cut off at the existing
+  line?"); `stopAlongside` in `model/fpp/detail.ts`.
+- A quilt with FPP blocks: their fabric counts in the yardage estimate, but their patches are left
+  out of the rotary cutting chart, since that cutting happens as each piece is sewn (owner's note
+  after TC-422). `Piece.fpp` from `quiltPieces`.
+- Copy in another shape: the arrow keys nudge the block on the new shape (1% of its size, Shift
+  10%) (owner's note after TC-411).
+
 ## Today
 
 - The format has `block.foundation.sections` (ordered patch ids, `needsReview`), kept in step with

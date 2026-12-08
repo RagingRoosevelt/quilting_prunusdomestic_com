@@ -25,6 +25,24 @@ export function extendBoth(drawn: Seg[], a: Pt, b: Pt): Seg | null {
   return p && q ? [p, q] : null;
 }
 
+/**
+ * A line from `mid` to `end` stopped where it first runs within `tol` of a drawn line (meeting one
+ * at a shallow angle, it would otherwise run on along it): it ends on that line there. A steep
+ * crossing keeps its exact end. Null when `mid` itself is on a line.
+ */
+export function stopAlongside(drawn: Seg[], mid: Pt, end: Pt, tol: number): Pt | null {
+  if (nearestOn(drawn, mid, tol)) return null;
+  const L = dist(mid, end);
+  const n = Math.ceil(L / (tol / 2));
+  for (let k = 1; k < n; k++) {
+    const p = lerp(mid, end, k / n);
+    const q = nearestOn(drawn, p, tol);
+    // Within 2 tol of the end: the line it ends on, crossed steeply enough.
+    if (q) return dist(p, end) < 2 * tol ? end : q;
+  }
+  return end;
+}
+
 export interface EdgeLine {
   seg: Seg;
   /** The picture edge's length (image px). */
@@ -53,8 +71,11 @@ export function edgeLines(
     const mid = lerp(a, b, 0.5);
     if (!inPoly(outline, mid)) continue;
     if ([a, mid, b].every((q) => nearestOn(drawn, q, tol))) continue;
-    const seg = extendBoth(drawn, a, b);
-    if (!seg) continue;
+    const run = extendBoth(drawn, a, b);
+    if (!run) continue;
+    const ends = run.map((e) => stopAlongside(drawn, mid, e, tol));
+    if (!ends[0] || !ends[1]) continue;
+    const seg: Seg = [ends[0], ends[1]];
     if ([0.25, 0.5, 0.75].every((t) => nearestOn(drawn, lerp(seg[0], seg[1], t), tol))) continue;
     const dir = unit(sub(b, a))!;
     // The same picture edge found again a degree or two off: same direction, same place.
