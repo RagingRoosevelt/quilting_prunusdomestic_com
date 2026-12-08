@@ -121,6 +121,6 @@ the stated requirement. Tauri gets there in weeks and keeps every later step ope
 
 - Tauri shell in Docker (Debian, WebKitGTK) opening and saving a `.rrq` through native dialogs; check
   3D EPP (WebGL) and FPP background removal (onnxruntime WASM) in WebKitGTK.
-- `rrq-core` with types generated from `rrq.v15.json` (via `typify`), parsing every
+- `rrq-core` with types generated from the newest `rrq.vN.json` (v14 is published; the branch's v15 schema needs `npm run schema`) (via `typify`), parsing every
   `test/fixtures/formats/` sample, built to WASM and called from a Vitest spec.
 - Port `model/layout/clip.ts` to Rust/WASM and time it against TS on the Extremes dev page.
