@@ -70,7 +70,7 @@ own sections, as the main drawing does.
 | `view.pictureOpacity` | `0.5` | Every step. |
 | `view.patchOpacity` | `1` | Colour tab. |
 | `snap.nodes/grid/lines/align/hv/angle/edge` | on 14 / off 10 / on 10 / on 8 / on 8 / on 4° / on 8 | `{ on, g }`, g in screen px (degrees for angle). |
-| `snap.step`, `snap.gridIn`, `snap.rings` | 15°, 0.5 in, false | |
+| `snap.step`, `snap.gridMode`, `snap.gridIn`, `snap.divisions`, `snap.perSide` | 15°, divisions, 0.5 in, 3 × 3, 4 | gravity rings removed (owner, 2026-12-08) |
 | `runOn` | `true` | Drawn lines run on to the next line. |
 | `carve` | `{ on: true, tol: 40, purity: 90 }` | |
 | `detail` | `{ mode: 'hough', band: 10, tol: 40, simp: 4 }` | |

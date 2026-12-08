@@ -30,7 +30,6 @@ export interface FppPrefs {
     divisions: [number, number];
     /** Shaped blocks: a triangle grid, each side cut into this many steps. */
     perSide: number;
-    rings: boolean;
   };
   /** Drawn lines run on to the next line at each free end. */
   runOn: boolean;
@@ -65,7 +64,6 @@ export const FPP_DEFAULTS: FppPrefs = {
     gridIn: 0.5,
     divisions: [3, 3],
     perSide: 4,
-    rings: false,
   },
   runOn: true,
   carve: { on: true, tol: 40, purity: 90 },
@@ -122,7 +120,6 @@ export function fppPrefs(raw: unknown): FppPrefs {
     Math.round(num(dv[i], D.snap.divisions[i]!, FPP_RANGES.divisions)),
   ) as [number, number];
   snap.perSide = Math.round(num(s.perSide, D.snap.perSide, FPP_RANGES.perSide));
-  snap.rings = bool(s.rings, D.snap.rings);
   return {
     view: {
       picture: bool(v.picture, D.view.picture),

@@ -93,7 +93,7 @@ export const CHECKS: Check[] = [
       {
         case: 'FPP',
         steps: [
-          'Open an FPP block › Draw › Carve; open Snapping in the sidebar.',
+          'Open an FPP block › Draw › Carve; open Snapping in the sidebar: Nodes, then a Grid subsection and a Guides subsection (lines, in line, level or plumb, angle, picture edges), each folding; no gravity rings switch.',
           'Grid points: Divisions, Across 3, Down 3 at first. Draw a line from near a dot.',
           'Set Across 6; then switch to Step and change the spacing; then turn Grid points off.',
           'Look in Detail too, and in Picture and Sections (no dots there).',
@@ -116,7 +116,7 @@ export const CHECKS: Check[] = [
     ],
     expect:
       'FPP: dots inside the block at the divisions (a shaped block: faint triangle-grid lines through its corners instead, Grid steps per side in place of Step / Divisions, lines end on the crossings), the line ends on a dot ("Snapped: grid"), 6 across moves them; Step spaces them by the step; off, no dots and no pull. Standard: a new block starts on Divisions; an older one keeps Step.',
-    last: '"I have a diamond FPP block but I\'m getting a weird rectangular snapping grid" · "let\'s add snapping points to the FPP carve/detail editor like we have in the block editor.  let\'s also change the default snap type for both interfaces to divisions instead of step"',
+    last: '"let\'s remove the "show gravity rings"" · "let\'s put grid points into it\'s own subsection, onto lines, in line with other lines, level or plumb, line angle, picture edges should also be in a subsection" · "I have a diamond FPP block but I\'m getting a weird rectangular snapping grid" · "let\'s add snapping points to the FPP carve/detail editor like we have in the block editor.  let\'s also change the default snap type for both interfaces to divisions instead of step"',
     to: '/',
   },
 ];

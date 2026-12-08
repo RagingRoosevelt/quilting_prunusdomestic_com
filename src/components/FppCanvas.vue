@@ -832,17 +832,6 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
       ctx.stroke();
       lines.unshift({ text: `Snapped: ${sh.s.kind}`, color: KIND_COLOR(sh.s.kind) });
     }
-    if (pr.snap.rings)
-      for (const kind of ['nodes', 'grid', 'lines', 'align', 'hv', 'edge'] as const)
-        if (pr.snap[kind].on) {
-          ctx.beginPath();
-          ctx.arc(sh.raw[0], sh.raw[1], px(pr.snap[kind].g), 0, Math.PI * 2);
-          ctx.lineWidth = onePx;
-          ctx.setLineDash([3 * onePx, 3 * onePx]);
-          ctx.strokeStyle = '#888';
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
   }
   readout.value = lines;
 

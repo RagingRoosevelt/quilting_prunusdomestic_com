@@ -314,95 +314,99 @@
       </div>
       <q-expansion-item dense label="Snapping" header-class="text-subtitle2">
         <div class="column q-py-sm" style="gap: 2px">
-          <template v-for="k in SNAPS" :key="k.k">
-            <q-toggle
-              :model-value="prefs.snap[k.k].on"
-              dense
-              :label="k.name"
-              @update:model-value="(v) => setSnap(k.k, { on: v })"
-            />
-            <SliderRow
-              v-if="prefs.snap[k.k].on"
-              class="q-pl-lg"
-              label=""
-              :value="prefs.snap[k.k].g"
-              :min="k.k === 'angle' ? 1 : 2"
-              :max="k.k === 'angle' ? 22 : 60"
-              :format="k.k === 'angle' ? (v: number) => `±${v}°` : (v: number) => `${v} px`"
-              @set="(v) => setSnap(k.k, { g: v })"
-            />
-            <q-select
-              v-if="k.k === 'angle' && prefs.snap.angle.on"
-              :model-value="prefs.snap.step"
-              dense
-              outlined
-              emit-value
-              map-options
-              class="q-pl-lg"
-              :options="STEP_OPTIONS"
-              @update:model-value="(v) => setSnapExtra({ step: v })"
-            />
-            <!-- A shaped block: the block editor's triangle grid. -->
-            <q-input
-              v-if="k.k === 'grid' && fpp.lattice.value"
-              :model-value="prefs.snap.perSide"
-              dense
-              outlined
-              type="number"
-              min="1"
-              class="q-pl-lg"
-              label="Grid steps per side"
-              hint="A triangle grid; each side is cut into this many steps."
-              @update:model-value="setPerSide"
-            />
-            <template v-else-if="k.k === 'grid'">
-              <!-- As the block editor's grid: a step, or the block cut into divisions; shown with
-                   grid points off too, as there. -->
-              <q-btn-toggle
-                :model-value="prefs.snap.gridMode"
+          <!-- Nodes, then the grid and the guides each in a subsection of their own. -->
+          <component
+            :is="g.label ? FieldGroup : 'div'"
+            v-for="g in SNAP_GROUPS"
+            :key="g.label"
+            v-bind="g.label ? { label: g.label, collapsible: true } : {}"
+            class="column"
+            style="gap: 2px"
+          >
+            <template v-for="k in g.kinds" :key="k.k">
+              <q-toggle
+                :model-value="prefs.snap[k.k].on"
                 dense
-                no-caps
-                spread
-                class="q-ml-lg"
-                :options="[
-                  { label: 'Step', value: 'step' },
-                  { label: 'Divisions', value: 'divisions' },
-                ]"
-                @update:model-value="(m) => setSnapExtra({ gridMode: m })"
+                :label="k.name"
+                @update:model-value="(v) => setSnap(k.k, { on: v })"
               />
+              <SliderRow
+                v-if="prefs.snap[k.k].on"
+                class="q-pl-lg"
+                label=""
+                :value="prefs.snap[k.k].g"
+                :min="k.k === 'angle' ? 1 : 2"
+                :max="k.k === 'angle' ? 22 : 60"
+                :format="k.k === 'angle' ? (v: number) => `±${v}°` : (v: number) => `${v} px`"
+                @set="(v) => setSnap(k.k, { g: v })"
+              />
+              <q-select
+                v-if="k.k === 'angle' && prefs.snap.angle.on"
+                :model-value="prefs.snap.step"
+                dense
+                outlined
+                emit-value
+                map-options
+                class="q-pl-lg"
+                :options="STEP_OPTIONS"
+                @update:model-value="(v) => setSnapExtra({ step: v })"
+              />
+              <!-- A shaped block: the block editor's triangle grid. -->
               <q-input
-                v-if="prefs.snap.gridMode === 'step'"
-                :model-value="prefs.snap.gridIn"
+                v-if="k.k === 'grid' && fpp.lattice.value"
+                :model-value="prefs.snap.perSide"
                 dense
                 outlined
                 type="number"
-                step="0.125"
+                min="1"
                 class="q-pl-lg"
-                :label="`Grid spacing (${units})`"
-                @update:model-value="(v) => Number(v) > 0 && setSnapExtra({ gridIn: Number(v) })"
+                label="Grid steps per side"
+                hint="A triangle grid; each side is cut into this many steps."
+                @update:model-value="setPerSide"
               />
-              <div v-else class="row no-wrap q-pl-lg" style="gap: 8px">
+              <template v-else-if="k.k === 'grid'">
+                <!-- As the block editor's grid: a step, or the block cut into divisions; shown with
+                   grid points off too, as there. -->
+                <q-btn-toggle
+                  :model-value="prefs.snap.gridMode"
+                  dense
+                  no-caps
+                  spread
+                  class="q-ml-lg"
+                  :options="[
+                    { label: 'Step', value: 'step' },
+                    { label: 'Divisions', value: 'divisions' },
+                  ]"
+                  @update:model-value="(m) => setSnapExtra({ gridMode: m })"
+                />
                 <q-input
-                  v-for="(lbl, i) in ['Across', 'Down']"
-                  :key="lbl"
-                  :model-value="prefs.snap.divisions[i]"
-                  class="col"
+                  v-if="prefs.snap.gridMode === 'step'"
+                  :model-value="prefs.snap.gridIn"
                   dense
                   outlined
                   type="number"
-                  min="1"
-                  :label="lbl"
-                  @update:model-value="(v) => setDivision(i, v)"
+                  step="0.125"
+                  class="q-pl-lg"
+                  :label="`Grid spacing (${units})`"
+                  @update:model-value="(v) => Number(v) > 0 && setSnapExtra({ gridIn: Number(v) })"
                 />
-              </div>
+                <div v-else class="row no-wrap q-pl-lg" style="gap: 8px">
+                  <q-input
+                    v-for="(lbl, i) in ['Across', 'Down']"
+                    :key="lbl"
+                    :model-value="prefs.snap.divisions[i]"
+                    class="col"
+                    dense
+                    outlined
+                    type="number"
+                    min="1"
+                    :label="lbl"
+                    @update:model-value="(v) => setDivision(i, v)"
+                  />
+                </div>
+              </template>
             </template>
-          </template>
-          <q-toggle
-            :model-value="prefs.snap.rings"
-            dense
-            label="Show gravity rings while dragging"
-            @update:model-value="(v) => setSnapExtra({ rings: v })"
-          />
+          </component>
           <div class="text-caption text-grey-7">
             Gravity is in screen pixels. Nodes win, then grid points, then two guides meeting, then
             the nearest guide or picture edge.
@@ -577,6 +581,7 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import SlidePicker from '@/components/SlidePicker.vue';
 import TintPicker from '@/components/TintPicker.vue';
 import SliderRow from '@/components/FppSliderRow.vue';
+import FieldGroup from '@/components/FieldGroup.vue';
 import type { Fpp } from '@/composables/fpp';
 import { useEditorStore, type FppStep } from '@/stores/editor';
 import type { Foundation, FppReference } from '@/model/schema/block';
@@ -657,14 +662,19 @@ const proposalText = computed(() => {
   const letters = n === 1 ? LETTERS[from] : `${LETTERS[from]} to ${LETTERS[from + n - 1]}`;
   return `Proposal: ${n} new section${n > 1 ? 's' : ''} (${letters}).`;
 });
-const SNAPS: { k: SnapKind; name: string }[] = [
-  { k: 'nodes', name: 'Nodes (corners, ends, crossings)' },
-  { k: 'grid', name: 'Grid points' },
-  { k: 'lines', name: 'Onto lines' },
-  { k: 'align', name: 'In line with other lines' },
-  { k: 'hv', name: 'Level or plumb with the nearest node' },
-  { k: 'angle', name: 'Line angle' },
-  { k: 'edge', name: 'Picture edges' },
+const SNAP_GROUPS: { label: string; kinds: { k: SnapKind; name: string }[] }[] = [
+  { label: '', kinds: [{ k: 'nodes', name: 'Nodes (corners, ends, crossings)' }] },
+  { label: 'Grid', kinds: [{ k: 'grid', name: 'Grid points' }] },
+  {
+    label: 'Guides',
+    kinds: [
+      { k: 'lines', name: 'Onto lines' },
+      { k: 'align', name: 'In line with other lines' },
+      { k: 'hv', name: 'Level or plumb with the nearest node' },
+      { k: 'angle', name: 'Line angle' },
+      { k: 'edge', name: 'Picture edges' },
+    ],
+  },
 ];
 const STEP_OPTIONS = [5, 15, 22.5, 30, 45, 90].map((a) => ({ value: a, label: `every ${a}°` }));
 
@@ -695,7 +705,6 @@ const setSnapExtra = (
     gridMode: 'step' | 'divisions';
     divisions: [number, number];
     perSide: number;
-    rings: boolean;
   }>,
 ) => props.fpp.setPrefs('snap', { ...prefs.value.snap, ...v });
 
