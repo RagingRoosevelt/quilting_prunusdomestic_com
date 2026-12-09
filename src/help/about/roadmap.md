@@ -49,3 +49,8 @@ isn't listed, see [Got an idea?](/help/about/got-an-idea).
 - Shrink a palette's fabric photos later to free space, and give a fabric a better photo.
 - Diamond Point quilts with 45° diamonds as well as 60° ones.
 - Techniques marked on the built-in blocks, so you can filter them by technique.
+
+## 0.17.0
+
+- Fussy cutting: move and turn a fabric inside a patch to choose which part of the print shows,
+  the same in every matching patch or in each on its own, with templates that show where to cut.
