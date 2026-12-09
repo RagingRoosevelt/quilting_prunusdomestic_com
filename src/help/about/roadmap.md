@@ -38,6 +38,13 @@ isn't listed, see [Got an idea?](/help/about/got-an-idea).
 
 ## 0.16.0
 
+- Color a patch quilt from a picture: square, hexagon, triangle and trapezoid grids take each
+  patch's color from the photo under it, as its average color or the nearest color, value or gray in
+  a palette.
+- Trapezoid blocks and Shaped Blocks quilts of trapezoids, at the angle you choose.
+
+## 0.17.0
+
 - Apply to Empty: set a block in, or color, only the spaces and pieces that are still empty.
 - Hints in a block's Details about which techniques may suit it, for the block's designer to tick.
 - Step by step instructions for making a quilt, built from its layout and blocks.
@@ -46,7 +53,7 @@ isn't listed, see [Got an idea?](/help/about/got-an-idea).
 - Re-color colorways in English paper piecing quilts: paint each piece and choose each placed
   rosette's coloring apart from the primary colorway.
 
-## 0.17.0
+## 0.18.0
 
 - Turn blocks before placing them: choose Rotate again and the block picker, and the blocks you
   set, turn with it.
