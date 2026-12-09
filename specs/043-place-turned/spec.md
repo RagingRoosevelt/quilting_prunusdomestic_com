@@ -1,6 +1,6 @@
 # Feature Specification: Place Blocks Turned
 
-**Feature Branch**: `TBD` (target 0.17.0; was 0.16.0, owner 2026-12-09: fussy cutting took 0.15.0; before that 0.15.0, owner 2026-12-08: custom layouts and pieced sashing took 0.14.0; before that 0.14.0, owner 2026-12-08: appliqué took 0.13.0; earlier 0.11.0)
+**Feature Branch**: `TBD` (target 0.18.0; was 0.17.0, owner 2026-12-09: picture coloring and trapezoid blocks took 0.16.0; before that 0.16.0, fussy cutting took 0.15.0; before that 0.15.0, owner 2026-12-08: custom layouts and pieced sashing took 0.14.0; before that 0.14.0, owner 2026-12-08: appliqué took 0.13.0; earlier 0.11.0)
 
 **Created**: 2026-10-22
 
