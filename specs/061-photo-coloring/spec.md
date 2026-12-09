@@ -9,7 +9,7 @@
 **Input**: Owner, 2026-12-08: "let's add a requirement: for "pixel"-like patch layouts (eg hex grid,
 square grid), for the color tab, let's add an option for matching palette colors to a source image
 (set colors to average color in region, nearest match from palette, nearest value match from
-palette, nearest greyscale match)".
+palette, nearest greyscale match)"; then "oh, triangle pixel grid, too".
 
 Related: spec 016 (layout engine: "One Patch and Photo Patchwork (one tessellating patch shape
 repeated)"), spec 018 (One Patch shipped, "no Photo Patchwork yet"), spec 001 (sampling a photo
@@ -18,13 +18,15 @@ spec 056 (FPP reference pictures: placing a picture by a frame, kept downscaled,
 
 ## Idea
 
-Patch layouts where every patch is one "pixel" of the quilt (a square grid, a hex grid, One Patch,
-Tumbling, other tessellations) can be colored from a picture: lay a photo over the quilt, and each
+Patch layouts where every patch is one "pixel" of the quilt (a square grid, a hex grid, a triangle
+grid, One Patch, Tumbling, other tessellations) can be colored from a picture: lay a photo over the quilt, and each
 patch takes a color worked out from the part of the picture under it. This is the "Photo
 Patchwork" spec 016 named and spec 018 left out.
 
 ## Requirements (to be refined with `/speckit-clarify`)
 
+- **FR-000**: Pixel-like layouts include at least the square grid, the hex grid and the triangle
+  grid (60° triangles, alternating up and down).
 - **FR-001**: In a pixel-like patch layout's Colors tab, **Color from a picture…** adds a source
   picture to the quilt and places it over the quilt (move, size, crop, as an FPP reference
   picture is placed).
