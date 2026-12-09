@@ -698,13 +698,13 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
         ctx.lineTo(...bb);
       }
       ctx.lineWidth = onePx;
-      ctx.strokeStyle = dark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.25)';
+      ctx.strokeStyle = dark ? 'rgba(255,255,255,0.2)' : 'rgba(0,0,0,0.15)';
       ctx.stroke();
       ctx.restore();
     } else if (s[0] / onePx >= 6 && s[1] / onePx >= 6) {
       ctx.save();
       ctx.clip(outline);
-      ctx.fillStyle = dark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.35)';
+      ctx.fillStyle = dark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.2)';
       const r = 1.5 * onePx;
       for (let x = o[0]; x <= o[0] + size[0] + 1e-9; x += s[0])
         for (let y = o[1]; y <= o[1] + size[1] + 1e-9; y += s[1])
