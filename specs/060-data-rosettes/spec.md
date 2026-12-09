@@ -1,6 +1,6 @@
 # Feature Specification: Data Rosettes
 
-**Feature Branch**: `TBD` (a future release, not yet picked)
+**Feature Branch**: `TBD` (target 0.17.0, owner 2026-12-09)
 
 **Created**: 2026-12-08
 
