@@ -1,6 +1,6 @@
 # Feature Specification: Custom Quilt Layouts
 
-**Feature Branch**: `TBD` (a future release, not yet picked)
+**Feature Branch**: `TBD` (target 0.14.0, owner 2026-12-08)
 
 **Created**: 2026-12-08
 
