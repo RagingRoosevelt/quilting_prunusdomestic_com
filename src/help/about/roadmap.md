@@ -21,8 +21,9 @@ isn't listed, see [Got an idea?](/help/about/got-an-idea).
 
 ## 0.13.0
 
-- Appliqué: draw appliqué blocks with shapes layered over a background, combine them with pieced
-  blocks, place appliqué motifs on a quilt, and print appliqué templates.
+- Appliqué: design appliqué stamps from layers of shapes, one color or fabric each, build stamps
+  from other stamps and repeat them around a circle or along a line, then apply them to any block
+  or straight onto a quilt, and print appliqué templates.
 
 ## 0.14.0
 
