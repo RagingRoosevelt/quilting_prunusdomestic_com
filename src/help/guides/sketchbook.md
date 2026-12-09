@@ -45,7 +45,7 @@ hexagons, each A to Z.
 See [Libraries](/help/guides/libraries) for tags, technique and construction.
 While a filter is on, blocks can't be moved.
 
-1. **New block** asks for a name and opens the block editor ([Drawing blocks](/help/guides/drawing-blocks)).
+1. **New block** asks for a name and opens the block editor ([Drawing blocks](/help/guides/drawing-blocks)). Foundation paper piecing blocks have their own **FPP** tab ([Foundation paper piecing](/help/guides/fpp-blocks)).
 2. **Import blocks** reads blocks from a `.rrqbl` file or from another project. Tick the ones to add.
 3. A block's **Actions** menu offers **Edit a copy**, **Preview**, **Open in block editor**, **Print**, **Details**, **Tags…**,
    **Export (.rrqbl)**, **Delete**, plus **Add to my library…** or **Sync to my library** for the My library

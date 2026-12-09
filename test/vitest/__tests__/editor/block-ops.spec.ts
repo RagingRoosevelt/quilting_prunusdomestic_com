@@ -17,7 +17,8 @@ import { createProject } from '@/model/new-project';
 describe('snapping', () => {
   const drawing = addLine({ nodes: [], segments: [] }, { x: 0, y: 0.5 }, { x: 1, y: 0.5 });
   const size = [10, 10] as const;
-  const s = defaultSnap('in');
+  // The ¼" step grid (new blocks start on Divisions).
+  const s = { ...defaultSnap('in'), mode: 'step' as const };
 
   it('prefers existing nodes, then the ¼" grid', () => {
     const n = snap([0.1, 5.1], drawing, size, s, reachOf(0.3));

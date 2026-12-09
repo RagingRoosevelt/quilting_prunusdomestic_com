@@ -10,26 +10,29 @@
       ]"
     />
     <div class="text-subtitle2">Mine</div>
-    <div v-if="!ro" class="stack">
-      <button class="card add" @click="newShapeItem">
-        <q-icon name="add" size="md" />
-        <div>New shape</div>
-      </button>
-      <button class="card add" @click="newRosetteItem">
-        <q-icon name="hive" size="md" />
-        <div>New rosette</div>
-      </button>
-      <button class="card add" @click="importFile">
-        <q-icon name="upload_file" size="md" />
-        <div>Import <span class="text-caption">.rrqepp</span></div>
-      </button>
-    </div>
     <!-- Mine, then each library in category sections, as the Blocks tab's library blocks. A block
          box, not a flex column: Firefox stretched the cards' grid rows to a two-column guess. -->
     <div>
       <template v-for="(g, k) in groups" :key="g.lib">
         <div v-if="k === 1" class="text-subtitle2 q-mt-md">Libraries</div>
         <BlockSections :sections="g.sections" :lib="`epp:${g.lib}`" :title="g.label">
+          <!-- New and Import stacked in the first card space, as the other tabs have them. -->
+          <template v-if="k === 0 && !ro" #lead>
+            <div class="stack">
+              <button class="card add" @click="newShapeItem">
+                <q-icon name="add" size="md" />
+                <div>New shape</div>
+              </button>
+              <button class="card add" @click="newRosetteItem">
+                <q-icon name="hive" size="md" />
+                <div>New rosette</div>
+              </button>
+              <button class="card add" @click="importFile">
+                <q-icon name="upload_file" size="md" />
+                <div>Import <span class="text-caption">.rrqepp</span></div>
+              </button>
+            </div>
+          </template>
           <template #default="{ block: x }">
             <div v-for="c in cardFor(x)" :key="c.id" class="card">
               <!-- A rosette with several colorings: its count chooses the one shown (and placed). -->
@@ -426,10 +429,13 @@ function remove(c: Card) {
 }
 .stack {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 8px;
+  /* A card's space: the row's height, at least a card's. */
+  min-height: 200px;
 }
 .stack .card.add {
+  flex: 1;
   flex-direction: row;
   justify-content: flex-start;
   gap: 8px;

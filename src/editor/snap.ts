@@ -19,7 +19,7 @@ export interface SnapSettings {
 }
 
 export const defaultSnap = (units: 'in' | 'cm', shape?: BlockShape): SnapSettings => ({
-  mode: 'step',
+  mode: 'divisions',
   step: units === 'cm' ? 0.5 : 0.25,
   divisions: [3, 3],
   perSide: shape === 'hexagon' ? 2 : 4,

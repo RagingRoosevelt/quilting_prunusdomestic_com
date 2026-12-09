@@ -2,7 +2,7 @@
 // public/demo/temperature.rrq, opened by /?open_demo=temperature.rrq. First written by a test, then
 // finished by the owner in the app (filler, borders and sashing colored, a fourth quilt; "I meant to
 // use that new temp demo"), so the file is the source now and this checks it: three data quilts over
-// 2027 with a year of entries from the built-in sample, and month pinwheels on simulated data.
+// 2027 with a year of entries from the built-in sample, all four shown on sample data.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { builtinItems } from '@/content/starter';
@@ -30,6 +30,8 @@ describe('temperature quilts demo', () => {
       expect(new Set(plan.places.map((p) => p.n)).size, q.notecard.name).toBe(numberCount(plan));
       expect(dataReport(q, blocks), q.notecard.name).toEqual([]);
     }
+    // All on sample data (owner, 2026-12-08), so moving a quilt to another year still fills it.
+    expect(project.quilts.map((q) => q.data!.show)).toEqual(Array(4).fill('simulation'));
     for (const q of project.quilts.slice(0, 3))
       expect(Object.keys(q.data!.entries), q.notecard.name).toHaveLength(365);
   });

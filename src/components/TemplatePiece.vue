@@ -15,6 +15,42 @@
       fill-rule="evenodd"
       stroke="none"
     />
+    <!-- An FPP section: each patch's fabric tint, the seams between them, each patch's label -->
+    <template v-if="piece.parts">
+      <template v-if="look.tint">
+        <path
+          v-for="(pt, i) in piece.parts.filter((x) => x.tint)"
+          :key="`t${i}`"
+          :d="path(pt.poly)"
+          :fill="pt.tint"
+          fill-opacity="0.25"
+          stroke="none"
+        />
+      </template>
+      <line
+        v-for="(s, i) in piece.inner ?? []"
+        :key="`s${i}`"
+        :x1="s[0][0]"
+        :y1="s[0][1]"
+        :x2="s[1][0]"
+        :y2="s[1][1]"
+        stroke="#000"
+        :stroke-width="look.stroke * 0.8"
+      />
+      <text
+        v-for="(pt, i) in piece.parts"
+        :key="`l${i}`"
+        :transform="`translate(${pt.p[0]} ${pt.p[1]}) rotate(${upright(pt.deg)})`"
+        :font-size="pt.size"
+        text-anchor="middle"
+        dominant-baseline="central"
+        font-weight="bold"
+        class="halo"
+        :stroke-width="pt.size * 0.22"
+      >
+        {{ pt.label }}
+      </text>
+    </template>
     <path
       :d="path(piece.cut)"
       fill="none"
@@ -183,6 +219,8 @@ const props = defineProps<{
   fmt?: (x: number) => string;
 }>();
 
+/** A turn kept readable: left to right or bottom to top (within a quarter turn of level). */
+const upright = (deg: number) => ((((deg + 90) % 180) + 180) % 180) - 90;
 const path = (poly: Pt[]) => (poly.length ? `M${poly.map((p) => p.join(' ')).join('L')}Z` : '');
 const dash = (k: number) => `${props.look.stroke * k} ${props.look.stroke * k}`;
 const bounds = computed(() => {

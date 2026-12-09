@@ -39,6 +39,9 @@ export interface Piece {
   /** A patch of a rosette in a block quilt (spec 027 FR-015): paper and fabric templates, never
    *  rotary cut. */
   epp?: boolean;
+  /** A patch of an FPP block in a quilt (spec 056): counted for yardage, never rotary cut (its
+   *  fabric is cut as each piece is sewn to the foundation). */
+  fpp?: boolean;
 }
 
 const isCurved = (path: readonly (readonly (string | number)[])[]) =>
@@ -140,6 +143,7 @@ export function quiltPieces(
       ...(window ? { shown: clipConvex(piece.poly.map(at), window) } : {}),
       ...(slotPoly && slot.kind === 'set' ? { setting: true } : {}),
       ...(block.rosette ? { epp: true } : {}),
+      ...(block.kind === 'seam' && block.fpp ? { fpp: true } : {}),
       curved: slotPoly ? isCurved(slot.cut ?? slot.outline) : piece.curved,
       marks: piece.marks.map((m) => ({ p: at(m.p), n: dir(m.n) })),
     }));
@@ -173,6 +177,19 @@ export interface PlacedPiece {
   fabrics: { n: number; name: string; css: string; pill?: string }[];
   /** EPP templates: fabric (with the EPP seam allowance) or paper; unset: the print settings. */
   epp?: boolean | undefined;
+  /** An FPP section's id (spec 056), for its poster printing settings. */
+  sectionId?: string;
+  /** An FPP section (spec 056): the seams between its patches, and each patch's label and outline. */
+  inner?: [Pt, Pt][];
+  /** `size`: the label's height to fit inside its patch, turned `deg`. */
+  parts?: {
+    label: string;
+    p: Pt;
+    size: number;
+    deg: number;
+    poly: Pt[];
+    tint?: string | undefined;
+  }[];
   x: number;
   y: number;
   w: number;

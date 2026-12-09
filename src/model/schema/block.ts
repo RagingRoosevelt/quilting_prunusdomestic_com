@@ -1,6 +1,6 @@
 import Type from 'typebox';
 import { Coloring } from './coloring';
-import { Id, ItemId, Path, Size, Vec2, itemBase } from './shared';
+import { Asset, Id, ItemId, Path, Size, Vec2, itemBase } from './shared';
 
 // Block geometry is normalized: 0…1 across the block's width and height.
 
@@ -44,10 +44,96 @@ export const Foundation = Type.Object({
   sections: Type.Array(
     Type.Object({
       id: Id,
+      /** Sewing order: the number of a patch is its position + 1. */
       patches: Type.Array(Id),
+      /** In the section without a sewing number yet (spec 056: painted on). */
+      painted: Type.Optional(Type.Array(Id)),
       needsReview: Type.Optional(Type.Boolean()),
     }),
   ),
+});
+
+/** A rectangle in block-normalized units (0…1 across the block), or source pixels for a crop. */
+export const FppFrame = Type.Object({
+  x: Type.Number(),
+  y: Type.Number(),
+  w: Type.Number({ exclusiveMinimum: 0 }),
+  h: Type.Number({ exclusiveMinimum: 0 }),
+});
+
+/**
+ * An FPP block's reference picture (spec 056): the kept (downscaled) copy, and the original file
+ * it came from. `frame` places the whole original on the block, so uploading the same file again at
+ * another resolution lands in the same place.
+ */
+export const FppReference = Type.Object({
+  image: Asset,
+  source: Type.Object({
+    name: Type.String({ maxLength: 255 }),
+    width: Type.Integer({ minimum: 1 }),
+    height: Type.Integer({ minimum: 1 }),
+  }),
+  frame: FppFrame,
+  /** The part of the original used, in its pixels; absent = all of it. */
+  crop: Type.Optional(FppFrame),
+  /**
+   * What of the picture to keep: an image whose transparency hides the background (from background
+   * removal and the mask brushes), stretched over the picture. Absent = all of it.
+   */
+  mask: Type.Optional(Asset),
+});
+
+/** Marks a foundation paper piecing block (spec 056). */
+/** A registration mark's kind (spec 059): printed on both sheets at a join, they line up. */
+export const PosterMark = Type.Union([
+  Type.Literal('crosshair'),
+  Type.Literal('diamond'),
+  Type.Literal('circle'),
+]);
+
+/**
+ * Printing a template bigger than a page across sheets (spec 059): how sheets join, which
+ * alignment aids print, and each template's place on its page grid. Kept with what is printed (a
+ * block or a quilt), so the next printout matches.
+ */
+export const PosterPrint = Type.Object({
+  /** Sheets overlap by `overlap` (project units), or are trimmed and butted edge to edge. */
+  join: Type.Union([Type.Literal('overlap'), Type.Literal('trim')]),
+  overlap: Type.Number({ minimum: 0, maximum: 5 }),
+  /** Shade the overlap on the sheet that goes on top. */
+  shade: Type.Boolean(),
+  /** Dashed lines where sheets are cut. */
+  trim: Type.Boolean(),
+  /** Registration marks at the joins, any of these kinds. */
+  marks: Type.Array(PosterMark, { maxItems: 3 }),
+  /** "join to pg N" at each edge with a neighbour. */
+  labels: Type.Boolean(),
+  /** A scale-check square on each sheet. */
+  scale: Type.Boolean(),
+  /** Each template's place on its page grid (by template: an FPP section's id, else its letter
+   *  and fabrics): its corner's offset into the first sheet. */
+  offsets: Type.Optional(
+    Type.Record(Type.String({ maxLength: 200 }), Type.Tuple([Type.Number(), Type.Number()]), {
+      maxProperties: 2000,
+    }),
+  ),
+});
+
+export const FppInfo = Type.Object({
+  reference: Type.Optional(FppReference),
+  /**
+   * Where a picture left out of a shared copy sat (no image, no file name): the original's pixel
+   * size and its `frame`. A picture of that size added again goes back there.
+   */
+  placed: Type.Optional(
+    Type.Object({
+      width: Type.Integer({ minimum: 1 }),
+      height: Type.Integer({ minimum: 1 }),
+      frame: FppFrame,
+    }),
+  ),
+  /** The block's color chips: project color ids, in order. */
+  palette: Type.Optional(Type.Array(ItemId, { maxItems: 64 })),
 });
 
 export const GridType = Type.Union([
@@ -82,6 +168,8 @@ export const DataVariant = Type.Object({
   drawing: Drawing,
   patches: Type.Array(Patch),
   unconnected: Type.Optional(Type.Array(Id)),
+  /** An FPP data block's sections for this drawing (spec 056). */
+  foundation: Type.Optional(Foundation),
 });
 
 /**
@@ -106,6 +194,10 @@ const blockBase = {
   /** A recoloring of a library block: the drawing is locked, only colorings change. */
   colorVariant: Type.Optional(Type.Boolean()),
   data: Type.Optional(DataBlockInfo),
+  /** A foundation paper piecing block (spec 056): only on seam blocks. */
+  fpp: Type.Optional(FppInfo),
+  /** Printing its templates bigger than a page across sheets (spec 059). */
+  poster: Type.Optional(PosterPrint),
   /** The rosette this hidden block is made from (spec 027 FR-015): rebuilt on every change. */
   rosette: Type.Optional(ItemId),
 };
@@ -156,3 +248,9 @@ export type SeamBlock = Extract<Block, { kind: 'seam' }>;
 export type DataBlockInfo = Type.Static<typeof DataBlockInfo>;
 export type DataVariant = Type.Static<typeof DataVariant>;
 export type DataKind = DataBlockInfo['kind'];
+export type Foundation = Type.Static<typeof Foundation>;
+export type FppInfo = Type.Static<typeof FppInfo>;
+export type FppReference = Type.Static<typeof FppReference>;
+export type FppFrame = Type.Static<typeof FppFrame>;
+export type PosterPrint = Type.Static<typeof PosterPrint>;
+export type PosterMark = Type.Static<typeof PosterMark>;

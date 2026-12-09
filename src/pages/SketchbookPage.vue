@@ -17,7 +17,8 @@
     <div class="row items-center no-wrap">
       <q-tabs v-model="tab" dense no-caps align="left" class="col proj-tabs">
         <q-tab name="quilts" :label="`Quilts (${quilts.length})`" />
-        <q-tab name="blocks" :label="`Blocks (${blocks.length})`" />
+        <q-tab name="blocks" :label="`Blocks (${blockCount.standard})`" />
+        <q-tab name="fpp" :label="`FPP (${blockCount.fpp})`" />
         <q-tab name="epp" :label="`EPP (${eppCount})`" />
         <q-tab name="colors" :label="`Palettes (${ownPalettes.length + pickedPalettes.length})`" />
         <q-tab name="details" label="Details" />
@@ -28,14 +29,18 @@
             ? 'guides/colors-and-palettes'
             : tab === 'epp'
               ? 'guides/epp-quilts'
-              : 'guides/sketchbook'
+              : tab === 'fpp'
+                ? 'guides/fpp-blocks'
+                : 'guides/sketchbook'
         "
         :label="
           tab === 'colors'
             ? 'Colors and palettes'
             : tab === 'epp'
               ? 'English paper piecing'
-              : 'The project sketchbook'
+              : tab === 'fpp'
+                ? 'Foundation paper piecing'
+                : 'The project sketchbook'
         "
       />
       <template v-if="!project.readOnly">
@@ -153,7 +158,8 @@
       </div>
     </div>
 
-    <template v-else-if="tab === 'blocks'">
+    <!-- Blocks and FPP blocks (spec 056): one list, each tab its own kind. -->
+    <template v-else-if="tab === 'blocks' || tab === 'fpp'">
       <div class="row no-wrap-md" style="gap: 16px">
         <!-- Filter sidebar, as on the Libraries page (no library management). Phones: flies over. -->
         <div
@@ -230,7 +236,7 @@
           <FilterCard :label="tocLabel">
             <nav class="toc column" aria-label="Contents">
               <a href="#" class="toc-lib" @click.prevent="jumpTo('my-blocks')"
-                >My blocks <span class="text-grey-6">{{ shownBlocks.length }}</span></a
+                >{{ myLabel }} <span class="text-grey-6">{{ shownBlocks.length }}</span></a
               >
               <template v-if="!settings.settings.hideLibraryBlocks">
                 <template v-for="g in libGroups" :key="g.lib">
@@ -255,12 +261,12 @@
           <div v-if="$q.screen.lt.md" class="row justify-end">
             <q-btn flat no-caps icon="filter_list" label="Filters" @click="toggleSide" />
           </div>
-          <div id="my-blocks" class="text-subtitle2 q-mb-sm anchor">My blocks</div>
+          <div id="my-blocks" class="text-subtitle2 q-mb-sm anchor">{{ myLabel }}</div>
           <div class="cards">
             <div v-if="!project.readOnly" class="stack">
               <button class="card add" @click="newBlockDialog">
                 <q-icon name="add" size="md" />
-                <div>New block</div>
+                <div>{{ tab === 'fpp' ? 'New FPP block' : 'New block' }}</div>
               </button>
               <button class="card add" @click="importBlocksFile">
                 <q-icon name="upload_file" size="md" />
@@ -367,6 +373,16 @@
                             <q-item-section avatar class="menu-icon"
                               ><q-icon name="content_copy" /></q-item-section
                             ><q-item-section>Edit a copy</q-item-section>
+                          </q-item>
+                          <q-item
+                            v-if="b.kind === 'seam' && b.fpp"
+                            v-close-popup
+                            clickable
+                            @click="copyInShape(b.id)"
+                          >
+                            <q-item-section avatar class="menu-icon"
+                              ><q-icon name="change_history" /></q-item-section
+                            ><q-item-section>Copy in another shape…</q-item-section>
                           </q-item>
                           <q-item v-close-popup clickable @click="startSwapColoring(b)">
                             <q-item-section avatar class="menu-icon"
@@ -1377,6 +1393,10 @@
     </q-dialog>
     <PaletteSwapDialog ref="swapDialog" />
     <NewBlockDialog ref="newBlockDlg" @create="createBlock" />
+    <FppReshapeDialog
+      ref="reshapeDlg"
+      @ok="(shape, place) => reshaping && void copyAs(reshaping, shape, place)"
+    />
 
     <q-dialog :model-value="!!saveColors" @update:model-value="saveColors = null">
       <q-card v-if="saveColors" style="width: 380px; max-width: 95vw">
@@ -1448,7 +1468,20 @@ import QuiltColorways from '@/components/QuiltColorways.vue';
 import FabricImportDialog from '@/components/FabricImportDialog.vue';
 import PaletteSwapDialog from '@/components/PaletteSwapDialog.vue';
 import NewBlockDialog from '@/components/NewBlockDialog.vue';
-import type { BlockShape } from '@/model/blocks/shape';
+import { useReferenceChoice, withoutReference } from '@/composables/fpp-share';
+import { absorbReference, embedReference } from '@/storage/fabric-files';
+import { type BlockShape } from '@/model/blocks/shape';
+import { applySeamEdit } from '@/model/blocks/edit';
+import {
+  cutToOutline,
+  outlineOf,
+  placePath,
+  placePoint,
+  shapedSize,
+  type Placement,
+  withOutline,
+} from '@/model/fpp/reshape';
+import FppReshapeDialog from '@/components/FppReshapeDialog.vue';
 import {
   fabricOpt,
   optStyle,
@@ -1486,7 +1519,7 @@ import { authorOf, effectiveLicense, licenseName, priorCredits } from '@/model/c
 import { newId } from '@/model/ids';
 import { variationName } from '@/model/new-quilt';
 import { describeSlot } from '@/model/plain';
-import type { Block, DataKind } from '@/model/schema/block';
+import type { Block, DataKind, SeamBlock } from '@/model/schema/block';
 import { saveBlockImage, saveQuiltImage } from '@/render/save-image';
 import { blockThumbnail, quiltThumbnail } from '@/render/thumbnail';
 import { is3d, isEpp } from '@/model/epp/quilt-ops';
@@ -1560,6 +1593,7 @@ import { absorbFabrics, absorbImages, embedFabrics } from '@/storage/fabric-file
 import EppItems from '@/components/EppItems.vue';
 import { importProjectQuilts } from '@/model/import-quilts';
 import { projectSeams } from '@/model/seams';
+import { isFpp } from '@/model/fpp/format';
 import {
   fabricToUnits,
   isLibraryItem,
@@ -1704,11 +1738,25 @@ const split = computed(() => {
       )
       .map((b) => b.source!.itemId),
   );
+  // The Blocks tab lists standard blocks, the FPP tab FPP blocks (spec 056).
+  const fppTab = tab.value === 'fpp';
   return splitItems(
-    own,
-    library.items.blocks.filter((b) => !linked.has(b.id)),
+    own.filter((b) => isFpp(b) === fppTab),
+    library.items.blocks.filter((b) => !linked.has(b.id) && isFpp(b) === fppTab),
   );
 });
+/** Own blocks of both kinds (standard and FPP). */
+const allMine = computed(() =>
+  project.doc!.project.blocks.filter(
+    (b) => !b.notecard.tags?.includes('system') && !isLibraryItem(b),
+  ),
+);
+/** For the tabs' counts. */
+const blockCount = computed(() => {
+  const fpp = allMine.value.filter(isFpp).length;
+  return { fpp, standard: allMine.value.length - fpp };
+});
+const myLabel = computed(() => (tab.value === 'fpp' ? 'My FPP blocks' : 'My blocks'));
 const blocks = computed(() => split.value.mine);
 const libBlocks = computed(() => split.value.library);
 /** Block filters, as on the Libraries page: categories (with subcategories), tags, styles, words,
@@ -2300,7 +2348,7 @@ const affected = computed((): Affected[] => {
     ...quilts.value
       .filter((q) => [...quiltColors(project.doc!, q)].some((id) => going.has(id)))
       .map((q) => ({ key: `q:${q.id}`, kind: 'quilt' as const, id: q.id, name: q.notecard.name })),
-    ...blocks.value.flatMap((b) => {
+    ...allMine.value.flatMap((b) => {
       const k = b.colorings.find((c) => hits(c.fills));
       return k
         ? [
@@ -2458,7 +2506,7 @@ async function editCopy(id: string) {
   const copy = produce(
     copyBlock(
       b,
-      blocks.value.map((x) => x.notecard.name),
+      allMine.value.map((x) => x.notecard.name),
       await askAuthor(),
       project.doc!.project.license,
     ),
@@ -2470,9 +2518,67 @@ async function editCopy(id: string) {
   void router.push(`/project/block/${copy.id}`);
 }
 
+/**
+ * An FPP block copied in another shape (spec 056 FR-007): the copy's seams stretched to it and cut
+ * to its outline; its sections kept where their patches survive, marked for review.
+ */
+function copyInShape(id: string) {
+  const b = blocks.value.find((x) => x.id === id);
+  if (b?.kind !== 'seam') return;
+  reshaping.value = b;
+  reshapeDlg.value?.show(b);
+}
+const reshapeDlg = ref<InstanceType<typeof FppReshapeDialog>>();
+const reshaping = ref<SeamBlock>();
+/** The copy: seams, patches (so colors and sections follow) and picture placed, then trimmed. */
+async function copyAs(b: SeamBlock, shape: BlockShape | undefined, place: Placement) {
+  const from = b.size;
+  const size = shapedSize(shape, from);
+  const at1 = (p: readonly [number, number]) => placePoint(p, from, size, place);
+  const made = produce(
+    copyBlock(
+      b,
+      allMine.value.map((x) => x.notecard.name),
+      await askAuthor(),
+      project.doc!.project.license,
+    ),
+    (c) => {
+      if (c.kind !== 'seam') return;
+      delete c.colorVariant;
+      c.size = size;
+      if (shape) c.shape = shape;
+      else delete c.shape;
+      c.drawing = castDraft(withOutline(c.drawing, outlineOf(b.shape), () => newId()));
+      for (const n of c.drawing.nodes) [n.x, n.y] = at1([n.x, n.y]);
+      for (const p of c.patches) p.path = castDraft(placePath(p.path, at1));
+      const r = c.fpp?.reference;
+      if (r) {
+        const [x, y] = at1([r.frame.x, r.frame.y]);
+        const [x2, y2] = at1([r.frame.x + r.frame.w, r.frame.y + r.frame.h]);
+        r.frame = { x, y, w: x2 - x, h: y2 - y };
+      }
+    },
+  );
+  if (made.kind !== 'seam') return;
+  const cut = cutToOutline(made.drawing, outlineOf(shape), () => newId());
+  const at = project.doc!.project.blocks.indexOf(b) + 1;
+  project.change((d) => {
+    const withCopy = produce(d, (x) => void x.project.blocks.splice(at, 0, castDraft(made)));
+    return applySeamEdit(withCopy, made.id, cut).doc;
+  });
+  editor.blockMode = 'draw';
+  void router.push(`/project/block/${made.id}`);
+}
+
 const newBlockDlg = ref<InstanceType<typeof NewBlockDialog>>();
+const askReference = useReferenceChoice();
 function newBlockDialog() {
-  newBlockDlg.value?.show(`Block ${blocks.value.length + 1}`, project.doc!.units);
+  const fpp = tab.value === 'fpp';
+  newBlockDlg.value?.show(
+    `${fpp ? 'FPP block' : 'Block'} ${blocks.value.length + 1}`,
+    project.doc!.units,
+    fpp,
+  );
 }
 
 async function createBlock(
@@ -2480,6 +2586,7 @@ async function createBlock(
   shape: BlockShape | undefined,
   size: [number, number],
   data: DataKind | undefined,
+  fpp = false,
 ) {
   const made = newBlock(
     name,
@@ -2489,10 +2596,15 @@ async function createBlock(
     project.doc!.project.license,
     shape,
   );
-  const b = data ? { ...made, data: { kind: data } } : made;
+  const b = { ...made, ...(data ? { data: { kind: data } } : {}), ...(fpp ? { fpp: {} } : {}) };
   project.change((d) => void d.project.blocks.push(b));
   editor.blockMode = 'draw';
   editor.blockTool = 'line';
+  // An FPP block starts on its (optional) Picture step (spec 056).
+  if (fpp) {
+    editor.fppStep = 'picture';
+    editor.fppTool = 'line';
+  }
   void router.push(`/project/block/${b.id}`);
 }
 
@@ -2548,7 +2660,18 @@ function applyLinks(next: RrqDoc) {
 async function addToMine(b: Block) {
   const category = await askCategory('block');
   if (category === null) return;
-  const r = await addBlock(library.ensureMine(await askAuthor()), project.doc!, b.id, category);
+  // An FPP block's reference picture goes only if the quilter says so (spec 056).
+  const withRef = await askReference(b);
+  const doc = withRef
+    ? project.doc!
+    : {
+        ...project.doc!,
+        project: {
+          ...project.doc!.project,
+          blocks: project.doc!.project.blocks.map((x) => (x.id === b.id ? withoutReference(x) : x)),
+        },
+      };
+  const r = await addBlock(library.ensureMine(await askAuthor()), doc, b.id, category);
   await library.saveMine(r.lib);
   applyLinks(r.doc);
   $q.notify({ type: 'positive', message: `Added “${b.notecard.name}” to ${MY_LIBRARY}.` });
@@ -2788,7 +2911,10 @@ async function importCollectionFile() {
 async function exportBlock(b: Block) {
   const palette = [...project.doc!.project.palette.colors, ...library.items.colors];
   const author = settings.settings.author;
-  const stamped = { ...b, license: effectiveLicense(b, project.doc!) };
+  // An FPP block's reference picture goes only if the quilter says so (spec 056).
+  const withRef = await askReference(b);
+  const base = { ...b, license: effectiveLicense(b, project.doc!) };
+  const stamped = withRef ? await embedReference(base) : withoutReference(base);
   // The fabrics it uses go along with their images (as in a palette file).
   const used = fabricIdsOf(b);
   const fabrics = await embedFabrics(
@@ -2833,10 +2959,12 @@ async function importBlockText(text: string) {
     $q.notify({ type: 'negative', message: r.error });
     return;
   }
-  // Its fabrics' images go into this device's store; the fabrics keep references.
-  const file = r.file.fabrics
+  // Its fabrics' images (and an FPP block's reference picture) go into this device's store; the
+  // file keeps references.
+  const withFabrics = r.file.fabrics
     ? { ...r.file, fabrics: await absorbFabrics(r.file.fabrics) }
     : r.file;
+  const file = { ...withFabrics, block: await absorbReference(withFabrics.block) };
   const res = importBlock(project.doc!, file, settings.settings.author);
   if (res.doc === project.doc) {
     $q.notify({ message: `"${r.file.block.notecard.name}" is already in this project.` });
@@ -3287,9 +3415,8 @@ watch(
   display: flex;
   flex-direction: column;
   gap: 8px;
-  /* The same height with or without cards beside it (a card's height), not stretched by its row. */
-  align-self: start;
-  height: 204px;
+  /* As tall as the cards in its row (a card's height when there are none), as the EPP tab's. */
+  min-height: 204px;
 }
 .stack .card.add {
   flex: 1;

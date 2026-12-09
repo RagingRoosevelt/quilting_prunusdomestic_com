@@ -81,69 +81,12 @@ const G = {
   road093: '0.9.3 roadmap',
   span057: 'Blocks over several spaces (spec 057)',
   ui0100: '0.10.0 other changes',
+  fpp056: 'Foundation paper piecing blocks (spec 056)',
 };
 
-export const CHECKS: Check[] = [
-  {
-    id: 'TC-188',
-    group: G.data046,
-    text: 'Given a Weeks data quilt that covers a leap day, when you choose how Feb 29 is handled in Details › Data quilt, then the numbers and the Entries dialog follow that choice.',
-    steps: [
-      {
-        case: 'Weeks in 2028',
-        steps: [
-          'Start a data quilt by weeks from 1 January 2028.',
-          'Open Details › Data quilt and find Leap day.',
-          'Choose Extra single-day number and look at the list of numbers.',
-          'Give the week block a 2-day variant (Draw tab › Variant › 2 days).',
-          'Choose Average, then Ignore, and each time open the Entries dialog on Feb 29.',
-        ],
-      },
-      {
-        case: 'Category values',
-        steps: ['Add a category value such as Mood, with Leap day on Average.'],
-      },
-      {
-        case: 'Other years and plans',
-        steps: [
-          'Change the start to 2027, then the plan to Months.',
-          'Change the plan to Days, place a block on Feb 29, then choose Ignore.',
-        ],
-      },
-    ],
-    expect:
-      'Leap day shows only when the quilt covers Feb 29 (not for 2027 or Months). Extra: the numbers run Jan 1, Wk 1 … Wk 52, Dec 31; with the 2-day variant the last number is Dec 30–31 and shows that variant. Average and Ignore: 53 numbers, and Entries marks Feb 29 “Averaged into Feb 28” or “Not shown in the quilt”. With a category value and Average, Categories round (Down / Up) appears. A Days plan offers Average, Ignore and Extra, and switching to Ignore with a block on Feb 29 asks first.',
-    last: '"let’s have the leap year question be a setting in the details / data quilt section" / "for day mode, let’s give the user the option between “average feb 28 & feb 29”…" / "no let’s just have this as a setting for the whole quilt for any category series"',
-    to: '/',
-  },
-  {
-    id: 'TC-386',
-    group: G.small,
-    text: 'Given a block printout with templates, when you look at a template’s size, then it says Finished size and, right under it, Cut size.',
-    steps: [
-      {
-        case: 'Size printed on the template',
-        steps: [
-          'Open a quilt or block with squares, rectangles and triangles, and open its Print tab.',
-          'Turn on Templates and check Size under the labels on the template.',
-          'Look at a square, a half-square triangle, and a template off the ruler grid.',
-        ],
-      },
-      {
-        case: 'Size printed under the template',
-        steps: ['Uncheck Size, so it prints under each template.'],
-      },
-      {
-        case: 'No seam allowance',
-        steps: ['Turn Seam allowance off.'],
-      },
-    ],
-    expect:
-      'Each template shows “Finished size …” with “Cut size …” right under it, as the cutting table gives it (a 3″ square: Cut size 3½″ squares; a half-square triangle with 3″ legs: Cut size 3⅞″ squares). Ruler fractions (~ …) stay under the size they belong to. Under the template, the cut size is on its own line under the finished size. With Seam allowance off, only the finished size shows.',
-    last: '"in the printout, when stating the cut sizes in each of the block templates, we currently show the finished size. we should label it as such and then also show the cut size right below it, also labeled,"',
-    to: '/',
-  },
-];
+// Groups stay for the next round's checks, also when every check has worked and gone.
+void G;
+export const CHECKS: Check[] = [];
 
 /** `build`: the exact build it was tested on. `iterate`: works, but needs another round (see note). */
 export type CheckState = {

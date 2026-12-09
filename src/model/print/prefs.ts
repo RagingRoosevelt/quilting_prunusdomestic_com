@@ -4,6 +4,8 @@ import type { Units } from '../schema/project';
 import { STL_BUILD } from './stl';
 
 export type BlockSection = 'templates' | 'rotary' | 'picture';
+/** An FPP block's printout (spec 056): no rotary chart; an assembly map before the templates. */
+export type FppSection = 'picture' | 'yardage' | 'assembly' | 'templates';
 export type QuiltSection = 'picture' | 'blocks' | 'yardage' | 'rotary' | 'templates';
 /** Rosettes (spec 050 FR-006a): the rosette sheet, paper templates, fabric templates. */
 export type RosetteSection = 'picture' | 'paper' | 'fabric';
@@ -86,6 +88,7 @@ export const PRINT_DEFAULTS = {
     notes: true,
   },
   blockSections: ['templates', 'rotary'] as BlockSection[],
+  fppSections: ['picture', 'yardage', 'assembly', 'templates'] as FppSection[],
   quiltSections: ['picture', 'blocks', 'yardage', 'rotary', 'templates'] as QuiltSection[],
   rosetteSections: ['picture', 'paper', 'fabric'] as RosetteSection[],
   eppQuiltSections: ['picture', 'yardage', 'paper', 'fabric'] as EppQuiltSection[],

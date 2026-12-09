@@ -29,7 +29,7 @@
       "
     />
   </div>
-  <template v-for="sec in title && !isOpen(ROOT) ? [] : sections" :key="sec.key">
+  <template v-for="(sec, si) in title && !isOpen(ROOT) ? [] : sections" :key="sec.key">
     <div
       v-if="sec.label"
       v-show="!sec.parent || isOpen(sec.parent)"
@@ -58,10 +58,12 @@
       />
     </div>
     <div
-      v-if="sec.blocks.length"
+      v-if="sec.blocks.length || (si === 0 && $slots.lead)"
       v-show="!sec.label || (isOpen(sec.key) && (!sec.parent || isOpen(sec.parent)))"
       :class="compact ? 'tiles q-mb-sm' : 'cards q-mb-lg'"
     >
+      <!-- First in the first section's grid, in a card's space (New / Import buttons). -->
+      <slot v-if="si === 0" name="lead" />
       <template v-for="b in sec.blocks" :key="b.id">
         <slot :block="b" />
       </template>

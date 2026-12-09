@@ -1119,6 +1119,13 @@
           <div v-if="shared.excluded.length" class="text-caption text-negative">
             Left out (all rights reserved by someone else): {{ shared.excluded.join(', ') }}
           </div>
+          <q-toggle
+            v-if="shared.hasReferences"
+            v-model="share.references"
+            dense
+            class="q-mt-sm"
+            label="Include FPP blocks' reference pictures"
+          />
         </q-card-section>
         <q-card-actions align="right">
           <q-btn v-close-popup flat no-caps label="Cancel" />
@@ -1441,6 +1448,8 @@ import {
 } from 'vue';
 import { useAuthor } from '@/composables/author';
 import { fabricIdsOf, serializeBlock } from '@/model/block-file';
+import { useReferenceChoice, withoutReference } from '@/composables/fpp-share';
+import { embedReference } from '@/storage/fabric-files';
 import { collectionFile, parseCollectionFile } from '@/model/collection-file';
 import { DEFAULT_LICENSE, LICENSES, authorOf, licenseName, priorCredits } from '@/model/credits';
 import {
@@ -2418,7 +2427,9 @@ async function copyMine(v: LibraryView, id: string) {
 }
 
 // --- Files ---
-async function exportBlock(b: Block) {
+async function exportBlock(given: Block) {
+  // An FPP block's reference picture goes only if the quilter says so (spec 056).
+  const b = (await askReference(given)) ? await embedReference(given) : withoutReference(given);
   // The fabrics it uses go along with their images (as in a palette file).
   const used = fabricIdsOf(b);
   const fabrics = await embedFabrics(
@@ -2874,6 +2885,7 @@ async function doRestore() {
 
 // --- Make a pack ---
 /** The Make a pack form (always there; `shareOpen` shows it). */
+const askReference = useReferenceChoice();
 const share = reactive({
   name: '',
   description: '',
@@ -2884,6 +2896,8 @@ const share = reactive({
   others: [] as { name: string; url: string }[],
   /** The My library items to include, by id. */
   only: [] as string[],
+  /** FPP blocks' reference pictures go too (spec 056: left out unless asked for). */
+  references: false,
 });
 const shareOpen = ref(false);
 /** Empty, or a web address (packs only carry http(s) links). */
@@ -2940,13 +2954,22 @@ const shared = computed(() =>
     socials: socialsOut(settings.settings.socials),
     license: share.license,
     only: share.only,
+    references: share.references,
     ...shareLinks(),
   }),
 );
-function downloadPack() {
+async function downloadPack() {
   const doc = shared.value.doc;
   shareOpen.value = false;
-  void exportFile(doc.name, serializeLibrary(doc, APP), 'rrqlib');
+  // Reference pictures asked for travel embedded in their blocks.
+  const items = share.references
+    ? await Promise.all(
+        doc.items.map(async (i) =>
+          i.type === 'block' ? { ...i, data: await embedReference(i.data) } : i,
+        ),
+      )
+    : doc.items;
+  void exportFile(doc.name, serializeLibrary({ ...doc, items }, APP), 'rrqlib');
 }
 </script>
 

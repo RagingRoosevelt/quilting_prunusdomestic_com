@@ -49,8 +49,9 @@ export function applySeamEdit(
     if (derived.unconnected.length) target.unconnected = derived.unconnected;
     else delete target.unconnected;
     block.colorings = block.colorings.map((c) => remapColoring(c, assignments, oldIds));
-    if (block.foundation && !variant) {
-      block.foundation.sections = remapSections(block.foundation.sections, assignments);
+    // Sections follow the drawing they belong to (a variant has its own, spec 056).
+    if (target.foundation) {
+      target.foundation.sections = remapSections(target.foundation.sections, assignments);
     }
 
     // Quilt colorings used by placements of this block follow the same mapping.

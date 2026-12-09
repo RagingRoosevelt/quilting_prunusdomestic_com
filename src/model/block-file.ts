@@ -1,6 +1,7 @@
 // Single-block files (.rrqbl): one block plus the colors and (v3) fabrics its colorings use. Imported blocks are
 // the user's own (editable); the original author stays credited (constitution Principle VI).
 import { prettyJson } from './json';
+import { repairFppBlock } from './fpp/format';
 import { plainFill } from './coloring';
 import { upgradeNotecards, withoutTags } from './tags';
 import { produce } from 'immer';
@@ -19,7 +20,7 @@ import { Socials } from './schema/shared';
 
 export const BLOCK_FORMAT = 'rrqbl';
 /** v4: data blocks (spec 025). v5: week blocks may add a 2-day variant (spec 046). */
-export const BLOCK_VERSION = 5;
+export const BLOCK_VERSION = 6;
 
 export const BlockFile = Type.Object({
   format: Type.Literal(BLOCK_FORMAT),
@@ -67,6 +68,8 @@ export function blockFile(
   fabricPalette: readonly Fabric[] = [],
 ): BlockFile {
   const used = colorIdsOf(block);
+  // An FPP block's color chips travel too (spec 056).
+  if (block.kind === 'seam') for (const id of block.fpp?.palette ?? []) used.add(id);
   const colors = [...new Map(palette.filter((c) => used.has(c.id)).map((c) => [c.id, c])).values()];
   const usedFabrics = fabricIdsOf(block);
   const fabrics = [
@@ -118,7 +121,9 @@ export function parseBlockFile(
     project: { ...empty.project, palette, blocks: [raw.block] },
   });
   if (dup.length) return { ok: false, error: `Block file is damaged: ${dup[0]}` };
-  return { ok: true, file: raw };
+  // v6 (spec 056): FPP blocks; what the schema can't check is repaired.
+  const { block } = repairFppBlock(raw.block, new Set(raw.colors.map((c) => c.id)));
+  return { ok: true, file: block === raw.block ? raw : { ...raw, block } };
 }
 
 /**

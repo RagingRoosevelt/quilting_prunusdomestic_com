@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import {
+  erase,
+  forChecking,
+  fromSections,
+  labelsOf,
+  lowestFree,
+  numberPainted,
+  paint,
+  placeNumber,
+  splitSection,
+} from '@/model/fpp/sections';
+import { report } from '@/model/fpp/sew';
+import { kaleidoscope, logCabin } from './fixtures';
+
+describe('FPP sections and numbers (spec 056)', () => {
+  it('places numbers in turn, and a patch moves when labelled again', () => {
+    let f = placeNumber(undefined, 'a', 0, 1);
+    f = placeNumber(f, 'b', 0, 2);
+    expect(lowestFree(f, 0)).toBe(3);
+    f = placeNumber(f, 'a', 1, 1);
+    expect([...labelsOf(f)]).toEqual([
+      ['b', { s: 0, n: 1 }],
+      ['a', { s: 1, n: 1 }],
+    ]);
+    f = placeNumber(f, 'c', 0, 1); // takes A1 from b
+    expect(f.sections[0]!.patches).toEqual(['c']);
+  });
+  it('keeps letters by place: a lone C stays C', () => {
+    const f = placeNumber(undefined, 'a', 2, 1);
+    expect(f.sections).toHaveLength(3);
+    expect(labelsOf(f).get('a')).toEqual({ s: 2, n: 1 });
+    expect(erase(f, 'a')!.sections).toEqual([]);
+  });
+  it('paints without numbers, keeps a numbered patch’s number in its own section, erases', () => {
+    let f = placeNumber(undefined, 'a', 0, 1);
+    expect(paint(f, 'a', 0)).toBeNull();
+    f = paint(f, 'b', 0)!;
+    f = paint(f, 'a', 1)!;
+    expect(labelsOf(f).get('b')).toEqual({ s: 0, n: null });
+    expect(labelsOf(f).get('a')).toEqual({ s: 1, n: null });
+    expect(erase(f, 'zz')).toBeNull();
+  });
+  it('numbers painted sections in an order that sews, and checks them', () => {
+    const b = kaleidoscope();
+    let f = fromSections([]);
+    for (const id of ['w1', 'w2', 'w3', 'w4']) f = paint(f, id, 0)!;
+    for (const id of ['w5', 'w6', 'w7', 'w8']) f = paint(f, id, 1)!;
+    expect(forChecking(f, b).map((c) => c.sews)).toEqual([true, true]);
+    const r = numberPainted(f, b);
+    expect(r.failed).toEqual([]);
+    expect(
+      report(
+        b,
+        r.foundation.sections.map((s) => s.patches),
+      ).ok,
+    ).toBe(true);
+  });
+  it('says when no order sews a painted section', () => {
+    const b = logCabin();
+    // Two logs that don't touch can't be one section.
+    let f = paint(undefined, 'l1', 0)!;
+    f = paint(f, 'l3', 0)!;
+    expect(forChecking(f, b)[0]!.sews).toBe(false);
+    expect(numberPainted(f, b).failed).toEqual([0]);
+  });
+  it('splits a section after a number, the rest a section right after it', () => {
+    const f = fromSections([['a', 'b', 'c'], ['d']]);
+    const g = splitSection(f, 0, 2);
+    expect(g.sections.map((x) => x.patches)).toEqual([['a', 'b'], ['c'], ['d']]);
+    expect(labelsOf(g).get('d')).toEqual({ s: 2, n: 1 }); // D became C
+    expect(splitSection(f, 0, 3)).toBe(f); // nothing after the last number
+  });
+});

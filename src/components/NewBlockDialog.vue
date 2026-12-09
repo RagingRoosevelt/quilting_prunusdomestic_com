@@ -4,9 +4,15 @@
   <q-dialog v-model="open">
     <q-card style="width: 420px; max-width: 95vw">
       <DialogClose />
-      <q-card-section class="text-h6">New block</q-card-section>
+      <q-card-section class="text-h6">{{ fpp ? 'New FPP block' : 'New block' }}</q-card-section>
       <q-card-section class="column q-pt-none" style="gap: 12px">
         <q-input v-model="name" dense outlined autofocus label="Name" @keyup.enter="ok" />
+        <!-- Spec 056: an FPP block (made from the FPP tab) is drawn over a picture, in steps, and
+             sewn in sections. -->
+        <div v-if="fpp" class="text-caption text-grey-7 q-mt-n-sm">
+          Foundation paper piecing: drawn with straight seams, over a picture if you like, and sewn
+          in numbered sections. The type stays with the block.
+        </div>
         <div class="nb-shapes" role="radiogroup" aria-label="Shape">
           <button
             v-for="c in CHOICES"
@@ -79,6 +85,7 @@ const emit = defineEmits<{
     shape: BlockShape | undefined,
     size: [number, number],
     data: DataKind | undefined,
+    fpp: boolean,
   ];
 }>();
 
@@ -88,6 +95,8 @@ const units = ref<'in' | 'cm'>('in');
 const shape = ref<BlockShape | undefined>();
 const size = ref<[number, number]>([10, 10]);
 const dataOn = ref(false);
+/** Made from the FPP tab: a foundation paper piecing block. */
+const fpp = ref(false);
 const kind = ref<DataKind>('month');
 
 /** Picture points in a 40 × 40 box, the shape centered at its own proportions. */
@@ -121,11 +130,12 @@ function pick(s: BlockShape | undefined) {
   size.value = s ? shapeSize(s, 'leg', LEG[s] * k) : [10 * k, 10 * k];
 }
 
-function show(defaultName: string, u: 'in' | 'cm') {
+function show(defaultName: string, u: 'in' | 'cm', asFpp = false) {
   name.value = defaultName;
   units.value = u;
   pick(undefined);
   dataOn.value = false;
+  fpp.value = asFpp;
   open.value = true;
 }
 function ok() {
@@ -134,8 +144,10 @@ function ok() {
     'create',
     name.value.trim() || 'Block',
     shape.value,
-    size.value,
+    // A plain array: the reactive one can't go into the project (drafts couldn't be stored).
+    [size.value[0], size.value[1]],
     dataOn.value ? kind.value : undefined,
+    fpp.value,
   );
 }
 
