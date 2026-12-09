@@ -84,42 +84,9 @@ const G = {
   fpp056: 'Foundation paper piecing blocks (spec 056)',
 };
 
-export const CHECKS: Check[] = [
-  {
-    id: 'TC-440',
-    group: G.fpp056,
-    text: 'Given an FPP block in Draw › Carve or Detail, when grid points are on, then dots show the grid and the pointer snaps to them; the grid is Divisions at first, as a new standard block’s.',
-    steps: [
-      {
-        case: 'FPP',
-        steps: [
-          'Open an FPP block › Draw › Carve; open Snapping in the sidebar: Nodes, then a Grid subsection and a Guides subsection (lines, in line, level or plumb, angle, picture edges), each folding; no gravity rings switch.',
-          'Grid points: Divisions, Across 3, Down 3 at first. Draw a line from near a dot.',
-          'Set Across 6; then switch to Step and change the spacing; then turn Grid points off.',
-          'Look in Detail too, and in Picture and Sections (no dots there).',
-        ],
-      },
-      {
-        case: 'Diamond (or triangle, hexagon) FPP block',
-        steps: [
-          'Make one with Copy in another shape › Diamond; open it › Draw › Carve › Snapping.',
-          'Set Grid steps per side to 3, then 6; draw a line near a grid crossing.',
-        ],
-      },
-      {
-        case: 'Standard block',
-        steps: [
-          'Blocks tab › New block; open Snapping & graph paper.',
-          'Open an older block that used Step.',
-        ],
-      },
-    ],
-    expect:
-      'FPP: dots inside the block at the divisions (a shaped block: faint triangle-grid lines through its corners instead, Grid steps per side in place of Step / Divisions, lines end on the crossings), the line ends on a dot ("Snapped: grid"), 6 across moves them; Step spaces them by the step; off, no dots and no pull. Standard: a new block starts on Divisions; an older one keeps Step.',
-    last: '"let\'s remove the "show gravity rings"" · "let\'s put grid points into it\'s own subsection, onto lines, in line with other lines, level or plumb, line angle, picture edges should also be in a subsection" · "I have a diamond FPP block but I\'m getting a weird rectangular snapping grid" · "let\'s add snapping points to the FPP carve/detail editor like we have in the block editor.  let\'s also change the default snap type for both interfaces to divisions instead of step"',
-    to: '/',
-  },
-];
+// Groups stay for the next round's checks, also when every check has worked and gone.
+void G;
+export const CHECKS: Check[] = [];
 
 /** `build`: the exact build it was tested on. `iterate`: works, but needs another round (see note). */
 export type CheckState = {
