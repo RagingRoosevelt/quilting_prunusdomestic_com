@@ -1,6 +1,6 @@
 # Feature Specification: Fussy Cutting
 
-**Feature Branch**: `TBD` (target 0.17.0, owner 2026-12-08)
+**Feature Branch**: `TBD` (target 0.15.0; was 0.17.0, owner 2026-12-09)
 
 **Created**: 2026-12-08
 
