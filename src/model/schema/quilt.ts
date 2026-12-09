@@ -1,5 +1,6 @@
 import Type from 'typebox';
 import { AutoMap, ColoringBody, Swap } from './coloring';
+import { PosterPrint } from './block';
 import { DataPlan } from './data-quilt';
 import { EppDesign, EppLayout } from './epp';
 import { Id, ItemId, Size, Vec2, itemBase } from './shared';
@@ -328,6 +329,8 @@ export const Quilt = Type.Object({
   /** Fixed purposes: [piecing, appliqué, quilting]. */
   layers: Type.Tuple([PiecingLayer, FreeLayer, FreeLayer]),
   target: Type.Optional(QuiltTarget),
+  /** Printing its templates bigger than a page across sheets (spec 059). */
+  poster: Type.Optional(PosterPrint),
   /** Colorways and the one shown (none: the primary colorway, the quilt's own colors, named
    *  `primaryName`). */
   primaryName: Type.Optional(Type.String({ maxLength: 100 })),

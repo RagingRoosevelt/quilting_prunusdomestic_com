@@ -1,5 +1,6 @@
 // Arrange pieces on pages: shelves, tallest first, turning a piece 90° when that fits better.
-// Pieces bigger than a page in both orientations are tiled across pages (`tiles`).
+// Pieces bigger than a page in both orientations come back as `oversize` (printed across sheets,
+// `poster.ts`).
 
 export interface Box {
   w: number;
@@ -15,7 +16,16 @@ export interface Placed {
 
 /** Pages of placements for boxes that fit; `oversize` lists indexes that don't fit any page. */
 /** `flat`: turn tall boxes to lie flat when they fit (off when boxes are already oriented). */
-export function pack(boxes: Box[], pageW: number, pageH: number, gap: number, flat = true) {
+/** `ordered`: keep the boxes in the order given (FPP sections, A to Z), not tallest first; each
+ *  goes in the first spot on the page where it fits, so later small ones fill gaps. */
+export function pack(
+  boxes: Box[],
+  pageW: number,
+  pageH: number,
+  gap: number,
+  flat = true,
+  ordered = false,
+) {
   const fits = (w: number, h: number) => w <= pageW + 1e-9 && h <= pageH + 1e-9;
   const oversize: number[] = [];
   const items = boxes
@@ -30,6 +40,7 @@ export function pack(boxes: Box[], pageW: number, pageH: number, gap: number, fl
       oversize.push(b.index);
       return false;
     });
+  if (ordered) return { pages: packInOrder(items, pageW, pageH, gap), oversize };
   items.sort((a, b) => b.h - a.h);
   const pages: Placed[][] = [];
   let page: Placed[] = [];
@@ -56,18 +67,6 @@ export function pack(boxes: Box[], pageW: number, pageH: number, gap: number, fl
   }
   if (page.length) pages.push(page);
   return { pages, oversize };
-}
-
-/** Tile origins covering a `w`×`h` piece with `pageW`×`pageH` tiles that overlap by `overlap`. */
-export function tiles(w: number, h: number, pageW: number, pageH: number, overlap: number) {
-  const stepX = pageW - overlap;
-  const stepY = pageH - overlap;
-  const cols = Math.max(1, Math.ceil((w - overlap) / stepX));
-  const rows = Math.max(1, Math.ceil((h - overlap) / stepY));
-  const out: { x: number; y: number; row: number; col: number }[] = [];
-  for (let row = 0; row < rows; row++)
-    for (let col = 0; col < cols; col++) out.push({ x: col * stepX, y: row * stepY, row, col });
-  return { cols, rows, tiles: out };
 }
 
 /** A fabric pill's width at font size `f`: swatch + "2 · Cream" (0.42 em per character). */
@@ -112,5 +111,55 @@ export function splitFlow(items: { key: string; cost: number }[]): string[][] {
     used += cost;
   }
   if (page.length) pages.push(page);
+  return pages;
+}
+
+/**
+ * Boxes in order, each at the first spot on the current page (top to bottom, then left to right)
+ * where it fits with `gap` clear all round; a new page when it fits nowhere on this one. Spots
+ * tried: the page's corner, and right of and below each box placed.
+ */
+function packInOrder(
+  items: { index: number; w: number; h: number; turned: boolean }[],
+  pageW: number,
+  pageH: number,
+  gap: number,
+): Placed[][] {
+  const pages: Placed[][] = [];
+  let page: (Placed & { w: number; h: number })[] = [];
+  const clear = (x: number, y: number, w: number, h: number) =>
+    x + w <= pageW + 1e-9 &&
+    y + h <= pageH + 1e-9 &&
+    page.every(
+      (b) =>
+        x >= b.x + b.w + gap - 1e-9 ||
+        x + w + gap <= b.x + 1e-9 ||
+        y >= b.y + b.h + gap - 1e-9 ||
+        y + h + gap <= b.y + 1e-9,
+    );
+  const spot = (w: number, h: number) => {
+    const xs = [0, ...page.map((b) => b.x + b.w + gap)];
+    const ys = [0, ...page.map((b) => b.y + b.h + gap)];
+    let best: [number, number] | null = null;
+    for (const y of ys)
+      for (const x of xs)
+        if (
+          (!best || y < best[1] - 1e-9 || (Math.abs(y - best[1]) < 1e-9 && x < best[0])) &&
+          clear(x, y, w, h)
+        )
+          best = [x, y];
+    return best;
+  };
+  for (const it of items) {
+    let at = spot(it.w, it.h);
+    if (!at && page.length) {
+      pages.push(page.map(({ index, x, y, turned }) => ({ index, x, y, turned })));
+      page = [];
+      at = [0, 0];
+    }
+    const [x, y] = at ?? [0, 0];
+    page.push({ index: it.index, x, y, turned: it.turned, w: it.w, h: it.h });
+  }
+  if (page.length) pages.push(page.map(({ index, x, y, turned }) => ({ index, x, y, turned })));
   return pages;
 }

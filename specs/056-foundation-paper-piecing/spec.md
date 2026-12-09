@@ -128,6 +128,67 @@ does, with these changes:
   to increase resolution, we'll be able to position it in the same position again" (as decided
   2026-11-28, now with the canvas handles: what the handles set is stored against the original).
 
+### Session 2026-12-04 (owner): background removal (trial)
+
+- Owner: "Can we add a background removal tool to the picture tab in fpp? Is there a model we can
+  bundle with the app, license wise?", then "Can you try adding the u2netp option?" Tried on branch
+  `fpp-bg-removal`: U²-Net small (`u2netp`, Apache 2.0; ONNX form from rembg, MIT) run with
+  onnxruntime-web (MIT). Then (owner): "let's do the mask route. And in the picture tab, add the
+  ability to paint on the mask either with or without the background removal running first". The
+  reference picture gets a `mask` (an image whose transparency hides the background, stretched over
+  the picture, kept with the same original on re-upload). In the Picture step: **Move** (the
+  handles), **Keep** and **Remove** brushes with a brush size, **Remove the background** (makes the
+  mask), **Clear the mask**, and a **Hide the background** view switch. Each stroke is one undo
+  step. The hidden part shows in a color and opacity the quilter picks: in the Picture step while
+  painting, or whenever the background is hidden (owner: in Move it "only shows as black"); in the
+  other steps it is clear, so patches show. Owner: "we should factor in the mask": with the background hidden, the picture helpers read
+  only what shows (no colors or edges on hidden pixels; Outline areas stop at it), and Carve counts
+  the hidden part as one color to cut away (needing 98% purity, so cuts don't bite into what
+  shows), so its cuts trace round the subject. Then (owner, on a cut that bit into a handwheel and one that stopped
+  short): cuts of hidden background are no longer nudged onto picture edges; each is moved in until
+  it rests against what shows (picture-pixel exact, a few stray pixels let through) and turned up
+  to ±6° to cut off the most. Other cuts keep the edge nudge only when the piece cut off stays as
+  pure as Purity asks.
+- Open: the model and runtime (about 8 MB compressed) download on first use and are then cached,
+  which is outside the constitution's offline rule (Principle II allows only library repositories
+  and gists). Either amend the constitution for this, or put them in the offline download.
+
+### Session 2026-12-08 (owner's test round)
+
+- Carve and Detail say what each is for: Carve works in from the outside, cutting away big areas of
+  one solid color, ideally edge to edge; Detail refines the actual shapes, checking the Sections
+  step now and then that the design can still be pieced (owner's note after TC-404).
+- A suggested picture-edge line stops where it first runs alongside a drawn line (meeting it at a
+  shallow angle) instead of running over it (TC-406: "seems like it should cut off at the existing
+  line?"); `stopAlongside` in `model/fpp/detail.ts`.
+- A quilt with FPP blocks: their fabric counts in the yardage estimate, but their patches are left
+  out of the rotary cutting chart, since that cutting happens as each piece is sewn (owner's note
+  after TC-422). `Piece.fpp` from `quiltPieces`.
+- Owner, 2026-12-08: "let's update FPP blocks to occupy their own tab ... we won't need the new
+  block dialog to have the switch from standard to fpp", "in the same sense that EPP does", "the
+  same list structure that standard blocks have". The sketchbook has an FPP tab (after Blocks)
+  with the Blocks tab's list (filters, My FPP blocks, library sections, card menus) showing only FPP
+  blocks; the Blocks tab shows only standard ones. New FPP block makes one; the New block dialog
+  has no type switch.
+- Owner, 2026-12-08: "let's add snapping points to the FPP carve/detail editor like we have in the
+  block editor. let's also change the default snap type for both interfaces to divisions instead of
+  step". Grid points (on at first) show as dots in Carve and Detail; app setting `fpp.snap.gridMode`
+  Step (`gridIn`) or Divisions (`divisions`, 3 × 3 at first, over the outline's box). New standard
+  blocks start on Divisions too (blocks keep what they saved). A shaped FPP block (triangle,
+  diamond, hexagon) gets the block editor's triangle grid instead (`fpp.snap.perSide`, 4), drawn as
+  faint lines (owner: "I have a diamond FPP block but I'm getting a weird rectangular snapping
+  grid"). The Snapping panel: Nodes, then a Grid subsection and a Guides subsection (lines, in
+  line, level or plumb, angle, picture edges); no gravity rings (owner: "let's remove the "show
+  gravity rings"").
+- Owner, 2026-12-08: "I'm fine with not keeping a reference to the image name when exporting without
+  the picture but we should keep a record of position and scale when exporting, even when exporting
+  with no image". Leaving the picture out keeps `fpp.placed` (the original's pixel size and its
+  `frame`, no image or name); a picture of that pixel size added again goes back there (by size
+  alone), any other is fitted to the block. Adding a picture drops `placed`.
+- Copy in another shape: the arrow keys nudge the block on the new shape (1% of its size, Ctrl or ⌘
+  10%) (owner's notes after TC-411 and TC-435), and Center beside the scale puts it in the middle
+  at its scale (Reset: middle at 100%).
+
 ## Today
 
 - The format has `block.foundation.sections` (ordered patch ids, `needsReview`), kept in step with
@@ -157,10 +218,10 @@ does, with these changes:
 reference, draw over it, set the patch colors to 50% and the reference to 70%, put the reference
 above the design and still draw and select seams, then hide it.
 
-1. **Given** New block, **Then** FPP is a block type beside the usual one, with a shape (square,
-   triangle, 60° diamond, hexagon) and a finished size, as other blocks have. The type is picked
-   by a sliding switch, **Standard** or **FPP** (the multi-position switch the app already uses,
-   `SlidePicker`), right above the shape picker. The **Data block** switch stays for both types.
+1. **Given** the sketchbook's **FPP** tab, **When** New FPP block, **Then** an FPP block is made,
+   with a shape (square, triangle, 60° diamond, hexagon) and a finished size, as other blocks have.
+   (Revised 2026-12-08: FPP blocks have their own tab, listed like the Blocks tab; the New block
+   dialog has no Standard/FPP switch.) The **Data block** switch stays for both types.
    The type can't be changed later, so a block's Details tab has no type switch. It's drawn with the
    same seam-line tools as other blocks, plus FPP's own (reference image, sections and sewing
    order, sewability). An FPP block stays FPP and an ordinary block stays ordinary: there's no
@@ -276,7 +337,59 @@ no buttons.
     sections from a patch**. **Another** steps through alternatives; **Show suggestion** previews it
     in place of the labels (on by itself when the approach changes or Another is pressed); **Use
     this suggestion** applies it. When an approach finds none, or gives up on a big design (time
-    limited), it says so and offers to switch to Grow sections.
+    limited), it says so and offers to switch to Grow sections. Then (owner, 2026-12-04: "move the
+    seam hypergraph and grow sections into buttons. and they should work only on the unset
+    patches. they should still show a proposal that has to be accepted"): two buttons, **Seam
+    hypergraph** and **Grow sections** (Straight cuts dropped: the hypergraph approach falls back on
+    it), each proposing sections for the unlabelled patches only, shown faded after the quilter's own
+    letters; **Use it** adds them after the quilter's sections, **Another** and **Cancel**. With sections
+    labelled, Seam hypergraph considers only the open patches (owner: "treat any pre-existing
+    sections as a monolith and not assess the other sections for completeability ... propose a
+    solution focused on them"): the quilter's sections are neither checked nor cut round. Every Sections status message has a **Show** button marking it on the
+    block (owner: "any messages that are produced there need to be accompanied by a button to
+    highlight the issue"). Near-straight junctions (under 5°, a straight line drawn slightly bent,
+    as the prototype's export had) are reported with **Straighten**, which slides each node along
+    its crossing line onto the straight line. When sections don't join, the status names the pairs
+    of touching sections that never can (shared seam bent, or its line running through one). Owner, on
+    joining part of a section before its last pieces ("attaching the partially assembled K to J
+    before attaching K7, K8"): that is the same as those pieces being a section of their own, so
+    the app tries each single split by itself 0.6 s after the labels stop changing (about 0.3 s on
+    85 patches) and offers one that lets everything join, else the one that clears the most such
+    pairs (owner: "can't it see if a split improves the situation? to decide if it should offer
+    one"); the split-off pieces become as few sections as sew, or one each, whichever clears more;
+    later letters move up (owner: "offers to split the section and slide all the section labels
+    up"). Letters go on past Z (AA…ZZ); long groups in the join order show as ranges (A–J, L). The sewing and
+    joining checks count a point within 0.01% of the block (0.001 in on 10 in) as on a line (it was
+    0.000001): the owner's straight line under Q and O, drawn 0.00009 in off, failed "KL + OPQ". A
+    **Straighten** tool (T) on the Draw tools (owner: "click on one line and then the other and
+    they'll be joined. any connections are maintained and any vertices ... attached to the line
+    along its length (nudged from their original spot if needed)"): the fewest lines linking the
+    two, end to end, become one line between the outer ends (`joinLines`); nodes between slide
+    along their other lines onto it and sit along it, riders follow, a node left with no lines
+    goes. **Show almost-straight lines** (a view setting, owner: "an almost-straight-line
+    detector/highlighter option") marks in orange two lines meeting at a bend under 5° with the
+    node more than 0.01% of the block off the line between their far ends (`slightBends`), with a
+    count under the switch. Printing (first part, owner 2026-12-05: "for FPP templates, all patches in a
+    section print together. no seam allowance is present between them but we do have SA around
+    the outside of the section"): the Templates printout of an FPP block (alone or in a quilt)
+    prints one template per section (`model/fpp/print.ts` `sectionPieces`: the patches' outlines
+    merged, shared edges becoming the seams inside), labelled by sewing number, the project seam
+    allowance round the outside; the key labels patches A1, A2… Printed on its own, an FPP block's first page is a
+    title page laid out like a quilt's (picture, title, author, size, based-on, notes), with no
+    patch labels or fabric list, in place of the block page (owner: "FPP blocks need a title page
+    ... similar layout to the quilt title page"). Its printout's parts (print setting `fppSections`): Title page,
+    Yardage estimate (the quilts' estimate, no backing or binding), Assembly map (sections tinted,
+    outlined and lettered, patch seams faint, the join order under it), Templates; no rotary
+    cutting chart (owner: "let's skip a rotary cutting chart altogether but let's still do a
+    yardage guide and show an assembly map before we have the templates pages"). Section templates
+    pack densely in letter order (each in the first spot it fits on the page), their labels sized
+    and turned to fit inside their own patches. Sections bigger than a page print across sheets as spec 059 describes
+    (poster printing, aid choices and positions kept with the block in `fpp.poster`). (Owner, 2026-12-04: "why does seam
+    hypergraph take so long". The straight-cut search, which the hypergraph approach falls back on
+    when the block needs sections, tested each part by trying sewing orders from the first piece,
+    exponential when there is none; it now peels pieces off from the last, backing up when needed,
+    and an 85-patch block settles in milliseconds. The sewing check takes its line from the longest
+    shared edge, so a short one's rough direction no longer makes it depend on patch order.)
 15. **Given** the section pickers (A, B, …) and the sewing-number pickers, **When** the quilter
     picks a section and taps patches, **Then** each tap places the picked number and moves on to
     the next. Picking a section picks its lowest unused number. A number shows only once the one
@@ -303,10 +416,13 @@ no buttons.
    as: a day block as one day's foundation, a week or month block as the whole week or month, not
    day by day.
 1. **Given** the **Colour** tab, **Then** the quilter can pick a number of colours from the picture
-   (its main colours, darkest first) or add their own; each colour is a chip with a large swatch,
+   (its main colours, darkest first); each colour is a chip with a large swatch,
    its code and its patch count stacked, and a button to remove it (its patches lose it).
-2. **When** the quilter picks a colour and taps or drags over patches, **Then** they take it; ⛔
-   clears. **Fill every patch from the picture** gives each patch the colour nearest the picture
+2. Painting is the block editor's (owner: "the same general color system for fpp blocks as we do
+   elsewhere since we'll need to support painting from palettes"): the Paint, Spray and Eyedropper
+   tools with any colour or fabric from the palette tray, and a chip picks its colour there. Paint
+   also drags over patches (one undo step). Colours are added in the tray, as on other blocks.
+   **Fill every patch from the picture** gives each patch the colour nearest the picture
    under it.
 3. Section labels can show over the colours (a switch), and the patch colours have their own
    transparency (a view setting, 2026-11-28) for comparing with the picture. The status lists each
@@ -375,8 +491,10 @@ no buttons.
 - **FR-005a**: The New block wizard MUST show a sliding switch for the block type (Standard or FPP)
   right above the shape (not in a block's Details: the type is fixed). The Data block switch stays for both types, with its day, week or month choice.
 - **FR-007**: An FPP block MUST stay FPP and an ordinary block ordinary (no converting). An FPP
-  block's shape MUST be changeable only by making a copy in another shape, its seams stretched and
-  cut to fit.
+  block's shape MUST be changeable only by making a copy in another shape: the quilter moves and
+  scales the block (seams, patches, picture) on the new shape, unstretched, before what falls
+  outside is trimmed; the old edge becomes seams inside it (owner: "let that tool let you
+  re-position and scale everything before the extra is trimmed").
 - **FR-008**: FPP blocks MUST be drawn with the tools of User Story 1 (Line, Vertex, Split, Delete,
   Undo, Redo, Clear on the canvas's tool row), where nothing splits a line unless the quilter
   splits it (straight seams must stay straight to stay sewable; ordinary blocks' tools don't

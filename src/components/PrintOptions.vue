@@ -276,6 +276,86 @@
       </div>
     </q-expansion-item>
 
+    <!-- An FPP block's sections bigger than a page (spec 059): saved with the block -->
+    <q-expansion-item
+      v-if="props.kind !== 'rosette'"
+      :model-value="open('Multi-page templates')"
+      dense
+      label="Multi-page templates"
+      header-class="text-subtitle2"
+      class="op-section"
+      @update:model-value="(v) => setOpen('Multi-page templates', v)"
+    >
+      <div class="column q-pa-sm" style="gap: 8px">
+        <div class="text-caption text-grey-7">
+          Templates bigger than a page print across sheets. These choices are kept with the
+          {{ props.kind === 'block' ? 'block' : 'quilt'
+          }}{{
+            poster.canSave.value
+              ? ''
+              : ' when it’s your own (here they last until you close the app)'
+          }}. Move a template on its sheets in the panel above them in the preview.
+        </div>
+        <q-btn-toggle
+          :model-value="poster.aids.value.join"
+          :options="[
+            { value: 'overlap', label: 'Overlap' },
+            { value: 'trim', label: 'Trim and butt' },
+          ]"
+          no-caps
+          dense
+          unelevated
+          toggle-color="primary"
+          @update:model-value="(v) => poster.setAids({ join: v })"
+        />
+        <LengthInput
+          v-if="poster.aids.value.join === 'overlap'"
+          :model-value="poster.aids.value.overlap"
+          label="Overlap"
+          :units="units"
+          :min="units === 'in' ? 0.25 : 0.5"
+          @update:model-value="(v: number) => poster.setAids({ overlap: Math.min(5, v) })"
+        />
+        <q-toggle
+          v-if="poster.aids.value.join === 'overlap'"
+          :model-value="poster.aids.value.shade"
+          dense
+          label="Shade the overlap"
+          @update:model-value="(v) => poster.setAids({ shade: v })"
+        />
+        <q-toggle
+          :model-value="poster.aids.value.trim"
+          dense
+          label="Trim lines"
+          @update:model-value="(v) => poster.setAids({ trim: v })"
+        />
+        <div class="text-caption">Registration marks</div>
+        <q-option-group
+          :model-value="poster.aids.value.marks"
+          :options="[
+            { value: 'crosshair', label: 'Crosshairs' },
+            { value: 'diamond', label: 'Diamonds (halves meet across a trimmed join)' },
+            { value: 'circle', label: 'Circles' },
+          ]"
+          type="checkbox"
+          dense
+          @update:model-value="(v: PosterMark[]) => poster.setAids({ marks: v })"
+        />
+        <q-toggle
+          :model-value="poster.aids.value.labels"
+          dense
+          label="Join labels (page numbers)"
+          @update:model-value="(v) => poster.setAids({ labels: v })"
+        />
+        <q-toggle
+          :model-value="poster.aids.value.scale"
+          dense
+          label="Scale square on each sheet"
+          @update:model-value="(v) => poster.setAids({ scale: v })"
+        />
+      </div>
+    </q-expansion-item>
+
     <q-expansion-item
       :model-value="open('Templates')"
       dense
@@ -425,6 +505,8 @@
 </template>
 
 <script setup lang="ts">
+import { usePoster } from '@/composables/poster';
+import type { PosterMark } from '@/model/schema/block';
 import type { RrqDoc } from '@/model/schema/project';
 import QuiltColorways from '@/components/QuiltColorways.vue';
 import TintPicker from '@/components/TintPicker.vue';
@@ -534,53 +616,78 @@ const fabricStepOptions = computed(() =>
 );
 
 const eppQuilt = computed(() => props.kind === 'quilt' && printQuilt.value?.layout.style === 'epp');
+/** Multi-page templates (spec 059): kept with the block or quilt printed. */
+const poster = usePoster(
+  () => props.kind,
+  () => props.id,
+  () => props.doc ?? project.doc,
+);
+/** An FPP block (spec 056): a title page, as a quilt's, in place of the block page. */
+const fppBlock = computed(() => {
+  const b =
+    props.kind === 'block'
+      ? (props.doc ?? project.doc)?.project.blocks.find((x) => x.id === props.id)
+      : undefined;
+  return b?.kind === 'seam' && !!b.fpp;
+});
 const { seams, canSet: canSetSeam, set: setSeam } = useProjectSeams();
 const seamKind = computed(() => (props.kind === 'rosette' || eppQuilt.value ? 'epp' : 'piecing'));
 const sectionOptions = computed(() =>
-  eppQuilt.value
+  fppBlock.value
     ? [
-        { value: 'picture', label: 'Quilt picture' },
+        { value: 'picture', label: 'Title page' },
         { value: 'yardage', label: 'Yardage estimate' },
-        { value: 'paper', label: 'Paper templates (finished size)' },
-        { value: 'fabric', label: 'Fabric templates (with the quilt’s seam allowance)' },
+        { value: 'assembly', label: 'Assembly map (sections and how they join)' },
+        { value: 'templates', label: 'Templates (one per section)' },
       ]
-    : props.kind === 'rosette'
+    : eppQuilt.value
       ? [
-          { value: 'picture', label: 'Rosette sheet' },
+          { value: 'picture', label: 'Quilt picture' },
+          { value: 'yardage', label: 'Yardage estimate' },
           { value: 'paper', label: 'Paper templates (finished size)' },
-          { value: 'fabric', label: 'Fabric templates (with seam allowance)' },
+          { value: 'fabric', label: 'Fabric templates (with the quilt’s seam allowance)' },
         ]
-      : props.kind === 'block'
+      : props.kind === 'rosette'
         ? [
-            { value: 'picture', label: 'Block page (picture, fabric, credits)' },
-            { value: 'rotary', label: 'Rotary cutting chart' },
-            { value: 'templates', label: 'Templates' },
+            { value: 'picture', label: 'Rosette sheet' },
+            { value: 'paper', label: 'Paper templates (finished size)' },
+            { value: 'fabric', label: 'Fabric templates (with seam allowance)' },
           ]
-        : [
-            { value: 'picture', label: 'Quilt picture' },
-            { value: 'blocks', label: 'Block pages (picture, fabric, credits)' },
-            { value: 'yardage', label: 'Yardage estimate' },
-            { value: 'rotary', label: 'Rotary cutting chart' },
-            { value: 'templates', label: 'Templates (blocks and quilt pieces)' },
-          ],
+        : props.kind === 'block'
+          ? [
+              { value: 'picture', label: 'Block page (picture, fabric, credits)' },
+              { value: 'rotary', label: 'Rotary cutting chart' },
+              { value: 'templates', label: 'Templates' },
+            ]
+          : [
+              { value: 'picture', label: 'Quilt picture' },
+              { value: 'blocks', label: 'Block pages (picture, fabric, credits)' },
+              { value: 'yardage', label: 'Yardage estimate' },
+              { value: 'rotary', label: 'Rotary cutting chart' },
+              { value: 'templates', label: 'Templates (blocks and quilt pieces)' },
+            ],
 );
 const sections = computed<string[]>(() =>
-  eppQuilt.value
-    ? prefs.value.eppQuiltSections
-    : props.kind === 'rosette'
-      ? prefs.value.rosetteSections
-      : props.kind === 'block'
-        ? prefs.value.blockSections
-        : prefs.value.quiltSections,
+  fppBlock.value
+    ? prefs.value.fppSections
+    : eppQuilt.value
+      ? prefs.value.eppQuiltSections
+      : props.kind === 'rosette'
+        ? prefs.value.rosetteSections
+        : props.kind === 'block'
+          ? prefs.value.blockSections
+          : prefs.value.quiltSections,
 );
 const setSections = (v: string[]) =>
-  eppQuilt.value
-    ? set('eppQuiltSections', v as PrintPrefs['eppQuiltSections'])
-    : props.kind === 'rosette'
-      ? set('rosetteSections', v as PrintPrefs['rosetteSections'])
-      : props.kind === 'block'
-        ? set('blockSections', v as PrintPrefs['blockSections'])
-        : set('quiltSections', v as PrintPrefs['quiltSections']);
+  fppBlock.value
+    ? set('fppSections', v as PrintPrefs['fppSections'])
+    : eppQuilt.value
+      ? set('eppQuiltSections', v as PrintPrefs['eppQuiltSections'])
+      : props.kind === 'rosette'
+        ? set('rosetteSections', v as PrintPrefs['rosetteSections'])
+        : props.kind === 'block'
+          ? set('blockSections', v as PrintPrefs['blockSections'])
+          : set('quiltSections', v as PrintPrefs['quiltSections']);
 
 // Block size: its own, as used in a quilt (counts from that quilt), or custom. Blocks only: the
 // steps printout may come from a project that isn't open.

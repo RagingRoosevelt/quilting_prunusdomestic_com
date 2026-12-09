@@ -1,6 +1,7 @@
 // .rrqlib files (spec 002, amended by spec 011): read untrusted library documents item by item,
 // write backups (My library + installed packs) and packs (license-checked).
 import { prettyJson } from './json';
+import { repairFppBlock } from './fpp/format';
 import { upgradeNotecards, withoutTags } from './tags';
 import type { TSchema } from 'typebox';
 import Value from 'typebox/value';
@@ -91,8 +92,10 @@ export function parseLibraryValue(raw: unknown, nested = false): LibraryParse {
     else if (new Set(inner).size !== inner.length) skipped.push(`${name}: duplicate ids inside`);
     else {
       ids.add(x.data.id);
-      const { category, ...rest } = x;
-      items.push(inInches(category && categories.has(category) ? x : rest, k));
+      // Spec 056: an FPP block's sections only of its own patches (its colors travel with it).
+      const fixed = x.type === 'block' ? { ...x, data: repairFppBlock(x.data).block } : x;
+      const { category, ...rest } = fixed;
+      items.push(inInches(category && categories.has(category) ? fixed : rest, k));
     }
   });
 
@@ -160,6 +163,8 @@ export interface PackMeta {
   links?: Links;
   /** Only these items (by id); all when absent. */
   only?: string[];
+  /** FPP blocks' reference pictures go too (spec 056: left out unless asked for). */
+  references?: boolean;
 }
 
 /**
@@ -178,6 +183,17 @@ export function packDoc(mine: LibraryDoc, me: string, meta: PackMeta) {
     })
     // The maker's tags are their private filing (spec 029); technique travels.
     .map((i) => ({ ...i, data: withoutTags(i.data) }) as LibraryItem);
+  const hasReferences = items.some(
+    (i) => i.type === 'block' && i.data.kind === 'seam' && !!i.data.fpp?.reference,
+  );
+  // FPP reference pictures stay home unless asked for (spec 056).
+  if (!meta.references)
+    for (const i of items)
+      if (i.type === 'block' && i.data.kind === 'seam' && i.data.fpp?.reference) {
+        const fpp = { ...i.data.fpp };
+        delete fpp.reference;
+        i.data = { ...i.data, fpp };
+      }
   const sources = items.flatMap((i) => [
     { ...(i.data.license ? { license: i.data.license } : {}), name: i.data.notecard.name },
     ...priorCredits(i.data),
@@ -229,7 +245,7 @@ export function packDoc(mine: LibraryDoc, me: string, meta: PackMeta) {
     ),
     items,
   };
-  return { doc, excluded, lock: lock?.license === meta.license ? undefined : lock };
+  return { doc, excluded, hasReferences, lock: lock?.license === meta.license ? undefined : lock };
 }
 
 /**

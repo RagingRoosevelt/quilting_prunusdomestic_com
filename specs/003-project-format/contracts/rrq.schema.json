@@ -14,7 +14,7 @@
     },
     "version": {
       "type": "number",
-      "const": 14
+      "const": 15
     },
     "app": {
       "type": "string"
@@ -1172,6 +1172,13 @@
                                 "pattern": "^[a-z0-9]{1,32}$"
                               }
                             },
+                            "painted": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]{1,32}$"
+                              }
+                            },
                             "needsReview": {
                               "type": "boolean"
                             }
@@ -1555,6 +1562,47 @@
                                 "type": "string",
                                 "pattern": "^[a-z0-9]{1,32}$"
                               }
+                            },
+                            "foundation": {
+                              "type": "object",
+                              "required": [
+                                "sections"
+                              ],
+                              "properties": {
+                                "sections": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "id",
+                                      "patches"
+                                    ],
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "pattern": "^[a-z0-9]{1,32}$"
+                                      },
+                                      "patches": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9]{1,32}$"
+                                        }
+                                      },
+                                      "painted": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9]{1,32}$"
+                                        }
+                                      },
+                                      "needsReview": {
+                                        "type": "boolean"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
                             }
                           }
                         },
@@ -1568,6 +1616,282 @@
                         "type": "integer",
                         "minimum": 1,
                         "maximum": 30
+                      }
+                    }
+                  },
+                  "fpp": {
+                    "type": "object",
+                    "properties": {
+                      "reference": {
+                        "type": "object",
+                        "required": [
+                          "image",
+                          "source",
+                          "frame"
+                        ],
+                        "properties": {
+                          "image": {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "sha256"
+                            ],
+                            "properties": {
+                              "data": {
+                                "type": "string",
+                                "pattern": "^data:[a-z]+/[a-z0-9.+-]+;base64,"
+                              },
+                              "type": {
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "height": {
+                                "type": "integer",
+                                "minimum": 1
+                              }
+                            }
+                          },
+                          "source": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "width",
+                              "height"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "maxLength": 255
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "height": {
+                                "type": "integer",
+                                "minimum": 1
+                              }
+                            }
+                          },
+                          "frame": {
+                            "type": "object",
+                            "required": [
+                              "x",
+                              "y",
+                              "w",
+                              "h"
+                            ],
+                            "properties": {
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "w": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "h": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              }
+                            }
+                          },
+                          "crop": {
+                            "type": "object",
+                            "required": [
+                              "x",
+                              "y",
+                              "w",
+                              "h"
+                            ],
+                            "properties": {
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "w": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "h": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              }
+                            }
+                          },
+                          "mask": {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "sha256"
+                            ],
+                            "properties": {
+                              "data": {
+                                "type": "string",
+                                "pattern": "^data:[a-z]+/[a-z0-9.+-]+;base64,"
+                              },
+                              "type": {
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "height": {
+                                "type": "integer",
+                                "minimum": 1
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "placed": {
+                        "type": "object",
+                        "required": [
+                          "width",
+                          "height",
+                          "frame"
+                        ],
+                        "properties": {
+                          "width": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "height": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "frame": {
+                            "type": "object",
+                            "required": [
+                              "x",
+                              "y",
+                              "w",
+                              "h"
+                            ],
+                            "properties": {
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "w": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "h": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "palette": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9-]{0,63}(\\.[a-z0-9-]{1,64})?$"
+                        },
+                        "maxItems": 64
+                      }
+                    }
+                  },
+                  "poster": {
+                    "type": "object",
+                    "required": [
+                      "join",
+                      "overlap",
+                      "shade",
+                      "trim",
+                      "marks",
+                      "labels",
+                      "scale"
+                    ],
+                    "properties": {
+                      "join": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "const": "overlap"
+                          },
+                          {
+                            "type": "string",
+                            "const": "trim"
+                          }
+                        ]
+                      },
+                      "overlap": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 5
+                      },
+                      "shade": {
+                        "type": "boolean"
+                      },
+                      "trim": {
+                        "type": "boolean"
+                      },
+                      "marks": {
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "const": "crosshair"
+                            },
+                            {
+                              "type": "string",
+                              "const": "diamond"
+                            },
+                            {
+                              "type": "string",
+                              "const": "circle"
+                            }
+                          ]
+                        },
+                        "maxItems": 3
+                      },
+                      "labels": {
+                        "type": "boolean"
+                      },
+                      "scale": {
+                        "type": "boolean"
+                      },
+                      "offsets": {
+                        "type": "object",
+                        "patternProperties": {
+                          "^.*$": {
+                            "type": "array",
+                            "additionalItems": false,
+                            "items": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ],
+                            "minItems": 2
+                          }
+                        },
+                        "maxProperties": 2000
                       }
                     }
                   },
@@ -2287,6 +2611,13 @@
                                 "pattern": "^[a-z0-9]{1,32}$"
                               }
                             },
+                            "painted": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]{1,32}$"
+                              }
+                            },
                             "needsReview": {
                               "type": "boolean"
                             }
@@ -2670,6 +3001,47 @@
                                 "type": "string",
                                 "pattern": "^[a-z0-9]{1,32}$"
                               }
+                            },
+                            "foundation": {
+                              "type": "object",
+                              "required": [
+                                "sections"
+                              ],
+                              "properties": {
+                                "sections": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "id",
+                                      "patches"
+                                    ],
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "pattern": "^[a-z0-9]{1,32}$"
+                                      },
+                                      "patches": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9]{1,32}$"
+                                        }
+                                      },
+                                      "painted": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9]{1,32}$"
+                                        }
+                                      },
+                                      "needsReview": {
+                                        "type": "boolean"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
                             }
                           }
                         },
@@ -2683,6 +3055,282 @@
                         "type": "integer",
                         "minimum": 1,
                         "maximum": 30
+                      }
+                    }
+                  },
+                  "fpp": {
+                    "type": "object",
+                    "properties": {
+                      "reference": {
+                        "type": "object",
+                        "required": [
+                          "image",
+                          "source",
+                          "frame"
+                        ],
+                        "properties": {
+                          "image": {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "sha256"
+                            ],
+                            "properties": {
+                              "data": {
+                                "type": "string",
+                                "pattern": "^data:[a-z]+/[a-z0-9.+-]+;base64,"
+                              },
+                              "type": {
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "height": {
+                                "type": "integer",
+                                "minimum": 1
+                              }
+                            }
+                          },
+                          "source": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "width",
+                              "height"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "maxLength": 255
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "height": {
+                                "type": "integer",
+                                "minimum": 1
+                              }
+                            }
+                          },
+                          "frame": {
+                            "type": "object",
+                            "required": [
+                              "x",
+                              "y",
+                              "w",
+                              "h"
+                            ],
+                            "properties": {
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "w": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "h": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              }
+                            }
+                          },
+                          "crop": {
+                            "type": "object",
+                            "required": [
+                              "x",
+                              "y",
+                              "w",
+                              "h"
+                            ],
+                            "properties": {
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "w": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "h": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              }
+                            }
+                          },
+                          "mask": {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "sha256"
+                            ],
+                            "properties": {
+                              "data": {
+                                "type": "string",
+                                "pattern": "^data:[a-z]+/[a-z0-9.+-]+;base64,"
+                              },
+                              "type": {
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "height": {
+                                "type": "integer",
+                                "minimum": 1
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "placed": {
+                        "type": "object",
+                        "required": [
+                          "width",
+                          "height",
+                          "frame"
+                        ],
+                        "properties": {
+                          "width": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "height": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "frame": {
+                            "type": "object",
+                            "required": [
+                              "x",
+                              "y",
+                              "w",
+                              "h"
+                            ],
+                            "properties": {
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "w": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "h": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "palette": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9-]{0,63}(\\.[a-z0-9-]{1,64})?$"
+                        },
+                        "maxItems": 64
+                      }
+                    }
+                  },
+                  "poster": {
+                    "type": "object",
+                    "required": [
+                      "join",
+                      "overlap",
+                      "shade",
+                      "trim",
+                      "marks",
+                      "labels",
+                      "scale"
+                    ],
+                    "properties": {
+                      "join": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "const": "overlap"
+                          },
+                          {
+                            "type": "string",
+                            "const": "trim"
+                          }
+                        ]
+                      },
+                      "overlap": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 5
+                      },
+                      "shade": {
+                        "type": "boolean"
+                      },
+                      "trim": {
+                        "type": "boolean"
+                      },
+                      "marks": {
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "const": "crosshair"
+                            },
+                            {
+                              "type": "string",
+                              "const": "diamond"
+                            },
+                            {
+                              "type": "string",
+                              "const": "circle"
+                            }
+                          ]
+                        },
+                        "maxItems": 3
+                      },
+                      "labels": {
+                        "type": "boolean"
+                      },
+                      "scale": {
+                        "type": "boolean"
+                      },
+                      "offsets": {
+                        "type": "object",
+                        "patternProperties": {
+                          "^.*$": {
+                            "type": "array",
+                            "additionalItems": false,
+                            "items": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ],
+                            "minItems": 2
+                          }
+                        },
+                        "maxProperties": 2000
                       }
                     }
                   },
@@ -3264,6 +3912,13 @@
                                 "pattern": "^[a-z0-9]{1,32}$"
                               }
                             },
+                            "painted": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]{1,32}$"
+                              }
+                            },
                             "needsReview": {
                               "type": "boolean"
                             }
@@ -3647,6 +4302,47 @@
                                 "type": "string",
                                 "pattern": "^[a-z0-9]{1,32}$"
                               }
+                            },
+                            "foundation": {
+                              "type": "object",
+                              "required": [
+                                "sections"
+                              ],
+                              "properties": {
+                                "sections": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "id",
+                                      "patches"
+                                    ],
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "pattern": "^[a-z0-9]{1,32}$"
+                                      },
+                                      "patches": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9]{1,32}$"
+                                        }
+                                      },
+                                      "painted": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9]{1,32}$"
+                                        }
+                                      },
+                                      "needsReview": {
+                                        "type": "boolean"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
                             }
                           }
                         },
@@ -3660,6 +4356,282 @@
                         "type": "integer",
                         "minimum": 1,
                         "maximum": 30
+                      }
+                    }
+                  },
+                  "fpp": {
+                    "type": "object",
+                    "properties": {
+                      "reference": {
+                        "type": "object",
+                        "required": [
+                          "image",
+                          "source",
+                          "frame"
+                        ],
+                        "properties": {
+                          "image": {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "sha256"
+                            ],
+                            "properties": {
+                              "data": {
+                                "type": "string",
+                                "pattern": "^data:[a-z]+/[a-z0-9.+-]+;base64,"
+                              },
+                              "type": {
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "height": {
+                                "type": "integer",
+                                "minimum": 1
+                              }
+                            }
+                          },
+                          "source": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "width",
+                              "height"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "maxLength": 255
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "height": {
+                                "type": "integer",
+                                "minimum": 1
+                              }
+                            }
+                          },
+                          "frame": {
+                            "type": "object",
+                            "required": [
+                              "x",
+                              "y",
+                              "w",
+                              "h"
+                            ],
+                            "properties": {
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "w": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "h": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              }
+                            }
+                          },
+                          "crop": {
+                            "type": "object",
+                            "required": [
+                              "x",
+                              "y",
+                              "w",
+                              "h"
+                            ],
+                            "properties": {
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "w": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "h": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              }
+                            }
+                          },
+                          "mask": {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "sha256"
+                            ],
+                            "properties": {
+                              "data": {
+                                "type": "string",
+                                "pattern": "^data:[a-z]+/[a-z0-9.+-]+;base64,"
+                              },
+                              "type": {
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "height": {
+                                "type": "integer",
+                                "minimum": 1
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "placed": {
+                        "type": "object",
+                        "required": [
+                          "width",
+                          "height",
+                          "frame"
+                        ],
+                        "properties": {
+                          "width": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "height": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "frame": {
+                            "type": "object",
+                            "required": [
+                              "x",
+                              "y",
+                              "w",
+                              "h"
+                            ],
+                            "properties": {
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "w": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "h": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "palette": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9-]{0,63}(\\.[a-z0-9-]{1,64})?$"
+                        },
+                        "maxItems": 64
+                      }
+                    }
+                  },
+                  "poster": {
+                    "type": "object",
+                    "required": [
+                      "join",
+                      "overlap",
+                      "shade",
+                      "trim",
+                      "marks",
+                      "labels",
+                      "scale"
+                    ],
+                    "properties": {
+                      "join": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "const": "overlap"
+                          },
+                          {
+                            "type": "string",
+                            "const": "trim"
+                          }
+                        ]
+                      },
+                      "overlap": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 5
+                      },
+                      "shade": {
+                        "type": "boolean"
+                      },
+                      "trim": {
+                        "type": "boolean"
+                      },
+                      "marks": {
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "const": "crosshair"
+                            },
+                            {
+                              "type": "string",
+                              "const": "diamond"
+                            },
+                            {
+                              "type": "string",
+                              "const": "circle"
+                            }
+                          ]
+                        },
+                        "maxItems": 3
+                      },
+                      "labels": {
+                        "type": "boolean"
+                      },
+                      "scale": {
+                        "type": "boolean"
+                      },
+                      "offsets": {
+                        "type": "object",
+                        "patternProperties": {
+                          "^.*$": {
+                            "type": "array",
+                            "additionalItems": false,
+                            "items": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ],
+                            "minItems": 2
+                          }
+                        },
+                        "maxProperties": 2000
                       }
                     }
                   },
@@ -4444,6 +5416,13 @@
                                 "pattern": "^[a-z0-9]{1,32}$"
                               }
                             },
+                            "painted": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]{1,32}$"
+                              }
+                            },
                             "needsReview": {
                               "type": "boolean"
                             }
@@ -4827,6 +5806,47 @@
                                 "type": "string",
                                 "pattern": "^[a-z0-9]{1,32}$"
                               }
+                            },
+                            "foundation": {
+                              "type": "object",
+                              "required": [
+                                "sections"
+                              ],
+                              "properties": {
+                                "sections": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "id",
+                                      "patches"
+                                    ],
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "pattern": "^[a-z0-9]{1,32}$"
+                                      },
+                                      "patches": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9]{1,32}$"
+                                        }
+                                      },
+                                      "painted": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9]{1,32}$"
+                                        }
+                                      },
+                                      "needsReview": {
+                                        "type": "boolean"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
                             }
                           }
                         },
@@ -4840,6 +5860,282 @@
                         "type": "integer",
                         "minimum": 1,
                         "maximum": 30
+                      }
+                    }
+                  },
+                  "fpp": {
+                    "type": "object",
+                    "properties": {
+                      "reference": {
+                        "type": "object",
+                        "required": [
+                          "image",
+                          "source",
+                          "frame"
+                        ],
+                        "properties": {
+                          "image": {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "sha256"
+                            ],
+                            "properties": {
+                              "data": {
+                                "type": "string",
+                                "pattern": "^data:[a-z]+/[a-z0-9.+-]+;base64,"
+                              },
+                              "type": {
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "height": {
+                                "type": "integer",
+                                "minimum": 1
+                              }
+                            }
+                          },
+                          "source": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "width",
+                              "height"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "maxLength": 255
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "height": {
+                                "type": "integer",
+                                "minimum": 1
+                              }
+                            }
+                          },
+                          "frame": {
+                            "type": "object",
+                            "required": [
+                              "x",
+                              "y",
+                              "w",
+                              "h"
+                            ],
+                            "properties": {
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "w": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "h": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              }
+                            }
+                          },
+                          "crop": {
+                            "type": "object",
+                            "required": [
+                              "x",
+                              "y",
+                              "w",
+                              "h"
+                            ],
+                            "properties": {
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "w": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "h": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              }
+                            }
+                          },
+                          "mask": {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "sha256"
+                            ],
+                            "properties": {
+                              "data": {
+                                "type": "string",
+                                "pattern": "^data:[a-z]+/[a-z0-9.+-]+;base64,"
+                              },
+                              "type": {
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "height": {
+                                "type": "integer",
+                                "minimum": 1
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "placed": {
+                        "type": "object",
+                        "required": [
+                          "width",
+                          "height",
+                          "frame"
+                        ],
+                        "properties": {
+                          "width": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "height": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "frame": {
+                            "type": "object",
+                            "required": [
+                              "x",
+                              "y",
+                              "w",
+                              "h"
+                            ],
+                            "properties": {
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "w": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "h": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "palette": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9-]{0,63}(\\.[a-z0-9-]{1,64})?$"
+                        },
+                        "maxItems": 64
+                      }
+                    }
+                  },
+                  "poster": {
+                    "type": "object",
+                    "required": [
+                      "join",
+                      "overlap",
+                      "shade",
+                      "trim",
+                      "marks",
+                      "labels",
+                      "scale"
+                    ],
+                    "properties": {
+                      "join": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "const": "overlap"
+                          },
+                          {
+                            "type": "string",
+                            "const": "trim"
+                          }
+                        ]
+                      },
+                      "overlap": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 5
+                      },
+                      "shade": {
+                        "type": "boolean"
+                      },
+                      "trim": {
+                        "type": "boolean"
+                      },
+                      "marks": {
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "const": "crosshair"
+                            },
+                            {
+                              "type": "string",
+                              "const": "diamond"
+                            },
+                            {
+                              "type": "string",
+                              "const": "circle"
+                            }
+                          ]
+                        },
+                        "maxItems": 3
+                      },
+                      "labels": {
+                        "type": "boolean"
+                      },
+                      "scale": {
+                        "type": "boolean"
+                      },
+                      "offsets": {
+                        "type": "object",
+                        "patternProperties": {
+                          "^.*$": {
+                            "type": "array",
+                            "additionalItems": false,
+                            "items": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ],
+                            "minItems": 2
+                          }
+                        },
+                        "maxProperties": 2000
                       }
                     }
                   },
@@ -5510,6 +6806,13 @@
                                 "pattern": "^[a-z0-9]{1,32}$"
                               }
                             },
+                            "painted": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9]{1,32}$"
+                              }
+                            },
                             "needsReview": {
                               "type": "boolean"
                             }
@@ -5893,6 +7196,47 @@
                                 "type": "string",
                                 "pattern": "^[a-z0-9]{1,32}$"
                               }
+                            },
+                            "foundation": {
+                              "type": "object",
+                              "required": [
+                                "sections"
+                              ],
+                              "properties": {
+                                "sections": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "required": [
+                                      "id",
+                                      "patches"
+                                    ],
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "pattern": "^[a-z0-9]{1,32}$"
+                                      },
+                                      "patches": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9]{1,32}$"
+                                        }
+                                      },
+                                      "painted": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string",
+                                          "pattern": "^[a-z0-9]{1,32}$"
+                                        }
+                                      },
+                                      "needsReview": {
+                                        "type": "boolean"
+                                      }
+                                    }
+                                  }
+                                }
+                              }
                             }
                           }
                         },
@@ -5906,6 +7250,282 @@
                         "type": "integer",
                         "minimum": 1,
                         "maximum": 30
+                      }
+                    }
+                  },
+                  "fpp": {
+                    "type": "object",
+                    "properties": {
+                      "reference": {
+                        "type": "object",
+                        "required": [
+                          "image",
+                          "source",
+                          "frame"
+                        ],
+                        "properties": {
+                          "image": {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "sha256"
+                            ],
+                            "properties": {
+                              "data": {
+                                "type": "string",
+                                "pattern": "^data:[a-z]+/[a-z0-9.+-]+;base64,"
+                              },
+                              "type": {
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "height": {
+                                "type": "integer",
+                                "minimum": 1
+                              }
+                            }
+                          },
+                          "source": {
+                            "type": "object",
+                            "required": [
+                              "name",
+                              "width",
+                              "height"
+                            ],
+                            "properties": {
+                              "name": {
+                                "type": "string",
+                                "maxLength": 255
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "height": {
+                                "type": "integer",
+                                "minimum": 1
+                              }
+                            }
+                          },
+                          "frame": {
+                            "type": "object",
+                            "required": [
+                              "x",
+                              "y",
+                              "w",
+                              "h"
+                            ],
+                            "properties": {
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "w": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "h": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              }
+                            }
+                          },
+                          "crop": {
+                            "type": "object",
+                            "required": [
+                              "x",
+                              "y",
+                              "w",
+                              "h"
+                            ],
+                            "properties": {
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "w": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "h": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              }
+                            }
+                          },
+                          "mask": {
+                            "type": "object",
+                            "required": [
+                              "type",
+                              "sha256"
+                            ],
+                            "properties": {
+                              "data": {
+                                "type": "string",
+                                "pattern": "^data:[a-z]+/[a-z0-9.+-]+;base64,"
+                              },
+                              "type": {
+                                "type": "string"
+                              },
+                              "sha256": {
+                                "type": "string",
+                                "pattern": "^[a-f0-9]{64}$"
+                              },
+                              "width": {
+                                "type": "integer",
+                                "minimum": 1
+                              },
+                              "height": {
+                                "type": "integer",
+                                "minimum": 1
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "placed": {
+                        "type": "object",
+                        "required": [
+                          "width",
+                          "height",
+                          "frame"
+                        ],
+                        "properties": {
+                          "width": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "height": {
+                            "type": "integer",
+                            "minimum": 1
+                          },
+                          "frame": {
+                            "type": "object",
+                            "required": [
+                              "x",
+                              "y",
+                              "w",
+                              "h"
+                            ],
+                            "properties": {
+                              "x": {
+                                "type": "number"
+                              },
+                              "y": {
+                                "type": "number"
+                              },
+                              "w": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              },
+                              "h": {
+                                "type": "number",
+                                "exclusiveMinimum": 0
+                              }
+                            }
+                          }
+                        }
+                      },
+                      "palette": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9][a-z0-9-]{0,63}(\\.[a-z0-9-]{1,64})?$"
+                        },
+                        "maxItems": 64
+                      }
+                    }
+                  },
+                  "poster": {
+                    "type": "object",
+                    "required": [
+                      "join",
+                      "overlap",
+                      "shade",
+                      "trim",
+                      "marks",
+                      "labels",
+                      "scale"
+                    ],
+                    "properties": {
+                      "join": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "const": "overlap"
+                          },
+                          {
+                            "type": "string",
+                            "const": "trim"
+                          }
+                        ]
+                      },
+                      "overlap": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 5
+                      },
+                      "shade": {
+                        "type": "boolean"
+                      },
+                      "trim": {
+                        "type": "boolean"
+                      },
+                      "marks": {
+                        "type": "array",
+                        "items": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "const": "crosshair"
+                            },
+                            {
+                              "type": "string",
+                              "const": "diamond"
+                            },
+                            {
+                              "type": "string",
+                              "const": "circle"
+                            }
+                          ]
+                        },
+                        "maxItems": 3
+                      },
+                      "labels": {
+                        "type": "boolean"
+                      },
+                      "scale": {
+                        "type": "boolean"
+                      },
+                      "offsets": {
+                        "type": "object",
+                        "patternProperties": {
+                          "^.*$": {
+                            "type": "array",
+                            "additionalItems": false,
+                            "items": [
+                              {
+                                "type": "number"
+                              },
+                              {
+                                "type": "number"
+                              }
+                            ],
+                            "minItems": 2
+                          }
+                        },
+                        "maxProperties": 2000
                       }
                     }
                   },
@@ -9165,6 +10785,88 @@
                   }
                 }
               },
+              "poster": {
+                "type": "object",
+                "required": [
+                  "join",
+                  "overlap",
+                  "shade",
+                  "trim",
+                  "marks",
+                  "labels",
+                  "scale"
+                ],
+                "properties": {
+                  "join": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "const": "overlap"
+                      },
+                      {
+                        "type": "string",
+                        "const": "trim"
+                      }
+                    ]
+                  },
+                  "overlap": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 5
+                  },
+                  "shade": {
+                    "type": "boolean"
+                  },
+                  "trim": {
+                    "type": "boolean"
+                  },
+                  "marks": {
+                    "type": "array",
+                    "items": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "const": "crosshair"
+                        },
+                        {
+                          "type": "string",
+                          "const": "diamond"
+                        },
+                        {
+                          "type": "string",
+                          "const": "circle"
+                        }
+                      ]
+                    },
+                    "maxItems": 3
+                  },
+                  "labels": {
+                    "type": "boolean"
+                  },
+                  "scale": {
+                    "type": "boolean"
+                  },
+                  "offsets": {
+                    "type": "object",
+                    "patternProperties": {
+                      "^.*$": {
+                        "type": "array",
+                        "additionalItems": false,
+                        "items": [
+                          {
+                            "type": "number"
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ],
+                        "minItems": 2
+                      }
+                    },
+                    "maxProperties": 2000
+                  }
+                }
+              },
               "primaryName": {
                 "type": "string",
                 "maxLength": 100
@@ -11752,6 +13454,6 @@
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ragingroosevelt.github.io/RRQuilts/schemas/rrq.v14.json",
-  "title": "RRQuilts project (.rrq) v14"
+  "$id": "https://ragingroosevelt.github.io/RRQuilts/schemas/rrq.v15.json",
+  "title": "RRQuilts project (.rrq) v15"
 }

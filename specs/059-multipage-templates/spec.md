@@ -36,7 +36,38 @@ What's missing:
 
 ## Clarifications
 
-None yet. Open questions are under [Questions for the owner](#questions-for-the-owner).
+### Session 2026-12-05
+
+- Owner: "implement poster printing for these too-large-for-a-single-sheet templates. we should
+  allow selection of several alignment marks (selection saved to the project/block/quilt) ... and
+  we should implement [positioning] here for FPP templates (we'll get the normal templates
+  addressed later)". So: aid choices and positions are saved in the document (with the FPP block,
+  `fpp.poster`), not the app's print preferences; several registration mark kinds can be chosen
+  at once. Implemented for FPP sections first (block and quilt printouts); other templates keep
+  spec 010's tiling for now.
+- Implemented: join (overlap with width, or trim and butt), overlap shading, trim lines,
+  registration marks (crosshairs, diamonds, circles; any of them; kept off the template's lines),
+  sheet labels and "join to" labels, no printed page map (owner: "we still have the overlap view
+  as a printed page. that should be removed"; the preview's placing panel shows the sheets and is
+  never printed or numbered), a scale square per sheet in a corner clear of the template, empty sheets
+  dropped. Position: drag on the page map, nudge, Center, Corner, Fewest sheets (the default, and
+  what clearing a saved position gives); 90° turns not yet. `model/print/poster.ts`.
+- Owner, 2026-12-08: "let's re-use the multi-page template handling that we built for FPP to work
+  for other quilt types that tackle multi-page template printing". Every template bigger than a page
+  now prints this way (spec 010's tiling is gone): standard blocks, quilts' own pieces, EPP and data
+  quilt instructions. The settings moved from `fpp.poster` to what is printed: `block.poster` (any
+  block) and `quilt.poster` (quilt and data quilt printouts), each with `offsets` by template (an FPP
+  section's id, with its block's number in a quilt; else the template's key, letter and fabrics).
+  Early 0.11 files' `fpp.poster` is moved on load. Library blocks, rosettes and read-only projects
+  can't keep them: changes there last until the app closes. Sheets are named by page number
+  ("join to pg 8"); the sheet's own number is only in the footer.
+- Owner's test round, 2026-12-08: "the pieces should default to centered". A template with no saved
+  place now sits in the middle of the fewest rows and columns it needs from the corner
+  (`centredOffset`); Fewest sheets is a button that saves that place, as Center and Corner do.
+- Owner, 2026-12-08, for later: "try to have several multi-page template pieces print together for
+  efficiency" (FR-008).
+- Open questions remaining: rotation, small templates sharing a tiled template's sheets, a reduced
+  one-page preview.
 
 ## Concepts
 
@@ -76,8 +107,9 @@ Print options, and check that the preview and the printout follow.
 4. **Given** **Registration marks** on, **Then** matching marks print on both sides of every join,
    and they line up when the sheets are placed correctly. The quilter can choose the kind:
    crosshairs, half-diamonds that complete across the join, or circles.
-5. **Given** **Sheet labels** on, **Then** each sheet is named by its place in the grid (for example
-   A1, A2, B1). Each edge with a neighbour says which sheet it joins ("join to A2").
+5. **Given** **Sheet labels** on, **Then** each edge with a neighbour says which page it joins, by the
+   page number in the footer ("join to pg 8"), not by a grid name like A1 that would clash with FPP
+   patch labels. The sheet's own number is the footer's; it isn't repeated on the sheet.
 6. **Given** **Page map** on, **Then** a small diagram of the whole template shows the grid and its
    sheet names. It prints on the first sheet if it fits, otherwise on a page of its own.
 7. **Given** **Scale check** on, **Then** each sheet (or only the first) carries a square of known
@@ -163,6 +195,9 @@ The same aids and positioning work wherever templates print:
   Print tabs, EPP templates, and FPP foundations once spec 056 prints them.
 - **FR-007**: Aid choices MUST be saved in the print preferences. Positions MUST be kept as
   decided in the questions below.
+- **FR-008** (later, owner 2026-12-08): Several templates that each need more than one sheet SHOULD
+  be able to share sheets where they fit together, so a printout uses fewer sheets. Each still keeps
+  its alignment aids, and a sheet's joins name the pages each template continues on.
 
 ## Success Criteria
 

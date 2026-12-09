@@ -5,8 +5,8 @@
     class="tint"
     :style="{ background: modelValue }"
     :disabled="disable"
-    aria-label="Overlay tint"
-    title="Overlay tint (shared by Layout and print)"
+    :aria-label="label ?? 'Overlay tint'"
+    :title="title ?? 'Overlay tint (shared by Layout and print)'"
   >
     <q-menu v-if="!disable" anchor="bottom left" self="top left">
       <q-color
@@ -23,7 +23,7 @@
 </template>
 
 <script setup lang="ts">
-defineProps<{ modelValue: string; disable?: boolean }>();
+defineProps<{ modelValue: string; disable?: boolean; label?: string; title?: string }>();
 const emit = defineEmits<{ 'update:modelValue': [tint: string] }>();
 
 /** Colors that read well over quilts; any other from the picker's Spectrum tab. */

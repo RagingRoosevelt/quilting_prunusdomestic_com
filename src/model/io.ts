@@ -1,5 +1,6 @@
 // Load/save .rrq files. Input is untrusted: parse, migrate, validate, then check integrity.
 import { prettyJson } from './json';
+import { repairFppBlock } from './fpp/format';
 import { upgradeNotecards } from './tags';
 import Value from 'typebox/value';
 import { findDuplicateIds, newId } from './ids';
@@ -141,6 +142,8 @@ export const migrations: Migrations = {
   },
   // v14 (spec 057): a placed block may span several spaces (`span`); nothing to change.
   13: (doc) => doc,
+  // v15 (spec 056): FPP blocks (`fpp`), painted section members, variant foundations; all optional.
+  14: (doc) => doc,
 };
 
 /** Defaults for the spec 018 layouts (`k` = project units per inch: 2.5 for cm). */
@@ -298,11 +301,19 @@ export async function parseProject(
   if (!Value.Check(RrqDoc, raw)) {
     return { ok: false, error: `Project file is damaged: ${firstError(raw)}` };
   }
-  const doc = raw;
-  const duplicates = findDuplicateIds(doc);
+  const duplicates = findDuplicateIds(raw);
   if (duplicates.length) return { ok: false, error: `Project file is damaged: ${duplicates[0]}` };
+  // Spec 056: what the schema can't check about FPP blocks is repaired and reported.
+  const colorIds = new Set(raw.project.palette.colors.map((c) => c.id));
+  const fppReport: string[] = [];
+  const blocks = raw.project.blocks.map((b) => {
+    const r = repairFppBlock(b, colorIds);
+    fppReport.push(...r.report);
+    return r.block;
+  });
+  const doc: RrqDoc = fppReport.length ? { ...raw, project: { ...raw.project, blocks } } : raw;
 
-  const report = [...danglingReferences(doc), ...(await badAssets(doc))];
+  const report = [...fppReport, ...danglingReferences(doc), ...(await badAssets(doc))];
   return { ok: true, doc, report };
 }
 
@@ -489,6 +500,11 @@ async function badAssets(doc: RrqDoc): Promise<string[]> {
     ...p.photos.map((x): [string, Asset] => [`photo ${x.id}`, x.image]),
     ...p.embroidery.map((x): [string, Asset] => [`embroidery ${x.id}`, x.file]),
     ...p.fonts.flatMap((x): [string, Asset][] => (x.asset ? [[`font ${x.id}`, x.asset]] : [])),
+    ...p.blocks.flatMap((b): [string, Asset][] =>
+      b.kind === 'seam' && b.fpp?.reference
+        ? [[`block ${b.id} reference picture`, b.fpp.reference.image]]
+        : [],
+    ),
   ];
   const out: string[] = [];
   for (const [where, asset] of assets) {

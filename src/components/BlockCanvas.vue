@@ -52,12 +52,19 @@ import { blockPolygons } from '@/render/hit';
 import { useEditorStore } from '@/stores/editor';
 import { spotKeys } from '@/editor/paint';
 import { useSettingsStore } from '@/stores/settings';
+import { SHAPE_OUTLINE } from '@/model/blocks/shape';
 
 const props = defineProps<{
   doc: RrqDoc;
   block: SeamBlock;
   coloringId: string | undefined;
   view: View | undefined;
+  /** An FPP data block's reference picture over its patches (spec 056): frame in block units. */
+  picture?: {
+    bitmap: CanvasImageSource;
+    frame: { x: number; y: number; w: number; h: number };
+    opacity: number;
+  } | null;
   settings: BlockEditorSettings;
   selection: Set<string>;
   unconnected: Set<string>;
@@ -223,6 +230,24 @@ const vp = useViewport({
       // A swatch pointed at or held in the Colors tray (spec 019 FR-008, as in the quilt editor).
       spot: spotKeys(editor.spotPaints),
     });
+    // An FPP data block's reference picture, within the block, at its opacity.
+    const pic = props.picture;
+    if (pic) {
+      const k = dpr * view.scale;
+      ctx.save();
+      ctx.setTransform(k, 0, 0, k, dpr * view.tx, dpr * view.ty);
+      const [w, h] = props.block.size;
+      const clip = new Path2D();
+      if (props.block.shape)
+        SHAPE_OUTLINE[props.block.shape].forEach(([x, y], i) =>
+          i ? clip.lineTo(x * w, y * h) : clip.moveTo(x * w, y * h),
+        );
+      else clip.rect(0, 0, w, h);
+      ctx.clip(clip);
+      ctx.globalAlpha = pic.opacity;
+      ctx.drawImage(pic.bitmap, pic.frame.x, pic.frame.y, pic.frame.w, pic.frame.h);
+      ctx.restore();
+    }
   },
 
   onHover(p, e) {
@@ -414,6 +439,7 @@ watch(
     editor.data.numbers,
     editor.data.line,
     editor.spotPaints,
+    props.picture,
   ],
   vp.schedule,
 );

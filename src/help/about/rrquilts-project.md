@@ -15,7 +15,8 @@ work, with care.
   version.
 - **Works offline.** After the first visit the whole app is on your device. Install it from your
   browser's menu and use it in a sewing room, at a retreat, or at a show with no signal. The only
-  things it downloads are library packs you choose to add.
+  things it downloads are library packs you choose to add, and the background remover for FPP
+  pictures, the first time you use it (it then works offline too).
 - **Your work stays yours.** Projects are files you save where you like. Nothing is sent anywhere,
   and the app has no server to send it to. Unsaved changes are kept on your device until you save
   or discard them.
@@ -36,5 +37,7 @@ to whoever you choose.
 
 RRQuilts is built in the open by volunteers. The source code is MIT licensed and is on
 [GitHub](https://github.com/RagingRoosevelt/RRQuilts). The built-in blocks
-are reproductions of traditional quilt blocks found in historical quilts. Ideas, problem reports and requests for fabric collections
+are reproductions of traditional quilt blocks found in historical quilts. The background remover for FPP
+pictures is the U²-Net model by Xuebin Qin and others (Apache 2.0), in the form made for rembg by
+Daniel Gatis (MIT) ([licenses](../../models/u2netp-LICENSE.txt)). Ideas, problem reports and requests for fabric collections
 are welcome ([Got an idea?](/help/about/got-an-idea)).
