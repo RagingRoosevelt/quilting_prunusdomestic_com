@@ -45,6 +45,11 @@ isn't listed, see [Got an idea?](/help/about/got-an-idea).
 
 ## 0.17.0
 
+- Data rosettes: English paper piecing rosettes, and single shapes and patches, colored by a data
+  quilt's values for a day, week or month, in EPP quilts (3D ones too) and as blocks in block quilts.
+
+## 0.18.0
+
 - Apply to Empty: set a block in, or color, only the spaces and pieces that are still empty.
 - Hints in a block's Details about which techniques may suit it, for the block's designer to tick.
 - Step by step instructions for making a quilt, built from its layout and blocks.
@@ -53,7 +58,7 @@ isn't listed, see [Got an idea?](/help/about/got-an-idea).
 - Re-color colorways in English paper piecing quilts: paint each piece and choose each placed
   rosette's coloring apart from the primary colorway.
 
-## 0.18.0
+## 0.19.0
 
 - Turn blocks before placing them: choose Rotate again and the block picker, and the blocks you
   set, turn with it.
