@@ -33,6 +33,11 @@ isn't listed, see [Got an idea?](/help/about/got-an-idea).
 
 ## 0.15.0
 
+- Fussy cutting: move and turn a fabric inside a patch to choose which part of the print shows,
+  the same in every matching patch or in each on its own, with templates that show where to cut.
+
+## 0.16.0
+
 - Apply to Empty: set a block in, or color, only the spaces and pieces that are still empty.
 - Hints in a block's Details about which techniques may suit it, for the block's designer to tick.
 - Step by step instructions for making a quilt, built from its layout and blocks.
@@ -41,7 +46,7 @@ isn't listed, see [Got an idea?](/help/about/got-an-idea).
 - Re-color colorways in English paper piecing quilts: paint each piece and choose each placed
   rosette's coloring apart from the primary colorway.
 
-## 0.16.0
+## 0.17.0
 
 - Turn blocks before placing them: choose Rotate again and the block picker, and the blocks you
   set, turn with it.
@@ -50,8 +55,3 @@ isn't listed, see [Got an idea?](/help/about/got-an-idea).
 - Shrink a palette's fabric photos later to free space, and give a fabric a better photo.
 - Diamond Point quilts with 45° diamonds as well as 60° ones.
 - Techniques marked on the built-in blocks, so you can filter them by technique.
-
-## 0.17.0
-
-- Fussy cutting: move and turn a fabric inside a patch to choose which part of the print shows,
-  the same in every matching patch or in each on its own, with templates that show where to cut.
