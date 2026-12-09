@@ -1,6 +1,6 @@
 # Feature Specification: Place Blocks Turned
 
-**Feature Branch**: `TBD` (target 0.14.0; was 0.11.0)
+**Feature Branch**: `TBD` (target 0.15.0; was 0.14.0, owner 2026-12-08: appliqué took 0.13.0; earlier 0.11.0)
 
 **Created**: 2026-10-22
 

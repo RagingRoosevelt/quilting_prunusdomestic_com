@@ -1,6 +1,6 @@
 # Feature Specification: Re-color Colorways for English Paper Piecing Quilts
 
-**Feature Branch**: `TBD` (target 0.13.0)
+**Feature Branch**: `TBD` (target 0.14.0; was 0.13.0, owner 2026-12-08: appliqué took 0.13.0)
 
 **Created**: 2026-11-26
 

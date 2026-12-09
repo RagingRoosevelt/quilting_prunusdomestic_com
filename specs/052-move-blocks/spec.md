@@ -1,6 +1,6 @@
 # Feature Specification: Move Tool: Select and Drag Blocks in a Quilt
 
-**Feature Branch**: `TBD` (target 0.13.0; was 0.10.0)
+**Feature Branch**: `TBD` (target 0.14.0; was 0.13.0, owner 2026-12-08: appliqué took 0.13.0; earlier 0.10.0)
 
 **Created**: 2026-10-29
 
