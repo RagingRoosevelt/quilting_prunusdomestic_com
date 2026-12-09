@@ -25,8 +25,9 @@ Patchwork" spec 016 named and spec 018 left out.
 
 ## Requirements (to be refined with `/speckit-clarify`)
 
-- **FR-000**: Pixel-like layouts include at least the square grid, the hex grid and the triangle
-  grid (60° triangles, alternating up and down).
+- **FR-000**: Pixel-like layouts include at least the square grid, the hex grid, the triangle
+  grid (60° triangles, alternating up and down) and the isosceles trapezoid grid (spec 062; owner,
+  2026-12-08: "also add that shape to what counts as a pixel layout").
 - **FR-001**: In a pixel-like patch layout's Colors tab, **Color from a picture…** adds a source
   picture to the quilt and places it over the quilt (move, size, crop, as an FPP reference
   picture is placed).
