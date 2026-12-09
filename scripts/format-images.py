@@ -91,14 +91,20 @@ with sync_playwright() as p:
         if quilts_only:
             page.close()
             continue
-        page.get_by_role("tab", name="Blocks").click()
-        page.wait_for_timeout(1000)
-        # Library sections draw their cards as they scroll into view.
-        for _ in range(60):
-            page.mouse.wheel(0, 800)
-            page.wait_for_timeout(100)
-        # Blocks in the project (own and from libraries), not the hidden plain block.
-        save_all(page, out, {b["notecard"]["name"] for b in project["blocks"] if b["id"] != "plain"})
+        # Blocks in the project (own and from libraries), not the hidden plain block. FPP blocks
+        # (0.11.0 on) have their own tab; older builds have no such tab.
+        names = {b["notecard"]["name"] for b in project["blocks"] if b["id"] != "plain"}
+        for tab in ("Blocks", "FPP"):
+            t = page.get_by_role("tab", name=re.compile(rf"^{tab}\b"))
+            if not t.count():
+                continue
+            t.first.click()
+            page.wait_for_timeout(1000)
+            # Library sections draw their cards as they scroll into view.
+            for _ in range(60):
+                page.mouse.wheel(0, 800)
+                page.wait_for_timeout(100)
+            save_all(page, out, names)
         page.close()
     browser.close()
 server.shutdown()

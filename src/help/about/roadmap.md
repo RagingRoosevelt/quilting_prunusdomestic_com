@@ -8,11 +8,6 @@ These are the plans for the next few versions. Plans change as people use the ap
 may move to another version, arrive in a different form, or not at all. To ask for something that
 isn't listed, see [Got an idea?](/help/about/got-an-idea).
 
-## 0.11.0
-
-- Foundation paper piecing: split a block into sections with sewing numbers, and print mirrored
-  foundation patterns.
-
 ## 0.12.0
 
 - Quilt shapes besides rectangles: circles, diamonds, and other regular or irregular polygons, with

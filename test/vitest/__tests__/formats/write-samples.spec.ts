@@ -17,6 +17,7 @@ import { eppStarters } from '@/content/epp';
 import { addEppV12, domino, sampleFlower } from './epp-v12';
 import { addV13 } from './v13';
 import { addV14 } from './v14';
+import { addV15, FPP_BLOCK_ID } from './v15';
 import { starterKit } from '@/dev/fill-quilt';
 
 const dir = process.env.FORMAT_SAMPLES;
@@ -30,9 +31,11 @@ it.skipIf(!dir)('write format samples', async () => {
   if (!parsed.ok) throw new Error(parsed.error);
   // v12 (specs 027, 050): EPP shapes, rosettes, EPP and 3D EPP quilts, rosettes as blocks; v13
   // (0.9.3): colorways in every mode, an EPP quilt cut by hand, followed rosette colorings; v14
-  // (0.10.0): spanning blocks.
+  // (0.10.0): spanning blocks; v15 (0.11.0): an FPP block with sections and poster settings, in a
+  // quilt with its own.
   const kit = await starterKit();
-  const doc = addV14(addV13(addEppV12(parsed.doc), kit), kit);
+  const doc = addV15(addV14(addV13(addEppV12(parsed.doc), kit), kit), kit);
+  const fpp = doc.project.blocks.find((b) => b.id === FPP_BLOCK_ID)!;
   const flower = doc.project.rosettes!.find((r) => r.id === sampleFlower().id)!;
   put(`project-v${RRQ}.rrq`, serializeProject(doc));
 
@@ -43,8 +46,11 @@ it.skipIf(!dir)('write format samples', async () => {
     ...items.blocks.filter((b) => (b as { shape?: string }).shape).slice(0, 1),
   ];
   const palette = items.colors;
-  const last = blocks[blocks.length - 1]!;
-  put(`block-v${BLOCK_VERSION}.rrqbl`, serializeBlock(last, 'in', palette, 'Sample Author'));
+  // v6: an FPP block (sections, color chips, where its picture sat, poster settings).
+  put(
+    `block-v${BLOCK_VERSION}.rrqbl`,
+    serializeBlock(fpp, 'in', [...palette, ...doc.project.palette.colors], 'Sample Author'),
+  );
 
   // A project palette holds color ids; a palette file holds the colors themselves.
   const { id, notecard } = doc.project.palette.collections![0]!;
@@ -54,6 +60,8 @@ it.skipIf(!dir)('write format samples', async () => {
   const mine = emptyPersonal('sample-author');
   mine.items = [
     ...blocks.map((data) => ({ type: 'block' as const, data })),
+    // v10: an FPP block.
+    { type: 'block' as const, data: fpp },
     { type: 'colors' as const, data: collection },
     // v8: EPP shapes and rosettes (a rosette carries the library shapes it uses).
     { type: 'epp-shape' as const, data: domino },

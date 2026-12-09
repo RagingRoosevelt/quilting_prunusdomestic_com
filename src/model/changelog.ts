@@ -1,10 +1,14 @@
 // CHANGELOG.md as data (spec 054): versions, their sections, and each change's text. A change whose
-// line starts with "[major]" is major: the update dialog shows those, Help lists them first.
+// line starts with "[major]" is major: the update dialog shows those, Help lists them first. An
+// indented "  - " line is a sub-line of the line above (kept flat, marked `sub`, so older apps
+// reading version.json still read it): Help shows it nested under its line.
 // No "@/" imports: quasar.config.ts uses this at build time to write version.json.
 
 export interface Change {
   text: string;
   major: boolean;
+  /** A sub-line of the change before it. */
+  sub?: boolean;
 }
 export interface ChangelogSection {
   title: string;
@@ -37,10 +41,31 @@ export function parseChangelog(raw: string): ChangelogVersion[] {
       const text = line.slice(2).trim();
       change = { text: text.replace(MAJOR, ''), major: MAJOR.test(text) };
       section.changes.push(change);
+    } else if (/^\s+- /.test(line) && change && section) {
+      const text = line.trim().slice(2).trim();
+      change = { text: text.replace(MAJOR, ''), major: MAJOR.test(text), sub: true };
+      section.changes.push(change);
     } else if (change && /^\s+\S/.test(line)) change.text += ' ' + line.trim();
     else change = undefined;
   }
   return out;
+}
+
+/** A section's changes as lines with their sub-lines: majors first at each level (each group in
+ *  written order), sub-lines staying with their line. */
+function ordered(changes: Change[]): string[] {
+  const groups: { c: Change; subs: Change[] }[] = [];
+  for (const c of changes)
+    if (c.sub && groups.length) groups.at(-1)!.subs.push(c);
+    else groups.push({ c, subs: [] });
+  const majorsFirst = <T>(xs: T[], major: (x: T) => boolean) => [
+    ...xs.filter(major),
+    ...xs.filter((x) => !major(x)),
+  ];
+  return majorsFirst(groups, (g) => g.c.major).flatMap((g) => [
+    `- ${g.c.text}`,
+    ...majorsFirst(g.subs, (c) => c.major).map((c) => `  - ${c.text}`),
+  ]);
 }
 
 /** The changelog for Help: the text before the first version, then each version with major changes
@@ -50,14 +75,7 @@ export function changelogMarkdown(raw: string): string {
   const versions = parseChangelog(raw).map((v) =>
     [
       `## ${v.version}${v.date ? ` (${v.date})` : ''}`,
-      ...v.sections.map((s) =>
-        [
-          `### ${s.title}`,
-          [...s.changes.filter((c) => c.major), ...s.changes.filter((c) => !c.major)]
-            .map((c) => `- ${c.text}`)
-            .join('\n'),
-        ].join('\n\n'),
-      ),
+      ...v.sections.map((s) => [`### ${s.title}`, ordered(s.changes).join('\n')].join('\n\n')),
     ].join('\n\n'),
   );
   return [intro, ...versions].filter(Boolean).join('\n\n') + '\n';

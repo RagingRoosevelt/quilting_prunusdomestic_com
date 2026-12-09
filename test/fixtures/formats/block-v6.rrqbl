@@ -1,0 +1,138 @@
+{
+  "format": "rrqbl",
+  "version": 6,
+  "units": "in",
+  "author": "Sample Author",
+  "block": {
+    "id": "demo.fpp-geese",
+    "kind": "seam",
+    "size": [6, 6],
+    "notecard": {"name": "FPP Flying Geese"},
+    "drawing": {
+      "nodes": [
+        {"id": "ml", "x": 0, "y": 0.5},
+        {"id": "mr", "x": 1, "y": 0.5},
+        {"id": "top", "x": 0.5, "y": 0},
+        {"id": "mid", "x": 0.5, "y": 0.5},
+        {"id": "bl", "x": 0, "y": 1},
+        {"id": "br", "x": 1, "y": 1}
+      ],
+      "segments": [
+        {"id": "h", "kind": "line", "from": "ml", "to": "mr"},
+        {"id": "a1", "kind": "line", "from": "ml", "to": "top"},
+        {"id": "a2", "kind": "line", "from": "top", "to": "mr"},
+        {"id": "b1", "kind": "line", "from": "bl", "to": "mid"},
+        {"id": "b2", "kind": "line", "from": "mid", "to": "br"}
+      ]
+    },
+    "patches": [
+      {
+        "id": "g0",
+        "path": [["M", 0.5, 0], ["L", 0, 0], ["L", 0, 0.5], ["L", 0.5, 0], ["Z"]]
+      },
+      {
+        "id": "g1",
+        "path": [["M", 1, 0], ["L", 0.5, 0], ["L", 1, 0.5], ["L", 1, 0], ["Z"]]
+      },
+      {
+        "id": "g2",
+        "path": [["M", 1, 1], ["L", 1, 0.5], ["L", 0.5, 0.5], ["L", 1, 1], ["Z"]]
+      },
+      {
+        "id": "g3",
+        "path": [["M", 0, 1], ["L", 1, 1], ["L", 0.5, 0.5], ["L", 0, 1], ["Z"]]
+      },
+      {
+        "id": "g4",
+        "path": [["M", 0, 0.5], ["L", 0, 1], ["L", 0.5, 0.5], ["L", 0, 0.5], ["Z"]]
+      },
+      {
+        "id": "g5",
+        "path": [
+          ["M", 0, 0.5],
+          ["L", 0.5, 0.5],
+          ["L", 1, 0.5],
+          ["L", 0.5, 0],
+          ["L", 0, 0.5],
+          ["Z"]
+        ]
+      }
+    ],
+    "colorings": [
+      {
+        "id": "mlowd8ihcq",
+        "name": "Coloring 1",
+        "fills": {
+          "g0": {"color": "rrquilts.cream"},
+          "g1": {"color": "rrquilts.cream"},
+          "g2": {"color": "rrquilts.cream"},
+          "g3": {"color": "rrquilts.midnight"},
+          "g4": {"color": "rrquilts.cream"},
+          "g5": {"color": "rrquilts.midnight"}
+        }
+      }
+    ],
+    "editor": {
+      "snap": {"mode": "divisions", "step": 0.25, "divisions": [3, 3], "perSide": 4}
+    },
+    "author": "RRQuilts contributors",
+    "license": "CC-BY-SA-4.0",
+    "fpp": {
+      "palette": ["rrquilts.midnight", "rrquilts.cream"],
+      "placed": {
+        "width": 3000,
+        "height": 3000,
+        "frame": {"x": 0, "y": 0, "w": 1, "h": 1}
+      }
+    },
+    "foundation": {
+      "sections": [
+        {"id": "sa", "patches": ["g5", "g0", "g1"]},
+        {"id": "sb", "patches": ["g3"], "painted": ["g2", "g4"]}
+      ]
+    },
+    "poster": {
+      "join": "overlap",
+      "overlap": 0.5,
+      "shade": true,
+      "trim": true,
+      "marks": ["crosshair"],
+      "labels": true,
+      "scale": true,
+      "offsets": {}
+    }
+  },
+  "colors": [
+    {
+      "id": "rrquilts.cream",
+      "notecard": {"name": "Cream"},
+      "rgb": [244, 236, 216],
+      "source": {
+        "libraryId": "rrquilts-starter",
+        "itemId": "rrquilts.cream",
+        "revision": 1,
+        "name": "Cream",
+        "library": "Built-In",
+        "author": "RRQuilts contributors",
+        "license": "PDM-1.0"
+      },
+      "revision": 1
+    },
+    {
+      "id": "rrquilts.midnight",
+      "notecard": {"name": "Midnight"},
+      "rgb": [20, 24, 48],
+      "source": {
+        "libraryId": "rrquilts-starter",
+        "itemId": "rrquilts.midnight",
+        "revision": 1,
+        "name": "Midnight",
+        "library": "Built-In",
+        "author": "RRQuilts contributors",
+        "license": "PDM-1.0"
+      },
+      "revision": 1,
+      "version": "61d6c90d0166"
+    }
+  ]
+}
