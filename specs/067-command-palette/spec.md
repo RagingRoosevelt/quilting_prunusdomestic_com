@@ -37,9 +37,11 @@ small amount of background dimming) and search results would come in under it as
   open recent, save, save as, open a demo, new quilt / block / FPP block / shape / rosette /
   palette, import, export what is open, print or save image of what is open, undo / redo, switch
   colorway, check for an update, report a problem…).
-- **FR-008 Prefixes** (optional, narrow the results): `app:` (places and tabs), `quilt:`, `block:`,
-  `do:` / `action:` (actions), `?:` / `help:` (help, FR-006). Without a prefix, everything but help
-  is searched.
+- **FR-008 Prefixes** (optional, narrow the results): `app:` (places and tabs), `quilt:`,
+  `block:`, `fpp:`, `shape:`, `rosette:`, `palette:`, `color:`, `fabric:`, `do:` / `action:`
+  (actions), `?:` / `help:` (help, FR-006). `block:` is the generic one: it covers standard and FPP
+  blocks, EPP shapes and rosettes, which `fpp:`, `shape:` and `rosette:` narrow to (owner,
+  2026-12-10). Without a prefix, everything but help is searched.
 - **FR-009 Settings**: left out for now; to be decided before the feature is released (one result
   per setting or per section).
 - **FR-010 Library items** (pinned for later, not in the first version): built-in and pack blocks,
@@ -48,7 +50,3 @@ small amount of background dimming) and search results would come in under it as
   2026-12-10: "for sure not ctrl+k at least by default since that's address bar. I like `/`"). A
   setting picks it from a short list: `/`, Ctrl/⌘+K, Ctrl+Space, Shift+Space, or none. No
   record-any-key field. The magnifying-glass button (FR-001) always works, whatever the setting.
-
-## Open questions
-
-- More prefixes: `shape:`, `rosette:`, `palette:` / `color:` / `fabric:`?
