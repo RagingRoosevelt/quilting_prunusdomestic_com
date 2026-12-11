@@ -229,7 +229,9 @@ Framework-free (lint forbids Vue/Quasar/stores imports) — pure functions over 
   titles and calculators (`help:` / `?:` only; `project:` = only the project's items). `model/search.ts` = prefixes and order (places and
   tabs, actions, items). Pages add their own entries while mounted with `useSearchItems`
   (`composables/search.ts`): editor tabs named for the open item, Sketchbook New/Import, Save,
-  Open recent. A new tab or New/Import action goes there too.
+  Open recent, and each editor's card-menu actions; those needing the Project page's dialogs go
+  there by `/project?do=<action>&kind=&id=` (`projectAction`; `runAction` in SketchbookPage, `act`
+  in EppItems). A new tab or New/Import action goes there too.
 
 ## Libraries (spec 011)
 

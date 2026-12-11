@@ -97,7 +97,9 @@ is crash insurance and not a save, because clearing site data can erase it.
 Press **/** or the magnifying glass at the top to search. Type a few letters to find a part of the
 app (a project tab, a Libraries tab, a tab of the quilt or block you have open), anything in your
 project (quilts, colorways, blocks, shapes, rosettes, palettes, colors and fabrics) or something to
-do (New quilt, Save, Open a demo). Use the arrow keys and **Enter**, or click a result.
+do (New quilt, Save, Open a demo). With a quilt, block, shape or rosette open, its card's actions
+are there too: Save image, Export, Create copy, Delete and the rest. Some of them take you to the
+project page, where their dialogs are. Use the arrow keys and **Enter**, or click a result.
 
 Start with a word and a colon to look for one kind of thing: **app:**, **project:** (anything in
 your project), **quilt:**, **block:** (which

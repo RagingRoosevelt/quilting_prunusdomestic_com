@@ -3,6 +3,7 @@
 import { onBeforeUnmount, onMounted, ref, shallowReactive } from 'vue';
 import type { SearchEntry } from '@/model/search';
 import type { SearchKey } from '@/settings/settings';
+import type { Router } from 'vue-router';
 
 export interface SearchItem extends SearchEntry {
   run: () => unknown;
@@ -48,3 +49,11 @@ export function isSearchKey(e: KeyboardEvent, key: SearchKey) {
       return false;
   }
 }
+
+/** A card-menu action for an editor's item, run by the Project page, where its dialogs are. */
+export const projectAction = (
+  router: Router,
+  kind: 'quilt' | 'block' | 'shape' | 'rosette',
+  id: string,
+  action: string,
+) => router.push({ path: '/project', query: { do: action, kind, id } });

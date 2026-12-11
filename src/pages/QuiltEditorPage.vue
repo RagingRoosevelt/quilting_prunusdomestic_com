@@ -348,6 +348,8 @@
 </template>
 
 <script setup lang="ts">
+import { projectAction } from '@/composables/search';
+import { saveQuiltImage } from '@/render/save-image';
 import { useSearchItems } from '@/composables/search';
 import EppAssembly from '@/components/EppAssembly.vue';
 import EppDesign from '@/components/EppDesign.vue';
@@ -460,13 +462,41 @@ useSearchItems(() => {
     ['print', 'Print', 'print'],
     ['print3d', '3D Print', 'view_in_ar'],
   ];
-  return tabs.map(([mode, label, icon]) => ({
-    kind: 'app' as const,
-    label: `${label} › ${q.notecard.name}`,
-    detail: 'Open quilt',
+  const card = (a: string) => () => projectAction(router, 'quilt', q.id, a);
+  const act = (label: string, icon: string, run: () => unknown) => ({
+    kind: 'action' as const,
+    label,
+    detail: q.notecard.name,
     icon,
-    run: () => (editor.mode = mode),
-  }));
+    run,
+  });
+  const canvas = editor.mode !== 'print' && editor.mode !== 'print3d';
+  return [
+    ...tabs.map(([mode, label, icon]) => ({
+      kind: 'app' as const,
+      label: `${label} › ${q.notecard.name}`,
+      detail: 'Open quilt',
+      icon,
+      run: () => (editor.mode = mode),
+    })),
+    // The quilt card's menu (spec 067: actions from within an editor).
+    act('Save image', 'image', () => saveQuiltImage(project.doc!, q)),
+    act('Export quilt…', 'ios_share', () => project.exportQuilt(q.id)),
+    ...(project.readOnly
+      ? []
+      : [
+          act('Create copy', 'content_copy', card('copy')),
+          act('New colorway from palette…', 'swap_horiz', card('colorway')),
+          act('Delete quilt', 'delete', card('delete')),
+        ]),
+    ...(canvas
+      ? [
+          act(outlinesLabel.value, 'border_style', () => (editor.outlines = !editor.outlines)),
+          act(labelsLabel.value, 'label', () => (editor.labels = !editor.labels)),
+        ]
+      : []),
+    act(sidebarLabel.value, 'menu', () => (editor.sidebar = !editor.sidebar)),
+  ];
 });
 watch(
   [is3d, () => editor.mode],

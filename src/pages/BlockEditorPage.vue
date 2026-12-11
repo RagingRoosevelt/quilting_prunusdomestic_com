@@ -390,6 +390,8 @@
 </template>
 
 <script setup lang="ts">
+import { projectAction } from '@/composables/search';
+import { saveBlockImage } from '@/render/save-image';
 import { useSearchItems } from '@/composables/search';
 import { mdiRulerSquare } from '@quasar/extras/mdi-v7';
 import { castDraft, produce } from 'immer';
@@ -574,7 +576,39 @@ useSearchItems(() => {
     ['detail', 'Detail'],
     ['sections', 'Sections'],
   ];
+  const card = (a: string) => () => projectAction(router, 'block', b.id, a);
+  const act = (label: string, icon: string, run: () => unknown) => ({
+    kind: 'action' as const,
+    label,
+    detail: name,
+    icon,
+    run,
+  });
+  const own = !libraryView.value && !project.readOnly;
   return [
+    // The block card's menu (spec 067: actions from within an editor).
+    act('Save image', 'image', () =>
+      saveBlockImage(project.doc!, b, coloringId.value, library.items.colors),
+    ),
+    act('Export (.rrqbl)', 'ios_share', card('export')),
+    ...(own
+      ? [
+          act('Edit a copy', 'content_copy', card('copy')),
+          ...(isFpp.value ? [act('Copy in another shape…', 'change_history', card('shape'))] : []),
+          act('New coloring from palette swap…', 'swap_horiz', card('swap')),
+          act('Add or sync to my library', 'library_add', card('library')),
+          act('Tags…', 'sell', card('tags')),
+          act('Delete block', 'delete', card('delete')),
+        ]
+      : []),
+    ...(libraryView.value && !project.readOnly
+      ? [
+          act('Edit (make a copy)', 'edit', () => editLibrary(b)),
+          act('Create a coloration variant', 'palette', () => colorVariant(b)),
+          act('Tags…', 'sell', card('tags')),
+        ]
+      : []),
+    act(sidebarLabel.value, 'menu', () => (editor.sidebar = !editor.sidebar)),
     tab('details', 'Details', 'info'),
     ...(!b.colorVariant && !libraryView.value
       ? isFpp.value

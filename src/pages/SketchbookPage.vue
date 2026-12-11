@@ -1506,7 +1506,7 @@ import PaletteTitle from '@/components/PaletteTitle.vue';
 import type { ColorCollection } from '@/model/schema/library';
 import { swatchStyle } from '@/render/fabric-images';
 import { useQuasar } from 'quasar';
-import { computed, nextTick, reactive, ref, toRaw, watch } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref, toRaw, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import DetailsPanel from '@/components/DetailsPanel.vue';
 import QuiltWizard from '@/components/QuiltWizard.vue';
@@ -3309,6 +3309,40 @@ watch(
   },
   { immediate: true },
 );
+
+// Search (spec 067): an editor's card-menu action for its item, run here where the dialogs are.
+async function runAction(a: unknown) {
+  const { kind, id } = route.query;
+  if (typeof a !== 'string' || typeof id !== 'string' || !project.doc) return;
+  await router.replace({ query: {} });
+  const p = project.doc.project;
+  if (kind === 'quilt') {
+    const q = p.quilts.find((x) => x.id === id);
+    if (!q) return;
+    tab.value = 'quilts';
+    if (a === 'copy') duplicate(id);
+    else if (a === 'colorway') startSwapColorway(q);
+    else if (a === 'delete') deleteQuilt(id);
+  } else if (kind === 'block') {
+    const b = p.blocks.find((x) => x.id === id);
+    if (!b) return;
+    tab.value = isFpp(b) ? 'fpp' : 'blocks';
+    await nextTick();
+    if (a === 'export') await exportBlock(b);
+    else if (a === 'copy') await editCopy(id);
+    else if (a === 'shape') copyInShape(id);
+    else if (a === 'swap') startSwapColoring(b);
+    else if (a === 'library') await (linkOf(b) === 'changed' ? syncToMine(b) : addToMine(b));
+    else if (a === 'tags') tagBlock(b);
+    else if (a === 'delete') deleteBlock(id);
+  } else if (kind === 'shape' || kind === 'rosette') {
+    tab.value = 'epp';
+    await nextTick();
+    eppItems.value?.act(id, a);
+  }
+}
+// After mounting: the dialogs it opens must be there.
+onMounted(() => watch(() => route.query.do, runAction, { immediate: true }));
 </script>
 
 <style scoped>

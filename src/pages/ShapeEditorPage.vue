@@ -200,6 +200,7 @@
 <script setup lang="ts">
 // The shape editor (spec 027 FR-006a): drag corners on a 1U grid, move and mark edges, drag angle
 // markers, lock corners; Multi-shape splits an outline into the shapes of a new rosette.
+import { projectAction } from '@/composables/search';
 import { useSearchItems } from '@/composables/search';
 import { useQuasar } from 'quasar';
 import HelpLink from '@/components/HelpLink.vue';
@@ -273,13 +274,35 @@ useSearchItems(() => {
     ['print', 'Print', 'print'],
     ['print3d', '3D Print', 'view_in_ar'],
   ] as const;
-  return tabs.map(([name, label, icon]) => ({
-    kind: 'app' as const,
-    label: `${label} › ${it.notecard.name}`,
-    detail: 'Open shape',
+  const card = (a: string) => () => projectAction(router, 'shape', it.id, a);
+  const act = (label: string, icon: string, run: () => unknown) => ({
+    kind: 'action' as const,
+    label,
+    detail: it.notecard.name,
     icon,
-    run: () => (tab.value = name),
-  }));
+    run,
+  });
+  // Mine: in the project and not a library item (as its card in the EPP tab).
+  const mine = !!own.value && !isLibraryItem(own.value);
+  const edit = !project.readOnly;
+  return [
+    ...tabs.map(([name, label, icon]) => ({
+      kind: 'app' as const,
+      label: `${label} › ${it.notecard.name}`,
+      detail: 'Open shape',
+      icon,
+      run: () => (tab.value = name),
+    })),
+    // The shape card's menu (spec 067: actions from within an editor).
+    ...(own.value ? [act('Export (.rrqepp)', 'ios_share', card('export'))] : []),
+    ...(edit && mine ? [act('Duplicate', 'content_copy', card('duplicate'))] : []),
+    ...(edit && !mine ? [act('Edit a copy', 'content_copy', card('copy'))] : []),
+    ...(edit && mine && !own.value?.source?.derived
+      ? [act('Add to my library', 'library_add', card('library'))]
+      : []),
+    ...(edit && mine ? [act('Delete shape', 'delete', card('delete'))] : []),
+    act(sidebarLabel.value, 'menu', () => (sidebar.value = !sidebar.value)),
+  ];
 });
 /** The Help topic for each tab. */
 const help = computed(() =>

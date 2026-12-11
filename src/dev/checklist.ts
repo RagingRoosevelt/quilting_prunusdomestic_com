@@ -115,11 +115,14 @@ export const CHECKS: Check[] = [
           'Open a quilt, then search print: Print › <its name> switches its tab. Same in a block (an FPP block: Draw › Carve…), a shape and a rosette.',
           'On Home: Open recent: <name> (Chrome or Edge). With nothing open: no Project tabs, no Save.',
           'In a read-only second tab: no New, Import, Save, Undo.',
+          'In a quilt, search do: Save image, Export quilt…, Create copy, New colorway from palette…, Delete quilt, seam lines, block names, sidebar. Try each.',
+          'In your own block: Save image, Export, Edit a copy, Copy in another shape (FPP), New coloring from palette swap, Add or sync to my library, Tags, Delete. In a library block: Edit (make a copy), Create a coloration variant, Tags.',
+          'In a shape or rosette: Export, Duplicate (or Edit a copy for a library one), Add to my library, Delete.',
         ],
       },
     ],
     expect:
-      'Search opens from / and the button (and the chosen shortcut), and each result goes where it says: the tab, the item (a colorway shown, a coloring picked), or the action runs. Editor tabs only show for the open item, named for it.',
+      "Search opens from / and the button (and the chosen shortcut), and each result goes where it says: the tab, the item (a colorway shown, a coloring picked), or the action runs. Editor tabs only show for the open item, named for it. An editor's card actions run there, or on the Project page with the same dialog as the card menu.",
     last: 'Owner, 2026-12-10: "I want to add a command palette to RRQuilts."',
   },
 ];
