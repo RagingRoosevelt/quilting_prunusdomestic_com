@@ -31,8 +31,9 @@ small amount of background dimming) and search results would come in under it as
   shapes, rosettes, palettes, colors and fabrics, images, data quilts, the project itself. Listed
   after places and tabs (FR-003, FR-004), so a typed word keeps leading to the same place (muscle
   memory).
-- **FR-006 Help**: help topics (title and summary) and calculators, only when the query starts with
-  `?:` or `help:`.
+- **FR-006 Help**: help topic titles only, not summaries or bodies (owner, 2026-12-10: "let's start
+  by just including the help article titles"), and calculators by name, only when the query starts
+  with `?:` or `help:`. Searching summaries or full text may come later.
 - **FR-007 Actions**: context-aware: only actions that apply where the user is (new project, open,
   open recent, save, save as, open a demo, new quilt / block / FPP block / shape / rosette /
   palette, import, export what is open, print or save image of what is open, undo / redo, switch
