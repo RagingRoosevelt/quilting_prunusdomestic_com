@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-10
 
-**Status**: Draft (requirements being gathered with the owner; not designed or implemented).
+**Status**: Implemented on branch `command-palette` (2026-12-10), not yet released.
 
 **Input**: Owner, 2026-12-10: "I want to add a command palette to RRQuilts. This would have an
 index of the various workbenches, tabs, etc in the app as well as the names of the different
