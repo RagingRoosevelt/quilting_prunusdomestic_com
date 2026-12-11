@@ -103,7 +103,8 @@ Start with a word and a colon to look for one kind of thing: **app:**, **quilt:*
 also finds FPP blocks, shapes and rosettes), **fpp:**, **shape:**, **rosette:**, **palette:**,
 **color:**, **fabric:** or **do:**. Help topics are found only with **help:** or **?:**, for
 example **?: binding**. The words are listed under the search field: click one to use it, or start
-typing one and press **Tab** to finish it. The shortcut can be changed in [Settings](/help/guides/settings).
+typing one and press **Tab** to finish it. The word in use shows as a pill at the start of the
+field: its **×**, or **Backspace** in an empty field, takes it off. The shortcut can be changed in [Settings](/help/guides/settings).
 
 ## Offline use
 

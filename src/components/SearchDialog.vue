@@ -1,6 +1,11 @@
 <template>
   <!-- Search (spec 067): a big field near the top, the page behind only lightly dimmed. -->
-  <q-dialog v-model="searchOpen" position="top" class="search-dialog" @hide="query = ''">
+  <q-dialog
+    v-model="searchOpen"
+    position="top"
+    class="search-dialog"
+    @hide="((query = ''), (prefix = null))"
+  >
     <q-card class="search-card">
       <div ref="wrap" class="field-wrap">
         <q-input
@@ -9,12 +14,24 @@
           autofocus
           outlined
           clearable
+          @clear="prefix = null"
           placeholder="Search places, your project and actions"
           aria-label="Search"
           class="search-field"
           @keydown="onKey"
         >
-          <template #prepend><q-icon name="search" /></template>
+          <template #prepend>
+            <q-icon name="search" />
+            <!-- The prefix in use, as a pill: × or Backspace in an empty field takes it off. -->
+            <q-chip
+              v-if="prefix"
+              dense
+              removable
+              :label="`${prefix}:`"
+              class="prefix q-ml-sm"
+              @remove="prefix = null"
+            />
+          </template>
         </q-input>
         <!-- The rest of a prefix being typed; Tab takes it. -->
         <div v-if="ghost" class="ghost" :style="ghostAt" aria-hidden="true">
@@ -71,7 +88,7 @@ import { useRouter } from 'vue-router';
 import { isSearchKey, pageItems, searchOpen, type SearchItem } from '@/composables/search';
 import { useOpenProject } from '@/composables/open-project';
 import { useOpenDemo } from '@/composables/open-demo';
-import { parseQuery, prefixGhost, PREFIXES, searchEntries, type SearchKind } from '@/model/search';
+import { prefixGhost, PREFIXES, searchEntries, type SearchKind } from '@/model/search';
 import { colorwayList } from '@/model/colorways';
 import { isFpp } from '@/model/fpp/format';
 import { PLAIN_BLOCK } from '@/model/plain';
@@ -92,16 +109,25 @@ const { confirmLeave, newProject, openPicked } = useOpenProject();
 const openDemo = useOpenDemo();
 
 const query = ref('');
+/** The prefix in use (FR-008), shown as a pill in the field. */
+const prefix = ref<string | null>(null);
+// A prefix typed (or finished with Tab) becomes the pill; the rest stays in the field.
+watch(query, (q) => {
+  const m = /^\s*([a-z]+|\?)\s*:\s*(.*)$/i.exec(q ?? '');
+  const p = m?.[1]?.toLowerCase();
+  if (!p || !PREFIXES[p]) return;
+  prefix.value = p;
+  query.value = m![2]!;
+});
 const PREFIX_NAMES = Object.keys(PREFIXES);
 /** A pill puts its prefix in front of what's typed (in place of another prefix). */
 function usePrefix(p: string) {
-  const { words } = parseQuery(query.value ?? '');
-  query.value = `${p}: ${words.join(' ')}`;
+  prefix.value = p;
   field.value?.focus();
 }
 const field = ref<{ focus: () => void; getNativeElement: () => HTMLInputElement }>();
 const wrap = ref<HTMLElement>();
-const ghost = computed(() => prefixGhost(query.value ?? ''));
+const ghost = computed(() => (prefix.value ? '' : prefixGhost(query.value ?? '')));
 /** Over the input's text: where the native input sits in the field. */
 const ghostAt = computed(() => {
   if (!ghost.value || !wrap.value || !field.value) return {};
@@ -308,7 +334,12 @@ const entries = ref<SearchItem[]>([]);
 watch(searchOpen, (open) => {
   if (open) entries.value = [...places(), ...pageItems(), ...actions(), ...items(), ...help()];
 });
-const results = computed(() => searchEntries(entries.value, query.value ?? ''));
+const results = computed(() =>
+  searchEntries(
+    entries.value,
+    prefix.value ? `${prefix.value}: ${query.value ?? ''}` : (query.value ?? ''),
+  ),
+);
 watch(results, () => (active.value = 0));
 
 function choose(r: SearchItem) {
@@ -319,6 +350,7 @@ function choose(r: SearchItem) {
 function onKey(e: KeyboardEvent) {
   const n = results.value.length;
   if (e.key === 'Tab' && ghost.value) query.value = `${query.value}${ghost.value}`;
+  else if (e.key === 'Backspace' && prefix.value && !query.value) prefix.value = null;
   else if (e.key === 'ArrowDown' && n) active.value = (active.value + 1) % n;
   else if (e.key === 'ArrowUp' && n) active.value = (active.value - 1 + n) % n;
   else if (e.key === 'Enter' && results.value[active.value]) choose(results.value[active.value]!);

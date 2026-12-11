@@ -105,7 +105,7 @@ export const CHECKS: Check[] = [
           'Type quilt: Project › Quilts, then New quilt, then the quilts. Arrow keys and Enter, or click.',
           'Try app: lib, quilt:, block: (FPP blocks, shapes and rosettes too), fpp:, shape:, rosette:, palette:, color:, fabric:, do: new.',
           'Try help: binding and ?: half (titles and calculators); binding without a prefix finds no help.',
-          'Click a pill under the field (quilt:): it goes in front of what you typed. Type bl: block: shows in grey; Tab finishes it.',
+          'Click a pill under the field (quilt:): it goes in front of what you typed. Type bl: block: shows in grey; Tab finishes it. Type quilt: by hand too: each becomes a pill in the field; its × or Backspace in an empty field takes it off.',
           'Pick a colorway of a quilt, and a coloring of a block with several.',
         ],
       },
