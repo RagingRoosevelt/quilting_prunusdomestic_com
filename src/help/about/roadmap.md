@@ -13,6 +13,8 @@ isn't listed, see [Got an idea?](/help/about/got-an-idea).
 - Quilt shapes besides rectangles: circles, diamonds, and other regular or irregular polygons, with
   borders and binding that follow the shape.
 - Open a shared project from a web link, as you can from a gist.
+- Search: find any part of the app, anything in your project, help topics and actions, with `/`
+  or the magnifying glass.
 
 ## 0.13.0
 
