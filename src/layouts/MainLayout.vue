@@ -57,6 +57,13 @@
         />
         <ImageStatus />
         <SaveStatus />
+        <q-btn flat round icon="search" aria-label="Search" @click="searchOpen = true">
+          <q-tooltip>{{
+            settings.settings.searchKey === 'off'
+              ? 'Search'
+              : `Search (${SEARCH_KEY_LABELS[settings.settings.searchKey]})`
+          }}</q-tooltip>
+        </q-btn>
         <q-btn
           flat
           round
@@ -91,6 +98,7 @@
         </template>
       </q-banner>
     </q-header>
+    <SearchDialog />
 
     <!-- Settings fly-over: under the header (its gear closes it), over a darkened, blurred app. -->
     <Transition name="fly">
@@ -114,6 +122,8 @@
 </template>
 
 <script setup lang="ts">
+import SearchDialog from '@/components/SearchDialog.vue';
+import { searchOpen, SEARCH_KEY_LABELS } from '@/composables/search';
 import { useQuasar } from 'quasar';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';

@@ -200,6 +200,7 @@
 <script setup lang="ts">
 // The shape editor (spec 027 FR-006a): drag corners on a 1U grid, move and mark edges, drag angle
 // markers, lock corners; Multi-shape splits an outline into the shapes of a new rosette.
+import { useSearchItems } from '@/composables/search';
 import { useQuasar } from 'quasar';
 import HelpLink from '@/components/HelpLink.vue';
 import { computed, ref, watch } from 'vue';
@@ -262,6 +263,24 @@ const shape = computed<EppShape | undefined>(
 const ro = computed(() => project.readOnly || !own.value || isLibraryItem(own.value));
 
 const tab = ref<'details' | 'draw' | 'print' | 'print3d'>(route.query.print ? 'print' : 'draw');
+// Search (spec 067): this shape's tabs, named for it.
+useSearchItems(() => {
+  const it = shape.value;
+  if (!it) return [];
+  const tabs = [
+    ['details', 'Details', 'info'],
+    ['draw', 'Draw', 'draw'],
+    ['print', 'Print', 'print'],
+    ['print3d', '3D Print', 'view_in_ar'],
+  ] as const;
+  return tabs.map(([name, label, icon]) => ({
+    kind: 'app' as const,
+    label: `${label} › ${it.notecard.name}`,
+    detail: 'Open shape',
+    icon,
+    run: () => (tab.value = name),
+  }));
+});
 /** The Help topic for each tab. */
 const help = computed(() =>
   tab.value === 'print'

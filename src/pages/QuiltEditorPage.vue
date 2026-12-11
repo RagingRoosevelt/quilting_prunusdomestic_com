@@ -348,6 +348,7 @@
 </template>
 
 <script setup lang="ts">
+import { useSearchItems } from '@/composables/search';
 import EppAssembly from '@/components/EppAssembly.vue';
 import EppDesign from '@/components/EppDesign.vue';
 import EppLayoutSection from '@/components/EppLayoutSection.vue';
@@ -410,7 +411,7 @@ import { PLAIN_BLOCK, slotGroup } from '@/model/plain';
 import type { Border, Layout, QuiltTarget, StripLayout, StripStyle } from '@/model/schema/quilt';
 import type { View } from '@/render/draw';
 import type { Hit } from '@/render/hit';
-import { useEditorStore, type Tool } from '@/stores/editor';
+import { useEditorStore, type Mode, type Tool } from '@/stores/editor';
 import { useLibraryStore } from '@/stores/library';
 import { useProjectStore } from '@/stores/project';
 import { useSettingsStore } from '@/stores/settings';
@@ -446,6 +447,27 @@ const isEpp = computed(() => quilt.value?.layout.style === 'epp');
 const eppCut = useEppCut(() => quilt.value);
 /** A 3D EPP quilt: a 3D assembly tab, no borders. */
 const is3d = computed(() => !!quilt.value && is3dQuilt(quilt.value));
+// Search (spec 067): this quilt's tabs, named for it.
+useSearchItems(() => {
+  const q = quilt.value;
+  if (!q) return [];
+  const tabs: [Mode, string, string][] = [
+    ['details', 'Details', 'info'],
+    ['layout', 'Layout', 'grid_on'],
+    ...(is3d.value ? [] : [['borders', 'Borders', 'crop_square'] as [Mode, string, string]]),
+    ['design', 'Design', 'palette'],
+    ...(is3d.value ? [['assembly', '3D assembly', '3d_rotation'] as [Mode, string, string]] : []),
+    ['print', 'Print', 'print'],
+    ['print3d', '3D Print', 'view_in_ar'],
+  ];
+  return tabs.map(([mode, label, icon]) => ({
+    kind: 'app' as const,
+    label: `${label} › ${q.notecard.name}`,
+    detail: 'Open quilt',
+    icon,
+    run: () => (editor.mode = mode),
+  }));
+});
 watch(
   [is3d, () => editor.mode],
   ([d, m]) => {

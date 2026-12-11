@@ -639,7 +639,7 @@
 
     <DetailsPanel v-else-if="tab === 'details'" kind="project" />
 
-    <EppItems v-else-if="tab === 'epp'" />
+    <EppItems v-else-if="tab === 'epp'" ref="eppItems" />
 
     <template v-else-if="tab === 'colors'">
       <div class="row no-wrap-md" style="gap: 16px">
@@ -1462,6 +1462,7 @@
 </template>
 
 <script setup lang="ts">
+import { useSearchItems } from '@/composables/search';
 import { prettyJson } from '@/model/json';
 import DialogClose from '@/components/DialogClose.vue';
 import QuiltColorways from '@/components/QuiltColorways.vue';
@@ -2571,6 +2572,51 @@ async function copyAs(b: SeamBlock, shape: BlockShape | undefined, place: Placem
 }
 
 const newBlockDlg = ref<InstanceType<typeof NewBlockDialog>>();
+const eppItems = ref<InstanceType<typeof EppItems>>();
+
+// Search (spec 067): the project's New and Import actions, each on its own tab.
+useSearchItems(() => {
+  if (project.readOnly) return [];
+  const on = (t: typeof tab.value, go: () => unknown) => async () => {
+    tab.value = t;
+    await nextTick();
+    return go();
+  };
+  const act = (label: string, icon: string, run: () => unknown) => ({
+    kind: 'action' as const,
+    label,
+    icon,
+    run,
+  });
+  return [
+    act(
+      'New quilt',
+      'add',
+      on('quilts', () => wizard.value?.show()),
+    ),
+    act('New block', 'add', on('blocks', newBlockDialog)),
+    act('New FPP block', 'add', on('fpp', newBlockDialog)),
+    act(
+      'New EPP shape',
+      'add',
+      on('epp', () => eppItems.value?.newShapeItem()),
+    ),
+    act(
+      'New rosette',
+      'add',
+      on('epp', () => eppItems.value?.newRosetteItem()),
+    ),
+    act('New palette', 'add', on('colors', newProjectPalette)),
+    act('Import quilts', 'upload_file', on('quilts', importQuiltsFile)),
+    act('Import blocks', 'upload_file', on('blocks', importBlocksFile)),
+    act(
+      'Import EPP shapes and rosettes',
+      'upload_file',
+      on('epp', () => eppItems.value?.importFile()),
+    ),
+    act('Import palette', 'upload_file', on('colors', importCollectionFile)),
+  ];
+});
 const askReference = useReferenceChoice();
 function newBlockDialog() {
   const fpp = tab.value === 'fpp';

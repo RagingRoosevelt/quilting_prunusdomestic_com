@@ -273,6 +273,7 @@
 <script setup lang="ts">
 // The rosette editor (spec 050, spec 027 FR-003b): place shapes and rosettes in Free, Grow or Grid
 // mode, snap them edge to edge, close gaps, color them like a block.
+import { useSearchItems } from '@/composables/search';
 import { useQuasar } from 'quasar';
 import HelpLink from '@/components/HelpLink.vue';
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
@@ -368,6 +369,24 @@ const rosette = computed<Rosette | undefined>(
 const ro = computed(() => project.readOnly || !own.value || isLibraryItem(own.value));
 
 const tab = ref<'details' | 'design' | 'print' | 'print3d'>(route.query.print ? 'print' : 'design');
+// Search (spec 067): this rosette's tabs, named for it.
+useSearchItems(() => {
+  const it = rosette.value;
+  if (!it) return [];
+  const tabs = [
+    ['details', 'Details', 'info'],
+    ['design', 'Design', 'hive'],
+    ['print', 'Print', 'print'],
+    ['print3d', '3D Print', 'view_in_ar'],
+  ] as const;
+  return tabs.map(([name, label, icon]) => ({
+    kind: 'app' as const,
+    label: `${label} › ${it.notecard.name}`,
+    detail: 'Open rosette',
+    icon,
+    run: () => (tab.value = name),
+  }));
+});
 /** The Help topic for each tab. */
 const help = computed(() =>
   tab.value === 'print'

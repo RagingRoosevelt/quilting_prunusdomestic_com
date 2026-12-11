@@ -82,11 +82,46 @@ const G = {
   span057: 'Blocks over several spaces (spec 057)',
   ui0100: '0.10.0 other changes',
   fpp056: 'Foundation paper piecing blocks (spec 056)',
+  search067: 'Search (spec 067)',
 };
 
-// Groups stay for the next round's checks, also when every check has worked and gone.
-void G;
-export const CHECKS: Check[] = [];
+export const CHECKS: Check[] = [
+  {
+    id: 'TC-441',
+    group: G.search067,
+    text: 'Given any page, when you press / or the magnifying glass and type, then results come in under a big search field: places and tabs first, then actions, then things in the project; help only with help: or ?:.',
+    steps: [
+      {
+        case: 'Opening',
+        steps: [
+          'Open a demo. Press / (not in a text field): search opens, the page behind lightly dimmed. Escape closes it.',
+          'Click the magnifying glass beside the bug button. Press / while typing in a field elsewhere (a name): it types a slash.',
+          'Settings › Interface › Search shortcut: try Ctrl+K, Ctrl+Space, Shift+Space, None, then back to /.',
+        ],
+      },
+      {
+        case: 'Results',
+        steps: [
+          'Type quilt: Project › Quilts, then New quilt, then the quilts. Arrow keys and Enter, or click.',
+          'Try app: lib, quilt:, block: (FPP blocks, shapes and rosettes too), fpp:, shape:, rosette:, palette:, color:, fabric:, do: new.',
+          'Try help: binding and ?: half (titles and calculators); binding without a prefix finds no help.',
+          'Pick a colorway of a quilt, and a coloring of a block with several.',
+        ],
+      },
+      {
+        case: 'Context',
+        steps: [
+          'Open a quilt, then search print: Print › <its name> switches its tab. Same in a block (an FPP block: Draw › Carve…), a shape and a rosette.',
+          'On Home: Open recent: <name> (Chrome or Edge). With nothing open: no Project tabs, no Save.',
+          'In a read-only second tab: no New, Import, Save, Undo.',
+        ],
+      },
+    ],
+    expect:
+      'Search opens from / and the button (and the chosen shortcut), and each result goes where it says: the tab, the item (a colorway shown, a coloring picked), or the action runs. Editor tabs only show for the open item, named for it.',
+    last: 'Owner, 2026-12-10: "I want to add a command palette to RRQuilts."',
+  },
+];
 
 /** `build`: the exact build it was tested on. `iterate`: works, but needs another round (see note). */
 export type CheckState = {

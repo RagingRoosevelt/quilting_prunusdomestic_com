@@ -369,6 +369,7 @@ async function exportItem(c: Card) {
   const fabrics = file.fabrics && (await embedFabrics(file.fabrics, app.settings.saveSize));
   void exportFile(c.name, serializeEpp(fabrics ? { ...file, fabrics } : file), 'rrqepp');
 }
+defineExpose({ newShapeItem, newRosetteItem, importFile });
 async function importFile() {
   const f = await pickFile(['rrqepp']);
   if (!f) return;

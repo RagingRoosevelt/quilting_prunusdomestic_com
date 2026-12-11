@@ -222,6 +222,15 @@ Framework-free (lint forbids Vue/Quasar/stores imports) — pure functions over 
   (origin first); copying/editing others' work (`creditCopy`) appends the previous author. Chain
   locks the license (ARR > NC > SA). `components/DetailsPanel.vue` = Details tab (project/quilt/block)
 
+## Search (spec 067)
+
+- `components/SearchDialog.vue` (in `MainLayout`, opened by setting `searchKey` or the top-bar
+  button): places, Sketchbook and Libraries tabs, global actions, the open project's items, help
+  titles and calculators (`help:` / `?:` only). `model/search.ts` = prefixes and order (places and
+  tabs, actions, items). Pages add their own entries while mounted with `useSearchItems`
+  (`composables/search.ts`): editor tabs named for the open item, Sketchbook New/Import, Save,
+  Open recent. A new tab or New/Import action goes there too.
+
 ## Libraries (spec 011)
 
 - `src/model/schema/library.ts` (`.rrqlib`: My library backups with embedded packs, and packs;

@@ -203,6 +203,20 @@
             >
               <q-tooltip>Shown by itself once you open or make a data quilt</q-tooltip>
             </q-toggle>
+            <SettingsCard label="Search shortcut">
+              <q-select
+                v-model="store.settings.searchKey"
+                dense
+                outlined
+                emit-value
+                map-options
+                :options="SEARCH_KEY_OPTIONS"
+                style="max-width: 260px"
+              />
+              <div class="text-caption text-grey-7 q-mt-xs">
+                The magnifying glass at the top opens search too.
+              </div>
+            </SettingsCard>
             <SettingsCard label="Editor layout">
               <q-btn-toggle
                 v-model="store.settings.sidesSwapped"
@@ -348,6 +362,7 @@
 </template>
 
 <script setup lang="ts">
+import { SEARCH_KEY_LABELS } from '@/composables/search';
 import { useQuasar } from 'quasar';
 import OverlaySettings from '@/components/OverlaySettings.vue';
 import SettingsCard from '@/components/SettingsCard.vue';
@@ -465,6 +480,10 @@ async function importConf() {
       : 'Settings imported.',
   });
 }
+const SEARCH_KEY_OPTIONS = Object.entries(SEARCH_KEY_LABELS).map(([value, label]) => ({
+  value,
+  label,
+}));
 </script>
 
 <style scoped>

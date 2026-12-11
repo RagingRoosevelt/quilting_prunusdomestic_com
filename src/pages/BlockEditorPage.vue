@@ -390,6 +390,7 @@
 </template>
 
 <script setup lang="ts">
+import { useSearchItems } from '@/composables/search';
 import { mdiRulerSquare } from '@quasar/extras/mdi-v7';
 import { castDraft, produce } from 'immer';
 import HelpLink from '@/components/HelpLink.vue';
@@ -407,7 +408,7 @@ import { hexOf, type Rgb } from '@/model/fpp/colours';
 import type { Foundation, FppFrame, FppReference } from '@/model/schema/block';
 import type { Color } from '@/model/schema/palette';
 import type { Asset } from '@/model/schema/shared';
-import type { FppTool } from '@/stores/editor';
+import type { BlockMode, FppStep, FppTool } from '@/stores/editor';
 import BlockInspector from '@/components/BlockInspector.vue';
 import DetailsPanel from '@/components/DetailsPanel.vue';
 import PaletteTray from '@/components/PaletteTray.vue';
@@ -555,6 +556,39 @@ const notSeam = computed(() => !!anyBlock.value && !stored.value);
 
 // --- FPP blocks (spec 056) ---
 const isFpp = computed(() => !!stored.value?.fpp);
+// Search (spec 067): this block's tabs (and an FPP block's Draw steps), named for it.
+useSearchItems(() => {
+  const b = anyBlock.value;
+  if (!b) return [];
+  const name = b.notecard.name;
+  const tab = (mode: BlockMode, label: string, icon: string) => ({
+    kind: 'app' as const,
+    label: `${label} › ${name}`,
+    detail: isFpp.value ? 'Open FPP block' : 'Open block',
+    icon,
+    run: () => (editor.blockMode = mode),
+  });
+  const steps: [FppStep, string][] = [
+    ['picture', 'Picture'],
+    ['carve', 'Carve'],
+    ['detail', 'Detail'],
+    ['sections', 'Sections'],
+  ];
+  return [
+    tab('details', 'Details', 'info'),
+    ...(!b.colorVariant && !libraryView.value
+      ? isFpp.value
+        ? steps.map(([step, label]) => ({
+            ...tab('draw', `Draw › ${label}`, 'draw'),
+            run: () => ((editor.blockMode = 'draw'), (editor.fppStep = step)),
+          }))
+        : [tab('draw', 'Draw', 'draw')]
+      : []),
+    ...(libraryView.value ? [] : [tab('color', 'Color', 'palette')]),
+    tab('print', 'Print', 'print'),
+    ...(isFpp.value ? [] : [tab('print3d', '3D Print', 'view_in_ar')]),
+  ];
+});
 /** The FPP canvas: the Draw tab, and the Colour tab of FPP blocks that aren't data blocks. */
 const fppCanvas = computed(
   () =>

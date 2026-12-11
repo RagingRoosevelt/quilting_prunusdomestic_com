@@ -92,6 +92,18 @@ is crash insurance and not a save, because clearing site data can erase it.
 3. **Restore unsaved project**, below the recent projects on the home page, also lists all unsaved work.
 4. Once it's open, press save to put the work in a file.
 
+## Search
+
+Press **/** or the magnifying glass at the top to search. Type a few letters to find a part of the
+app (a project tab, a Libraries tab, a tab of the quilt or block you have open), anything in your
+project (quilts, colorways, blocks, shapes, rosettes, palettes, colors and fabrics) or something to
+do (New quilt, Save, Open a demo). Use the arrow keys and **Enter**, or click a result.
+
+Start with a word and a colon to look for one kind of thing: **app:**, **quilt:**, **block:** (which
+also finds FPP blocks, shapes and rosettes), **fpp:**, **shape:**, **rosette:**, **palette:**,
+**color:**, **fabric:** or **do:**. Help topics are found only with **help:** or **?:**, for
+example **?: binding**. The shortcut can be changed in [Settings](/help/guides/settings).
+
 ## Offline use
 
 After the first visit, the whole app is stored in your browser, so it works without a connection.

@@ -1,7 +1,8 @@
 import { useQuasar } from 'quasar';
 import { useRouter } from 'vue-router';
 import { draftText, UnreadableDraft } from '@/storage/drafts';
-import { exportFile } from '@/storage/files';
+import { exportFile, pickProject } from '@/storage/files';
+import { useProjectStore } from '@/stores/project';
 
 /** Run an open action, report problems, and go to the project. */
 export function useOpenProject() {
@@ -43,5 +44,31 @@ export function useOpenProject() {
       });
     }
   }
-  return { openWith };
+
+  /** Starting something new closes the open project; unsaved work stays in its draft. */
+  function confirmLeave(go: () => unknown) {
+    const project = useProjectStore();
+    if (!project.dirty || project.readOnly) return void go();
+    $q.dialog({
+      title: `Close "${project.doc!.project.name}"?`,
+      message: 'It has unsaved changes. They are kept in a draft you can restore later.',
+      cancel: true,
+      ok: { label: 'Continue', flat: true },
+    }).onOk(go);
+  }
+
+  async function newProject() {
+    await useProjectStore().newProject();
+    await router.push('/project');
+  }
+
+  async function openPicked() {
+    const picked = await pickProject().catch((e: Error) => {
+      $q.notify({ type: 'negative', message: e.message });
+      return null;
+    });
+    if (picked) await openWith(() => useProjectStore().openFile(picked));
+  }
+
+  return { openWith, confirmLeave, newProject, openPicked };
 }

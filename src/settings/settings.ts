@@ -9,6 +9,9 @@ import type { Social } from './socials';
 import { validSortPrefs, type SortPref } from '@/model/palette-sort';
 import type { Gravity, SnapTarget } from '@/editor/snap';
 
+export const SEARCH_KEYS = ['/', 'mod+k', 'ctrl+space', 'shift+space', 'off'] as const;
+export type SearchKey = (typeof SEARCH_KEYS)[number];
+
 export interface EppPrefs {
   vertexGrid: 'free' | 'square' | 'triangle';
   angleStep: number;
@@ -40,6 +43,8 @@ export interface Settings {
   /** The Data Quilts nav tab (spec 041): hidden until a data quilt is opened or made ('auto'),
    *  then shown ('on'); 'off' when the quilter hid it (nothing turns it back on by itself). */
   dataTab: 'auto' | 'on' | 'off';
+  /** Opens search (spec 067); '/' only while not typing in a field. */
+  searchKey: SearchKey;
   /** Quilt editor block sidebar: only blocks the quilt's layout takes. */
   compatibleBlocks: boolean;
   /** Project (sketchbook) page: last tab. */
@@ -132,6 +137,7 @@ export const defaults = (): Settings => ({
   libraryGroupBy: 'none',
   showTraces: false,
   dataTab: 'auto',
+  searchKey: '/',
   libraryType: 'block',
   epp: { vertexGrid: 'square', angleStep: 15, mode: 'free', ungrouped: false, syncGrid: true },
   epp3dSplit: 'vertical',
@@ -194,6 +200,7 @@ const validators: Partial<Record<string, (v: unknown) => boolean>> = {
   trayTab: (v) => v === 'blocks' || v === 'colors',
   showTraces: (v) => typeof v === 'boolean',
   dataTab: (v) => v === 'auto' || v === 'on' || v === 'off',
+  searchKey: (v) => SEARCH_KEYS.includes(v as SearchKey),
   // 'styles' (before spec 029) falls back to the default.
   libraryGroupBy: (v) =>
     v === 'none' || v === 'category' || v === 'tags' || v === 'techniques' || v === 'shape',
