@@ -38,7 +38,8 @@ small amount of background dimming) and search results would come in under it as
   open recent, save, save as, open a demo, new quilt / block / FPP block / shape / rosette /
   palette, import, export what is open, print or save image of what is open, undo / redo, switch
   colorway, check for an update, report a problem…).
-- **FR-008 Prefixes** (optional, narrow the results): `app:` (places and tabs), `quilt:`,
+- **FR-008 Prefixes** (optional, narrow the results): `app:` (places and tabs), `project:` (only
+  the open project's items, FR-005; owner, 2026-12-11), `quilt:`,
   `block:`, `fpp:`, `shape:`, `rosette:`, `palette:`, `color:`, `fabric:`, `do:` / `action:`
   (actions), `?:` / `help:` (help, FR-006). `block:` is the generic one: it covers standard and FPP
   blocks, EPP shapes and rosettes, which `fpp:`, `shape:` and `rosette:` narrow to (owner,
