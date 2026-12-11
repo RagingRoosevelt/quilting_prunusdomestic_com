@@ -102,7 +102,8 @@ do (New quilt, Save, Open a demo). Use the arrow keys and **Enter**, or click a 
 Start with a word and a colon to look for one kind of thing: **app:**, **quilt:**, **block:** (which
 also finds FPP blocks, shapes and rosettes), **fpp:**, **shape:**, **rosette:**, **palette:**,
 **color:**, **fabric:** or **do:**. Help topics are found only with **help:** or **?:**, for
-example **?: binding**. The shortcut can be changed in [Settings](/help/guides/settings).
+example **?: binding**. The words are listed under the search field: click one to use it, or start
+typing one and press **Tab** to finish it. The shortcut can be changed in [Settings](/help/guides/settings).
 
 ## Offline use
 

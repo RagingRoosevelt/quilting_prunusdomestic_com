@@ -75,3 +75,11 @@ export function searchEntries<T extends SearchEntry>(entries: T[], query: string
     .slice(0, max)
     .map((x) => x.e);
 }
+
+/** The rest of the prefix a query has begun ("bl" → "ock: "), or '' (the first in PREFIXES wins). */
+export function prefixGhost(query: string): string {
+  if (!/^([a-z]+|\?)$/i.test(query)) return '';
+  const q = query.toLowerCase();
+  const p = Object.keys(PREFIXES).find((k) => k.startsWith(q));
+  return p ? `${p.slice(q.length)}: ` : '';
+}

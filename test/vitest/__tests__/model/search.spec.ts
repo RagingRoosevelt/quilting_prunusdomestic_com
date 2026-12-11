@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseQuery, searchEntries, type SearchEntry } from '@/model/search';
+import { parseQuery, prefixGhost, searchEntries, type SearchEntry } from '@/model/search';
 
 const E: SearchEntry[] = [
   { kind: 'quilt', label: 'Sampler quilt' },
@@ -47,5 +47,16 @@ describe('search', () => {
       'Lonestar',
     ]);
     expect(searchEntries(e, 'night star').map((x) => x.label)).toEqual(['Starry night']);
+  });
+
+  it('offers the rest of a prefix being typed', () => {
+    expect(prefixGhost('bl')).toBe('ock: ');
+    expect(prefixGhost('Qu')).toBe('ilt: ');
+    expect(prefixGhost('quilt')).toBe(': ');
+    expect(prefixGhost('a')).toBe('pp: ');
+    expect(prefixGhost('?')).toBe(': ');
+    expect(prefixGhost('quilt:')).toBe('');
+    expect(prefixGhost('bl x')).toBe('');
+    expect(prefixGhost('zz')).toBe('');
   });
 });

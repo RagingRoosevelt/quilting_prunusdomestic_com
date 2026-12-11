@@ -2,22 +2,40 @@
   <!-- Search (spec 067): a big field near the top, the page behind only lightly dimmed. -->
   <q-dialog v-model="searchOpen" position="top" class="search-dialog" @hide="query = ''">
     <q-card class="search-card">
-      <q-input
-        v-model="query"
-        autofocus
-        outlined
-        clearable
-        placeholder="Search places, your project and actions"
-        aria-label="Search"
-        class="search-field"
-        @keydown="onKey"
-      >
-        <template #prepend><q-icon name="search" /></template>
-      </q-input>
-      <div class="text-caption text-grey-7 q-px-md q-pt-xs">
-        Narrow it with <code>app:</code>, <code>quilt:</code>, <code>block:</code>,
-        <code>palette:</code>, <code>do:</code>… Help topics: <code>help:</code> or
-        <code>?:</code>
+      <div ref="wrap" class="field-wrap">
+        <q-input
+          ref="field"
+          v-model="query"
+          autofocus
+          outlined
+          clearable
+          placeholder="Search places, your project and actions"
+          aria-label="Search"
+          class="search-field"
+          @keydown="onKey"
+        >
+          <template #prepend><q-icon name="search" /></template>
+        </q-input>
+        <!-- The rest of a prefix being typed; Tab takes it. -->
+        <div v-if="ghost" class="ghost" :style="ghostAt" aria-hidden="true">
+          <span class="typed">{{ query }}</span
+          >{{ ghost }}
+        </div>
+      </div>
+      <div class="prefixes q-px-md q-pt-xs">
+        <q-chip
+          v-for="p in PREFIX_NAMES"
+          :key="p"
+          dense
+          clickable
+          :label="`${p}:`"
+          class="prefix"
+          @click="usePrefix(p)"
+        >
+          <q-tooltip>{{
+            p === '?' || p === 'help' ? 'Help topics' : `Only ${p} results`
+          }}</q-tooltip>
+        </q-chip>
       </div>
       <q-list v-if="results.length" class="results" role="listbox">
         <q-item
@@ -53,7 +71,7 @@ import { useRouter } from 'vue-router';
 import { isSearchKey, pageItems, searchOpen, type SearchItem } from '@/composables/search';
 import { useOpenProject } from '@/composables/open-project';
 import { useOpenDemo } from '@/composables/open-demo';
-import { searchEntries, type SearchKind } from '@/model/search';
+import { parseQuery, prefixGhost, PREFIXES, searchEntries, type SearchKind } from '@/model/search';
 import { colorwayList } from '@/model/colorways';
 import { isFpp } from '@/model/fpp/format';
 import { PLAIN_BLOCK } from '@/model/plain';
@@ -74,6 +92,23 @@ const { confirmLeave, newProject, openPicked } = useOpenProject();
 const openDemo = useOpenDemo();
 
 const query = ref('');
+const PREFIX_NAMES = Object.keys(PREFIXES);
+/** A pill puts its prefix in front of what's typed (in place of another prefix). */
+function usePrefix(p: string) {
+  const { words } = parseQuery(query.value ?? '');
+  query.value = `${p}: ${words.join(' ')}`;
+  field.value?.focus();
+}
+const field = ref<{ focus: () => void; getNativeElement: () => HTMLInputElement }>();
+const wrap = ref<HTMLElement>();
+const ghost = computed(() => prefixGhost(query.value ?? ''));
+/** Over the input's text: where the native input sits in the field. */
+const ghostAt = computed(() => {
+  if (!ghost.value || !wrap.value || !field.value) return {};
+  const a = field.value.getNativeElement().getBoundingClientRect();
+  const b = wrap.value.getBoundingClientRect();
+  return { left: `${a.left - b.left}px`, top: `${a.top - b.top}px`, height: `${a.height}px` };
+});
 const active = ref(0);
 
 const KIND_LABEL: Record<SearchKind, string> = {
@@ -283,7 +318,8 @@ function choose(r: SearchItem) {
 
 function onKey(e: KeyboardEvent) {
   const n = results.value.length;
-  if (e.key === 'ArrowDown' && n) active.value = (active.value + 1) % n;
+  if (e.key === 'Tab' && ghost.value) query.value = `${query.value}${ghost.value}`;
+  else if (e.key === 'ArrowDown' && n) active.value = (active.value + 1) % n;
   else if (e.key === 'ArrowUp' && n) active.value = (active.value - 1 + n) % n;
   else if (e.key === 'Enter' && results.value[active.value]) choose(results.value[active.value]!);
   else return;
@@ -308,6 +344,30 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onShortcut));
 .search-field :deep(.q-field__control) {
   height: 56px;
   font-size: 1.2rem;
+}
+.field-wrap {
+  position: relative;
+}
+.ghost {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  font-size: 1.2rem;
+  white-space: pre;
+  pointer-events: none;
+  opacity: 0.45;
+}
+.ghost .typed {
+  visibility: hidden;
+}
+.prefixes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.prefix {
+  margin: 0;
+  font-family: monospace;
 }
 .results {
   max-height: 60vh;
