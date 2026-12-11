@@ -99,7 +99,8 @@ app (a project tab, a Libraries tab, a tab of the quilt or block you have open),
 project (quilts, colorways, blocks, shapes, rosettes, palettes, colors and fabrics) or something to
 do (New quilt, Save, Open a demo). Use the arrow keys and **Enter**, or click a result.
 
-Start with a word and a colon to look for one kind of thing: **app:**, **quilt:**, **block:** (which
+Start with a word and a colon to look for one kind of thing: **app:**, **project:** (anything in
+your project), **quilt:**, **block:** (which
 also finds FPP blocks, shapes and rosettes), **fpp:**, **shape:**, **rosette:**, **palette:**,
 **color:**, **fabric:** or **do:**. Help topics are found only with **help:** or **?:**, for
 example **?: binding**. The words are listed under the search field: click one to use it, or start

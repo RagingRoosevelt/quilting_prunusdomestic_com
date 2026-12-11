@@ -32,6 +32,7 @@ describe('search', () => {
   it('narrows by prefix; block: covers FPP blocks and shapes too', () => {
     expect(labels('block:')).toEqual(['Ohio Star', 'Pine tree', 'Hexagon']);
     expect(labels('fpp:')).toEqual(['Pine tree']);
+    expect(labels('project:')).toEqual(['Sampler quilt', 'Ohio Star', 'Pine tree', 'Hexagon']);
     expect(labels('app: lib')).toEqual(['Libraries']);
   });
 
@@ -58,5 +59,7 @@ describe('search', () => {
     expect(prefixGhost('quilt:')).toBe('');
     expect(prefixGhost('bl x')).toBe('');
     expect(prefixGhost('zz')).toBe('');
+    expect(prefixGhost('p')).toBe('roject: ');
+    expect(prefixGhost('pa')).toBe('lette: ');
   });
 });

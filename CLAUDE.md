@@ -226,7 +226,7 @@ Framework-free (lint forbids Vue/Quasar/stores imports) — pure functions over 
 
 - `components/SearchDialog.vue` (in `MainLayout`, opened by setting `searchKey` or the top-bar
   button): places, Sketchbook and Libraries tabs, global actions, the open project's items, help
-  titles and calculators (`help:` / `?:` only). `model/search.ts` = prefixes and order (places and
+  titles and calculators (`help:` / `?:` only; `project:` = only the project's items). `model/search.ts` = prefixes and order (places and
   tabs, actions, items). Pages add their own entries while mounted with `useSearchItems`
   (`composables/search.ts`): editor tabs named for the open item, Sketchbook New/Import, Save,
   Open recent. A new tab or New/Import action goes there too.

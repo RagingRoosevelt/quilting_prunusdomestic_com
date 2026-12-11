@@ -28,6 +28,8 @@ export const PREFIXES: Record<string, SearchKind[]> = {
   app: ['app'],
   do: ['action'],
   action: ['action'],
+  // Everything in the open project (owner, 2026-12-11).
+  project: ['quilt', 'block', 'fpp', 'shape', 'rosette', 'palette', 'color', 'fabric'],
   quilt: ['quilt'],
   block: ['block', 'fpp', 'shape', 'rosette'],
   fpp: ['fpp'],
