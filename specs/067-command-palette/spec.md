@@ -1,6 +1,6 @@
 # Feature Specification: Search (command palette)
 
-**Feature Branch**: `TBD` (no release picked)
+**Feature Branch**: `TBD` (target 0.12.0, owner 2026-12-10)
 
 **Created**: 2026-12-10
 
