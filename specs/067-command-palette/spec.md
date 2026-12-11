@@ -44,10 +44,11 @@ small amount of background dimming) and search results would come in under it as
   per setting or per section).
 - **FR-010 Library items** (pinned for later, not in the first version): built-in and pack blocks,
   palettes and fabrics.
-- **FR-011 Shortcut**: see Open questions.
+- **FR-011 Shortcut**: default `/` (only when the user isn't typing in a text field; owner,
+  2026-12-10: "for sure not ctrl+k at least by default since that's address bar. I like `/`"). A
+  setting picks it from a short list: `/`, Ctrl/⌘+K, Ctrl+Space, Shift+Space, or none. No
+  record-any-key field. The magnifying-glass button (FR-001) always works, whatever the setting.
 
 ## Open questions
 
-- Shortcut default and whether it is a setting (owner, 2026-12-10: "maybe make it user
-  configurable in settings?"). Candidates: Ctrl/⌘+K, `/`, Ctrl+Space, Shift+Space.
 - More prefixes: `shape:`, `rosette:`, `palette:` / `color:` / `fabric:`?
