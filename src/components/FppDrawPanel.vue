@@ -388,7 +388,7 @@
                   step="0.125"
                   class="q-pl-lg"
                   :label="`Grid spacing (${units})`"
-                  @update:model-value="(v) => Number(v) > 0 && setSnapExtra({ gridIn: Number(v) })"
+                  @update:model-value="(v) => Number(v) > 0 && setStep(Number(v))"
                 />
                 <div v-else class="row no-wrap q-pl-lg" style="gap: 8px">
                   <q-input
@@ -577,6 +577,7 @@
 </template>
 
 <script setup lang="ts">
+import { syncedGrid } from '@/editor/snap';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import SlidePicker from '@/components/SlidePicker.vue';
 import TintPicker from '@/components/TintPicker.vue';
@@ -696,8 +697,15 @@ function setDivision(i: number, v: string | number | null) {
   if (!Number.isFinite(n) || n < 1 || n > 64) return;
   const d: [number, number] = [...props.fpp.prefs.value.snap.divisions];
   d[i] = n;
-  setSnapExtra({ divisions: d });
+  const g = syncedGrid(props.fpp.size.value, unitsOf(), { divisions: d }, 64);
+  setSnapExtra({ divisions: g.divisions, gridIn: g.step });
 }
+/** Grid spacing; Across and Down follow it (and it follows them), so switching keeps the grid. */
+function setStep(v: number) {
+  const { divisions } = syncedGrid(props.fpp.size.value, unitsOf(), { step: v }, 64);
+  setSnapExtra({ gridIn: v, divisions });
+}
+const unitsOf = () => (props.units === 'cm' ? 'cm' : 'in');
 const setSnapExtra = (
   v: Partial<{
     step: number;

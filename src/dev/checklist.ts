@@ -83,9 +83,34 @@ const G = {
   ui0100: '0.10.0 other changes',
   fpp056: 'Foundation paper piecing blocks (spec 056)',
   search067: 'Search (spec 067)',
+  snapSync: 'Step and divisions kept in step',
 };
 
 export const CHECKS: Check[] = [
+  {
+    id: 'TC-442',
+    group: G.snapSync,
+    text: 'Given a block editor’s grid snapping, when you change Divisions and switch to Step (or the other way), then the other already matches.',
+    steps: [
+      {
+        case: 'Block editor',
+        steps: [
+          'Your own 12 in block › Draw › Snapping & graph paper: Divisions, Across 4. Switch to Step.',
+          'Set Snap every 2 in; switch to Divisions. Try Across 7, then Step.',
+        ],
+      },
+      {
+        case: 'FPP block',
+        steps: [
+          'Draw › Carve › Snapping › Grid: Divisions, Across 4; switch to Step.',
+          'Set Grid spacing; switch back to Divisions.',
+        ],
+      },
+    ],
+    expect:
+      'Across 4 → Snap every 3 in; 2 in → Across 6, Down 6; Across 7 → 1 11/16 in (to the 1/16 in), and back gives 7. A step that doesn’t fit evenly gives the nearest whole count. FPP the same.',
+    last: 'Owner, 2026-12-13: "the steps and divisions should be synced so changing one, when switching to the other, means the other is also changed"',
+  },
   {
     id: 'TC-441',
     group: G.search067,

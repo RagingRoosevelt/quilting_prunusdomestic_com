@@ -411,7 +411,7 @@ import LengthInput from '@/components/LengthInput.vue';
 import ShapeSize from '@/components/ShapeSize.vue';
 import { SHAPE_NAME } from '@/model/blocks/shape';
 import { attribution, type BlockEditorSettings, type SelectionOp } from '@/editor/block-ops';
-import type { SnapSettings, SnapTarget } from '@/editor/snap';
+import { syncedGrid, type SnapSettings, type SnapTarget } from '@/editor/snap';
 import { settingsOpen } from '@/composables/settings-open';
 import type { SeamBlock } from '@/model/schema/block';
 import { useEditorStore, type BlockTool } from '@/stores/editor';
@@ -455,8 +455,18 @@ const credit = computed(() => attribution(props.block));
 const unconnected = computed(() => props.block.unconnected?.length ?? 0);
 const clampInt = (v: string | number | null) =>
   Math.max(1, Math.min(96, Math.round(Number(v) || 1)));
-const setSnap = (patch: Partial<SnapSettings>) =>
-  emit('settings', { snap: { ...props.settings.snap, ...patch } });
+const setSnap = (patch: Partial<SnapSettings>) => {
+  // A new step or divisions sets the other too, so switching modes keeps the grid.
+  const grid =
+    patch.step !== undefined
+      ? syncedGrid(props.block.size, props.units === 'cm' ? 'cm' : 'in', { step: patch.step })
+      : patch.divisions
+        ? syncedGrid(props.block.size, props.units === 'cm' ? 'cm' : 'in', {
+            divisions: patch.divisions,
+          })
+        : {};
+  emit('settings', { snap: { ...props.settings.snap, ...patch, ...grid } });
+};
 
 const SNAP_TOGGLES: { target: SnapTarget; label: string }[] = [
   // The same order as Settings › Block design › Snapping gravity.
