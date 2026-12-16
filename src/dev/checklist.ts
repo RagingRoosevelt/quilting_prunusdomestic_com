@@ -88,6 +88,20 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
+    id: 'TC-445',
+    group: G.fpp056,
+    text: 'Given an FPP block with sections, when you switch Suggest sections to Section A, then Seam hypergraph, Grow sections and the Clear and Number buttons act on section A only; labels sit in the middle of their patches.',
+    steps: [
+      'Open FPP block 1 › Draw › Sections. Look at the labels in thin patches along the edges.',
+      'Pick section A, switch to Section A: press Seam hypergraph, then Another, then Use it.',
+      'Press Clear A numbers, then Number A in order; then Clear A labels.',
+      'Switch back to All sections: the buttons read Clear labels, Clear numbers, Number painted sections and act on every section.',
+    ],
+    expect:
+      'Labels centred in their patches; the proposal names section A and replaces only it (later letters move up when it splits); the Clear and Number buttons leave other sections unchanged.',
+    last: 'Owner, 2026-12-16: "the labels aren\'t centered on their patches"; "let\'s introduce a toggle that switches between all sections and selected section"',
+  },
+  {
     id: 'TC-444',
     group: G.fpp056,
     text: 'Given an FPP block, when you point at a color in its Color tab, then that color’s patches glow and the rest pale, as in the block editor; when you add a picture in Draw › Picture, then it shows at 100% opacity.',

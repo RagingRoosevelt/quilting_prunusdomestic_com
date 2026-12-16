@@ -10,6 +10,8 @@ import {
   placeNumber,
   splitSection,
   unnumber,
+  dropSection,
+  withProposal,
 } from '@/model/fpp/sections';
 import { report } from '@/model/fpp/sew';
 import { kaleidoscope, logCabin } from './fixtures';
@@ -90,5 +92,25 @@ describe('unnumber', () => {
     });
     expect(unnumber(f, 1).sections[1]).toEqual({ id: 'b', patches: [], painted: ['p4'] });
     expect(unnumber(undefined, 0)).toEqual({ sections: [] });
+    // No section: every one's numbers off.
+    expect(unnumber(f).sections.map((x) => x.patches.length)).toEqual([0, 0]);
+  });
+});
+describe('one section at a time', () => {
+  const f = {
+    sections: [
+      { id: 'a', patches: ['p1', 'p2'] },
+      { id: 'b', patches: ['p3', 'p4', 'p5'] },
+      { id: 'c', patches: ['p6'] },
+    ],
+  };
+  it('drops a section, its patches left without a label', () => {
+    expect(dropSection(f, 1).sections.map((x) => x.id)).toEqual(['a', 'c']);
+  });
+  it("puts a proposal in the picked section's place, or after the rest", () => {
+    const one = withProposal(f, [['p3'], ['p4', 'p5']], 1).sections;
+    expect(one.map((x) => x.patches)).toEqual([['p1', 'p2'], ['p3'], ['p4', 'p5'], ['p6']]);
+    const all = withProposal(f, [['p7']]).sections;
+    expect(all.map((x) => x.patches)).toEqual([['p1', 'p2'], ['p3', 'p4', 'p5'], ['p6'], ['p7']]);
   });
 });

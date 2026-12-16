@@ -417,8 +417,27 @@
 
     <!-- Sections -->
     <template v-if="editor.fppStep === 'sections'">
-      <div class="text-subtitle2">Suggest sections</div>
-      <div v-if="fpp.unlabelled.value.length || !hasPainted" class="text-caption text-grey-7">
+      <div class="row items-center justify-between">
+        <div class="text-subtitle2">Suggest sections</div>
+        <q-btn-toggle
+          v-model="pick.scope"
+          dense
+          no-caps
+          unelevated
+          size="sm"
+          toggle-color="primary"
+          :options="[
+            { value: 'all', label: 'All sections' },
+            { value: 'one', label: `Section ${LETTERS[pick.s]}` },
+          ]"
+          @update:model-value="pick.peek = false"
+        />
+      </div>
+      <div v-if="pick.scope === 'one'" class="text-caption text-grey-7">
+        The buttons act on section {{ LETTERS[pick.s] }} only: a proposal splits its
+        {{ pickedCount }} patches afresh and takes its place.
+      </div>
+      <div v-else-if="fpp.unlabelled.value.length || !hasPainted" class="text-caption text-grey-7">
         For the {{ fpp.unlabelled.value.length }} patches without a label. Nothing changes until you
         use the proposal.
       </div>
@@ -436,7 +455,7 @@
           :unelevated="pick.peek && pick.approach === a.value"
           :color="pick.peek && pick.approach === a.value ? 'primary' : undefined"
           :label="a.label"
-          :disable="ro || !fpp.unlabelled.value.length"
+          :disable="ro || (pick.scope === 'one' ? pickedCount < 1 : !fpp.unlabelled.value.length)"
           @click="propose(a.value)"
         />
       </div>
@@ -459,17 +478,23 @@
           dense
           flat
           no-caps
-          label="Clear labels"
-          :disable="ro"
-          @click="setFoundation({ sections: [] })"
+          :label="pick.scope === 'one' ? `Clear ${LETTERS[pick.s]} labels` : 'Clear labels'"
+          :disable="ro || (pick.scope === 'one' && !pickedCount)"
+          @click="
+            setFoundation(
+              pick.scope === 'one' ? dropSection(fpp.foundation.value, pick.s) : { sections: [] },
+            )
+          "
         />
         <q-btn
           dense
           flat
           no-caps
-          :label="`Clear ${LETTERS[pick.s]} numbers`"
+          :label="pick.scope === 'one' ? `Clear ${LETTERS[pick.s]} numbers` : 'Clear numbers'"
           :disable="ro || !hasNumbers"
-          @click="setFoundation(unnumber(fpp.foundation.value, pick.s))"
+          @click="
+            setFoundation(unnumber(fpp.foundation.value, pick.scope === 'one' ? pick.s : undefined))
+          "
         />
         <q-btn
           dense
@@ -477,7 +502,9 @@
           :flat="!!fpp.unlabelled.value.length || !hasPainted"
           :unelevated="!fpp.unlabelled.value.length && hasPainted"
           :color="!fpp.unlabelled.value.length && hasPainted ? 'primary' : undefined"
-          label="Number painted sections"
+          :label="
+            pick.scope === 'one' ? `Number ${LETTERS[pick.s]} in order` : 'Number painted sections'
+          "
           :disable="ro || !hasPainted"
           @click="numberThem"
         />
@@ -610,7 +637,15 @@ import {
   stuckGroup,
 } from '@/model/fpp/sew';
 import { ordersText } from '@/model/fpp/hyper';
-import { fromSections, numberPainted, splitSection, unnumber, usedIn } from '@/model/fpp/sections';
+import {
+  dropSection,
+  numberPainted,
+  sectionPatches,
+  splitSection,
+  unnumber,
+  usedIn,
+  withProposal,
+} from '@/model/fpp/sections';
 import { addSeam, nodeNear, straightenAt } from '@/model/fpp/graph';
 import type { FppLit } from '@/stores/editor';
 import type { Seg } from '@/model/fpp/geom';
@@ -673,7 +708,11 @@ const proposalText = computed(() => {
   const s = props.fpp.suggestion.value;
   if (!s.list) return 'No proposal.';
   const n = s.list.length,
-    from = props.fpp.foundation.value?.sections.length ?? 0;
+    from = one.value ?? props.fpp.foundation.value?.sections.length ?? 0;
+  if (one.value !== undefined)
+    return n === 1
+      ? `Proposal: section ${LETTERS[from]} sewn in one, in this order.`
+      : `Proposal: section ${LETTERS[from]} split into ${n} (${LETTERS[from]} to ${LETTERS[from + n - 1]}); later letters move up.`;
   const letters = n === 1 ? LETTERS[from] : `${LETTERS[from]} to ${LETTERS[from + n - 1]}`;
   return `Proposal: ${n} new section${n > 1 ? 's' : ''} (${letters}).`;
 });
@@ -909,15 +948,20 @@ const setFoundation = (f: Foundation) => {
   pick.peek = false;
   emit('foundation', f, `fpp-sections-${Date.now()}`);
 };
-/** The picked section has sewing numbers (Clear … numbers takes them off, its patches kept). */
-const hasNumbers = computed(() => !!props.fpp.foundation.value?.sections[pick.s]?.patches.length);
-const hasPainted = computed(
-  () => !!props.fpp.foundation.value?.sections.some((s) => s.painted?.length),
+const one = computed(() => (pick.scope === 'one' ? pick.s : undefined));
+const inScope = computed(() =>
+  (props.fpp.foundation.value?.sections ?? []).filter(
+    (_, i) => one.value === undefined || i === one.value,
+  ),
 );
+/** Sections in scope have sewing numbers (Clear numbers takes them off, their patches kept). */
+const hasNumbers = computed(() => inScope.value.some((s) => s.patches.length));
+const hasPainted = computed(() => inScope.value.some((s) => s.painted?.length));
+const pickedCount = computed(() => sectionPatches(props.fpp.foundation.value, pick.s).length);
 function numberThem() {
   const f = props.fpp.foundation.value;
   if (!f) return;
-  const r = numberPainted(f, props.fpp.shape.value);
+  const r = numberPainted(f, props.fpp.shape.value, undefined, one.value);
   setFoundation(r.foundation);
   if (r.failed.length)
     emit(
@@ -937,11 +981,9 @@ function useSuggestion() {
     );
     return;
   }
-  // The new sections go after the quilter's own.
-  setFoundation({
-    sections: [...(props.fpp.foundation.value?.sections ?? []), ...fromSections(s.list).sections],
-  });
-  pickSection(0);
+  // The new sections go after the quilter's own, or in place of the picked one.
+  setFoundation(withProposal(props.fpp.foundation.value, s.list, one.value));
+  pickSection(one.value ?? 0);
 }
 
 // --- Status ---

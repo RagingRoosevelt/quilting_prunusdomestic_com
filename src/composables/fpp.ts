@@ -24,7 +24,7 @@ import { analyze } from '@/model/fpp/hyper';
 import { carveSuggestions, type Cut } from '@/model/fpp/carve';
 import { edgeLines, houghSegments, type EdgeLine } from '@/model/fpp/detail';
 import type { Mapping, Work } from '@/model/fpp/picture';
-import { forChecking, labelsOf } from '@/model/fpp/sections';
+import { forChecking, labelsOf, sectionPatches } from '@/model/fpp/sections';
 import { newId } from '@/model/ids';
 import { useSettingsStore } from '@/stores/settings';
 import { useEditorStore } from '@/stores/editor';
@@ -193,9 +193,11 @@ export function useFpp(o: {
    */
   type S = { list: string[][] | null; gaveUp: boolean; stuck?: string[]; at?: Pt[] };
   const suggestion = computed<S>(() => {
-    const { approach, alt, peek } = editor.fppPick;
+    const { approach, alt, peek, scope, s } = editor.fppPick;
     if (editor.fppStep !== 'sections' || !peek) return { list: null, gaveUp: false };
-    const free = unlabelled.value;
+    // The picked section's patches (its sections proposed afresh), or those without a label.
+    const mineIds = scope === 'one' ? new Set(sectionPatches(foundation.value, s)) : null;
+    const free = mineIds ? patches.value.filter((p) => mineIds.has(p.id)) : unlabelled.value;
     const ids = free.map((p) => p.id);
     if (ids.length < 2) return { list: ids.length ? [ids] : null, gaveUp: false };
     const part: FppShape = { size: size.value, patches: free };
@@ -207,7 +209,7 @@ export function useFpp(o: {
       if (ys.length)
         return { stuck: [...new Set(ys.flatMap((y) => y.ids))], at: ys.map((y) => y.p) };
       // None inside: with labels, it's the area's shape; without, the parts no cut or order reaches.
-      return labels.value.size ? {} : { stuck };
+      return labels.value.size && !mineIds ? {} : { stuck };
     };
     if (approach === 'grow') return { list: growAll(part, alt), gaveUp: false };
     const deadline = Date.now() + 1500;

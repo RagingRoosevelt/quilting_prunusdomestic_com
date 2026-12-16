@@ -60,7 +60,7 @@ import {
 import { gridOf, snapAt, type Snapped } from '@/model/fpp/snap';
 import { edgeNear, fromImg, toImg, unitsPerPx } from '@/model/fpp/picture';
 import { fitToEdge, outlineArea } from '@/model/fpp/detail';
-import { erase, labelsOf, paint, placeNumber } from '@/model/fpp/sections';
+import { erase, labelsOf, paint, placeNumber, withProposal } from '@/model/fpp/sections';
 import { SECTION_INKS, SECTION_TINTS } from '@/model/fpp/colors';
 import { applyMask, brush, hiddenOverlay, maskCanvas, storeMask } from '@/render/fpp-mask';
 import type { Asset } from '@/model/schema/shared';
@@ -969,14 +969,11 @@ function labelsShown() {
   const own = fpp.labels.value;
   const sug = fpp.suggestion.value.list;
   const ghost = step.value === 'sections' && !!sug && editor.fppPick.peek;
-  // A proposal: the quilter's own labels, and the proposed sections after them.
+  // A proposal: the quilter's own labels, and the proposed sections after them (or in place of the
+  // picked one).
+  const pk = editor.fppPick;
   const map = ghost
-    ? labelsOf({
-        sections: [
-          ...(fpp.foundation.value?.sections ?? []),
-          ...sug.map((patches, i) => ({ id: `p${i}`, patches })),
-        ],
-      })
+    ? labelsOf(withProposal(fpp.foundation.value, sug, pk.scope === 'one' ? pk.s : undefined))
     : own;
   const bad = new Set<string>();
   if (!ghost && step.value === 'sections') {
@@ -1013,15 +1010,22 @@ function text(
   italic = false,
   halo = '#fff',
 ) {
-  ctx.font = `${italic ? 'italic ' : ''}700 ${sizePx}px sans-serif`;
+  // In device pixels: a font a fraction of a unit tall (block units) is placed off its middle.
+  const m = ctx.getTransform();
+  const at = m.transformPoint({ x: p[0], y: p[1] });
+  const px = sizePx * Math.hypot(m.a, m.b);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.font = `${italic ? 'italic ' : ''}700 ${px}px sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.lineWidth = sizePx / 6;
+  ctx.lineWidth = px / 6;
   ctx.strokeStyle = halo;
   ctx.lineJoin = 'round';
-  ctx.strokeText(t, p[0], p[1]);
+  ctx.strokeText(t, at.x, at.y);
   ctx.fillStyle = color;
-  ctx.fillText(t, p[0], p[1]);
+  ctx.fillText(t, at.x, at.y);
+  ctx.restore();
 }
 function outlinePatch(ctx: CanvasRenderingContext2D, poly: Pt[], color: string, width: number) {
   ctx.beginPath();

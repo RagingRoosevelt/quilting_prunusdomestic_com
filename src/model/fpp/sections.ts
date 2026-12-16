@@ -98,11 +98,13 @@ export function numberPainted(
   f: Foundation,
   block: FppShape,
   deadline = Date.now() + 2000,
+  /** Only this section (default: every one). */
+  only?: number,
 ): { foundation: Foundation; failed: number[] } {
   const ix = index(block);
   const failed: number[] = [];
   const secs = clone(f).map((sec, s) => {
-    if (!sec.painted?.length) return sec;
+    if (!sec.painted?.length || (only !== undefined && s !== only)) return sec;
     let order: string[] | null = null;
     try {
       order = findOrder(ix, [...sec.patches, ...sec.painted], deadline);
@@ -184,13 +186,33 @@ export function forChecking(
   return out;
 }
 
-/** Section s's numbers taken off: it keeps its patches, all painted (to number again). */
-export function unnumber(f: Foundation | undefined, s: number): Foundation {
+/** Section s's numbers taken off (every section's without s): it keeps its patches, all painted
+ *  (to number again). */
+export function unnumber(f: Foundation | undefined, s?: number): Foundation {
   return done(
     clone(f).map((sec, i) => {
-      if (i !== s) return sec;
+      if (s !== undefined && i !== s) return sec;
       const painted = [...sec.patches, ...(sec.painted ?? [])];
       return { ...sec, patches: [], ...(painted.length ? { painted } : {}) };
     }),
   );
+}
+
+/** Section s taken out: its patches go back to having no label (later letters move down one). */
+export function dropSection(f: Foundation | undefined, s: number): Foundation {
+  return done(clone(f).filter((_, i) => i !== s));
+}
+/** Every patch of section s, numbered and painted. */
+export const sectionPatches = (f: Foundation | undefined, s: number): string[] => {
+  const sec = f?.sections[s];
+  return sec ? [...sec.patches, ...(sec.painted ?? [])] : [];
+};
+/** A proposal's sections (each in sewing order) put in: in place of section `s`, or after the
+ *  quilter's own. */
+export function withProposal(f: Foundation | undefined, list: string[][], s?: number): Foundation {
+  const secs = clone(f);
+  const add = fromSections(list).sections;
+  if (s === undefined || !secs[s]) secs.push(...add);
+  else secs.splice(s, 1, ...add);
+  return done(secs);
 }

@@ -45,6 +45,8 @@ export interface FppPick {
   peek: boolean;
   hotSection: number | null;
   hotNumber: number | null;
+  /** What the Sections buttons act on: every section, or the picked one (`s`). */
+  scope: 'all' | 'one';
   /** What a status message's Show button marks on the block (`key`: that message), or null. */
   lit: FppLit | null;
 }
@@ -122,6 +124,7 @@ export const useEditorStore = defineStore('editor', () => {
     peek: false,
     hotSection: null,
     hotNumber: null,
+    scope: 'all',
     lit: null,
   });
   /** Picture step: move the picture (handles), or paint its mask (keep / remove). */
