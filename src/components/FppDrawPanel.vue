@@ -1209,6 +1209,15 @@ function straighten(points: [number, number][]) {
   pick.lit = null;
   if (moved) props.fpp.commit(g);
 }
+// A shown message's marks follow it: redrawn as it changes, gone once it's fixed (owner, 2026-12-16).
+watch(statusLines, (lines) => {
+  const key = pick.lit?.key;
+  if (!key) return;
+  // The same message, its counts aside ("3 patches…" → "2 patches…").
+  const kind = (t: string) => t.replace(/\d+/g, '#');
+  const l = lines.find((x) => kind(x.text) === kind(key));
+  pick.lit = l?.show ? { key: l.text, ...l.show } : null;
+});
 const statusClass = computed(() => (statusLines.value.some((l) => l.warn) ? 'warnish' : 'ok'));
 </script>
 
