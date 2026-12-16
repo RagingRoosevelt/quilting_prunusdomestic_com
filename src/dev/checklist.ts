@@ -88,6 +88,18 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
+    id: 'TC-444',
+    group: G.fpp056,
+    text: 'Given an FPP block, when you point at a color in its Color tab, then that color’s patches glow and the rest pale, as in the block editor; when you add a picture in Draw › Picture, then it shows at 100% opacity.',
+    steps: [
+      'Open an FPP block › Color: point at each color chip (and the palette’s colors).',
+      'Draw › Picture: set Picture opacity to 30%, then add (or replace) a picture.',
+    ],
+    expect:
+      'The color’s patches glow together, the others pale; moving off clears it. The new picture shows at 100% (the slider reads 100%).',
+    last: 'Owner, 2026-12-16: "fpp blocks don\'t seem to have the color hovor highlighting that we have elsewhere"; "when adding a picture in the reference picture tab, the opacity should be 100%"',
+  },
+  {
     id: 'TC-443',
     group: G.fpp056,
     text: 'Given an FPP block whose patches are all painted into sections, when you open Draw › Sections, then Number painted sections is the main button and numbers inside each; Clear <letter> numbers unnumbers just the picked section; printed patch labels sit at each patch’s middle.',

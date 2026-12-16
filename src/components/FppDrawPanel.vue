@@ -836,6 +836,8 @@ async function use() {
     frame,
     ...(mask ? { mask } : {}),
   });
+  // A new picture shows in full, whatever the opacity was (owner, 2026-12-16).
+  setView({ pictureOpacity: 1 });
   cancel();
 }
 

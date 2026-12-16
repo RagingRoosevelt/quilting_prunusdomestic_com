@@ -25,7 +25,11 @@ import { useQuasar } from 'quasar';
 import { useViewport, type World } from '@/composables/viewport';
 import type { Fpp } from '@/composables/fpp';
 import type { View } from '@/render/draw';
-import { colorLookup, drawBlock } from '@/render/draw';
+import { colorLookup, complement, drawBlock } from '@/render/draw';
+import { glowGroup, patchGlow } from '@/render/glow';
+import type { M } from '@/render/affine';
+import { OVERLAY_TINT } from '@/model/targets';
+import { spotKeys } from '@/editor/paint';
 import { blockPaths } from '@/render/paths';
 import { useEditorStore } from '@/stores/editor';
 import type { RrqDoc } from '@/model/schema/project';
@@ -184,6 +188,7 @@ watch(
     editor.fppPick.approach,
     editor.fppPick.alt,
     editor.fppPick.lit,
+    editor.spotPaints,
     F.value.prefs.value,
     F.value.picture.value,
     F.value.carve.value,
@@ -654,12 +659,26 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
     ctx.save();
     ctx.globalAlpha = pr.view.patchOpacity;
     const coloring = b.colorings.find((x) => x.id === props.coloringId);
-    drawBlock(ctx, b, coloring, colorLookup(props.doc, [], { ctx, devicePerUnit: k }), {
+    const lit = drawBlock(ctx, b, coloring, colorLookup(props.doc, [], { ctx, devicePerUnit: k }), {
       outlines: false,
       lineWidth: onePx,
       dark,
+      spot: spotKeys(editor.spotPaints),
     });
     ctx.restore();
+    // A color pointed at (a chip, the palette): its patches glow, as in the block editor.
+    if (lit) {
+      const at: M = [k, 0, 0, k, dpr * view.tx, dpr * view.ty];
+      const rest = blockPaths(b).flatMap((p) => (lit.includes(p) ? [] : [{ path: p.path, m: at }]));
+      glowGroup(
+        ctx,
+        lit.map((p) => ({ path: p.path, m: at })),
+        [...rest, { path: outline, m: at }],
+        dpr,
+        patchGlow(complement(OVERLAY_TINT, 120)),
+      );
+      ctx.setTransform(k, 0, 0, k, dpr * view.tx, dpr * view.ty);
+    }
   } else if (step.value !== 'picture') {
     const paths = new Map(blockPaths(b).map((x) => [x.id, x.path]));
     for (const p of fpp.patches.value) {
