@@ -2,7 +2,7 @@
 // Section i is letter i; a numbered patch's number is its place in `patches` + 1; `painted` patches
 // are in the section without a number yet. Pure: each returns a new foundation.
 import type { Foundation } from '../schema/block';
-import { findOrder, index, Timeout, type FppShape } from './sew';
+import { findOrder, index, leaves, tidy, Timeout, type FppShape, type JoinTree } from './sew';
 import { newId } from '../ids';
 
 type Section = Foundation['sections'][number];
@@ -215,4 +215,29 @@ export function withProposal(f: Foundation | undefined, list: string[][], s?: nu
   if (s === undefined || !secs[s]) secs.push(...add);
   else secs.splice(s, 1, ...add);
   return done(secs);
+}
+
+/**
+ * The sections in the order they join (as the status reads it: "Join A + D, then AD + B"), or null
+ * when they're in it already. `tree` leaves are indices into `checked` (forChecking's sections).
+ */
+export function inJoinOrder(
+  f: Foundation | undefined,
+  tree: JoinTree | null,
+  checked: readonly { s: number }[],
+): Foundation | null {
+  if (!f || !Array.isArray(tree)) return null;
+  // Letters as they first come up in the joins read in turn (as joinText walks the tree).
+  const seen: number[] = [];
+  (function walk(t: JoinTree) {
+    if (!Array.isArray(t)) return;
+    walk(t[0]);
+    walk(t[1]);
+    for (const i of [...leaves(t[0]), ...leaves(t[1])]) if (!seen.includes(i)) seen.push(i);
+  })(tidy(tree));
+  const order = seen.map((i) => checked[i]!.s);
+  if (order.every((s, i) => i === 0 || order[i - 1]! < s)) return null;
+  const secs = clone(f);
+  const rest = secs.filter((_, s) => !order.includes(s));
+  return done([...order.map((s) => secs[s]!), ...rest]);
 }

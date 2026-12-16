@@ -639,6 +639,7 @@ import {
 import { ordersText } from '@/model/fpp/hyper';
 import {
   dropSection,
+  inJoinOrder,
   numberPainted,
   sectionPatches,
   splitSection,
@@ -1119,7 +1120,18 @@ const statusLines = computed(() => {
     out.push(
       r.tree === null
         ? joinsText(f.checks.value.map((c) => c.order))
-        : { text: `✓ ${joinText(r.tree)}` },
+        : (() => {
+            const reordered = inJoinOrder(f.foundation.value, r.tree, f.checks.value);
+            return reordered
+              ? {
+                  text: `✓ ${joinText(r.tree)}`,
+                  fix: {
+                    label: 'Letter sections in join order',
+                    run: () => setFoundation(reordered),
+                  },
+                }
+              : { text: `✓ ${joinText(r.tree)}` };
+          })(),
     );
   return out;
 });

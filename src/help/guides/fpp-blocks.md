@@ -125,7 +125,9 @@ the letters after it move up. Take one, and it looks again. After Z the letters 
 so on.
 
 Each section is checked as you label it. A patch that cannot be sewn on next is outlined in red,
-and the status says how the sections join, such as "Join A + B, then AB + C".
+and the status says how the sections join, such as "Join A + B, then AB + C". When the
+joins don't come in letter order (say "Join A + D, then AD + B"), **Letter sections in join order**
+renames the sections so they do: "Join A + B, then AB + C".
 
 ## Colors
 

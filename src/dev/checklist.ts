@@ -88,6 +88,18 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
+    id: 'TC-446',
+    group: G.fpp056,
+    text: 'Given an FPP block whose sections join out of letter order, when you press Letter sections in join order, then the sections are renamed so the joins read A + B, then C + D…',
+    steps: [
+      'Open FPP block 1 › Draw › Sections; press Number painted sections. The status reads "✓ Join A + B, then E + F, then D + EF…".',
+      'Press Letter sections in join order under it; then Undo.',
+    ],
+    expect:
+      'The status reads "Join A + B, then C + D, then CD + E, then CDE + F, then AB + C–F"; the button is gone; each section keeps its patches and numbers under its new letter; Undo brings the old letters back.',
+    last: 'Owner, 2026-12-16: "if the sections aren\'t in alphabetical order, provide a button that offers to put the sections into join order"',
+  },
+  {
     id: 'TC-445',
     group: G.fpp056,
     text: 'Given an FPP block with sections, when you switch Suggest sections to Section A, then Seam hypergraph, Grow sections and the Clear and Number buttons act on section A only; labels sit in the middle of their patches.',
