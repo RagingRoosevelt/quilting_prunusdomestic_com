@@ -183,3 +183,13 @@ export function forChecking(
   });
   return out;
 }
+
+/** Every number taken off: each section keeps its patches, all painted (to number again). */
+export function unnumber(f: Foundation | undefined): Foundation {
+  return done(
+    clone(f).map((sec) => {
+      const painted = [...sec.patches, ...(sec.painted ?? [])];
+      return { ...sec, patches: [], ...(painted.length ? { painted } : {}) };
+    }),
+  );
+}

@@ -9,6 +9,7 @@ import {
   paint,
   placeNumber,
   splitSection,
+  unnumber,
 } from '@/model/fpp/sections';
 import { report } from '@/model/fpp/sew';
 import { kaleidoscope, logCabin } from './fixtures';
@@ -70,5 +71,23 @@ describe('FPP sections and numbers (spec 056)', () => {
     expect(g.sections.map((x) => x.patches)).toEqual([['a', 'b'], ['c'], ['d']]);
     expect(labelsOf(g).get('d')).toEqual({ s: 2, n: 1 }); // D became C
     expect(splitSection(f, 0, 3)).toBe(f); // nothing after the last number
+  });
+});
+
+describe('unnumber', () => {
+  it('takes every number off; each section keeps its patches, painted', () => {
+    const f = {
+      sections: [
+        { id: 'a', patches: ['p1', 'p2'], painted: ['p3'] },
+        { id: 'b', patches: ['p4'] },
+      ],
+    };
+    expect(unnumber(f)).toEqual({
+      sections: [
+        { id: 'a', patches: [], painted: ['p1', 'p2', 'p3'] },
+        { id: 'b', patches: [], painted: ['p4'] },
+      ],
+    });
+    expect(unnumber(undefined)).toEqual({ sections: [] });
   });
 });

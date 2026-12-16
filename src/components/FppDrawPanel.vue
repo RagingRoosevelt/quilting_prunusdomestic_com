@@ -465,6 +465,14 @@
         />
         <q-btn
           dense
+          flat
+          no-caps
+          label="Clear numberings"
+          :disable="ro || !hasNumbers"
+          @click="setFoundation(unnumber(fpp.foundation.value))"
+        />
+        <q-btn
+          dense
           no-caps
           :flat="!!fpp.unlabelled.value.length || !hasPainted"
           :unelevated="!fpp.unlabelled.value.length && hasPainted"
@@ -602,7 +610,7 @@ import {
   stuckGroup,
 } from '@/model/fpp/sew';
 import { ordersText } from '@/model/fpp/hyper';
-import { fromSections, numberPainted, splitSection, usedIn } from '@/model/fpp/sections';
+import { fromSections, numberPainted, splitSection, unnumber, usedIn } from '@/model/fpp/sections';
 import { addSeam, nodeNear, straightenAt } from '@/model/fpp/graph';
 import type { FppLit } from '@/stores/editor';
 import type { Seg } from '@/model/fpp/geom';
@@ -899,6 +907,10 @@ const setFoundation = (f: Foundation) => {
   pick.peek = false;
   emit('foundation', f, `fpp-sections-${Date.now()}`);
 };
+/** Some patch has a sewing number (Clear numberings takes them all off, sections kept). */
+const hasNumbers = computed(
+  () => !!props.fpp.foundation.value?.sections.some((s) => s.patches.length),
+);
 const hasPainted = computed(
   () => !!props.fpp.foundation.value?.sections.some((s) => s.painted?.length),
 );
