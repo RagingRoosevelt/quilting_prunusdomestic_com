@@ -543,9 +543,23 @@ const stl = useStl(() =>
 const numeralCount = computed(
   () => variantDays.value ?? KIND_DAYS[stored.value?.data?.kind ?? 'month'],
 );
+// Another block (or this one opened again): its own variant and section picks, from A1.
 watch(
   () => stored.value?.id,
-  () => (editor.blockVariant = null),
+  () => {
+    editor.blockVariant = null;
+    Object.assign(editor.fppPick, {
+      s: 0,
+      n: 1,
+      erase: false,
+      alt: 0,
+      peek: false,
+      hotSection: null,
+      hotNumber: null,
+      lit: null,
+    });
+  },
+  { immediate: true },
 );
 // Numeral painting only lasts while a data block is shown: elsewhere the picked color paints.
 watch(
