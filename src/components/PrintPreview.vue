@@ -927,7 +927,7 @@ import {
   type PosterSheet,
 } from '@/model/print/poster';
 import { labelsOf } from '@/model/fpp/sections';
-import { LETTERS, joinText, report } from '@/model/fpp/sew';
+import { LETTERS, centroid, joinText, report } from '@/model/fpp/sew';
 import { SECTION_TINTS } from '@/model/fpp/colors';
 import { fillKey } from '@/model/coloring';
 import { placesOf, scaleEntries, slotColoring } from '@/model/data-quilt';
@@ -1927,7 +1927,8 @@ function sectionItems(sections: SectionPiece[], prefix: string, count: number) {
       parts: sec.parts.map((x) => {
         const poly = place(x.poly);
         // Text about 0.6 em wide a character, a little padding: inside its own patch only.
-        const box = labelBox(poly, (x.label.length * 0.62 + 0.3) / 1.1);
+        // At the patch's centroid (owner, 2026-12-16), as big as fits there.
+        const box = labelBox(poly, (x.label.length * 0.62 + 0.3) / 1.1, centroid(poly));
         return {
           label: x.label,
           p: box.p,

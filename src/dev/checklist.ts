@@ -88,6 +88,19 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
+    id: 'TC-443',
+    group: G.fpp056,
+    text: 'Given an FPP block whose patches are all painted into sections, when you open Draw › Sections, then Number painted sections is the main button and numbers inside each; Clear <letter> numbers unnumbers just the picked section; printed patch labels sit at each patch’s middle.',
+    steps: [
+      'Open FPP block 1 (all six sections painted): the Suggest caption says every patch is in a section; Number painted sections is blue. Press it.',
+      'Pick section C under Section: the button reads Clear C numbers. Press it: only C goes back to painted. Number painted sections again.',
+      'Print the block: look at the patch labels in each section template, and at the Sections step’s labels on screen.',
+    ],
+    expect:
+      'All six sections get numbers; Clear C numbers takes off only C’s (undo brings them back); each printed label is centred in its patch (the middle of its area), as big as fits there, as on screen.',
+    last: 'Owner, 2026-12-16: "the app should still help pick order within a section even if the sections are all defined"; "only clear the numbers within the currently selected section"; "make sure the labels for FPP sit at the centroid of their patch"',
+  },
+  {
     id: 'TC-442',
     group: G.snapSync,
     text: 'Given a block editor’s grid snapping, when you change Divisions and switch to Step (or the other way), then the other already matches.',

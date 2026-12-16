@@ -53,4 +53,18 @@ describe('FPP section templates (spec 056)', () => {
     ])
       expect(inside(corner(dx!, dy!))).toBe(true);
   });
+  it('keeps a label centred on a point given inside the patch (its centroid)', () => {
+    // A right triangle: its centroid (1, 1) is not where the biggest label would go.
+    const tri: Pt[] = [
+      [0, 0],
+      [3, 0],
+      [0, 3],
+    ];
+    const { p, size } = labelBox(tri, 1, [1, 1]);
+    expect(p[0]).toBeCloseTo(1);
+    expect(p[1]).toBeCloseTo(1);
+    expect(size).toBeGreaterThan(0.5);
+    // A point outside falls back to anywhere it fits.
+    expect(labelBox(tri, 1, [5, 5]).size).toBeGreaterThan(0.5);
+  });
 });
