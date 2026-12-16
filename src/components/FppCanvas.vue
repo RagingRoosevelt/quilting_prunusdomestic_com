@@ -653,32 +653,27 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
 
   // Patches: colors only in the Color tab; section tints in Sections; else plain.
   const labels = labelsShown();
+  let spotLit: ReturnType<typeof drawBlock> = undefined;
   /** Labelled by the quilter (a proposal's patches show faded). */
   const own = (id: string) => fpp.labels.value.has(id);
   if (props.mode === 'color') {
     ctx.save();
     ctx.globalAlpha = pr.view.patchOpacity;
     const coloring = b.colorings.find((x) => x.id === props.coloringId);
-    const lit = drawBlock(ctx, b, coloring, colorLookup(props.doc, [], { ctx, devicePerUnit: k }), {
-      outlines: false,
-      lineWidth: onePx,
-      dark,
-      spot: spotKeys(editor.spotPaints),
-    });
+    const lit: ReturnType<typeof drawBlock> = drawBlock(
+      ctx,
+      b,
+      coloring,
+      colorLookup(props.doc, [], { ctx, devicePerUnit: k }),
+      {
+        outlines: false,
+        lineWidth: onePx,
+        dark,
+        spot: spotKeys(editor.spotPaints),
+      },
+    );
     ctx.restore();
-    // A color pointed at (a chip, the palette): its patches glow, as in the block editor.
-    if (lit) {
-      const at: M = [k, 0, 0, k, dpr * view.tx, dpr * view.ty];
-      const rest = blockPaths(b).flatMap((p) => (lit.includes(p) ? [] : [{ path: p.path, m: at }]));
-      glowGroup(
-        ctx,
-        lit.map((p) => ({ path: p.path, m: at })),
-        [...rest, { path: outline, m: at }],
-        dpr,
-        patchGlow(complement(OVERLAY_TINT, 120)),
-      );
-      ctx.setTransform(k, 0, 0, k, dpr * view.tx, dpr * view.ty);
-    }
+    spotLit = lit;
   } else if (step.value !== 'picture') {
     const paths = new Map(blockPaths(b).map((x) => [x.id, x.path]));
     for (const p of fpp.patches.value) {
@@ -697,6 +692,21 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
     }
   }
   if (!pr.view.below && step.value !== 'picture') drawPicture();
+  // A color pointed at (a chip, the palette): its patches glow, as in the block editor.
+  // Over the picture, so it shows whichever is on top.
+  const spot = spotLit;
+  if (spot) {
+    const at: M = [k, 0, 0, k, dpr * view.tx, dpr * view.ty];
+    const rest = blockPaths(b).flatMap((p) => (spot.includes(p) ? [] : [{ path: p.path, m: at }]));
+    glowGroup(
+      ctx,
+      spot.map((p) => ({ path: p.path, m: at })),
+      [...rest, { path: outline, m: at }],
+      dpr,
+      patchGlow(complement(OVERLAY_TINT, 120)),
+    );
+    ctx.setTransform(k, 0, 0, k, dpr * view.tx, dpr * view.ty);
+  }
 
   // Grid points while drawing (Carve, Detail), inside the block, as the block editor's: only
   // when they'd be at least 6 px apart.
