@@ -418,9 +418,13 @@
     <!-- Sections -->
     <template v-if="editor.fppStep === 'sections'">
       <div class="text-subtitle2">Suggest sections</div>
-      <div class="text-caption text-grey-7">
+      <div v-if="fpp.unlabelled.value.length || !hasPainted" class="text-caption text-grey-7">
         For the {{ fpp.unlabelled.value.length }} patches without a label. Nothing changes until you
         use the proposal.
+      </div>
+      <!-- Every patch in a section you painted: the help left is a sewing order in each. -->
+      <div v-else class="text-caption text-grey-7">
+        Every patch is in a section. Number painted sections finds a sewing order inside each one.
       </div>
       <div class="row" style="gap: 6px">
         <q-btn
@@ -461,8 +465,10 @@
         />
         <q-btn
           dense
-          flat
           no-caps
+          :flat="!!fpp.unlabelled.value.length || !hasPainted"
+          :unelevated="!fpp.unlabelled.value.length && hasPainted"
+          :color="!fpp.unlabelled.value.length && hasPainted ? 'primary' : undefined"
           label="Number painted sections"
           :disable="ro || !hasPainted"
           @click="numberThem"
