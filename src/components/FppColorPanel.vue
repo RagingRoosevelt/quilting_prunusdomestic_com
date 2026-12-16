@@ -18,14 +18,20 @@
       <label class="row items-center no-wrap" style="gap: 8px">
         <span class="text-caption">Colors to pick</span>
         <q-slider
-          :model-value="prefs.colours.k"
+          :model-value="kLive ?? prefs.colours.k"
           :min="2"
           :max="16"
           dense
           class="col"
-          @change="(v) => fpp.setPrefs('colours', { ...prefs.colours, k: v })"
+          @update:model-value="(v) => (kLive = v)"
+          @change="
+            (v) => {
+              fpp.setPrefs('colours', { ...prefs.colours, k: v });
+              kLive = null;
+            }
+          "
         />
-        <span class="text-caption">{{ prefs.colours.k }}</span>
+        <span class="text-caption">{{ kLive ?? prefs.colours.k }}</span>
       </label>
     </template>
     <div v-if="chips.length" class="palette">
@@ -179,6 +185,8 @@ function saveColor({ name, rgb }: { name: string; rgb: RGB }) {
   });
 }
 const prefs = computed(() => props.fpp.prefs.value);
+/** Colors to pick while the slider is dragged (saved on release). */
+const kLive = ref<number | null>(null);
 
 const fills = computed(
   () => props.block.colorings.find((c) => c.id === props.coloringId)?.fills ?? {},
