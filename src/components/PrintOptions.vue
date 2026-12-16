@@ -65,7 +65,7 @@
       <div class="column q-pa-sm" style="gap: 8px">
         <q-select
           :model-value="paper.id"
-          :options="PAPERS"
+          :options="papersFor(fppBlock)"
           option-value="id"
           emit-value
           map-options
@@ -520,10 +520,10 @@ import { useBlockPrintSize } from '@/composables/block-print-size';
 import { generateFor } from '@/model/layout/slots';
 import {
   FABRIC_STEPS,
-  PAPERS,
+  paperFor,
+  papersFor,
   type PaperId,
   ROUNDINGS,
-  pick,
   printPrefs,
   type PrintTarget,
   type PrintPrefs,
@@ -586,7 +586,7 @@ function setTint(tint: string) {
 const app = useSettingsStore();
 const units = computed(() => (props.doc ?? project.doc)!.units);
 const prefs = computed(() => printPrefs(app.settings.print));
-const paper = computed(() => pick(PAPERS, prefs.value.paper[units.value]));
+const paper = computed(() => paperFor(fppBlock.value, prefs.value.paper[units.value], units.value));
 
 function set<K extends keyof PrintPrefs>(key: K, value: PrintPrefs[K]) {
   app.settings.print = { ...app.settings.print, [key]: value };

@@ -981,11 +981,10 @@ import {
 } from '@/model/print/polygon';
 import {
   FABRIC_STEPS,
-  PAPERS,
+  paperFor,
   ROUNDINGS,
   WIDTHS,
   type WidthOption,
-  pick,
   printPrefs,
   type PrintTarget,
   type PrintPrefs,
@@ -1044,7 +1043,11 @@ const app = useSettingsStore();
 const doc = computed(() => props.doc ?? project.doc);
 const units = computed(() => doc.value?.units ?? 'in');
 const prefs = computed(() => printPrefs(app.settings.print));
-const paper = computed(() => pick(PAPERS, prefs.value.paper[units.value]));
+const paper = computed(() => {
+  const b =
+    props.kind === 'block' ? doc.value?.project.blocks.find((x) => x.id === props.id) : undefined;
+  return paperFor(b?.kind === 'seam' && !!b.fpp, prefs.value.paper[units.value], units.value);
+});
 /** Millimeters per project unit. */
 const mm = computed(() => (units.value === 'in' ? 25.4 : 10));
 const fmt = (x: number) => fmtLen(x, units.value);
