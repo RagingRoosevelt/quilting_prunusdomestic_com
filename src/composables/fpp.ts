@@ -195,8 +195,10 @@ export function useFpp(o: {
   const suggestion = computed<S>(() => {
     const { approach, alt, peek, scope, s } = editor.fppPick;
     if (editor.fppStep !== 'sections' || !peek) return { list: null, gaveUp: false };
-    // The picked section's patches (its sections proposed afresh), or those without a label.
-    const mineIds = scope === 'one' ? new Set(sectionPatches(foundation.value, s)) : null;
+    // The picked section's patches (its sections proposed afresh), or those without a label (also
+    // when the picked section has none yet).
+    const own = scope === 'one' ? sectionPatches(foundation.value, s) : [];
+    const mineIds = own.length ? new Set(own) : null;
     const free = mineIds ? patches.value.filter((p) => mineIds.has(p.id)) : unlabelled.value;
     const ids = free.map((p) => p.id);
     if (ids.length < 2) return { list: ids.length ? [ids] : null, gaveUp: false };

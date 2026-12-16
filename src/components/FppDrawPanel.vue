@@ -433,7 +433,7 @@
           @update:model-value="pick.peek = false"
         />
       </div>
-      <div v-if="pick.scope === 'one'" class="text-caption text-grey-7">
+      <div v-if="pick.scope === 'one' && pickedCount" class="text-caption text-grey-7">
         The buttons act on section {{ LETTERS[pick.s] }} only: a proposal splits its
         {{ pickedCount }} patches afresh and takes its place.
       </div>
@@ -455,7 +455,7 @@
           :unelevated="pick.peek && pick.approach === a.value"
           :color="pick.peek && pick.approach === a.value ? 'primary' : undefined"
           :label="a.label"
-          :disable="ro || (pick.scope === 'one' ? pickedCount < 1 : !fpp.unlabelled.value.length)"
+          :disable="ro || (propOne === undefined && !fpp.unlabelled.value.length)"
           @click="propose(a.value)"
         />
       </div>
@@ -531,7 +531,7 @@
           :color="s - 1 === pick.s && !pick.erase ? 'primary' : undefined"
           :style="s - 1 === pick.s && !pick.erase ? {} : { color: ink(s - 1) }"
           :label="LETTERS[s - 1]"
-          @click="pickSection(s - 1)"
+          @click="pickSection(s - 1, true)"
           @mouseenter="pick.hotSection = s - 1"
           @mouseleave="pick.hotSection = null"
           @touchstart.passive="hold(s - 1, null)"
@@ -709,8 +709,8 @@ const proposalText = computed(() => {
   const s = props.fpp.suggestion.value;
   if (!s.list) return 'No proposal.';
   const n = s.list.length,
-    from = one.value ?? props.fpp.foundation.value?.sections.length ?? 0;
-  if (one.value !== undefined)
+    from = propOne.value ?? props.fpp.foundation.value?.sections.length ?? 0;
+  if (propOne.value !== undefined)
     return n === 1
       ? `Proposal: section ${LETTERS[from]} sewn in one, in this order.`
       : `Proposal: section ${LETTERS[from]} split into ${n} (${LETTERS[from]} to ${LETTERS[from + n - 1]}); later letters move up.`;
@@ -919,10 +919,12 @@ const shownNumbers = computed(() => {
   for (let n = 1; n <= max; n++) if (n === 1 || used.value.has(n - 1) || n === pick.n) out.push(n);
   return out;
 });
-function pickSection(s: number) {
+/** Pick section s: its next number, or still painting without numbers (⛔) when that's on. */
+function pickSection(s: number, keepPaint = false) {
+  const painting = keepPaint && pick.n === null && !pick.erase;
   pick.s = s;
   pick.erase = false;
-  pick.n = (props.fpp.foundation.value?.sections[s]?.patches.length ?? 0) + 1;
+  pick.n = painting ? null : (props.fpp.foundation.value?.sections[s]?.patches.length ?? 0) + 1;
 }
 function paintMode() {
   pick.n = null;
@@ -950,6 +952,8 @@ const setFoundation = (f: Foundation) => {
   emit('foundation', f, `fpp-sections-${Date.now()}`);
 };
 const one = computed(() => (pick.scope === 'one' ? pick.s : undefined));
+/** A proposal's section: the picked one when it has patches, else new ones for the unlabelled. */
+const propOne = computed(() => (pickedCount.value ? one.value : undefined));
 const inScope = computed(() =>
   (props.fpp.foundation.value?.sections ?? []).filter(
     (_, i) => one.value === undefined || i === one.value,
@@ -983,8 +987,8 @@ function useSuggestion() {
     return;
   }
   // The new sections go after the quilter's own, or in place of the picked one.
-  setFoundation(withProposal(props.fpp.foundation.value, s.list, one.value));
-  pickSection(one.value ?? 0);
+  setFoundation(withProposal(props.fpp.foundation.value, s.list, propOne.value));
+  pickSection(propOne.value ?? 0);
 }
 
 // --- Status ---

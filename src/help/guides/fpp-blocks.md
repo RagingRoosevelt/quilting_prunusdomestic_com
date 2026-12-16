@@ -101,13 +101,16 @@ outlines the patches round it. Running one of those seams on as a line usually f
 
 To label by hand, pick a section letter, then tap patches in sewing order. Each tap places the
 picked number and moves on to the next. A number shows only once the one before it is placed. To
-put patches in a section without numbering them, turn on **Paint** (or pick ⛔) and drag over them,
+put patches in a section without numbering them, turn on **Paint** (or pick ⛔) and drag over them
+(it stays on as you pick other sections),
 then use **Number painted sections**. **Clear numbers** takes the numbers off but keeps the patches
 in their sections, painted, so you can number them again. **Erase labels** takes labels off by
 tapping or dragging.
 
-The switch beside **Suggest sections** picks what the buttons act on: **All sections**, or only the
-section picked under **Section** (for example **Section A**). On one section, **Seam hypergraph**
+The switch beside **Suggest sections** picks what the buttons act on: only the section picked under
+**Section** (for example **Section A**, the default), or **All sections**. While the picked section
+is still empty, **Seam hypergraph** and **Grow sections** suggest sections for the patches without
+a label. On one section, **Seam hypergraph**
 and **Grow sections** suggest a fresh split of that section's patches, which takes its place, and
 **Clear labels**, **Clear numbers** and **Number painted sections** leave the other sections alone.
 Hover a section or a number (or press and hold it) to light its patches.
