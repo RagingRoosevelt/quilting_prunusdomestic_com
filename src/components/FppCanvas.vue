@@ -26,7 +26,7 @@ import { useViewport, type World } from '@/composables/viewport';
 import type { Fpp } from '@/composables/fpp';
 import type { View } from '@/render/draw';
 import { colorLookup, complement, drawBlock } from '@/render/draw';
-import { glowGroup, patchGlow } from '@/render/glow';
+import { glowGroup, spotGlow } from '@/render/glow';
 import type { M } from '@/render/affine';
 import { OVERLAY_TINT } from '@/model/targets';
 import { spotKeys } from '@/editor/paint';
@@ -622,7 +622,7 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
     ctx.globalAlpha = pr.view.pictureOpacity;
     // Outside the Picture step the picture shows only within the block.
     if (step.value !== 'picture') ctx.clip(outline);
-    // Picture step, painting the mask (Keep, Remove) or with the background hidden: the whole
+    // Picture step, painting the mask (Mask, Reveal) or with the background hidden: the whole
     // picture, the hidden part covered in the mask's color at its opacity, so what's hidden can still
     // be seen. Else the picture as shown (hidden part clear, so patches show through).
     const mask = maskLive ?? fpp.mask.value;
@@ -703,7 +703,7 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
       spot.map((p) => ({ path: p.path, m: at })),
       [...rest, { path: outline, m: at }],
       dpr,
-      patchGlow(complement(OVERLAY_TINT, 120)),
+      spotGlow(complement(OVERLAY_TINT, 120)),
     );
     ctx.setTransform(k, 0, 0, k, dpr * view.tx, dpr * view.ty);
   }

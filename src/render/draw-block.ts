@@ -6,7 +6,7 @@ import type { Pt, Seg } from '@/model/geometry/path';
 import type { Block, Drawing } from '@/model/schema/block';
 import type { ColoringBody } from '@/model/schema/coloring';
 import { colorLookup, complement, drawBlock, type View } from './draw';
-import { glowGroup, glowPath, patchGlow } from './glow';
+import { glowGroup, glowPath, patchGlow, spotGlow } from './glow';
 import type { M } from './affine';
 import { blockPaths } from './paths';
 import { OVERLAY_TINT } from '@/model/targets';
@@ -94,7 +94,7 @@ export function drawBlockEditor(
         lit.map((p) => ({ path: p.path, m: at })),
         [...rest, { path: outline, m: at }],
         o.dpr,
-        patchGlow(complement(OVERLAY_TINT, 120)),
+        spotGlow(complement(OVERLAY_TINT, 120)),
       );
     }
   } else {

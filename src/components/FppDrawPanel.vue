@@ -88,7 +88,7 @@
         <div class="text-caption text-grey-7">
           {{
             editor.fppPictureTool === 'move'
-              ? 'Move drags the picture by its handles. Keep and Remove paint what of it shows: paint over the background with Remove, and back over the quilt with Keep.'
+              ? 'Move drags the picture by its handles. Mask and Reveal paint what of it shows: paint over the background with Mask, and back over the quilt with Reveal.'
               : editor.fppPictureTool === 'keep'
                 ? 'Paint over what should show.'
                 : 'Paint over the background to hide it.'
@@ -680,8 +680,8 @@ const step = computed({
 });
 const PICTURE_TOOLS = [
   { value: 'move', label: 'Move' },
-  { value: 'keep', label: 'Keep' },
-  { value: 'remove', label: 'Remove' },
+  { value: 'remove', label: 'Mask' },
+  { value: 'keep', label: 'Reveal' },
 ];
 const KEEP = [
   { value: 800, label: '800 px' },

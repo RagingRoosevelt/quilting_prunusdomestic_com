@@ -11,6 +11,8 @@ export interface GlowStyle {
   width: number;
   blur: number;
   halo?: { width: number; alpha: number };
+  /** Inside the lit shapes only (`glowGroup`): an inset glow, not one either side of the line. */
+  inset?: boolean;
 }
 
 /** A lit patch: the block editor's hovered patch, a colorway's color on the quilt (CSS pixels). */
@@ -20,6 +22,8 @@ export const patchGlow = (color: string): GlowStyle => ({
   blur: 10,
   halo: { width: 6.5, alpha: 0.45 },
 });
+/** The patches of a color pointed at (a palette swatch, a colorway's color): glowing inside. */
+export const spotGlow = (color: string): GlowStyle => ({ ...patchGlow(color), inset: true });
 
 /** The halo, then the line, of `s` along `path` (`unit`: one style pixel in the path's units). */
 function strokes(g: CanvasRenderingContext2D, path: Path2D, unit: number, s: GlowStyle) {
@@ -66,6 +70,7 @@ function scratch(i: number, w: number, h: number) {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.globalCompositeOperation = 'source-over';
   g.globalAlpha = 1;
+  g.shadowBlur = 0;
   g.clearRect(0, 0, w, h);
   return [c, g] as const;
 }
@@ -152,6 +157,34 @@ export function glowGroup(
   }
   mg.drawImage(mask, 0, 0);
   mg.drawImage(mask, 0, 0);
+  if (s.inset) {
+    // The neighbours' edges, twice as wide, kept inside the lit shapes: only the inner half shows.
+    const inner = (width: number) => {
+      const [c, g] = scratch(2, w, h);
+      g.strokeStyle = s.color;
+      strokeShapes(g, rest, width);
+      g.globalCompositeOperation = 'destination-in';
+      g.drawImage(mask, 0, 0);
+      return c;
+    };
+    const [out, og] = scratch(3, w, h);
+    og.shadowColor = s.color;
+    og.shadowBlur = s.blur * k;
+    if (s.halo) {
+      og.globalAlpha = s.halo.alpha;
+      og.drawImage(inner(s.halo.width * 2 * k), 0, 0);
+      og.globalAlpha = 1;
+    }
+    og.drawImage(inner(s.width * 2 * k), 0, 0);
+    og.shadowBlur = 0;
+    og.globalCompositeOperation = 'destination-in';
+    og.drawImage(mask, 0, 0);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(out, 0, 0);
+    ctx.restore();
+    return;
+  }
   // As `glowPath`: the halo, faint, then the line, each blurred (drawn before the next band
   // reuses the scratch canvases).
   ctx.save();

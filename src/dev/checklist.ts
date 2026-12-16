@@ -88,6 +88,21 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
+    id: 'TC-447',
+    group: G.fpp056,
+    text: 'Given an FPP block with a picture and no picture colors yet, when you press Fill every patch from the picture, then colors are picked and every patch filled in one press; picked colors can be edited; a pointed-at color glows inside its patches.',
+    steps: [
+      'Color tab: Pick colors from the picture sits on top, then Colors to pick, then the colors, then Fill every patch from the picture.',
+      'Press Fill every patch from the picture once.',
+      'Click a color chip’s swatch: Edit color opens; change it and Save.',
+      'Point at a color (a chip or the palette): look at the glow; also on a block and a quilt.',
+      'Draw › Picture: the brushes read Move, Mask, Reveal.',
+    ],
+    expect:
+      'One press picks the colors and fills every patch; the edited color changes its patches; the glow lies inside the lit patches only, not either side of the seam; Mask hides, Reveal shows.',
+    last: 'Owner, 2026-12-16: "i have to fill every patch from the picture twice"; "click to edit the colors that were picked"; "an inset glow, not even to both sides of the line"; "rename keep and remove to mask and reveal"',
+  },
+  {
     id: 'TC-446',
     group: G.fpp056,
     text: 'Given an FPP block whose sections join out of letter order, when you press Letter sections in join order, then the sections are renamed so the joins read A + B, then C + D…',

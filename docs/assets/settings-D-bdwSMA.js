@@ -1,1 +1,0 @@
-import{v as e,y as t}from"./project-D-fLfSeW.js";import{r as n}from"./index-kO7m5bO5.js";var r=n(async()=>{t().applyTheme(),await e().loaded});export{r as default};

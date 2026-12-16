@@ -14,7 +14,7 @@ import { mul, type M } from './affine';
 import { blockPaths, toPath2D } from './paths';
 import { placementMatrix } from './placement';
 import { fabricFill } from './fabric-images';
-import { glowGroup, glowPath, patchGlow, type GlowShape } from './glow';
+import { glowGroup, glowPath, spotGlow, type GlowShape } from './glow';
 import { PLAIN_BLOCK, PLAIN_PATCH } from '@/model/plain';
 import { expandAll, lookupEpp } from '@/model/epp/expand';
 
@@ -235,7 +235,7 @@ export function drawQuilt(
     ctx.restore();
   }
   ctx.globalAlpha = 1;
-  glowGroup(ctx, lit, rest, o.dpr, patchGlow(complement(OVERLAY_TINT, 120)));
+  glowGroup(ctx, lit, rest, o.dpr, spotGlow(complement(OVERLAY_TINT, 120)));
 
   ctx.setTransform(...base);
   if (quilt.layout.style === 'epp') drawEppPieces(ctx, doc, quilt, fillOf, px, o);
