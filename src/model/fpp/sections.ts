@@ -184,10 +184,11 @@ export function forChecking(
   return out;
 }
 
-/** Every number taken off: each section keeps its patches, all painted (to number again). */
-export function unnumber(f: Foundation | undefined): Foundation {
+/** Section s's numbers taken off: it keeps its patches, all painted (to number again). */
+export function unnumber(f: Foundation | undefined, s: number): Foundation {
   return done(
-    clone(f).map((sec) => {
+    clone(f).map((sec, i) => {
+      if (i !== s) return sec;
       const painted = [...sec.patches, ...(sec.painted ?? [])];
       return { ...sec, patches: [], ...(painted.length ? { painted } : {}) };
     }),

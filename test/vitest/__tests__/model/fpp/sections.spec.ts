@@ -75,19 +75,20 @@ describe('FPP sections and numbers (spec 056)', () => {
 });
 
 describe('unnumber', () => {
-  it('takes every number off; each section keeps its patches, painted', () => {
+  it("takes one section's numbers off; it keeps its patches, painted", () => {
     const f = {
       sections: [
         { id: 'a', patches: ['p1', 'p2'], painted: ['p3'] },
         { id: 'b', patches: ['p4'] },
       ],
     };
-    expect(unnumber(f)).toEqual({
+    expect(unnumber(f, 0)).toEqual({
       sections: [
         { id: 'a', patches: [], painted: ['p1', 'p2', 'p3'] },
-        { id: 'b', patches: [], painted: ['p4'] },
+        { id: 'b', patches: ['p4'] },
       ],
     });
-    expect(unnumber(undefined)).toEqual({ sections: [] });
+    expect(unnumber(f, 1).sections[1]).toEqual({ id: 'b', patches: [], painted: ['p4'] });
+    expect(unnumber(undefined, 0)).toEqual({ sections: [] });
   });
 });

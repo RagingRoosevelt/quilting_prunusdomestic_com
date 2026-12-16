@@ -467,9 +467,9 @@
           dense
           flat
           no-caps
-          label="Clear numberings"
+          :label="`Clear ${LETTERS[pick.s]} numbers`"
           :disable="ro || !hasNumbers"
-          @click="setFoundation(unnumber(fpp.foundation.value))"
+          @click="setFoundation(unnumber(fpp.foundation.value, pick.s))"
         />
         <q-btn
           dense
@@ -907,10 +907,8 @@ const setFoundation = (f: Foundation) => {
   pick.peek = false;
   emit('foundation', f, `fpp-sections-${Date.now()}`);
 };
-/** Some patch has a sewing number (Clear numberings takes them all off, sections kept). */
-const hasNumbers = computed(
-  () => !!props.fpp.foundation.value?.sections.some((s) => s.patches.length),
-);
+/** The picked section has sewing numbers (Clear … numbers takes them off, its patches kept). */
+const hasNumbers = computed(() => !!props.fpp.foundation.value?.sections[pick.s]?.patches.length);
 const hasPainted = computed(
   () => !!props.fpp.foundation.value?.sections.some((s) => s.painted?.length),
 );
