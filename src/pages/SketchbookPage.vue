@@ -1462,6 +1462,7 @@
 </template>
 
 <script setup lang="ts">
+import { useIdOffer } from '@/composables/id-offer';
 import { useSearchItems } from '@/composables/search';
 import { prettyJson } from '@/model/json';
 import DialogClose from '@/components/DialogClose.vue';
@@ -2065,6 +2066,7 @@ function newProjectPalette() {
     project.change((d) => void addPalette(d, id, name.trim()));
   });
 }
+const offerId = useIdOffer();
 function renameProjectPalette(id: string) {
   const pp = ownPalettes.value.find((x) => x.palette.id === id);
   $q.dialog({
@@ -2075,7 +2077,10 @@ function renameProjectPalette(id: string) {
       isValid: (v: string) => !!v.trim(),
     },
     cancel: true,
-  }).onOk((name: string) => project.change((d) => renamePalette(d, id, name.trim())));
+  }).onOk((name: string) => {
+    project.change((d) => renamePalette(d, id, name.trim()));
+    offerId(id);
+  });
 }
 /** Delete a palette with its colors and fabrics; any in use are swapped first (the swap dialog). */
 function deleteProjectPalette(pp: (typeof ownPalettes.value)[number]) {
@@ -2140,6 +2145,7 @@ function renameShown(i: number, name: string) {
       doc.project.palette.fabrics.find((y) => y.id === id);
     if (x) x.notecard.name = name;
   });
+  if (id) offerId(id);
 }
 /** Remove the shown palette's color or fabric `i` (colors first), swapping any uses first. */
 function removeFromShown(i: number) {
@@ -2233,6 +2239,7 @@ function addProjectColor({ name, rgb }: { name: string; rgb: [number, number, nu
   project.change((d) => {
     const c = id && d.project.palette.colors.find((x) => x.id === id);
     if (c) {
+      if (c.notecard.name !== name) queueMicrotask(() => offerId(id));
       c.notecard.name = name;
       c.rgb = rgb;
     } else {

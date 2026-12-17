@@ -29,6 +29,11 @@ sizes, and help.
 - **Hide library blocks from projects** and **Hide library palettes from projects** leave the libraries' lists out of the project's **Blocks** and **Palettes** tabs. Blocks and palettes already in use stay available.
 - **Hide "My Library" blocks and palettes when they are synced with the project's** tidies the
   project's **Blocks** and **Palettes** tabs ([Libraries](/help/guides/libraries)).
+- **Offer a new ID after renaming an item or changing its author**: after you rename one of your
+  blocks, shapes, rosettes, palettes or colors, or change its author, the app offers it an ID made
+  from the author and the name (for example `jane-doe.ohio-star`), showing the current one and the
+  new one. Everything in the project that uses the item follows the new ID. Turn this off to keep
+  IDs as they are without being asked.
 
 ## Quilt and block design
 

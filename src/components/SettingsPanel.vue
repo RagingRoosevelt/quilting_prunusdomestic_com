@@ -263,6 +263,10 @@
               v-model="store.settings.hideSyncedMine"
               label="Hide “My Library” blocks and palettes when they are synced with the project's"
             />
+            <q-checkbox
+              v-model="store.settings.offerIdChange"
+              label="Offer a new ID after renaming an item or changing its author"
+            />
           </div>
         </q-expansion-item>
         <q-expansion-item default-opened label="Quilt and block design" icon="palette">

@@ -9,7 +9,8 @@
         label="Block name"
         :readonly="readonly"
         @update:model-value="(v) => emit('rename', String(v ?? ''))"
-        @blur="(e: Event) => emit('rename', (e.target as HTMLInputElement).value.trim())"
+        @focus="nameAtFocus = block.notecard.name"
+        @blur="(e: Event) => nameLeft((e.target as HTMLInputElement).value.trim())"
       />
       <template v-if="block.shape">
         <div class="text-caption text-grey-7">{{ SHAPE_NAME[block.shape] }} block</div>
@@ -427,10 +428,18 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   rename: [name: string];
+  /** The name field was left with another name than it had. */
+  renamed: [];
   resize: [size: [number, number]];
   settings: [patch: Partial<BlockEditorSettings>];
   op: [op: SelectionOp];
 }>();
+let nameAtFocus: string | null = null;
+function nameLeft(name: string) {
+  emit('rename', name);
+  if (nameAtFocus !== null && name && name !== nameAtFocus.trim()) emit('renamed');
+  nameAtFocus = null;
+}
 
 const editor = useEditorStore();
 const app = useSettingsStore();

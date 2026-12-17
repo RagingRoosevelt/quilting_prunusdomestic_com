@@ -83,10 +83,43 @@ const G = {
   ui0100: '0.10.0 other changes',
   fpp056: 'Foundation paper piecing blocks (spec 056)',
   search067: 'Search (spec 067)',
+  ids008: 'Item IDs (spec 008)',
   snapSync: 'Step and divisions kept in step',
 };
 
 export const CHECKS: Check[] = [
+  {
+    id: 'TC-449',
+    group: G.ids008,
+    text: 'Given one of your own items, when you rename it or change its author, then the app offers an ID made from the author and name, showing the current and new ID, and everything using it follows.',
+    steps: [
+      {
+        case: 'Block editor',
+        steps: [
+          'Rename a block you made in a quilt (Block name), leave the field.',
+          'Press Change ID.',
+        ],
+      },
+      {
+        case: 'Details tab',
+        steps: [
+          'Change the block’s author, leave the field; then Keep it.',
+          'Leave the name field without changing it.',
+        ],
+      },
+      {
+        case: 'Palette and color',
+        steps: ['Rename a palette from its menu; rename a color in the color editor.'],
+      },
+      {
+        case: 'Setting off',
+        steps: ['Settings › Project: switch off “Offer a new ID…”, rename again.'],
+      },
+    ],
+    expect:
+      'The dialog shows Current ID and New ID (author.name, with -2 if taken); Change ID keeps the editor open on the block at its new address, and the quilt still shows it; Keep it changes nothing; no dialog when nothing changed or with the setting off.',
+    last: 'Owner, 2026-12-17: "when renaming an element in a project or changing the author, a prompt should offer to change the ID… there should be a user setting to turn this prompt on or off"',
+  },
   {
     id: 'TC-448',
     group: G.fpp056,

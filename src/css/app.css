@@ -69,3 +69,8 @@ body.card-dragging * {
     0 8px 16px color-mix(in srgb, var(--q-primary) 85%, transparent)
   );
 }
+
+/* Dialogs whose message has line breaks (useIdOffer). */
+.rrq-pre-line .q-dialog__message {
+  white-space: pre-line;
+}

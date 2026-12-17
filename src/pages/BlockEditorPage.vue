@@ -230,6 +230,7 @@
           :units="units"
           :readonly="ro"
           @rename="rename"
+          @renamed="offerId(block?.id)"
           @resize="resize"
           @settings="saveSettings"
           @op="onOp"
@@ -392,6 +393,7 @@
 </template>
 
 <script setup lang="ts">
+import { movingId, useIdOffer } from '@/composables/id-offer';
 import { projectAction } from '@/composables/search';
 import { saveBlockImage } from '@/render/save-image';
 import { useSearchItems } from '@/composables/search';
@@ -777,7 +779,7 @@ function onFppRemove(colorId: string) {
 watch(
   anyBlock,
   (b) => {
-    if (project.doc && !b) void router.replace('/project');
+    if (project.doc && !b && !movingId.value) void router.replace('/project');
   },
   { immediate: true },
 );
@@ -907,6 +909,7 @@ function applyDrawing(drawing: Drawing, editorPatch?: Partial<BlockEditorSetting
   selection.value = new Set([...selection.value].filter((s) => live.has(s)));
 }
 
+const offerId = useIdOffer();
 function rename(name: string) {
   if (name.trim())
     project.change(
