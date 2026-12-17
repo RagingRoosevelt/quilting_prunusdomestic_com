@@ -18,6 +18,12 @@ project's quilts.
 3. In the dialog, type a **Name**, then pick the color with the **Picker** tab, the **RGB** tab, or by typing a **Hex** value.
 4. Click **Add**.
 
+To add several colors at once, pick **From a gradient** at the top of the dialog. Choose how many
+**Stops** the gradient has and a color for each, then how many **Colors** to take from it with the
+slider. Drag each dot along the gradient to the color you want; the squares below show what will be
+added. A **Name** is numbered (Sky 1, Sky 2…); without one each color is named by its hex value.
+**Add** puts them all in the palette in one step.
+
 To change a project color later, right-click (or long-press) it in the tray and choose **Edit…**, or
 click it in its palette and use **Change color**. To rename a color or fabric there, click its name,
 type, and click the check mark. The bin button removes it.

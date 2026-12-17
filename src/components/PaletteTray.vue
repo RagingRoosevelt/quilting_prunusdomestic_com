@@ -353,7 +353,7 @@
         </template>
       </div>
     </template>
-    <ColorEditor ref="editorDialog" @done="saveColor" />
+    <ColorEditor ref="editorDialog" multi @done="saveColor" @done-many="saveColors" />
     <FabricImportDialog
       ref="importDialog"
       :units="doc.units"
@@ -785,6 +785,19 @@ function saveColor({ name, rgb }: { name: string; rgb: RGB }) {
       editor.useColor(nid);
     }
   });
+}
+
+/** Colors picked off a gradient: all added in one step; the first is picked to paint with. */
+function saveColors(list: { name: string; rgb: RGB }[]) {
+  editing.value = null;
+  const author = useSettingsStore().settings.author;
+  const ids = list.map(() => itemId(author));
+  project.change((d) => {
+    list.forEach(({ name, rgb }, i) =>
+      d.project.palette.colors.push({ id: ids[i]!, notecard: { name }, rgb }),
+    );
+  });
+  if (ids[0]) editor.useColor(ids[0]);
 }
 
 function remove(id: string) {

@@ -862,7 +862,12 @@
               No palettes of your own yet. Click New palette.
             </div>
           </div>
-          <ColorEditor ref="colorEditor" @done="addProjectColor" />
+          <ColorEditor
+            ref="colorEditor"
+            multi
+            @done="addProjectColor"
+            @done-many="addProjectColors"
+          />
           <FabricImportDialog
             ref="fabricImport"
             :units="project.doc!.units"
@@ -2247,6 +2252,18 @@ function addProjectColor({ name, rgb }: { name: string; rgb: [number, number, nu
       d.project.palette.colors.push({ id: nid, notecard: { name }, rgb });
       if (colorTarget.value) fileInto(d, colorTarget.value, [nid]);
     }
+  });
+}
+/** Colors picked off a gradient: all added (and filed) in one step. */
+function addProjectColors(list: { name: string; rgb: [number, number, number] }[]) {
+  editingColor.value = null;
+  project.change((d) => {
+    const ids = list.map(({ name, rgb }) => {
+      const nid = itemId(settings.settings.author);
+      d.project.palette.colors.push({ id: nid, notecard: { name }, rgb });
+      return nid;
+    });
+    if (colorTarget.value) fileInto(d, colorTarget.value, ids);
   });
 }
 function finishUnpick() {

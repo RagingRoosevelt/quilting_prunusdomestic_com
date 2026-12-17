@@ -84,10 +84,35 @@ const G = {
   fpp056: 'Foundation paper piecing blocks (spec 056)',
   search067: 'Search (spec 067)',
   ids008: 'Item IDs (spec 008)',
+  colors: 'Colors and palettes',
   snapSync: 'Step and divisions kept in step',
 };
 
 export const CHECKS: Check[] = [
+  {
+    id: 'TC-450',
+    group: G.colors,
+    text: 'Given the Add a color dialog, when you pick From a gradient, then you set stops and their colors, how many colors, drag a dot for each, and Add puts them all in the palette in one step.',
+    steps: [
+      {
+        case: 'Quilt editor',
+        steps: [
+          'Colors tray: + (Add color), From a gradient.',
+          'Stops 3; set each stop’s color.',
+          'Colors slider to 8; drag dots; with a dot focused, use the arrow keys.',
+          'Type a name, Add 8 colors; then Undo once.',
+        ],
+      },
+      {
+        case: 'Project palette',
+        steps: ['Palettes tab: open a palette, +, From a gradient, Add.'],
+      },
+      { case: 'Editing', steps: ['Edit an existing color: no gradient choice.'] },
+    ],
+    expect:
+      'The squares under the slider match the dots; Add adds them named “Name 1…8” (hex values with no name) to the palette (the opened one on the Palettes tab); one Undo removes them all; editing a color shows only the single-color editor.',
+    last: 'Owner, 2026-12-17: "add support for adding several colors from a gradient… a sliding pick dot for picking each of the colors"',
+  },
   {
     id: 'TC-449',
     group: G.ids008,
