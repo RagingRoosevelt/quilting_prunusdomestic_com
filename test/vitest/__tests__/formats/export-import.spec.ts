@@ -114,6 +114,8 @@ async function ownPicture(): Promise<FppReference> {
     mask,
     source: { name: 'design.jpg', width: 3200, height: 2400 },
     frame: { x: 0, y: 0.125, w: 1, h: 0.75 },
+    // rrq v16: turned.
+    rotate: 30,
   };
 }
 

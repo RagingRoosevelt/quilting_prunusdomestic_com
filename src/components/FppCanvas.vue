@@ -58,11 +58,19 @@ import {
   type NodeDrag,
 } from '@/model/fpp/graph';
 import { gridOf, snapAt, type Snapped } from '@/model/fpp/snap';
-import { edgeNear, fromImg, toImg, unitsPerPx } from '@/model/fpp/picture';
+import {
+  edgeNear,
+  fromImg,
+  toImg,
+  turnAbout,
+  unitsPerPx,
+  type PicFrame,
+} from '@/model/fpp/picture';
 import { fitToEdge, outlineArea } from '@/model/fpp/detail';
 import { erase, labelsOf, paint, placeNumber, withProposal } from '@/model/fpp/sections';
 import { SECTION_INKS, SECTION_TINTS } from '@/model/fpp/colors';
 import { applyMask, brush, hiddenOverlay, maskCanvas, storeMask } from '@/render/fpp-mask';
+import { drawFramed } from '@/render/fpp-picture';
 import type { Asset } from '@/model/schema/shared';
 
 const props = defineProps<{
@@ -79,6 +87,8 @@ const emit = defineEmits<{
   'update:view': [v: View];
   /** The picture's frame (block-normalized), as one undo step per `key`. */
   frame: [f: FppFrame, key: string];
+  /** The picture turned to `deg` degrees (clockwise), one undo step per `key`. */
+  rotate: [deg: number, key: string];
   /** New sections, one undo step per `key`. */
   /** New sections; `n`: the sewing number picked next (undo puts the picked one back). */
   foundation: [f: Foundation, key: string, n?: number];
@@ -110,11 +120,11 @@ const live = shallowRef<Graph | null>(null);
 let nodeDrag: NodeDrag | null = null;
 const lineDrag = shallowRef<{ a: Pt; b: Pt; aSnap: Snapped; snap: Snapped; raw: Pt } | null>(null);
 const snapShown = shallowRef<{ s: Snapped; raw: Pt } | null>(null);
-const framePreview = shallowRef<{ x: number; y: number; w: number; h: number } | null>(null);
+const framePreview = shallowRef<PicFrame | null>(null);
 let frameDrag: {
-  kind: 'move' | 'corner';
+  kind: 'move' | 'corner' | 'rotate';
   from: Pt;
-  start: { x: number; y: number; w: number; h: number };
+  start: PicFrame;
   corner: number;
 } | null = null;
 const hot = ref(-1);
@@ -220,7 +230,7 @@ function snap(g: Graph, p: Pt, froms: Pt[] = [], skip?: Set<string>): Snapped {
 
 // --- Gestures ---
 function onHover(p: World | null) {
-  if (step.value === 'picture' && editor.fppPictureTool !== 'move') {
+  if (step.value === 'picture' && brushTool()) {
     brushAt.value = p ? [p[0], p[1]] : null;
     vp.schedule();
   }
@@ -377,7 +387,11 @@ function onDragStart(w: World): boolean {
     return true;
   }
   if (step.value === 'picture')
-    return editor.fppPictureTool === 'move' ? frameStart(p) : maskStart(p);
+    return editor.fppPictureTool === 'move'
+      ? frameStart(p)
+      : editor.fppPictureTool === 'rotate'
+        ? rotateStart(p)
+        : maskStart(p);
   if (step.value === 'sections') {
     const pick = editor.fppPick;
     if (pick.n !== null && !pick.erase) return false;
@@ -479,12 +493,16 @@ function paintOver(p: Pt) {
 
 // --- The picture's handles (Picture step) ---
 const shownFrame = () => framePreview.value ?? F.value.frame.value;
-const corners = (f: { x: number; y: number; w: number; h: number }): Pt[] => [
+const brushTool = () => editor.fppPictureTool === 'keep' || editor.fppPictureTool === 'remove';
+/** The frame's corners, unturned (in the picture's own directions). */
+const plainCorners = (f: PicFrame): Pt[] => [
   [f.x, f.y],
   [f.x + f.w, f.y],
   [f.x + f.w, f.y + f.h],
   [f.x, f.y + f.h],
 ];
+/** The frame's corners on the block (turned with the picture). */
+const corners = (f: PicFrame): Pt[] => plainCorners(f).map((q) => turnAbout(f, q, f.rot ?? 0));
 function frameStart(p: Pt): boolean {
   const f = F.value.frame.value;
   if (!f) return false;
@@ -501,28 +519,49 @@ function frameMove(p: Pt) {
   const s = d.start;
   if (d.kind === 'move') {
     framePreview.value = { ...s, x: s.x + p[0] - d.from[0], y: s.y + p[1] - d.from[1] };
+  } else if (d.kind === 'rotate') {
+    // Turned by the pointer's angle about the middle, in steps (default 15°).
+    const mid: Pt = [s.x + s.w / 2, s.y + s.h / 2];
+    const ang = (q: Pt) => (Math.atan2(q[1] - mid[1], q[0] - mid[0]) * 180) / Math.PI;
+    const stepDeg = F.value.prefs.value.view.rotStep;
+    const raw = (s.rot ?? 0) + ang(p) - ang(d.from);
+    framePreview.value = { ...s, rot: normDeg(Math.round(raw / stepDeg) * stepDeg) };
   } else {
-    // The opposite corner stays; the picture keeps its proportions.
-    const opp = corners(s)[(d.corner + 2) % 4]!;
-    const v = sub(p, opp);
-    const diag: Pt = sub(corners(s)[d.corner]!, opp);
+    // The opposite corner stays; the picture keeps its proportions. Worked in the picture's own
+    // (unturned) directions, then put back where the opposite corner was.
+    const rot = s.rot ?? 0;
+    const q = turnAbout(s, p, -rot);
+    const opp = plainCorners(s)[(d.corner + 2) % 4]!;
+    const v = sub(q, opp);
+    const diag: Pt = sub(plainCorners(s)[d.corner]!, opp);
     const k = Math.max(0.05, dot(v, diag) / dot(diag, diag));
     const w = s.w * k,
       h = s.h * k;
-    framePreview.value = {
-      x: Math.min(opp[0], opp[0] + diag[0] * k),
-      y: Math.min(opp[1], opp[1] + diag[1] * k),
-      w,
-      h,
-    };
+    const x = Math.min(opp[0], opp[0] + diag[0] * k),
+      y = Math.min(opp[1], opp[1] + diag[1] * k);
+    const c = turnAbout(s, [x + w / 2, y + h / 2], rot);
+    framePreview.value = { x: c[0] - w / 2, y: c[1] - h / 2, w, h, rot };
   }
   vp.schedule();
 }
+function rotateStart(p: Pt): boolean {
+  const f = F.value.frame.value;
+  if (!f) return false;
+  frameDrag = { kind: 'rotate', from: p, start: f, corner: -1 };
+  return true;
+}
+/** Degrees in (-180, 180]. */
+const normDeg = (d: number) => {
+  const r = ((((d + 180) % 360) + 360) % 360) - 180;
+  return r === -180 ? 180 : r;
+};
 function frameEnd() {
   const f = framePreview.value;
+  const kind = frameDrag?.kind;
   frameDrag = null;
   framePreview.value = null;
   if (!f) return;
+  if (kind === 'rotate') return emit('rotate', f.rot ?? 0, `fpp-rotate-${Date.now()}`);
   const [w, h] = size.value;
   emit('frame', { x: f.x / w, y: f.y / h, w: f.w / w, h: f.h / h }, `fpp-frame-${Date.now()}`);
 }
@@ -539,7 +578,8 @@ function toMask(p: Pt): [number, number] | null {
   const fr = F.value.frame.value,
     sz = maskSize();
   if (!fr || !sz) return null;
-  return [((p[0] - fr.x) / fr.w) * sz[0], ((p[1] - fr.y) / fr.h) * sz[1]];
+  const q = turnAbout(fr, p, -(fr.rot ?? 0));
+  return [((q[0] - fr.x) / fr.w) * sz[0], ((q[1] - fr.y) / fr.h) * sz[1]];
 }
 const brushPx = () => {
   const fr = F.value.frame.value,
@@ -629,23 +669,17 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
     const r = fpp.reference.value;
     if (
       step.value === 'picture' &&
-      (editor.fppPictureTool !== 'move' || pr.view.mask) &&
+      (editor.fppPictureTool === 'keep' || editor.fppPictureTool === 'remove' || pr.view.mask) &&
       mask &&
       r
     ) {
-      ctx.drawImage(pic, fr.x, fr.y, fr.w, fr.h);
+      drawFramed(ctx, pic, fr);
       const key = maskLive ? undefined : `${r.image.sha256}:${r.mask?.sha256 ?? ''}`;
       ctx.globalAlpha = pr.view.pictureOpacity * pr.view.maskOpacity;
-      ctx.drawImage(
-        hiddenOverlay(mask, pic.width, pic.height, pr.view.maskColor, key),
-        fr.x,
-        fr.y,
-        fr.w,
-        fr.h,
-      );
+      drawFramed(ctx, hiddenOverlay(mask, pic.width, pic.height, pr.view.maskColor, key), fr);
     } else {
       const src = maskLive ? applyMask(pic, maskLive) : (fpp.shown.value ?? pic);
-      ctx.drawImage(src, fr.x, fr.y, fr.w, fr.h);
+      drawFramed(ctx, src, fr);
     }
     ctx.restore();
   };
@@ -921,11 +955,26 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
     }
 
   // The picture's handles: a move handle in the middle, resize handles at the corners.
+  if (step.value === 'picture' && fr && !props.readonly && editor.fppPictureTool === 'rotate') {
+    // The turned outline, and the angle at the middle.
+    ctx.lineWidth = 1.5 * onePx;
+    ctx.setLineDash([5 * onePx, 4 * onePx]);
+    ctx.strokeStyle = '#1976d2';
+    ctx.beginPath();
+    corners(fr).forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
+    ctx.closePath();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    text(ctx, [fr.x + fr.w / 2, fr.y + fr.h / 2], `${fr.rot ?? 0}°`, 18 * onePx, '#1976d2');
+  }
   if (step.value === 'picture' && fr && !props.readonly && editor.fppPictureTool === 'move') {
     ctx.lineWidth = 1.5 * onePx;
     ctx.setLineDash([5 * onePx, 4 * onePx]);
     ctx.strokeStyle = '#1976d2';
-    ctx.strokeRect(fr.x, fr.y, fr.w, fr.h);
+    ctx.beginPath();
+    corners(fr).forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
+    ctx.closePath();
+    ctx.stroke();
     ctx.setLineDash([]);
     for (const q of corners(fr)) {
       ctx.fillStyle = '#fff';
@@ -964,7 +1013,7 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
   }
   // The mask brush's ring.
   const ba = brushAt.value;
-  if (step.value === 'picture' && editor.fppPictureTool !== 'move' && ba) {
+  if (step.value === 'picture' && brushTool() && ba) {
     ctx.beginPath();
     ctx.arc(ba[0], ba[1], (pr.view.brush / 2) * onePx, 0, Math.PI * 2);
     ctx.lineWidth = 1.5 * onePx;

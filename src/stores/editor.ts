@@ -128,7 +128,7 @@ export const useEditorStore = defineStore('editor', () => {
     lit: null,
   });
   /** Picture step: move the picture (handles), or paint its mask (keep / remove). */
-  const fppPictureTool = ref<'move' | 'keep' | 'remove'>('move');
+  const fppPictureTool = ref<'move' | 'rotate' | 'keep' | 'remove'>('move');
   /** The month data block variant shown in the block editor (days; null: its own, the 31). */
   const blockVariant = ref<number | null>(null);
   /** A data quilt's next number to place (1-based, spec 025). */

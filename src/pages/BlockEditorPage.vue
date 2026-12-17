@@ -154,6 +154,7 @@
           :readonly="ro"
           :class="{ gray: gray }"
           @frame="onFrame"
+          @rotate="onRotate"
           @mask="onMask"
           @foundation="onFoundation"
           @patch="onPatch"
@@ -215,6 +216,7 @@
           :readonly="ro"
           :units="units"
           @reference="onReference"
+          @rotate="onRotate"
           @mask="onMask"
           @foundation="onFoundation"
           @say="say"
@@ -684,6 +686,14 @@ const dataPicture = computed(() => {
 function onFrame(f: FppFrame, key: string) {
   changeFpp((b) => {
     if (b.fpp?.reference) b.fpp.reference.frame = f;
+  }, key);
+}
+function onRotate(deg: number, key: string) {
+  changeFpp((b) => {
+    const r = b.fpp?.reference;
+    if (!r) return;
+    if (deg) r.rotate = deg;
+    else delete r.rotate;
   }, key);
 }
 function onMask(mask: Asset | null, key: string) {

@@ -137,7 +137,13 @@ export function useFpp(o: {
     const r = reference.value;
     if (!r) return null;
     const [w, h] = size.value;
-    return { x: r.frame.x * w, y: r.frame.y * h, w: r.frame.w * w, h: r.frame.h * h };
+    return {
+      x: r.frame.x * w,
+      y: r.frame.y * h,
+      w: r.frame.w * w,
+      h: r.frame.h * h,
+      rot: r.rotate ?? 0,
+    };
   });
   const mapping = computed<Mapping | null>(() =>
     frame.value && work.value ? { frame: frame.value, W: work.value.W, H: work.value.H } : null,

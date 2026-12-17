@@ -53,10 +53,54 @@
           :model-value="editor.fppPictureTool"
           :options="PICTURE_TOOLS"
           label="Picture tool"
-          @update:model-value="(v) => (editor.fppPictureTool = v as 'move' | 'keep' | 'remove')"
+          @update:model-value="
+            (v) => (editor.fppPictureTool = v as 'move' | 'rotate' | 'keep' | 'remove')
+          "
         />
+        <template v-if="editor.fppPictureTool === 'rotate'">
+          <label class="row items-center no-wrap" style="gap: 8px">
+            <span class="text-caption">Turn in steps of</span>
+            <q-select
+              :model-value="view.rotStep"
+              :options="ROT_STEPS"
+              emit-value
+              map-options
+              dense
+              options-dense
+              style="min-width: 70px"
+              @update:model-value="(v) => setView({ rotStep: v })"
+            />
+          </label>
+          <div v-if="!ro" class="row items-center" style="gap: 6px">
+            <q-btn
+              dense
+              outline
+              no-caps
+              icon="rotate_left"
+              :aria-label="`Turn ${view.rotStep}° left`"
+              @click="turnBy(-view.rotStep)"
+            />
+            <q-btn
+              dense
+              outline
+              no-caps
+              icon="rotate_right"
+              :aria-label="`Turn ${view.rotStep}° right`"
+              @click="turnBy(view.rotStep)"
+            />
+            <span class="text-caption">{{ fpp.reference.value.rotate ?? 0 }}°</span>
+            <q-btn
+              dense
+              flat
+              no-caps
+              label="Straighten"
+              :disable="!fpp.reference.value.rotate"
+              @click="emit('rotate', 0, `fpp-rotate-${Date.now()}`)"
+            />
+          </div>
+        </template>
         <SliderRow
-          v-if="editor.fppPictureTool !== 'move'"
+          v-if="editor.fppPictureTool === 'keep' || editor.fppPictureTool === 'remove'"
           label="Brush"
           :value="view.brush"
           :min="4"
@@ -65,7 +109,11 @@
           @set="(v) => setView({ brush: v })"
         />
         <template
-          v-if="editor.fppPictureTool !== 'move' || (fpp.reference.value.mask && view.mask)"
+          v-if="
+            editor.fppPictureTool === 'keep' ||
+            editor.fppPictureTool === 'remove' ||
+            (fpp.reference.value.mask && view.mask)
+          "
         >
           <label class="row items-center no-wrap" style="gap: 8px">
             <span class="text-caption">Hidden part shows as</span>
@@ -89,9 +137,11 @@
           {{
             editor.fppPictureTool === 'move'
               ? 'Move drags the picture by its handles. Mask and Reveal paint what of it shows: paint over the background with Mask, and back over the quilt with Reveal.'
-              : editor.fppPictureTool === 'keep'
-                ? 'Paint over what should show.'
-                : 'Paint over the background to hide it.'
+              : editor.fppPictureTool === 'rotate'
+                ? 'Drag around the picture to turn it, in steps of the size picked, or use the buttons.'
+                : editor.fppPictureTool === 'keep'
+                  ? 'Paint over what should show.'
+                  : 'Paint over the background to hide it.'
           }}
         </div>
         <div v-if="!ro" class="row" style="gap: 6px">
@@ -658,6 +708,7 @@ import type { Asset } from '@/model/schema/shared';
 const props = defineProps<{ fpp: Fpp; readonly: boolean; units: string }>();
 const emit = defineEmits<{
   reference: [r: FppReference];
+  rotate: [deg: number, key: string];
   mask: [mask: Asset | null, key: string];
   foundation: [f: Foundation, key: string];
   say: [message: string];
@@ -680,9 +731,16 @@ const step = computed({
 });
 const PICTURE_TOOLS = [
   { value: 'move', label: 'Move' },
+  { value: 'rotate', label: 'Rotate' },
   { value: 'remove', label: 'Mask' },
   { value: 'keep', label: 'Reveal' },
 ];
+const ROT_STEPS = [1, 5, 15, 30, 45, 90].map((d) => ({ value: d, label: `${d}°` }));
+/** Turn the picture by `d` degrees (kept in -180…180). */
+function turnBy(d: number) {
+  const r = (((((props.fpp.reference.value?.rotate ?? 0) + d + 180) % 360) + 360) % 360) - 180;
+  emit('rotate', r === -180 ? 180 : r, `fpp-rotate-${Date.now()}`);
+}
 const KEEP = [
   { value: 800, label: '800 px' },
   { value: 1600, label: '1600 px' },
@@ -861,8 +919,13 @@ async function use() {
   // A picture left out of a shared copy: by its pixel size alone (the name wasn't kept).
   let frame =
     old && sameSource() ? old.frame : !old && samePlaced() ? props.fpp.placed.value!.frame : null;
-  // The same original keeps its mask too (stretched over the new copy).
+  // The same original keeps its mask too (stretched over the new copy), and its turn.
   const mask = old && sameSource() ? old.mask : undefined;
+  const rotate = frame
+    ? old && sameSource()
+      ? old.rotate
+      : props.fpp.placed.value?.rotate
+    : undefined;
   if (!frame) {
     const [w, h] = props.fpp.size.value;
     const aspect = p.img.naturalWidth / p.img.naturalHeight;
@@ -874,6 +937,7 @@ async function use() {
     image: { sha256, ...meta },
     source: { name: p.name.slice(0, 255), width: p.img.naturalWidth, height: p.img.naturalHeight },
     frame,
+    ...(rotate ? { rotate } : {}),
     ...(mask ? { mask } : {}),
   });
   // A new picture shows in full, whatever the opacity was (owner, 2026-12-16).

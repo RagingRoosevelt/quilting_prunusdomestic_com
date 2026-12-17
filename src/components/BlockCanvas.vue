@@ -21,6 +21,7 @@
 </template>
 
 <script setup lang="ts">
+import { drawFramed } from '@/render/fpp-picture';
 import { imagesTick } from '@/render/fabric-images';
 import { useQuasar } from 'quasar';
 import { computed, ref, shallowRef, watch } from 'vue';
@@ -62,7 +63,7 @@ const props = defineProps<{
   /** An FPP data block's reference picture over its patches (spec 056): frame in block units. */
   picture?: {
     bitmap: CanvasImageSource;
-    frame: { x: number; y: number; w: number; h: number };
+    frame: { x: number; y: number; w: number; h: number; rot?: number };
     opacity: number;
   } | null;
   settings: BlockEditorSettings;
@@ -245,7 +246,7 @@ const vp = useViewport({
       else clip.rect(0, 0, w, h);
       ctx.clip(clip);
       ctx.globalAlpha = pic.opacity;
-      ctx.drawImage(pic.bitmap, pic.frame.x, pic.frame.y, pic.frame.w, pic.frame.h);
+      drawFramed(ctx, pic.bitmap, pic.frame);
       ctx.restore();
     }
   },

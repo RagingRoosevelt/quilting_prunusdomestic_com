@@ -88,6 +88,21 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
+    id: 'TC-448',
+    group: G.fpp056,
+    text: 'Given an FPP block with a reference picture, when you pick Rotate in Draw › Picture and turn it, then the picture turns about its middle in steps (15° by default), and the helpers follow it.',
+    steps: [
+      'Draw › Picture: the tools read Move, Rotate, Mask, Reveal. Pick Rotate.',
+      'Press the turn-right button twice; drag around the picture; change the step to 5° and drag again; press Straighten.',
+      'Turn it 30°, then Move: drag a corner; Mask: paint a little.',
+      'Carve and Detail: look at the suggestions; Color: Fill every patch from the picture.',
+      'Export as .rrqbl with the picture, import it into another project.',
+    ],
+    expect:
+      'It turns 15° per press and in 15° (then 5°) steps when dragged, the angle shown; Straighten puts it back at 0°; the corner drag keeps the opposite corner still; the mask paints where you brush; suggestions and filled colors follow the turned picture; the turn comes back with the import.',
+    last: 'Owner, 2026-12-16: "let\'s add a rotate between move and mask, reveal… defaults to 15deg increments" (stored angle, new format versions)',
+  },
+  {
     id: 'TC-447',
     group: G.fpp056,
     text: 'Given an FPP block with a picture and no picture colors yet, when you press Fill every patch from the picture, then colors are picked and every patch filled in one press; picked colors can be edited; a pointed-at color glows inside its patches.',

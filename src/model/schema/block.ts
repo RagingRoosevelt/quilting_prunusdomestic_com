@@ -74,6 +74,8 @@ export const FppReference = Type.Object({
     height: Type.Integer({ minimum: 1 }),
   }),
   frame: FppFrame,
+  /** Turned about the frame's middle, in degrees clockwise on screen (rrq v16); absent = 0. */
+  rotate: Type.Optional(Type.Number({ minimum: -360, maximum: 360 })),
   /** The part of the original used, in its pixels; absent = all of it. */
   crop: Type.Optional(FppFrame),
   /**
@@ -130,6 +132,7 @@ export const FppInfo = Type.Object({
       width: Type.Integer({ minimum: 1 }),
       height: Type.Integer({ minimum: 1 }),
       frame: FppFrame,
+      rotate: Type.Optional(Type.Number({ minimum: -360, maximum: 360 })),
     }),
   ),
   /** The block's color chips: project color ids, in order. */

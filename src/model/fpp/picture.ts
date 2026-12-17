@@ -392,18 +392,40 @@ export function simplify(loop: Pt[], tol: number): Pt[] {
 }
 
 /** Block units ↔ image pixels through the picture's frame (block units) and the image's size. */
+/** The picture's frame in block units, turned `rot` degrees (clockwise on screen) about its middle. */
+export interface PicFrame {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  rot?: number;
+}
 export interface Mapping {
-  frame: { x: number; y: number; w: number; h: number };
+  frame: PicFrame;
   W: number;
   H: number;
 }
-export const toImg = (m: Mapping, p: Pt): Pt => [
-  ((p[0] - m.frame.x) / m.frame.w) * m.W,
-  ((p[1] - m.frame.y) / m.frame.h) * m.H,
-];
-export const fromImg = (m: Mapping, q: Pt): Pt => [
-  m.frame.x + (q[0] / m.W) * m.frame.w,
-  m.frame.y + (q[1] / m.H) * m.frame.h,
-];
+/** `p` turned `deg` degrees about the frame's middle. */
+export function turnAbout(f: PicFrame, p: Pt, deg: number): Pt {
+  if (!deg) return p;
+  const a = (deg * Math.PI) / 180,
+    c = Math.cos(a),
+    s = Math.sin(a);
+  const cx = f.x + f.w / 2,
+    cy = f.y + f.h / 2;
+  const dx = p[0] - cx,
+    dy = p[1] - cy;
+  return [cx + dx * c - dy * s, cy + dx * s + dy * c];
+}
+export const toImg = (m: Mapping, p0: Pt): Pt => {
+  const p = turnAbout(m.frame, p0, -(m.frame.rot ?? 0));
+  return [((p[0] - m.frame.x) / m.frame.w) * m.W, ((p[1] - m.frame.y) / m.frame.h) * m.H];
+};
+export const fromImg = (m: Mapping, q: Pt): Pt =>
+  turnAbout(
+    m.frame,
+    [m.frame.x + (q[0] / m.W) * m.frame.w, m.frame.y + (q[1] / m.H) * m.frame.h],
+    m.frame.rot ?? 0,
+  );
 /** Block units per image pixel (along x). */
 export const unitsPerPx = (m: Mapping) => m.frame.w / m.W;

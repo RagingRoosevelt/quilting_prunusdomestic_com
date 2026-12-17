@@ -57,7 +57,7 @@ import { SHAPE_NAME, type BlockShape } from '@/model/blocks/shape';
 import type { SeamBlock } from '@/model/schema/block';
 import { centred, outlineOf, placePoint, shapedSize, type Placement } from '@/model/fpp/reshape';
 import type { Pt } from '@/model/fpp/sew';
-import { fppPictureTick, pictureOf } from '@/render/fpp-picture';
+import { drawFramed, fppPictureTick, pictureOf } from '@/render/fpp-picture';
 
 const emit = defineEmits<{ ok: [shape: BlockShape | undefined, place: Placement] }>();
 const PX = 360;
@@ -188,7 +188,7 @@ watchEffect(() => {
     const a = oldPx([r.frame.x, r.frame.y]),
       z = oldPx([r.frame.x + r.frame.w, r.frame.y + r.frame.h]);
     ctx.globalAlpha = 0.5;
-    ctx.drawImage(bm, a[0], a[1], z[0] - a[0], z[1] - a[1]);
+    drawFramed(ctx, bm, { x: a[0], y: a[1], w: z[0] - a[0], h: z[1] - a[1], rot: r.rotate ?? 0 });
     ctx.globalAlpha = 1;
   }
   // The block's seams and outline.

@@ -14,7 +14,7 @@
     },
     "version": {
       "type": "number",
-      "const": 15
+      "const": 16
     },
     "app": {
       "type": "string"
@@ -1705,6 +1705,11 @@
                               }
                             }
                           },
+                          "rotate": {
+                            "type": "number",
+                            "minimum": -360,
+                            "maximum": 360
+                          },
                           "crop": {
                             "type": "object",
                             "required": [
@@ -1800,6 +1805,11 @@
                                 "exclusiveMinimum": 0
                               }
                             }
+                          },
+                          "rotate": {
+                            "type": "number",
+                            "minimum": -360,
+                            "maximum": 360
                           }
                         }
                       },
@@ -3144,6 +3154,11 @@
                               }
                             }
                           },
+                          "rotate": {
+                            "type": "number",
+                            "minimum": -360,
+                            "maximum": 360
+                          },
                           "crop": {
                             "type": "object",
                             "required": [
@@ -3239,6 +3254,11 @@
                                 "exclusiveMinimum": 0
                               }
                             }
+                          },
+                          "rotate": {
+                            "type": "number",
+                            "minimum": -360,
+                            "maximum": 360
                           }
                         }
                       },
@@ -4445,6 +4465,11 @@
                               }
                             }
                           },
+                          "rotate": {
+                            "type": "number",
+                            "minimum": -360,
+                            "maximum": 360
+                          },
                           "crop": {
                             "type": "object",
                             "required": [
@@ -4540,6 +4565,11 @@
                                 "exclusiveMinimum": 0
                               }
                             }
+                          },
+                          "rotate": {
+                            "type": "number",
+                            "minimum": -360,
+                            "maximum": 360
                           }
                         }
                       },
@@ -5949,6 +5979,11 @@
                               }
                             }
                           },
+                          "rotate": {
+                            "type": "number",
+                            "minimum": -360,
+                            "maximum": 360
+                          },
                           "crop": {
                             "type": "object",
                             "required": [
@@ -6044,6 +6079,11 @@
                                 "exclusiveMinimum": 0
                               }
                             }
+                          },
+                          "rotate": {
+                            "type": "number",
+                            "minimum": -360,
+                            "maximum": 360
                           }
                         }
                       },
@@ -7339,6 +7379,11 @@
                               }
                             }
                           },
+                          "rotate": {
+                            "type": "number",
+                            "minimum": -360,
+                            "maximum": 360
+                          },
                           "crop": {
                             "type": "object",
                             "required": [
@@ -7434,6 +7479,11 @@
                                 "exclusiveMinimum": 0
                               }
                             }
+                          },
+                          "rotate": {
+                            "type": "number",
+                            "minimum": -360,
+                            "maximum": 360
                           }
                         }
                       },
@@ -13454,6 +13504,6 @@
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ragingroosevelt.github.io/RRQuilts/schemas/rrq.v15.json",
-  "title": "RRQuilts project (.rrq) v15"
+  "$id": "https://ragingroosevelt.github.io/RRQuilts/schemas/rrq.v16.json",
+  "title": "RRQuilts project (.rrq) v16"
 }
