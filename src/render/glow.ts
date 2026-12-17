@@ -103,6 +103,80 @@ function strokeShapes(g: CanvasRenderingContext2D, shapes: readonly GlowShape[],
 
 /** A `width` line (device pixels) round `mask`'s shapes: its outer half is the `lit` shapes' own
  *  edges outside the mask, its inner half the `rest`'s edges inside it. */
+/** Every shape in `shapes`, solid (seams between neighbors filled in), on scratch canvas 0. */
+function solidMask(shapes: readonly GlowShape[], w: number, h: number) {
+  const [mask, mg] = scratch(0, w, h);
+  mg.fillStyle = mg.strokeStyle = '#000';
+  for (const x of shapes) {
+    mg.save();
+    if (x.clip) {
+      mg.setTransform(...x.clip.m);
+      mg.clip(x.clip.path);
+    }
+    mg.setTransform(...x.m);
+    mg.lineWidth = 1.5 * unitOf(x.m);
+    mg.fill(x.path);
+    mg.stroke(x.path);
+    mg.restore();
+  }
+  mg.drawImage(mask, 0, 0);
+  mg.drawImage(mask, 0, 0);
+  return mask;
+}
+
+/** The inset glow: the neighbours' edges, twice as wide and blurred, kept inside the lit shapes.
+ *  Worked at half size on big canvases (a blur over millions of pixels took ~100 ms a frame at 2×;
+ *  the blur hides the difference). */
+function insetGlow(
+  ctx: CanvasRenderingContext2D,
+  lit0: readonly GlowShape[],
+  rest0: readonly GlowShape[],
+  k: number,
+  s: GlowStyle,
+) {
+  const { width: w, height: h } = ctx.canvas;
+  const r = w * h > 1.2e6 ? 0.5 : 1;
+  const sw = Math.ceil(w * r),
+    sh = Math.ceil(h * r);
+  const sm = (m: M): M =>
+    r === 1 ? m : [m[0] * r, m[1] * r, m[2] * r, m[3] * r, m[4] * r, m[5] * r];
+  const scaled = (xs: readonly GlowShape[]) =>
+    r === 1
+      ? xs
+      : xs.map((x) => ({
+          path: x.path,
+          m: sm(x.m),
+          ...(x.clip ? { clip: { path: x.clip.path, m: sm(x.clip.m) } } : {}),
+        }));
+  const lit = scaled(lit0),
+    rest = scaled(rest0);
+  const mask = solidMask(lit, sw, sh);
+  const inner = (width: number) => {
+    const [c, g] = scratch(2, sw, sh);
+    g.strokeStyle = s.color;
+    strokeShapes(g, rest, width * r);
+    g.globalCompositeOperation = 'destination-in';
+    g.drawImage(mask, 0, 0);
+    return c;
+  };
+  const [out, og] = scratch(3, sw, sh);
+  og.shadowColor = s.color;
+  og.shadowBlur = s.blur * k * r;
+  if (s.halo) {
+    og.globalAlpha = s.halo.alpha;
+    og.drawImage(inner(s.halo.width * 2 * k), 0, 0);
+    og.globalAlpha = 1;
+  }
+  og.drawImage(inner(s.width * 2 * k), 0, 0);
+  og.shadowBlur = 0;
+  og.globalCompositeOperation = 'destination-in';
+  og.drawImage(mask, 0, 0);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(out, 0, 0, w, h);
+  ctx.restore();
+}
+
 function band(
   mask: HTMLCanvasElement,
   lit: readonly GlowShape[],
@@ -139,6 +213,7 @@ export function glowGroup(
   s: GlowStyle,
 ) {
   if (!lit.length) return;
+  if (s.inset) return insetGlow(ctx, lit, rest, k, s);
   const { width: w, height: h } = ctx.canvas;
   // Every lit shape, solid (seams between neighbors, each edge partly covered, filled in).
   const [mask, mg] = scratch(0, w, h);
@@ -157,34 +232,6 @@ export function glowGroup(
   }
   mg.drawImage(mask, 0, 0);
   mg.drawImage(mask, 0, 0);
-  if (s.inset) {
-    // The neighbours' edges, twice as wide, kept inside the lit shapes: only the inner half shows.
-    const inner = (width: number) => {
-      const [c, g] = scratch(2, w, h);
-      g.strokeStyle = s.color;
-      strokeShapes(g, rest, width);
-      g.globalCompositeOperation = 'destination-in';
-      g.drawImage(mask, 0, 0);
-      return c;
-    };
-    const [out, og] = scratch(3, w, h);
-    og.shadowColor = s.color;
-    og.shadowBlur = s.blur * k;
-    if (s.halo) {
-      og.globalAlpha = s.halo.alpha;
-      og.drawImage(inner(s.halo.width * 2 * k), 0, 0);
-      og.globalAlpha = 1;
-    }
-    og.drawImage(inner(s.width * 2 * k), 0, 0);
-    og.shadowBlur = 0;
-    og.globalCompositeOperation = 'destination-in';
-    og.drawImage(mask, 0, 0);
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(out, 0, 0);
-    ctx.restore();
-    return;
-  }
   // As `glowPath`: the halo, faint, then the line, each blurred (drawn before the next band
   // reuses the scratch canvases).
   ctx.save();
