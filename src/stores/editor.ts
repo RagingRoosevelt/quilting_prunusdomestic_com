@@ -95,8 +95,6 @@ export const useEditorStore = defineStore('editor', () => {
   // Block editor
   const blockMode = ref<BlockMode>('draw');
   const blockTool = ref<BlockTool>('line');
-  /** Arc direction for the next arc (Space flips it). */
-  const arcSign = ref<1 | -1>(-1);
   const grid = ref<[number, number]>([3, 3]);
   /** Current coloring per block (block editor + which coloring "Set" uses in quilts). */
   const coloringOf = reactive(new Map<string, string>());
@@ -208,7 +206,6 @@ export const useEditorStore = defineStore('editor', () => {
     swapFirst,
     blockMode,
     blockTool,
-    arcSign,
     grid,
     coloringOf,
     data,

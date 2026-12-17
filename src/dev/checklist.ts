@@ -85,10 +85,25 @@ const G = {
   search067: 'Search (spec 067)',
   ids008: 'Item IDs (spec 008)',
   colors: 'Colors and palettes',
+  blockEditor: 'Block editor (spec 007)',
   snapSync: 'Step and divisions kept in step',
 };
 
 export const CHECKS: Check[] = [
+  {
+    id: 'TC-451',
+    group: G.blockEditor,
+    text: 'Given a standard block in Draw, when you use the Arc tool, then click 1 sets the start, click 2 the end, the curve follows the pointer until click 3, and the Node tool’s hollow handle bends it later.',
+    steps: [
+      'Arc tool: click a node, click another (a straight preview follows the pointer between them), move the pointer to either side, click.',
+      'Start another arc and press Esc after the second click.',
+      'Edit nodes: drag the hollow handle in the middle of the arc, across to the other side.',
+      'Undo.',
+    ],
+    expect:
+      'The start and end snap like a line; the arc passes through the pointer and lands where shown; Esc drops the unfinished arc; the handle bends the arc (to either side) and the patches follow; one Undo per arc or bend.',
+    last: 'Owner, 2026-12-17: "click 1 places arc start, click 2 places arc end, then arc radius follows mouse until click 3… a ghost control node that adjusts radius after placement and can be dragged by the node tool"',
+  },
   {
     id: 'TC-450',
     group: G.colors,

@@ -50,16 +50,9 @@
     </div>
 
     <!-- Tool options -->
-    <div v-if="tool === 'arc'" class="row items-center" style="gap: 8px">
-      <q-btn
-        dense
-        outline
-        no-caps
-        icon="swap_vert"
-        label="Flip arc direction"
-        @click="editor.arcSign = editor.arcSign === 1 ? -1 : 1"
-      />
-      <span class="text-caption text-grey-7">or press Space while drawing</span>
+    <div v-if="tool === 'arc'" class="text-caption text-grey-7">
+      Click where the arc starts, then where it ends, then move to bend it and click again (Esc
+      cancels). The Node tool's hollow handle on an arc bends it later.
     </div>
     <div v-if="tool === 'grid'" class="row no-wrap" style="gap: 8px">
       <q-input

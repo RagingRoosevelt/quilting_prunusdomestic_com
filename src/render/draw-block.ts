@@ -36,6 +36,8 @@ export interface BlockDrawOptions {
   /** Lined up (spec 031): dashed guides from the point to the corners it lines up with. */
   lineGuide?: { p: Pt; to: Pt[] } | null;
   bulge?: Pt | null;
+  /** Node tool: each arc's curve handle (drag to change how far it bends), drawn hollow. */
+  ghosts?: readonly Pt[];
   /** While dragging: the drawing as it will be on release (seams follow live). */
   liveDrawing?: Drawing | null;
   /** Color mode: data paints' numbers, and their order line (spec 025). */
@@ -244,6 +246,18 @@ export function drawBlockEditor(
     ctx.arc(pt[0], pt[1], 5 * px, 0, Math.PI * 2);
     ctx.fillStyle = color;
     ctx.fill();
+  }
+
+  for (const pt of o.ghosts ?? []) {
+    ctx.beginPath();
+    ctx.arc(pt[0], pt[1], 5 * px, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.fill();
+    ctx.setLineDash([2 * px, 2 * px]);
+    ctx.lineWidth = 1.5 * px;
+    ctx.strokeStyle = '#1976d2';
+    ctx.stroke();
+    ctx.setLineDash([]);
   }
 
   if (o.mode === 'color' && o.dataOverlay && o.coloring) {

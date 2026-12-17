@@ -1148,10 +1148,6 @@ function onKey(e: KeyboardEvent) {
     editor.blockTool = 'select';
     selection.value = new Set(block.value.drawing.segments.map((s) => s.id));
   } else if (e.key === 'Escape') selection.value = new Set();
-  else if (e.key === ' ' && editor.blockTool === 'arc') {
-    e.preventDefault();
-    editor.arcSign = editor.arcSign === 1 ? -1 : 1;
-  }
 }
 onMounted(() => window.addEventListener('keydown', onKey));
 onBeforeUnmount(() => {
