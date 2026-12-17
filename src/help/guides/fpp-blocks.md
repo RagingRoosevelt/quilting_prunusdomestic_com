@@ -114,7 +114,7 @@ The switch beside **Suggest sections** picks what the buttons act on: only the s
 is still empty, **Seam hypergraph** and **Grow sections** suggest sections for the patches without
 a label. On one section, **Seam hypergraph**
 and **Grow sections** suggest a fresh split of that section's patches, which takes its place, and
-**Clear labels**, **Clear numbers** and **Number painted sections** leave the other sections alone.
+**Clear labels**, **Clear numbers** and **Number painted sections** leave the other sections alone. After **Clear labels** the next tap numbers from 1 again (A1, or the cleared section's 1).
 Hover a section or a number (or press and hold it) to light its patches.
 
 Each message in the status has a **Show** button that marks the problem on the block. Where a

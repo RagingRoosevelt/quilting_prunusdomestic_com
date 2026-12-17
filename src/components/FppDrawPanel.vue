@@ -530,11 +530,7 @@
           no-caps
           :label="pick.scope === 'one' ? `Clear ${LETTERS[pick.s]} labels` : 'Clear labels'"
           :disable="ro || (pick.scope === 'one' && !pickedCount)"
-          @click="
-            setFoundation(
-              pick.scope === 'one' ? dropSection(fpp.foundation.value, pick.s) : { sections: [] },
-            )
-          "
+          @click="clearLabels"
         />
         <q-btn
           dense
@@ -984,6 +980,13 @@ const shownNumbers = computed(() => {
   return out;
 });
 /** Pick section s: its next number, or still painting without numbers (⛔) when that's on. */
+/** Clear the picked section's labels (or all), then number from its first patch again (A1). */
+function clearLabels() {
+  const one = pick.scope === 'one';
+  setFoundation(one ? dropSection(props.fpp.foundation.value, pick.s) : { sections: [] });
+  if (!one) pick.s = 0;
+  pick.n = 1;
+}
 function pickSection(s: number, keepPaint = false) {
   const painting = keepPaint && pick.n === null && !pick.erase;
   pick.s = s;
