@@ -101,7 +101,7 @@ export const CHECKS: Check[] = [
       'Undo.',
     ],
     expect:
-      'The start and end snap like a line; the arc passes through the pointer and lands where shown; Esc drops the unfinished arc; the handle bends the arc (to either side) and the patches follow; one Undo per arc or bend.',
+      'The start and end snap like a line; the hollow control point snaps and the arc passes through it, inside a dashed box that stays around the whole arc even past a half circle; Esc drops the unfinished arc; the handle bends the arc (to either side) and the patches follow; one Undo per arc or bend.',
     last: 'Owner, 2026-12-17: "click 1 places arc start, click 2 places arc end, then arc radius follows mouse until click 3… a ghost control node that adjusts radius after placement and can be dragged by the node tool"',
   },
   {

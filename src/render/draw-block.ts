@@ -36,8 +36,9 @@ export interface BlockDrawOptions {
   /** Lined up (spec 031): dashed guides from the point to the corners it lines up with. */
   lineGuide?: { p: Pt; to: Pt[] } | null;
   bulge?: Pt | null;
-  /** Node tool: each arc's curve handle (drag to change how far it bends), drawn hollow. */
-  ghosts?: readonly Pt[];
+  /** Node tool: each arc's curve handle (drag to change how far it bends), drawn hollow, in the
+   *  arc's dashed bounding box (lined up with its chord). */
+  ghosts?: readonly { a: Pt; p: Pt; b: Pt }[];
   /** While dragging: the drawing as it will be on release (seams follow live). */
   liveDrawing?: Drawing | null;
   /** Color mode: data paints' numbers, and their order line (spec 025). */
@@ -248,7 +249,16 @@ export function drawBlockEditor(
     ctx.fill();
   }
 
-  for (const pt of o.ghosts ?? []) {
+  for (const { a, p: pt, b } of o.ghosts ?? []) {
+    ctx.beginPath();
+    for (const [i, q] of arcBox(a, pt, b).entries())
+      if (i) ctx.lineTo(q[0], q[1]);
+      else ctx.moveTo(q[0], q[1]);
+    ctx.closePath();
+    ctx.setLineDash([4 * px, 3 * px]);
+    ctx.lineWidth = 1 * px;
+    ctx.strokeStyle = 'rgba(25,118,210,0.6)';
+    ctx.stroke();
     ctx.beginPath();
     ctx.arc(pt[0], pt[1], 5 * px, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(255,255,255,0.7)';
@@ -292,4 +302,21 @@ export function drawBlockEditor(
       patchGlow(complement(OVERLAY_TINT, f && 'data' in f ? 180 : 120)),
     );
   }
+}
+
+/** The box around the arc from `a` to `b` through `p` (its middle), lined up with the chord: the
+ *  chord's side, then out to `p`; past a half circle it's as wide as the circle. */
+export function arcBox(a: Pt, p: Pt, b: Pt): Pt[] {
+  const c = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (!c) return [a, p, b];
+  const u: Pt = [(b[0] - a[0]) / c, (b[1] - a[1]) / c];
+  const m: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const h = Math.hypot(p[0] - m[0], p[1] - m[1]);
+  if (h < 1e-9) return [a, b];
+  const n: Pt = [(p[0] - m[0]) / h, (p[1] - m[1]) / h];
+  const r = (c * c) / 4 / (2 * h) + h / 2;
+  const w = h > r ? r : c / 2; // past a half circle (bulge beyond the radius): the circle's width
+  const at = (s: number, t: number): Pt => [m[0] + u[0] * s + n[0] * t, m[1] + u[1] * s + n[1] * t];
+  // The chord's side stays at the chord: the arc never dips below it.
+  return [at(-w, 0), at(w, 0), at(w, h), at(-w, h)];
 }

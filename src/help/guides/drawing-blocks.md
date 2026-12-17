@@ -31,9 +31,9 @@ Pick a tool on the left rail and drag on the block:
 
 1. **Line** draws a straight seam. Drag from one point to another.
 2. **Arc** takes three clicks: where the arc starts, where it ends, then move the pointer to bend
-   it (the curve passes through the pointer, on either side) and click to place it. Esc cancels.
-   Later, the **Node** tool shows a hollow handle in the middle of every arc: drag it to change the
-   curve (or select the arc and drag its handle).
+   it and click to place it. The curve passes through a hollow control point that follows the
+   pointer and snaps like a node; a dashed box shows the arc's extent. Esc cancels. Later, the
+   **Node** tool shows each arc's control point and box: drag the point to change the curve.
 3. **Grid** divides a rectangle you drag into **Columns** × **Rows** cells in one move.
 4. Seams that don't join at both ends are shown in red. Join them so the shapes close.
 
