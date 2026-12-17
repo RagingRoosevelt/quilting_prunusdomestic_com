@@ -48,6 +48,16 @@ export function useFpp(o: {
   function setPrefs<K extends keyof FppPrefs>(k: K, v: FppPrefs[K]) {
     app.settings.fpp = { ...prefs.value, [k]: v };
   }
+  // What the costly helpers read, each kept the same until it changes: an opacity slider dragged
+  // (view prefs) doesn't redo the picture's work image, mask or suggestions.
+  const maskOn = computed(() => prefs.value.view.mask);
+  const perSide = computed(() => prefs.value.snap.perSide);
+  const bendsOn = computed(() => prefs.value.view.bends);
+  const detailMode = computed(() => prefs.value.detail.mode);
+  const carvePrefs = computed<FppPrefs['carve']>((old) => {
+    const n = prefs.value.carve;
+    return old && JSON.stringify(old) === JSON.stringify(n) ? old : n;
+  });
 
   const size = computed<[number, number]>(() => o.block()?.size ?? [1, 1]);
   /** The block's outline, block units. */
@@ -86,7 +96,7 @@ export function useFpp(o: {
   /** A shaped block's triangle grid (as the block editor's), `perSide` steps per side. */
   const lat = computed(() => {
     const b = o.block();
-    return b?.shape ? lattice(b.shape, b.size, prefs.value.snap.perSide) : undefined;
+    return b?.shape ? lattice(b.shape, b.size, perSide.value) : undefined;
   });
 
   // --- The reference picture ---
@@ -112,7 +122,7 @@ export function useFpp(o: {
     const bm = picture.value?.bitmap,
       r = reference.value;
     if (!bm || !r) return undefined;
-    if (!prefs.value.view.mask || !r.mask || !mask.value) return bm;
+    if (!maskOn.value || !r.mask || !mask.value) return bm;
     return applyMask(bm, mask.value, `${r.image.sha256}:${r.mask.sha256}`);
   });
   const work = computed<Work | undefined>(() => {
@@ -120,7 +130,7 @@ export function useFpp(o: {
     const r = reference.value;
     if (!r || !picture.value?.bitmap) return undefined;
     // What the helpers read follows what shows: hidden background left out.
-    return prefs.value.view.mask && r.mask ? workOf(r.image, r.mask) : workOf(r.image);
+    return maskOn.value && r.mask ? workOf(r.image, r.mask) : workOf(r.image);
   });
   /** The picture's frame in block units. */
   const frame = computed(() => {
@@ -155,7 +165,7 @@ export function useFpp(o: {
   const carve = computed<{ list: Cut[]; done: Set<string> }>(() => {
     const w = work.value,
       m = mapping.value;
-    if (editor.fppStep !== 'carve' || !prefs.value.carve.on || !w || !m)
+    if (editor.fppStep !== 'carve' || !carvePrefs.value.on || !w || !m)
       return { list: [], done: new Set() };
     return carveSuggestions(
       patches.value.map((p) => ({ key: p.id, poly: p.poly })),
@@ -163,13 +173,13 @@ export function useFpp(o: {
       w,
       m,
       size.value,
-      prefs.value.carve,
+      carvePrefs.value,
     );
   });
   const edges = computed(() => (work.value ? houghSegments(work.value) : []));
   const detail = computed<EdgeLine[]>(() => {
     const m = mapping.value;
-    if (editor.fppStep !== 'detail' || prefs.value.detail.mode !== 'hough' || !m) return [];
+    if (editor.fppStep !== 'detail' || detailMode.value !== 'hough' || !m) return [];
     return edgeLines(edges.value, drawn.value, outline.value, m, size.value);
   });
   /** What a tap on the canvas can add in this step: cuts or picture-edge lines. */
@@ -231,7 +241,7 @@ export function useFpp(o: {
   });
   /** Slight bends in the drawing (almost-straight lines), when they're asked to show. */
   const bends = computed(() =>
-    prefs.value.view.bends && current.value
+    bendsOn.value && current.value
       ? slightBends(current.value, 1e-4 * Math.max(...size.value))
       : [],
   );
