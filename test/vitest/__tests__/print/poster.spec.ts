@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { centredOffset, fewestSheets, joinMarks, posterGrid } from '@/model/print/poster';
+import {
+  centredOffset,
+  defaultOffset,
+  fewestSheets,
+  joinMarks,
+  posterGrid,
+} from '@/model/print/poster';
 import type { Pt } from '@/model/geometry/path';
 
 const rect = (w: number, h: number): Pt[] => [
@@ -43,6 +49,27 @@ describe('poster printing (spec 059)', () => {
     expect(off[0]).toBeCloseTo(1.25);
     expect(off[1]).toBeCloseTo(1);
     expect(posterGrid(rect(12, 8), 12, 8, [7.5, 10], 'overlap', 0.5, off).sheets).toHaveLength(2);
+  });
+  it('starts centred, or on the fewest sheets when that takes fewer', () => {
+    const n = (poly: Pt[], w: number, h: number, off: [number, number]) =>
+      posterGrid(poly, w, h, [7.5, 10], 'trim', 0, off).sheets.length;
+    // A rectangle: centred takes no more sheets, so it stays centred.
+    const r = rect(12, 8);
+    expect(defaultOffset(r, 12, 8, [7.5, 10], 'trim', 0)).toEqual(
+      centredOffset(r, 12, 8, [7.5, 10], 'trim', 0),
+    );
+    // A thin diagonal strip leaves sheets empty; the default takes the fewer of the two.
+    const strip: Pt[] = [
+      [0, 0],
+      [1, 0],
+      [20, 25],
+      [19, 25],
+    ];
+    const mid = n(strip, 20, 25, centredOffset(strip, 20, 25, [7.5, 10], 'trim', 0));
+    const few = n(strip, 20, 25, fewestSheets(strip, 20, 25, [7.5, 10], 'trim', 0));
+    expect(n(strip, 20, 25, defaultOffset(strip, 20, 25, [7.5, 10], 'trim', 0))).toBe(
+      Math.min(mid, few),
+    );
   });
   it('puts registration marks on the joins, off the template’s lines', () => {
     const poly = rect(12, 8);

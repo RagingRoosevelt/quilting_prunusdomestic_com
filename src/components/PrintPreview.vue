@@ -919,6 +919,7 @@ import TemplatePiece from '@/components/TemplatePiece.vue';
 import { sectionPieces, type SectionPiece } from '@/model/fpp/print';
 import {
   centredOffset,
+  defaultOffset,
   fewestSheets,
   joinMarks,
   posterGrid,
@@ -1671,9 +1672,10 @@ function posterSheets(it: PlacedPiece & { w: number; h: number }, key: string): 
   const [aw, ah] = area.value;
   const page: [number, number] = [aw, ah];
   const aids = poster.aids.value;
-  // Centered unless placed (owner: "the pieces should default to centered").
+  // Centered unless placed, or fewest sheets when that takes fewer (owner, 2026-12-17).
   const offset =
-    poster.offsetOf(key) ?? centredOffset(it.cut, it.w, it.h, page, aids.join, aids.overlap);
+    poster.offsetOf(key) ??
+    defaultOffset(it.cut, it.w, it.h, page, aids.join, aids.overlap, [...it.cut, ...it.sew]);
   const g = posterGrid(it.cut, it.w, it.h, page, aids.join, aids.overlap, offset);
   const lines = [...edgesOf(it.cut), ...edgesOf(it.sew), ...(it.inner ?? [])];
   const marks = aids.marks.length

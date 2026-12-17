@@ -157,6 +157,26 @@ export function fewestSheets(
 }
 
 /**
+ * Where a template goes when it has no saved place: centred, unless the fewest-sheets place takes
+ * fewer sheets.
+ */
+export function defaultOffset(
+  poly: Pt[],
+  w: number,
+  h: number,
+  page: [number, number],
+  join: PosterAids['join'],
+  overlapWidth: number,
+  points: Pt[] = poly,
+): [number, number] {
+  const mid = centredOffset(poly, w, h, page, join, overlapWidth);
+  const few = fewestSheets(poly, w, h, page, join, overlapWidth, points);
+  const count = (off: [number, number]) =>
+    posterGrid(poly, w, h, page, join, overlapWidth, off).sheets.length;
+  return count(few) < count(mid) ? few : mid;
+}
+
+/**
  * Registration marks along the joins, in the template's coordinates: on the middle of each overlap
  * (or on the cut, trimmed and butted), at a quarter and three quarters of each sheet's side,
  * moved off any of the template's `lines` (they must not cover them) or left out.
