@@ -28,13 +28,16 @@
               style="min-width: 56px"
               @update:model-value="setStopCount"
             />
-            <TintPicker
+            <button
               v-for="(s, i) in stops"
               :key="i"
-              :model-value="s"
-              :label="`Stop ${i + 1}`"
-              :title="`Stop ${i + 1}`"
-              @update:model-value="(v) => (stops[i] = v)"
+              type="button"
+              class="stop"
+              :class="{ on: i === stopAt }"
+              :style="{ background: s }"
+              :aria-label="`Stop ${i + 1}: edit below`"
+              :aria-pressed="i === stopAt"
+              @click="stopAt = i"
             />
           </div>
           <div ref="bar" class="bar" :style="{ background: barCss }">
@@ -75,59 +78,60 @@
               :title="toHex(at(t))"
             />
           </div>
+          <div class="text-caption">Stop {{ stopAt + 1 }}</div>
         </template>
         <template v-else>
           <div class="swatch" :style="{ background: hex }" />
           <q-input ref="nameInput" v-model="name" dense label="Name" />
-          <q-tabs v-model="tab" dense no-caps align="left">
-            <q-tab name="picker" label="Picker" />
-            <q-tab name="rgb" label="RGB" />
-          </q-tabs>
-          <!-- no-wrap above: in a wrapping column Firefox sizes QColor too short and clips the hue slider. -->
-          <q-color
-            v-if="tab === 'picker'"
+        </template>
+        <q-tabs v-model="tab" dense no-caps align="left">
+          <q-tab name="picker" label="Picker" />
+          <q-tab name="rgb" label="RGB" />
+        </q-tabs>
+        <!-- no-wrap above: in a wrapping column Firefox sizes QColor too short and clips the hue slider. -->
+        <q-color
+          v-if="tab === 'picker'"
+          :model-value="hex"
+          no-header-tabs
+          no-footer
+          default-view="spectrum"
+          format-model="hex"
+          @update:model-value="(v) => setHex(String(v ?? ''))"
+        />
+        <div v-else class="column" style="gap: 6px">
+          <q-input
             :model-value="hex"
-            no-header-tabs
-            no-footer
-            default-view="spectrum"
-            format-model="hex"
+            dense
+            label="Hex"
             @update:model-value="(v) => setHex(String(v ?? ''))"
           />
-          <div v-else class="column" style="gap: 6px">
+          <!-- One row per channel: a number (0–255) and a slider for the same value. -->
+          <div
+            v-for="(c, i) in ['R', 'G', 'B']"
+            :key="c"
+            class="row items-center no-wrap"
+            style="gap: 10px"
+          >
             <q-input
-              :model-value="hex"
+              :key="`${c}${clampTick}`"
+              :model-value="editRgb[i]"
               dense
-              label="Hex"
-              @update:model-value="(v) => setHex(String(v ?? ''))"
+              type="number"
+              :min="0"
+              :max="255"
+              :label="c"
+              style="width: 72px; flex: none"
+              @update:model-value="(v) => setChannel(i, Number(v))"
             />
-            <!-- One row per channel: a number (0–255) and a slider for the same value. -->
-            <div
-              v-for="(c, i) in ['R', 'G', 'B']"
-              :key="c"
-              class="row items-center no-wrap"
-              style="gap: 10px"
-            >
-              <q-input
-                :key="`${c}${clampTick}`"
-                :model-value="rgb[i]"
-                dense
-                type="number"
-                :min="0"
-                :max="255"
-                :label="c"
-                style="width: 72px; flex: none"
-                @update:model-value="(v) => setChannel(i, Number(v))"
-              />
-              <q-slider
-                :model-value="rgb[i]!"
-                :min="0"
-                :max="255"
-                class="col"
-                @update:model-value="(v) => setChannel(i, v ?? 0)"
-              />
-            </div>
+            <q-slider
+              :model-value="editRgb[i]!"
+              :min="0"
+              :max="255"
+              class="col"
+              @update:model-value="(v) => setChannel(i, v ?? 0)"
+            />
           </div>
-        </template>
+        </div>
       </q-card-section>
       <q-card-actions align="right">
         <q-btn flat no-caps label="Cancel" @click="open = false" />
@@ -145,7 +149,6 @@
 
 <script setup lang="ts">
 import DialogClose from './DialogClose.vue';
-import TintPicker from './TintPicker.vue';
 import type { QInput } from 'quasar';
 import { computed, ref } from 'vue';
 import { fromHex, toHex, type RGB } from '@/editor/color';
@@ -208,19 +211,29 @@ const okLabel = ref('Add');
 /** Opening the editor focuses and selects the name, ready to retype. */
 const nameInput = ref<QInput>();
 
-const hex = computed(() => toHex(rgb.value));
+/** What the Picker and RGB tabs edit: the color, or the picked gradient stop. */
+const gradient = computed(() => mode.value === 'gradient' && adding.value);
+const stopAt = ref(0);
+const editRgb = computed<RGB>({
+  get: () => (gradient.value ? (fromHex(stops.value[stopAt.value] ?? '') ?? [0, 0, 0]) : rgb.value),
+  set: (c) => {
+    if (gradient.value) stops.value[stopAt.value] = toHex(c);
+    else rgb.value = c;
+  },
+});
+const hex = computed(() => toHex(editRgb.value));
 
 function setHex(v: string) {
   const c = fromHex(v);
-  if (c) rgb.value = c;
+  if (c) editRgb.value = c;
 }
 /** Bumped when a typed value had to be clamped, so its input shows the clamped value. */
 const clampTick = ref(0);
 function setChannel(i: number, v: number) {
-  const next = [...rgb.value] as RGB;
+  const next = [...editRgb.value] as RGB;
   next[i] = Math.max(0, Math.min(255, Math.round(v || 0)));
   if (next[i] !== v) clampTick.value++;
-  rgb.value = next;
+  editRgb.value = next;
 }
 function ok() {
   open.value = false;
@@ -271,6 +284,18 @@ defineExpose({ show });
   transform: translate(-50%, -50%);
   cursor: ew-resize;
   touch-action: none;
+}
+.stop {
+  width: 28px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid rgba(0, 0, 0, 0.3);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.stop.on {
+  outline: 2px solid var(--q-primary);
+  outline-offset: 2px;
 }
 .chip {
   width: 26px;

@@ -19,7 +19,8 @@ project's quilts.
 4. Click **Add**.
 
 To add several colors at once, pick **From a gradient** at the top of the dialog. Choose how many
-**Stops** the gradient has and a color for each, then how many **Colors** to take from it with the
+**Stops** the gradient has; click a stop's square and set its color with the **Picker** or **RGB**
+tab below, as for one color. Then choose how many **Colors** to take from it with the
 slider. Drag each dot along the gradient to the color you want; the squares below show what will be
 added. A **Name** is numbered (Sky 1, Sky 2…); without one each color is named by its hex value.
 **Add** puts them all in the palette in one step.
