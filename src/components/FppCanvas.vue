@@ -186,6 +186,8 @@ const px = (n: number) => n * vp.worldPerPx();
 watch(
   () => [
     props.block,
+    props.coloringId,
+    props.doc,
     props.view,
     props.mode,
     editor.fppStep,
