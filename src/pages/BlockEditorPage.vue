@@ -377,7 +377,7 @@
             header-class="text-subtitle2"
             @update:model-value="(v) => setOpen('Colors', v)"
           >
-            <PaletteTray colors-only sidebar />
+            <PaletteTray colors-only sidebar :block-fills="shownFills" />
           </q-expansion-item>
           <div class="text-caption text-grey-7">
             Paint taps a patch; Spray recolors every patch of the same color; Eyedropper picks one

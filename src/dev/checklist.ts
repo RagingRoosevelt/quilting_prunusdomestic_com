@@ -91,6 +91,20 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
+    id: 'TC-454',
+    group: G.colors,
+    text: 'Given a block, FPP block or rosette with painted patches, when you open its Colors section, then “This block” lists the colors and fabrics its shown coloring uses, above Project palettes.',
+    steps: [
+      'Open a painted block; Colors section.',
+      'Pick a color in This block and paint; point at one (glow); right-click an own color › Edit….',
+      'Switch to another coloring; paint a patch a new color.',
+      'Same in an FPP block’s Color tab and a rosette.',
+    ],
+    expect:
+      'This block shows each color once and follows the coloring and new paint; picking, glow and Edit… act on the same palette entry (editing changes it everywhere).',
+    last: 'Owner, 2026-12-17: "in any of the block editors… show a block palette that sits right above the project palette section and shows all the colors currently in use in the block (virtual links to the actual color entries)"',
+  },
+  {
     id: 'TC-453',
     group: G.colors,
     text: 'Given any color picker (Add a color, a gradient stop, mask color, overlay tint), when you drag on the spectrum, then the RGB / HSV / Hex field follows live, and a typed color in any form is taken.',

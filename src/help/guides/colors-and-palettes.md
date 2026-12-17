@@ -84,6 +84,12 @@ their average color.
 3. Pick the **Paint** tool and tap a patch. **Spray (same color)**, **Swap color everywhere** and **Eyedropper** are in the same toolbar.
 4. Set the scope first. **This** paints one block, **All** paints every identical block, and **Alternate** paints every other one.
 
+## This block's colors
+
+In the block, FPP and rosette editors the **Colors** section starts with **This block**: every color
+and fabric the shown coloring uses. They are the same colors as in the palettes below, so picking,
+editing or pointing at one works the same there.
+
 ## Save colors as a palette
 
 1. In the **Palettes** tab, tick the checkbox on each project color you want to keep.

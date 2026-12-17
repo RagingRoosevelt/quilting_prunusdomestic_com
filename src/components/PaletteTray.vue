@@ -380,6 +380,7 @@ import {
 import ColorEditor from '@/components/ColorEditor.vue';
 import FabricImportDialog from '@/components/FabricImportDialog.vue';
 import { fabricPaint } from '@/editor/paint';
+import type { Fill } from '@/model/schema/coloring';
 import { HOLD_MS } from '@/composables/viewport';
 import { swatchStyle } from '@/render/fabric-images';
 import { colorInUse, colorsPainted, deleteColor } from '@/editor/colors';
@@ -435,6 +436,8 @@ const props = withDefaults(
     fitsQuilt?: (b: Block) => boolean;
     /** A data quilt: the `blocks` and `data` slots fill the Blocks and Data tabs. */
     data?: boolean;
+    /** Block editors: the shown coloring's fills, listed first as "This block" (the same entries). */
+    blockFills?: Record<string, Fill>;
   }>(),
   { colorsOnly: false, sidebar: false, noBlocks: false, data: false },
 );
@@ -615,7 +618,34 @@ const colorTree = computed(() => {
   // Fabrics: the project's own, then library fabrics painted here but not in a picked palette.
   const fabrics = doc.value.project.palette.fabrics;
   const usedFabrics = fabrics.filter((f) => isLibraryItem(f) && !shownFabrics.has(f.id));
+  // The block's colors and fabrics, in patch order, own ones apart (they offer Edit…).
+  const fills = Object.values(props.blockFills ?? {});
+  const inBlock = [...new Set(fills.flatMap((f) => ('color' in f ? [f.color] : [])))]
+    .map((id) => colors.find((c) => c.id === id) ?? library.lookup.color(id))
+    .filter((c): c is Color => !!c);
+  const blockFabrics = [...new Set(fills.flatMap((f) => ('fabric' in f ? [f.fabric] : [])))]
+    .map((id) => fabrics.find((f) => f.id === id))
+    .filter((f): f is NonNullable<typeof f> => !!f);
+  const ownIds = new Set(mine.map((c) => c.id));
   return [
+    {
+      lib: '',
+      label: 'This block',
+      groups: [
+        {
+          label: 'own',
+          items: inBlock.filter((c) => ownIds.has(c.id)),
+          fabrics: blockFabrics.filter((f) => !isLibraryItem(f)),
+          mine: true,
+        },
+        {
+          label: 'library',
+          items: inBlock.filter((c) => !ownIds.has(c.id)),
+          fabrics: blockFabrics.filter((f) => isLibraryItem(f)),
+          mine: false,
+        },
+      ],
+    },
     {
       // The project's own palettes (format v3), each a section like a library's palettes.
       lib: 'project',

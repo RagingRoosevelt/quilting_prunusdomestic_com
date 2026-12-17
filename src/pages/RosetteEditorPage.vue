@@ -214,7 +214,7 @@
               label="Colors and fabrics"
               header-class="text-subtitle2"
             >
-              <PaletteTray colors-only sidebar />
+              <PaletteTray colors-only sidebar :block-fills="shownFills" />
             </q-expansion-item>
           </template>
           <template v-else>
@@ -505,6 +505,10 @@ const canvasRef = ref<InstanceType<typeof EppCanvas>>();
 const px = (n: number) => n * (canvasRef.value?.worldPerPx() ?? 0.02);
 
 const coloringId = ref<string | undefined>();
+/** The shown coloring's fills (the tray's "This block" colors). */
+const shownFills = computed(
+  () => rosette.value?.colorings.find((c) => c.id === coloringId.value)?.fills ?? {},
+);
 watch(
   rosette,
   (r) => {
