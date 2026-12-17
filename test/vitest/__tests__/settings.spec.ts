@@ -81,15 +81,13 @@ describe('.rrqconf export/import', () => {
 });
 
 describe('tab on opening a project', () => {
-  it('keeps the tab for the same project; another starts on quilts, or blocks if none', () => {
+  it('starts on the tab given, also for the same project again', () => {
     const s = defaults();
-    openedProject(s, 'a', false);
-    expect(s.projectTab).toBe('blocks');
     s.projectTab = 'colors';
-    openedProject(s, 'a', true);
-    expect(s.projectTab).toBe('colors');
-    openedProject(s, 'b', true);
-    expect([s.lastProject, s.projectTab]).toEqual(['b', 'quilts']);
+    openedProject(s, 'a', 'fpp');
+    expect([s.lastProject, s.projectTab]).toEqual(['a', 'fpp']);
+    openedProject(s, 'a', 'quilts');
+    expect(s.projectTab).toBe('quilts');
   });
 });
 

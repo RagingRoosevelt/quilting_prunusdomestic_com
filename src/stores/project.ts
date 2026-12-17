@@ -26,6 +26,7 @@ import { createHistory, type SessionRestore } from '@/editor/undo';
 import { createAutosave } from '@/session/autosave';
 import { socialsOut } from '@/settings/socials';
 import { openedProject } from '@/settings/settings';
+import { firstTab } from '@/model/project-tab';
 import { useSettingsStore } from '@/stores/settings';
 import {
   acquireEditLock,
@@ -120,7 +121,7 @@ export const useProjectStore = defineStore('project', () => {
     opts: { handle?: FileSystemFileHandle | null; saved: boolean; dirty: boolean },
   ) {
     await close();
-    openedProject(useSettingsStore().settings, next.project.id, next.project.quilts.length > 0);
+    openedProject(useSettingsStore().settings, next.project.id, firstTab(next));
     // Color variants redrawn since (their library block changed): a change worth saving.
     const followed = produce(next, (d) => followColorVariants(d, useLibraryStore().lookup));
     if (followed !== next) opts = { ...opts, dirty: true };
