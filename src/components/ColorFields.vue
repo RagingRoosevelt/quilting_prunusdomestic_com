@@ -1,6 +1,7 @@
 <template>
   <!-- A color's spectrum and its value as text (RGB, HSV or hex), both live; the text takes any typed color. -->
-  <div class="column" style="gap: 6px">
+  <!-- no-wrap: in a wrapping column the browser sizes QColor too short and clips its hue slider. -->
+  <div class="column no-wrap" style="gap: 6px">
     <q-color
       :model-value="live"
       no-header
