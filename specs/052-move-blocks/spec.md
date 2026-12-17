@@ -4,7 +4,18 @@
 
 **Created**: 2026-10-29
 
-**Status**: Draft (spec only; not implemented). The quilt editor's counterpart of spec 051 (EPP
+**Status**: Partly implemented on branch `command-palette` (2026-12-17), Straight Set block quilts
+only: Select and Move tools, Rotate on a selection. Owner, 2026-12-17: "let's add a select tool and a
+move tool for standard quilts. select blocks you want to move (same selection patterns as we have for
+EPP) and then use the move tool to move them. use the rotate tool to rotate the blocks in place to the
+next orientation that preserves the bounding box aspect ratio"; "on move any blocks that move outside
+of the quilt layout will be discarded" (replaces US2 #5's refusal); "moving a selection of blocks over
+top of other blocks replaces the blocks that would be covered by the selection as it moves into place".
+Built: separate **Select blocks** (tap to pick/unpick, box by middles, Ctrl/Cmd+A, Esc) and **Move
+selected blocks** (drag or arrow keys, outline where they land) tools; Rotate on a picked block turns the
+selection a quarter turn clockwise when its box of spaces is square and the blocks are square, else a
+half turn (`editor/move.ts`, `composables/space-select.ts`). Not yet: other layouts (US3), data quilts
+(US4), Flip on a selection, Alt to copy, the red tint on replaced spaces, long-press selection on touch. The quilt editor's counterpart of spec 051 (EPP
 multi-select).
 
 **Input**: Owner, 2026-10-29: "let's also add a 0.9.0 spec that blocks in a standard quilt (or data

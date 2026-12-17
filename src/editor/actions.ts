@@ -377,7 +377,7 @@ export function dataSpan(
   return { doc: withQuilt(doc, next), replaced };
 }
 
-function pruneColorings(q: { layers: Quilt['layers']; colorings: Quilt['colorings'] }) {
+export function pruneColorings(q: { layers: Quilt['layers']; colorings: Quilt['colorings'] }) {
   const used = new Set(Object.values(q.layers[0].slots).map((s) => s.coloring));
   for (const item of q.layers.flatMap((l) => l.items)) if (item.coloring) used.add(item.coloring);
   for (const id of Object.keys(q.colorings)) if (!used.has(id)) delete q.colorings[id];

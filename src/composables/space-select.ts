@@ -1,0 +1,192 @@
+// Select and Move for a Straight Set quilt's blocks (owner, 2026-12-17; spec 052): Select picks
+// block spaces by tapping (pick or unpick) and by a box dragged across them (every space whose
+// middle it holds, added to what's picked); Move drags what's picked across the quilt, space by
+// space, replacing what it lands on and dropping what leaves the quilt. Esc clears, Ctrl/Cmd+A
+// picks every space; with Move, the arrow keys shift by one space.
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import type { CanvasOverlay, World } from '@/composables/viewport';
+import { cellOf, moveSpaces } from '@/editor/move';
+import type { Generated, Slot } from '@/model/layout/slots';
+import type { Quilt } from '@/model/schema/quilt';
+import { useEditorStore } from '@/stores/editor';
+
+const middle = (s: Slot): World => {
+  const [a, b, c, d, e, f] = s.transform;
+  return [a * 0.5 + c * 0.5 + e, b * 0.5 + d * 0.5 + f];
+};
+
+export function useSpaceSelect(o: {
+  quilt: () => Quilt | undefined;
+  generated: () => Generated;
+  /** Select or Move is usable here (a Straight Set quilt that can be edited). */
+  active: () => boolean;
+  change: (quilt: Quilt) => void;
+}) {
+  const editor = useEditorStore();
+  const picked = computed(() => new Set(editor.spaceSel));
+  /** Every block space of the grid, spanned-over ones included (a block may land there). */
+  const grid = computed(() => {
+    const l = o.quilt()?.layout;
+    if (l?.style !== 'straight-set') return new Set<string>();
+    return new Set(
+      Array.from(
+        { length: l.rows * l.cols },
+        (_, i) => `b:r${Math.floor(i / l.cols) + 1}c${(i % l.cols) + 1}`,
+      ),
+    );
+  });
+  const blockSpaces = computed(() =>
+    o.generated().slots.filter((s) => s.kind === 'block' && cellOf(s.id)),
+  );
+  /** One space's step across and down, in quilt units (block plus sashing). */
+  const step = computed<World>(() => {
+    const by = new Map(blockSpaces.value.map((s) => [s.id, middle(s)]));
+    let sx = 0,
+      sy = 0;
+    for (const [id, m] of by) {
+      const [r, c] = cellOf(id)!;
+      const right = by.get(`b:r${r}c${c + 1}`),
+        down = by.get(`b:r${r + 1}c${c}`);
+      if (!sx && right) sx = right[0] - m[0];
+      if (!sy && down) sy = down[1] - m[1];
+    }
+    const s = blockSpaces.value[0]?.size ?? [1, 1];
+    return [sx || s[0], sy || s[1]];
+  });
+
+  const set = (ids: Iterable<string>) => (editor.spaceSel = [...new Set(ids)]);
+  const clear = () => set([]);
+  /** A tap on a space: pick or unpick it. */
+  function tap(id: string) {
+    if (!cellOf(id)) return clear();
+    const s = new Set(picked.value);
+    if (s.has(id)) s.delete(id);
+    else s.add(id);
+    set(s);
+  }
+  // Spaces that go (layout changed, blocks moved by undo) leave the selection.
+  watch(blockSpaces, (spaces) => {
+    const ids = new Set(spaces.map((s) => s.id));
+    if (editor.spaceSel.some((id) => !ids.has(id)))
+      set(editor.spaceSel.filter((id) => ids.has(id)));
+  });
+  onBeforeUnmount(clear);
+
+  type Drag =
+    | { kind: 'box'; a: World; b: World; base: string[] }
+    | { kind: 'move'; a: World; by: [number, number] };
+  const drag = ref<Drag | null>(null);
+  function boxPick(d: Extract<Drag, { kind: 'box' }>) {
+    const [x0, x1] = [Math.min(d.a[0], d.b[0]), Math.max(d.a[0], d.b[0])];
+    const [y0, y1] = [Math.min(d.a[1], d.b[1]), Math.max(d.a[1], d.b[1])];
+    const inside = blockSpaces.value.filter((s) => {
+      const [x, y] = middle(s);
+      return x >= x0 && x <= x1 && y >= y0 && y <= y1;
+    });
+    set([...d.base, ...inside.map((s) => s.id)]);
+  }
+  function apply(by: [number, number]) {
+    const q = o.quilt();
+    if (!q || (!by[0] && !by[1]) || !editor.spaceSel.length) return;
+    const r = moveSpaces(q, editor.spaceSel, by, grid.value);
+    o.change(r.quilt);
+    set(r.ids);
+  }
+
+  /** The picked spaces' outlines, shifted by `by` (rows, columns). */
+  function outlines(ctx: CanvasRenderingContext2D, by: [number, number]) {
+    const [sx, sy] = step.value;
+    for (const s of blockSpaces.value.filter((x) => picked.value.has(x.id))) {
+      const [a, b, c, d, e, f] = s.transform;
+      ctx.save();
+      ctx.transform(a, b, c, d, e + by[1] * sx, f + by[0] * sy);
+      ctx.beginPath();
+      ctx.rect(0, 0, 1, 1);
+      ctx.restore();
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+  const overlay = computed<CanvasOverlay | undefined>(() => {
+    const tool = editor.tool;
+    if (!o.active() || (tool !== 'select' && tool !== 'move')) return undefined;
+    return {
+      decorate: (ctx, px) => {
+        const d = drag.value;
+        ctx.lineWidth = 2 * px;
+        if (d?.kind === 'box') {
+          ctx.setLineDash([6 * px, 4 * px]);
+          ctx.strokeStyle = '#1976d2';
+          ctx.fillStyle = 'rgba(25,118,210,0.08)';
+          const [x, y] = [Math.min(d.a[0], d.b[0]), Math.min(d.a[1], d.b[1])];
+          ctx.fillRect(x, y, Math.abs(d.b[0] - d.a[0]), Math.abs(d.b[1] - d.a[1]));
+          ctx.strokeRect(x, y, Math.abs(d.b[0] - d.a[0]), Math.abs(d.b[1] - d.a[1]));
+          ctx.setLineDash([]);
+        } else if (d?.kind === 'move' && (d.by[0] || d.by[1])) {
+          // Where the picked blocks would land.
+          ctx.strokeStyle = '#1976d2';
+          ctx.fillStyle = 'rgba(25,118,210,0.25)';
+          outlines(ctx, d.by);
+        }
+      },
+      claim: (p) => {
+        if (tool === 'select') {
+          drag.value = { kind: 'box', a: p, b: p, base: [...editor.spaceSel] };
+          return true;
+        }
+        if (!editor.spaceSel.length) return false;
+        drag.value = { kind: 'move', a: p, by: [0, 0] };
+        return true;
+      },
+      drag: (p) => {
+        const d = drag.value;
+        if (d?.kind === 'box') {
+          drag.value = { ...d, b: p };
+          boxPick(drag.value);
+        } else if (d?.kind === 'move') {
+          const [sx, sy] = step.value;
+          drag.value = {
+            ...d,
+            by: [Math.round((p[1] - d.a[1]) / sy), Math.round((p[0] - d.a[0]) / sx)],
+          };
+        }
+      },
+      end: () => {
+        const d = drag.value;
+        drag.value = null;
+        if (d?.kind === 'move') apply(d.by);
+      },
+      cursor: () => (tool === 'move' && editor.spaceSel.length ? 'move' : 'crosshair'),
+    };
+  });
+
+  const ARROWS: Record<string, [number, number]> = {
+    arrowleft: [0, -1],
+    arrowright: [0, 1],
+    arrowup: [-1, 0],
+    arrowdown: [1, 0],
+  };
+  function onKey(e: KeyboardEvent) {
+    if (!o.active() || !['select', 'move', 'rotate'].includes(editor.tool)) return;
+    if ((e.target as HTMLElement | null)?.closest('input, textarea, select, [contenteditable]'))
+      return;
+    const k = e.key.toLowerCase();
+    if (k === 'escape') {
+      drag.value = null;
+      return clear();
+    }
+    if ((e.ctrlKey || e.metaKey) && k === 'a' && editor.tool !== 'rotate') {
+      e.preventDefault();
+      return set(blockSpaces.value.map((s) => s.id));
+    }
+    const a = ARROWS[k];
+    if (a && editor.tool === 'move' && editor.spaceSel.length) {
+      e.preventDefault();
+      apply(a);
+    }
+  }
+  onMounted(() => window.addEventListener('keydown', onKey));
+  onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
+
+  return { overlay, picked, tap, clear, grid };
+}

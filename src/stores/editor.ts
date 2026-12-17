@@ -12,6 +12,8 @@ export type Mode = 'layout' | 'borders' | 'design' | 'assembly' | 'print' | 'pri
  *  on a day's piece opens that day's entry (spec 025). */
 export type Tool =
   | 'set'
+  | 'select'
+  | 'move'
   | 'rotate'
   | 'flip'
   | 'erase'
@@ -58,7 +60,16 @@ export interface FppLit {
   segs?: [[number, number], [number, number]][];
 }
 
-export const BLOCK_TOOLS: Tool[] = ['set', 'rotate', 'flip', 'erase', 'split', 'find'];
+export const BLOCK_TOOLS: Tool[] = [
+  'set',
+  'select',
+  'move',
+  'rotate',
+  'flip',
+  'erase',
+  'split',
+  'find',
+];
 export const COLOR_TOOLS: Tool[] = ['paint', 'spray', 'swap', 'eyedropper'];
 
 export const useEditorStore = defineStore('editor', () => {
@@ -140,6 +151,8 @@ export const useEditorStore = defineStore('editor', () => {
   const spotPaints = ref<readonly string[]>([]);
   /** A block pointed at in the tray: the quilt lights the spaces holding it. */
   const spotBlock = ref<string | null>(null);
+  /** Block spaces picked with Select (a Straight Set quilt), for Move and Rotate. */
+  const spaceSel = ref<string[]>([]);
   /** The data block picked to place (spec 046), with the kind of number it was picked for (a
    *  week block's 1-day variant is picked as a day block), and the quilt value each of its own
    *  values reads (by its letter). */
@@ -221,6 +234,7 @@ export const useEditorStore = defineStore('editor', () => {
     dataSel,
     spotPaints,
     spotBlock,
+    spaceSel,
     dataPick,
     dataSeries,
     dataOther,

@@ -91,6 +91,41 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
+    id: 'TC-456',
+    group: G.colors,
+    text: 'Given a Straight Set block quilt, when you pick blocks with Select and use Move or Rotate, then they move space by space or turn in place, replacing what they cover.',
+    steps: [
+      {
+        case: 'Select',
+        steps: [
+          'Select blocks: tap blocks (pick and unpick); drag a box across a 2 × 2; Ctrl+A; Esc.',
+        ],
+      },
+      {
+        case: 'Move',
+        steps: [
+          'Pick a 2 × 2; Move selected blocks: drag one space right; release.',
+          'Drag part of the selection off the quilt edge; release.',
+          'Arrow keys.',
+        ],
+      },
+      {
+        case: 'Rotate',
+        steps: [
+          'Pick a 2 × 2 with one turned block; Rotate: tap a picked block.',
+          'Pick a 1 × 3 row; tap one of them with Rotate.',
+        ],
+      },
+      {
+        case: 'Elsewhere',
+        steps: ['Open an On-Point or data quilt: no Select / Move tools.', 'Undo after each step.'],
+      },
+    ],
+    expect:
+      'Picked blocks glow; the move shows a blue outline where they land; landing replaces the blocks there and the spaces left are empty; blocks off the quilt are removed; a square 2 × 2 turns a quarter turn clockwise with each block turned, a 1 × 3 a half turn; each is one undo step.',
+    last: 'Owner, 2026-12-17: "let\'s add a select tool and a move tool for standard quilts… use the rotate tool to rotate the blocks in place to the next orientation that preserves the bounding box aspect ratio"; "any blocks that move outside of the quilt layout will be discarded"; "moving a selection of blocks over top of other blocks replaces the blocks that would be covered"',
+  },
+  {
     id: 'TC-455',
     group: G.colors,
     text: 'Given a quilt with blocks placed, when you point at a block in the tray, then its spaces glow; when you set a block over a turned one, then it keeps the turn.',

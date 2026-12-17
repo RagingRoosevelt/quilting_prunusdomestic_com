@@ -176,7 +176,11 @@
           :pan-only="panOnly"
           :data-marks="dataMarks"
           :day-paths="dayPaths"
-          :overlay="editor.mode === 'layout' ? eppCut.overlay.value : spanSet.overlay.value"
+          :overlay="
+            editor.mode === 'layout'
+              ? eppCut.overlay.value
+              : (spaceSelect.overlay.value ?? spanSet.overlay.value)
+          "
           :class="{ gray: gray }"
           @tap="onTap"
           @pick="onPick"
@@ -200,7 +204,7 @@
             class="q-mb-sm"
           />
           <div
-            v-if="editor.tool !== 'number' && editor.tool !== 'entry'"
+            v-if="!['number', 'entry', 'select', 'move'].includes(editor.tool)"
             class="row items-center q-mb-xs"
             style="gap: 8px"
           >
@@ -402,6 +406,8 @@ import PrintZoom from '@/components/PrintZoom.vue';
 import QuiltCanvas from '@/components/QuiltCanvas.vue';
 import { useEppCut } from '@/composables/epp-cut';
 import { applyTool, dataSpan, setSpan } from '@/editor/actions';
+import { turnSpaces } from '@/editor/move';
+import { useSpaceSelect } from '@/composables/space-select';
 import { syncLibraryItems } from '@/model/library-items';
 import { useSpanSet } from '@/composables/span-set';
 import type { Span } from '@/model/layout/spans';
@@ -411,7 +417,14 @@ import { STRIP_STYLES, stripOf, swapStrips, setStrip } from '@/model/layout/stri
 import { is3d as is3dQuilt } from '@/model/epp/quilt-ops';
 import { applyLayout, generateFor, reconcile, spanSpaces, type Bounds } from '@/model/layout/slots';
 import { PLAIN_BLOCK, slotGroup } from '@/model/plain';
-import type { Border, Layout, QuiltTarget, StripLayout, StripStyle } from '@/model/schema/quilt';
+import type {
+  Border,
+  Layout,
+  Quilt,
+  QuiltTarget,
+  StripLayout,
+  StripStyle,
+} from '@/model/schema/quilt';
 import type { View } from '@/render/draw';
 import type { Hit } from '@/render/hit';
 import { useEditorStore, type Mode, type Tool } from '@/stores/editor';
@@ -526,6 +539,29 @@ watch(
 const generated = computed(() => generateFor(quilt.value!));
 /** Spanning blocks (spec 057): the Set tool's Block size, lit spaces and drag to grow. */
 const spaces = computed(() => (quilt.value ? spanSpaces(quilt.value) : []));
+const spaceSelect = (() => {
+  const on = () =>
+    quilt.value?.layout.style === 'straight-set' && !quilt.value.data?.on && !isEpp.value;
+  const s = useSpaceSelect({
+    quilt: () => quilt.value,
+    generated: () => generated.value,
+    active: () => editor.mode === 'design' && !project.readOnly && on(),
+    change: putQuilt,
+  });
+  return { ...s, on };
+})();
+/** Replace the open quilt (one undo step). */
+function putQuilt(q: Quilt) {
+  project.change((d) => {
+    const i = d.project.quilts.findIndex((x) => x.id === q.id);
+    if (i >= 0) d.project.quilts[i] = castDraft(q);
+  });
+}
+// The selection is for Select, Move and Rotate; another tool lets it go.
+watch(
+  () => editor.tool,
+  (t) => !['select', 'move', 'rotate'].includes(t) && spaceSelect.clear(),
+);
 const spanSet = useSpanSet({
   generated: () => generated.value,
   spaces: () => spaces.value,
@@ -603,6 +639,8 @@ const view = computed<View | undefined>({
 
 const tools: { id: Tool; icon: string; label: string }[] = [
   { id: 'set', icon: 'add_box', label: 'Set block' },
+  { id: 'select', icon: 'highlight_alt', label: 'Select blocks' },
+  { id: 'move', icon: 'open_with', label: 'Move selected blocks' },
   { id: 'rotate', icon: 'rotate_right', label: 'Rotate' },
   { id: 'flip', icon: 'flip', label: 'Flip' },
   { id: 'erase', icon: ERASER, label: 'Erase block' },
@@ -616,7 +654,10 @@ const tools: { id: Tool; icon: string; label: string }[] = [
 ];
 const HINTS: Record<Tool, string> = {
   set: 'Tap a space to set the selected block.',
-  rotate: 'Tap a block to turn it 90°.',
+  select:
+    'Tap blocks to pick or unpick them, or drag a box across them. Then Move or Rotate them. Esc clears; Ctrl+A picks all.',
+  move: 'Drag to move the picked blocks (or use the arrow keys). They replace what they land on; any moved off the quilt are removed.',
+  rotate: 'Tap a block to turn it 90°. Tap a picked block to turn the whole selection in place.',
   flip: 'Tap a block to mirror it. Tap the Flip tool again to switch left↔right / top↕bottom.',
   erase: 'Tap a block to remove it.',
   split: 'Tap a spanning block to make it fill one space again (its first one).',
@@ -661,6 +702,8 @@ const shownTools = computed(() =>
   tools.filter(
     (t) =>
       !(t.id === 'set' && quilt.value?.data?.on) &&
+      // Select and Move: Straight Set block quilts (spec 052).
+      !((t.id === 'select' || t.id === 'move') && !spaceSelect.on()) &&
       // Split only where blocks can span (spec 057).
       !(t.id === 'split' && spanSet.maxK.value < 2 && !generated.value.spans),
   ),
@@ -833,7 +876,13 @@ const spot = computed(() => spotKeys(editor.spotPaints));
 const flashSoft = computed(() =>
   editor.flash.on && editor.flash.soft.length ? new Set(editor.flash.soft) : undefined,
 );
-const found = computed(() => {
+/** Find's spaces, or the Select tool's picked spaces. */
+const found = computed(() =>
+  ['select', 'move', 'rotate'].includes(editor.tool) && editor.spaceSel.length
+    ? spaceSelect.picked.value
+    : findFound.value,
+);
+const findFound = computed(() => {
   if (editor.flash.on && (editor.flash.ids.length || editor.flash.soft.length))
     return new Set(editor.flash.ids);
   if (editor.mode === 'layout' && strips.value) {
@@ -928,6 +977,16 @@ function onTap(hit: Hit, p?: Pt) {
   if (!project.doc || !quilt.value) return;
   if (editor.mode === 'layout') return strips.value ? onStripTap(hit, strips.value) : undefined;
   if (editor.tool === 'entry') return onDataTap(hit);
+  if (editor.tool === 'select' || editor.tool === 'move') return spaceSelect.tap(hit.slotId);
+  // Rotate on a picked block turns the whole selection in place (spec 052).
+  if (editor.tool === 'rotate' && spaceSelect.picked.value.has(hit.slotId) && !project.readOnly) {
+    const l = quilt.value.layout;
+    const square = l.style === 'straight-set' && l.block[0] === l.block[1];
+    const r = turnSpaces(quilt.value, editor.spaceSel, spaceSelect.grid.value, square);
+    putQuilt(r.quilt);
+    editor.spaceSel = r.ids;
+    return;
+  }
   // The number brush where blocks can span: as Set below, then placed with its number.
   if (editor.tool === 'number' && p && spanSet.overlay.value) {
     const sp = spanSet.tap(p);
