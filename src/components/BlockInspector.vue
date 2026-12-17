@@ -52,7 +52,7 @@
     <!-- Tool options -->
     <div v-if="tool === 'arc'" class="text-caption text-grey-7">
       Click where the arc starts, then where it ends, then move to bend it and click again (Esc
-      cancels). Its hollow control point snaps; the Node tool drags it later.
+      cancels). Its hollow control point, where the tangents meet, snaps; Edit nodes drags it later.
     </div>
     <div v-if="tool === 'grid'" class="row no-wrap" style="gap: 8px">
       <q-input

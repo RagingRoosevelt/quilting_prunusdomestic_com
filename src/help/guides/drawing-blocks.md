@@ -31,9 +31,11 @@ Pick a tool on the left rail and drag on the block:
 
 1. **Line** draws a straight seam. Drag from one point to another.
 2. **Arc** takes three clicks: where the arc starts, where it ends, then move the pointer to bend
-   it and click to place it. The curve passes through a hollow control point that follows the
-   pointer and snaps like a node; a dashed box shows the arc's extent. Esc cancels. Later, the
-   **Node** tool shows each arc's control point and box: drag the point to change the curve.
+   it and click to place it. A hollow control point follows the pointer and snaps like a node: it's
+   the corner where the arc's two tangents meet, so the dashed box from the circle's centre to the
+   start, the control point and the end touches the circle along both legs (a quarter circle's box
+   is a square). Arcs drawn this way turn at most 170 degrees. Esc cancels. Later, the **Edit
+   nodes** tool shows each arc's control point and box: drag the point to change the curve.
 3. **Grid** divides a rectangle you drag into **Columns** × **Rows** cells in one move.
 4. Seams that don't join at both ends are shown in red. Join them so the shapes close.
 

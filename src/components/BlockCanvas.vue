@@ -30,12 +30,14 @@ import {
   addArc,
   addGrid,
   addLine,
+  arcBox,
   arcMidpoint,
   deleteSegments,
   moveNode,
   withoutNode,
   segGeom,
   splitSegments,
+  sweepFromApex,
   sweepFromHandle,
   transformSegments,
   transforms,
@@ -103,7 +105,7 @@ let gesture:
   | { kind: 'marquee'; start: Pt }
   | { kind: 'move'; grab: Snapped; ids: Set<string> }
   | { kind: 'node'; id: string }
-  | { kind: 'bulge'; seg: string }
+  | { kind: 'bulge'; seg: string; ghost?: boolean }
   | null = null;
 
 const cursor = computed(() =>
@@ -144,13 +146,14 @@ const bulge = computed<Pt | null>(() => {
 });
 
 /** Node tool: every arc's curve handle (a ghost node at its middle), dragged to bend it. */
-const ghosts = computed<{ seg: string; a: Pt; p: Pt; b: Pt }[]>(() => {
+const ghosts = computed<{ seg: string; a: Pt; p: Pt; b: Pt; center: Pt }[]>(() => {
   if (editor.blockTool !== 'node' || editor.blockMode !== 'draw' || props.readonly) return [];
   const d = drawing.value;
   return d.segments.flatMap((s) => {
     if (s.kind !== 'arc') return [];
     const g = segGeom(d, s, size.value);
-    return [{ seg: s.id, a: g.a, p: arcMidpoint(g.a, g.b, s.sweep), b: g.b }];
+    const box = arcBox(g.a, g.b, s.sweep);
+    return [{ seg: s.id, a: g.a, p: box.apex, b: g.b, center: box.center }];
   });
 });
 const ghostAt = (p: Pt) => ghosts.value.find((x) => dist(x.p, p) <= radius())?.seg ?? null;
@@ -159,8 +162,15 @@ const ghostAt = (p: Pt) => ghosts.value.find((x) => dist(x.p, p) <= radius())?.s
  *  the third click. */
 const arcDraft = ref<{ a: Snapped; b?: Snapped } | null>(null);
 /** The unfinished (or dragged) arc's ghost point, with its start and end, for its guide box. */
-const arcGhost = shallowRef<{ a: Pt; p: Pt; b: Pt } | null>(null);
-const arcSweep = (a: Pt, b: Pt, p: Pt) => clampSweep(sweepFromHandle(a, b, p));
+const arcGhost = shallowRef<{ a: Pt; p: Pt; b: Pt; center: Pt } | null>(null);
+const arcSweep = (a: Pt, b: Pt, p: Pt) => sweepFromApex(a, b, p);
+/** The control box drawn while an arc is placed or bent: the control point snapped to `p`. */
+const ghostFor = (a: Pt, b: Pt, p: Pt) => ({
+  a,
+  b,
+  p,
+  center: arcBox(a, b, arcSweep(a, b, p)).center,
+});
 watch(
   () => [editor.blockTool, editor.blockMode],
   () => {
@@ -303,7 +313,7 @@ const vp = useViewport({
         // Third step: the curve passes through the ghost point, which follows the pointer (snapped).
         const h = snapAt(p, e);
         mark(h);
-        arcGhost.value = { a: ad.a.p, p: h.p, b: ad.b.p };
+        arcGhost.value = ghostFor(ad.a.p, ad.b.p, h.p);
         preview.value = { kind: 'arc', a: ad.a.p, b: ad.b.p, sweep: arcSweep(ad.a.p, ad.b.p, h.p) };
         emit('pointer', { p: h.p, length: null });
       } else {
@@ -382,7 +392,7 @@ const vp = useViewport({
     else if (t === 'node') {
       const arc = ghostAt(p);
       const id = arc ? null : nodeAt(p);
-      if (arc) gesture = { kind: 'bulge', seg: arc };
+      if (arc) gesture = { kind: 'bulge', seg: arc, ghost: true };
       else if (id) gesture = { kind: 'node', id };
       else return false;
     } else if (t === 'select') {
@@ -435,8 +445,11 @@ const vp = useViewport({
       const geo = segGeom(drawing.value, seg, size.value);
       const h = snapAt(p, e);
       mark(h, true);
-      arcGhost.value = { a: geo.a, p: h.p, b: geo.b };
-      const sweep = clampSweep(sweepFromHandle(geo.a, geo.b, h.p));
+      const node = g.ghost;
+      arcGhost.value = node ? ghostFor(geo.a, geo.b, h.p) : null;
+      const sweep = node
+        ? arcSweep(geo.a, geo.b, h.p)
+        : clampSweep(sweepFromHandle(geo.a, geo.b, h.p));
       liveDrawing.value = {
         ...drawing.value,
         segments: drawing.value.segments.map((x) => (x.id === g.seg ? { ...seg, sweep } : x)),
@@ -484,7 +497,10 @@ const vp = useViewport({
       const seg = d.segments.find((x) => x.id === g.seg);
       if (seg?.kind !== 'arc') return;
       const geo = segGeom(d, seg, size.value);
-      const sweep = clampSweep(sweepFromHandle(geo.a, geo.b, snapAt(p, e).p));
+      const h = snapAt(p, e).p;
+      const sweep = g.ghost
+        ? arcSweep(geo.a, geo.b, h)
+        : clampSweep(sweepFromHandle(geo.a, geo.b, h));
       emit('drawing', {
         ...d,
         segments: d.segments.map((s) => (s.id === g.seg ? { ...seg, sweep } : s)),
