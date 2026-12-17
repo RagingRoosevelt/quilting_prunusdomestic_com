@@ -91,6 +91,19 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
+    id: 'TC-455',
+    group: G.colors,
+    text: 'Given a quilt with blocks placed, when you point at a block in the tray, then its spaces glow; when you set a block over a turned one, then it keeps the turn.',
+    steps: [
+      'Open the block quilts demo, Design tab, Blocks; point at each block tile, then move away.',
+      'Rotate a placed block once (and flip one); Set another block over each with This.',
+      'Set a block into an empty space.',
+    ],
+    expect:
+      'Pointing lights the spaces holding that block and pales the rest, back to normal on leaving; the replacing block takes the old turn and flip; an empty space gets it unturned.',
+    last: 'Owner, 2026-12-17: "didn\'t we have hover-highlighting on quiltblocks like we do on color palette cubes"; "when placing a block that replaces a different block… the rotation of the previous placement sticks"',
+  },
+  {
     id: 'TC-454',
     group: G.colors,
     text: 'Given a block, FPP block or rosette with painted patches, when you open its Colors section, then “This block” lists the colors and fabrics its shown coloring uses, above Project palettes.',

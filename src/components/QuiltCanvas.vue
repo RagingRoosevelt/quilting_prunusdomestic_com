@@ -47,6 +47,8 @@ const props = defineProps<{
   soft?: Set<string> | undefined;
   /** A fill key whose patches are lit, the others paled. */
   spot?: ReadonlySet<string> | undefined;
+  /** A block whose spaces glow (pointed at in the tray). */
+  spotBlock?: string | null;
   panOnly: boolean;
   /** Data quilt marks and order lines (spec 025, Data tab). */
   dataMarks?: readonly DataMark[] | null;
@@ -102,6 +104,7 @@ const vp = useViewport({
       ...(props.selected ? { selected: props.selected } : {}),
       ...(props.soft ? { soft: props.soft } : {}),
       spot: props.spot,
+      spotBlock: props.spotBlock,
       hover: props.hover,
       dark: $q.dark.isActive,
       cutFade: !!props.overlay,
@@ -169,6 +172,7 @@ watch(
     props.selected,
     props.soft,
     props.spot,
+    props.spotBlock,
     props.dataMarks,
     props.dayPaths,
     props.overlay,

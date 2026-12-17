@@ -71,6 +71,7 @@
           :class="{ active: editor.block === b.id }"
           :data-block="b.id"
           :title="b.notecard.name"
+          v-on="blockSpot(b.id)"
           @click="pickBlock(b)"
         >
           <img :src="thumb(b, shown(b))" :alt="b.notecard.name" />
@@ -140,6 +141,7 @@
                 :class="{ active: editor.block === b.id }"
                 :data-block="b.id"
                 :title="b.notecard.name"
+                v-on="blockSpot(b.id)"
                 @click="pickBlock(b)"
               >
                 <img :src="thumb(b, shown(b))" :alt="b.notecard.name" />
@@ -191,6 +193,7 @@
                 :class="{ active: editor.block === b.id }"
                 :data-block="b.id"
                 :title="b.notecard.name"
+                v-on="blockSpot(b.id)"
                 @click="pickBlock(b)"
               >
                 <img :src="thumb(b, shown(b))" :alt="b.notecard.name" />
@@ -750,7 +753,15 @@ watch(
   },
   { deep: true },
 );
-onBeforeUnmount(() => (editor.spotPaints = []));
+onBeforeUnmount(() => {
+  editor.spotPaints = [];
+  editor.spotBlock = null;
+});
+/** A block tile pointed at (mouse): the quilt lights the spaces holding that block. */
+const blockSpot = (id: string) => ({
+  pointerenter: (e: PointerEvent) => e.pointerType === 'mouse' && (editor.spotBlock = id),
+  pointerleave: () => editor.spotBlock === id && (editor.spotBlock = null),
+});
 let holdTimer: ReturnType<typeof setTimeout> | undefined;
 const letGo = () => {
   clearTimeout(holdTimer);

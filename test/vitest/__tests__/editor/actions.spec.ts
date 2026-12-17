@@ -226,6 +226,17 @@ describe('editor actions', () => {
     );
   });
 
+  it('a block set over another keeps its turn and flip; an empty space starts unturned', () => {
+    const { doc, ids, byName } = setup();
+    const set = (x: RrqDoc, slot: string, n: string) =>
+      run(x, ids, slot, { tool: 'set', scope: 'this', block: byName(n).id, color: null }).doc!;
+    let d = set(doc, 'b:r1c1', 'Pinwheel');
+    d = run(d, ids, 'b:r1c1', { tool: 'rotate', scope: 'this', block: null, color: null }).doc!;
+    d = set(d, 'b:r1c1', 'Ohio Star');
+    expect(q(d).layers[0].slots['b:r1c1']).toMatchObject({ rotation: 90, flip: false });
+    d = set(d, 'b:r1c2', 'Ohio Star');
+    expect(q(d).layers[0].slots['b:r1c2']).toMatchObject({ rotation: 0, flip: false });
+  });
   it('flip mirrors left↔right or top↕bottom as seen on screen, even on rotated blocks', () => {
     const { doc, ids, byName } = setup();
     let d = run(doc, ids, 'b:r1c1', {

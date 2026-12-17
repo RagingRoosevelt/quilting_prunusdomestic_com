@@ -175,9 +175,17 @@ export function applyTool(
             // Follows the block's coloring; recoloring in the quilt adds overrides.
             q.colorings[coloring] = src ? { base: src.id, fills: {} } : { fills: {} };
             for (const t of targets) {
-              // A spanning block keeps its size (spec 057).
-              const span = q.layers[0].slots[t]?.span;
-              q.layers[0].slots[t] = { block: block.id, coloring, rotation: 0, flip: false };
+              // A spanning block keeps its size (spec 057); a block replacing another keeps its
+              // turn and flip (owner, 2026-12-17).
+              const prev = q.layers[0].slots[t];
+              const span = prev?.span;
+              const keep = prev?.block ? { rotation: prev.rotation, flip: prev.flip } : null;
+              q.layers[0].slots[t] = {
+                block: block.id,
+                coloring,
+                rotation: keep?.rotation ?? 0,
+                flip: keep?.flip ?? false,
+              };
               if (span) q.layers[0].slots[t].span = span;
             }
             pruneColorings(q);

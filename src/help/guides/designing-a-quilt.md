@@ -199,6 +199,9 @@ For cutting lengths, see [Borders](/help/math/borders).
 2. Click a block in the **Blocks** tab. If it has several colorings, a small number on its tile lets
    you choose which coloring to place.
 3. Pick the **Set block** tool (the first tool on the left rail) and tap a space in the quilt.
+   A block set over another keeps that block's turn and flip.
+
+Point at a block in the tray to light every space it's in.
 
 ### Blocks over several spaces
 

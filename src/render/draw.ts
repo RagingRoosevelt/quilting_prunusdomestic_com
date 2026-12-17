@@ -37,6 +37,8 @@ export interface DrawOptions {
   /** Fill keys (before the colorway's swaps): their patches glow, the others pale (a colorway's
    *  map, its row hovered or its color tapped). */
   spot?: ReadonlySet<string> | undefined;
+  /** A block id: the spaces holding it glow, the others pale (pointed at in the tray). */
+  spotBlock?: string | null | undefined;
   /** Visual theme: patch outline and empty-space colors. */
   dark: boolean;
   /** Draw the quilt's reference overlay when it's switched on (the editor, a Details download);
@@ -233,6 +235,15 @@ export function drawQuilt(
         });
     }
     ctx.restore();
+    if (o.spotBlock && o.spot === undefined) {
+      const on = content.block === o.spotBlock;
+      (on ? lit : rest).push({ path: outline, m: base });
+      if (!on) {
+        ctx.setTransform(...base);
+        ctx.fillStyle = paled(o.dark);
+        ctx.fill(outline);
+      }
+    }
   }
   ctx.globalAlpha = 1;
   glowGroup(ctx, lit, rest, o.dpr, spotGlow(complement(OVERLAY_TINT, 120)));

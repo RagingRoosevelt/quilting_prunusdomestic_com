@@ -172,6 +172,7 @@
           :selected="found"
           :soft="flashSoft"
           :spot="spot"
+          :spot-block="editor.spotBlock"
           :pan-only="panOnly"
           :data-marks="dataMarks"
           :day-paths="dayPaths"
