@@ -15,7 +15,10 @@ project's quilts.
 2. Click a project palette, then the **+** at the start of its swatches (or **Add color**, the **+**
    button, in the quilt editor's **Colors** tray, which adds to the first palette). **New palette**
    makes another palette.
-3. In the dialog, type a **Name**, then pick the color with the **Picker** tab, the **RGB** tab, or by typing a **Hex** value.
+3. In the dialog, type a **Name**, then pick the color on the spectrum. The field below shows it as
+   **RGB**, **HSV** or **Hex** (pick a tab) and follows as you drag. Type or paste a color there in
+   any of those forms, or any web color such as `rgb(25, 118, 210)`, `hsl(…)` or `teal`, and press
+   Enter. Every color swatch chooser in the app works the same way.
 4. Click **Add**.
 
 To add several colors at once, pick **From a gradient** at the top of the dialog. Choose how many

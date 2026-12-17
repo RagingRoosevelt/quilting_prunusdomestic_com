@@ -91,17 +91,17 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
-    id: 'TC-452',
+    id: 'TC-453',
     group: G.colors,
-    text: 'Given a color swatch chooser (mask color, overlay tint), when you open it, then it reads out the color as hex and HSV, and takes a pasted or typed CSS color.',
+    text: 'Given any color picker (Add a color, a gradient stop, mask color, overlay tint), when you drag on the spectrum, then the RGB / HSV / Hex field follows live, and a typed color in any form is taken.',
     steps: [
-      'FPP Draw › Picture › Mask: open the mask color chooser; pick a color.',
-      'In Paste a color: paste #1976d2; type rebeccapurple and press Enter; then hsl(120 100% 25%); then rgb(10 20 30); then nonsense.',
-      'Add a color dialog › RGB › Hex: type teal.',
+      'Add a color: drag on the spectrum; switch RGB, HSV, Hex.',
+      'In RGB type rgb(10, 20, 30) + Enter; in HSV type hsv(120, 60%, 60%) + Enter; paste teal; type nonsense.',
+      'FPP Draw › Picture › Mask: open the mask color chooser; same checks. Look at the ring on the spectrum.',
     ],
     expect:
-      'The line under the picker shows the hex and H°/S%/V% of the current color; each valid color is taken at once; nonsense shows “Not a color the browser knows” and changes nothing; the Hex field takes names and rgb()/hsl() too.',
-    last: 'Owner, 2026-12-17: "we should improve tint picker… readouts for the HSV value that was picked, and the ability to paste in the various html colors"',
+      'The field reads rgb(r, g, b), hsv(h, s%, v%) or #hex and changes while dragging; each valid color is taken; nonsense shows “Not a color the browser knows”; no preset-colors tab; the ring sits centered on the picked point.',
+    last: 'Owner, 2026-12-17: "the readouts should change as the color is changed… rgb(r,g,b) in the box… hsv(h,s,v) live… ditch the last tab with the preselected colors"; "the same changes should be made to the one-color color picker"; "the colored dot in the middle of the white one in the picker drag zone isn\'t centered"',
   },
   {
     id: 'TC-451',

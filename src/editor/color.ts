@@ -74,3 +74,33 @@ export function parseCssColor(text: string): RGB | null {
   const r = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(a);
   return r ? [Number(r[1]), Number(r[2]), Number(r[3])] : null;
 }
+
+/** Hue (degrees), saturation and value (0–100) → RGB. */
+export function fromHsv([h, s, v]: RGB): RGB {
+  const c = (v / 100) * (s / 100),
+    x = c * (1 - Math.abs((((((h % 360) + 360) % 360) / 60) % 2) - 1)),
+    m = v / 100 - c;
+  const k = Math.floor((((h % 360) + 360) % 360) / 60);
+  const [r, g, b] = [
+    [c, x, 0],
+    [x, c, 0],
+    [0, c, x],
+    [0, x, c],
+    [x, 0, c],
+    [c, 0, x],
+  ][k]!;
+  return [r!, g!, b!].map((n) => Math.round((n + m) * 255)) as RGB;
+}
+
+/** A typed color: `hsv(h, s, v)` (s and v in %, signs optional), or any CSS color. */
+export function parseColorText(text: string): RGB | null {
+  const m =
+    /^\s*hsv\(\s*([\d.]+)\s*(?:deg|°)?\s*[, ]\s*([\d.]+)\s*%?\s*[, ]\s*([\d.]+)\s*%?\s*\)\s*$/i.exec(
+      text,
+    );
+  if (m) {
+    const [h, s, v] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    return s <= 100 && v <= 100 ? fromHsv([h, s, v]) : null;
+  }
+  return parseCssColor(text);
+}
