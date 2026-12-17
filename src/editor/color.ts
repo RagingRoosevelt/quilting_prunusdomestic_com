@@ -33,3 +33,44 @@ export function fromHsl([h, s, l]: RGB): RGB {
 
 // Perceived distance and nearest color: in the model (spec 024 auto mapping picks by the same rule).
 export { colorDistance, nearestColor } from '@/model/color-distance';
+
+/** Hue (0–360), saturation and value (0–100), rounded. */
+export function toHsv([r, g, b]: RGB): RGB {
+  const max = Math.max(r, g, b),
+    min = Math.min(r, g, b),
+    d = max - min;
+  let h = 0;
+  if (d) {
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+  }
+  return [
+    Math.round((h * 60 + 360) % 360),
+    Math.round(max ? (d / max) * 100 : 0),
+    Math.round((max / 255) * 100),
+  ];
+}
+
+/** Any CSS color the browser knows (hex, rgb(), hsl(), names like "teal") → RGB; null if not one. */
+export function parseCssColor(text: string): RGB | null {
+  const t = text.trim();
+  if (!t) return null;
+  const hex = fromHex(t);
+  if (hex) return hex;
+  if (typeof document === 'undefined') return null;
+  const g = document.createElement('canvas').getContext('2d');
+  if (!g) return null;
+  // The browser parses it: an unknown color leaves fillStyle as it was, so try two starting values.
+  const read = (start: string) => {
+    g.fillStyle = start;
+    g.fillStyle = t;
+    return g.fillStyle;
+  };
+  const a = read('#000000'),
+    b = read('#ffffff');
+  if (a !== b) return null;
+  if (/^#[0-9a-f]{6}$/i.test(a)) return fromHex(a);
+  const r = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(a);
+  return r ? [Number(r[1]), Number(r[2]), Number(r[3])] : null;
+}

@@ -151,7 +151,7 @@
 import DialogClose from './DialogClose.vue';
 import type { QInput } from 'quasar';
 import { computed, ref } from 'vue';
-import { fromHex, toHex, type RGB } from '@/editor/color';
+import { fromHex, parseCssColor, toHex, type RGB } from '@/editor/color';
 
 /** `multi`: adding may also pick several colors off a gradient (emitted together as `doneMany`). */
 defineProps<{ multi?: boolean }>();
@@ -224,7 +224,8 @@ const editRgb = computed<RGB>({
 const hex = computed(() => toHex(editRgb.value));
 
 function setHex(v: string) {
-  const c = fromHex(v);
+  // Any CSS color: hex, rgb(), hsl() or a name.
+  const c = parseCssColor(v);
   if (c) editRgb.value = c;
 }
 /** Bumped when a typed value had to be clamped, so its input shows the clamped value. */

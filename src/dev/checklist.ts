@@ -91,6 +91,19 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
+    id: 'TC-452',
+    group: G.colors,
+    text: 'Given a color swatch chooser (mask color, overlay tint), when you open it, then it reads out the color as hex and HSV, and takes a pasted or typed CSS color.',
+    steps: [
+      'FPP Draw › Picture › Mask: open the mask color chooser; pick a color.',
+      'In Paste a color: paste #1976d2; type rebeccapurple and press Enter; then hsl(120 100% 25%); then rgb(10 20 30); then nonsense.',
+      'Add a color dialog › RGB › Hex: type teal.',
+    ],
+    expect:
+      'The line under the picker shows the hex and H°/S%/V% of the current color; each valid color is taken at once; nonsense shows “Not a color the browser knows” and changes nothing; the Hex field takes names and rgb()/hsl() too.',
+    last: 'Owner, 2026-12-17: "we should improve tint picker… readouts for the HSV value that was picked, and the ability to paste in the various html colors"',
+  },
+  {
     id: 'TC-451',
     group: G.blockEditor,
     text: 'Given a standard block in Draw, when you use the Arc tool, then click 1 sets the start, click 2 the end, the curve follows the pointer until click 3, and the Node tool’s hollow handle bends it later.',

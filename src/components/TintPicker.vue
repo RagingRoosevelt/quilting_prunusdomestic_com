@@ -18,13 +18,60 @@
         style="width: 240px"
         @change="(v: string | null) => v && emit('update:modelValue', v)"
       />
+      <div class="q-px-sm q-pb-sm column" style="width: 240px; gap: 4px">
+        <div class="text-caption" aria-live="polite">
+          {{ modelValue }} · H {{ hsv[0] }}° S {{ hsv[1] }}% V {{ hsv[2] }}%
+        </div>
+        <q-input
+          v-model="typed"
+          dense
+          outlined
+          label="Paste a color"
+          placeholder="#1976d2, rgb(25 118 210), hsl(…), teal"
+          :error="bad"
+          error-message="Not a color the browser knows"
+          hide-bottom-space
+          @keydown.enter.prevent="usePasted"
+          @paste="onPaste"
+          @blur="usePasted"
+        />
+      </div>
     </q-menu>
   </button>
 </template>
 
 <script setup lang="ts">
-defineProps<{ modelValue: string; disable?: boolean; label?: string; title?: string }>();
+import { computed, ref } from 'vue';
+import { fromHex, parseCssColor, toHex, toHsv } from '@/editor/color';
+
+const props = defineProps<{
+  modelValue: string;
+  disable?: boolean;
+  label?: string;
+  title?: string;
+}>();
 const emit = defineEmits<{ 'update:modelValue': [tint: string] }>();
+
+/** The picked color as hue, saturation and value. */
+const hsv = computed(() => toHsv(fromHex(props.modelValue) ?? [0, 0, 0]));
+/** A pasted or typed color in any CSS form (hex, rgb(), hsl(), a name). */
+const typed = ref('');
+const bad = ref(false);
+function onPaste(e: ClipboardEvent) {
+  const t = e.clipboardData?.getData('text');
+  if (!t) return;
+  e.preventDefault();
+  typed.value = t;
+  usePasted();
+}
+function usePasted() {
+  if (!typed.value.trim()) return void (bad.value = false);
+  const c = parseCssColor(typed.value);
+  bad.value = !c;
+  if (!c) return;
+  emit('update:modelValue', toHex(c));
+  typed.value = '';
+}
 
 /** Colors that read well over quilts; any other from the picker's Spectrum tab. */
 const PALETTE = [
