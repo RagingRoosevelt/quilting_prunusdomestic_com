@@ -91,6 +91,28 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
+    id: 'TC-466',
+    group: G.fpp056,
+    text: 'Given an On-Point, Diamond Point, shaped-block, Baby Blocks or data quilt, when you Select blocks and Move them, then they slide space by space onto alike spaces.',
+    steps: [
+      {
+        case: 'On-Point (Quilt 6 (4))',
+        steps: [
+          'Select a block; Move: drag it one space diagonally; arrow keys.',
+          'Select four blocks in a square; Rotate on one.',
+        ],
+      },
+      {
+        case: 'Diamond Point / Baby Blocks / triangle blocks',
+        steps: ['Select and drag a block; Rotate on it.'],
+      },
+      { case: 'Data quilt', steps: ['Select a data block and move it.'] },
+    ],
+    expect:
+      'Select and Move show; the outline snaps to spaces of the same shape and facing; landing replaces, off the quilt drops; arrows go to the nearest space that way; square groups turn a quarter or a half; shaped blocks turn one at a time.',
+    last: 'Owner, 2026-12-18: "any reason not to allow it on other layouts?… even baby blocks could… also, why restrict it on data quilt?"',
+  },
+  {
     id: 'TC-465',
     group: G.fpp056,
     text: "Given a page map with Rotate, when you right click and tap templates, then turns go back, steps go down, turns pivot on the pointer, and a block's own layout carries into a quilt at the same size.",

@@ -428,7 +428,7 @@ import PrintZoom from '@/components/PrintZoom.vue';
 import QuiltCanvas from '@/components/QuiltCanvas.vue';
 import { useEppCut } from '@/composables/epp-cut';
 import { applyTool, dataSpan, setColoring, setSpan } from '@/editor/actions';
-import { turnSpaces } from '@/editor/move';
+import { turnBy, turnSpaces } from '@/editor/move';
 import { useSpaceSelect } from '@/composables/space-select';
 import { projectColorings, syncLibraryItems } from '@/model/library-items';
 import { useSpanSet } from '@/composables/span-set';
@@ -562,8 +562,9 @@ const generated = computed(() => generateFor(quilt.value!));
 /** Spanning blocks (spec 057): the Set tool's Block size, lit spaces and drag to grow. */
 const spaces = computed(() => (quilt.value ? spanSpaces(quilt.value) : []));
 const spaceSelect = (() => {
+  // Any quilt with block spaces, data quilts too (owner, 2026-12-18).
   const on = () =>
-    quilt.value?.layout.style === 'straight-set' && !quilt.value.data?.on && !isEpp.value;
+    !!quilt.value && !isEpp.value && generated.value.slots.some((s) => s.kind === 'block');
   const s = useSpaceSelect({
     quilt: () => quilt.value,
     generated: () => generated.value,
@@ -1049,11 +1050,21 @@ function onTap(hit: Hit, p?: Pt, e?: PointerEvent) {
   // Rotate on a picked block turns the whole selection in place (spec 052).
   if (editor.tool === 'rotate' && spaceSelect.picked.value.has(hit.slotId) && !project.readOnly) {
     const l = quilt.value.layout;
-    const square = l.style === 'straight-set' && l.block[0] === l.block[1];
-    const r = turnSpaces(quilt.value, editor.spaceSel, spaceSelect.grid.value, square);
-    putQuilt(r.quilt);
-    editor.spaceSel = r.ids;
-    return;
+    const r =
+      l.style === 'straight-set'
+        ? turnSpaces(
+            quilt.value,
+            editor.spaceSel,
+            spaceSelect.grid.value,
+            l.block[0] === l.block[1],
+          )
+        : turnBy(quilt.value, editor.spaceSel, spaceSelect.spaces.value);
+    // Shaped spaces aren't turned as a group: the tapped block turns on its own (below).
+    if (r) {
+      putQuilt(r.quilt);
+      editor.spaceSel = r.ids;
+      return;
+    }
   }
   // The number brush where blocks can span: as Set below, then placed with its number.
   if (editor.tool === 'number' && p && spanSet.overlay.value) {

@@ -119,3 +119,139 @@ export function turnSpaces(
   });
   return { quilt: next, ids: landed, quarter };
 }
+
+// --- Any layout (owner, 2026-12-18): spaces by where they sit, not by row and column. ---
+
+type Pt2 = [number, number];
+/** A block space as moving sees it: its middle, its unit square's axes, and its shape. */
+export interface Space {
+  id: string;
+  m: Pt2;
+  /** The space's linear map [a, b, c, d]: the same in two spaces = same size and facing. */
+  lin: [number, number, number, number];
+  shape: string;
+}
+const near = (a: number, b: number, tol: number) => Math.abs(a - b) <= tol;
+/** Spaces a block can go between unchanged: same shape, size and facing. */
+function alike(a: Space, b: Space): boolean {
+  const tol = 1e-3 * Math.max(...a.lin.map(Math.abs));
+  return a.shape === b.shape && a.lin.every((x, i) => near(x, b.lin[i]!, tol));
+}
+/** How close a middle has to be to count as that space's. */
+const reach = (s: Space) =>
+  0.25 * Math.min(Math.hypot(s.lin[0], s.lin[1]), Math.hypot(s.lin[2], s.lin[3]));
+
+/** The step (a whole number of spaces) from `anchor` nearest `delta`; [0, 0] when none is nearer. */
+export function snapStep(spaces: readonly Space[], anchor: string, delta: Pt2): Pt2 {
+  const a = spaces.find((s) => s.id === anchor);
+  if (!a) return [0, 0];
+  let best: Pt2 = [0, 0];
+  let d = Math.hypot(delta[0], delta[1]);
+  for (const t of spaces) {
+    if (!alike(a, t)) continue;
+    const v: Pt2 = [t.m[0] - a.m[0], t.m[1] - a.m[1]];
+    const e = Math.hypot(v[0] - delta[0], v[1] - delta[1]);
+    if (e < d) [best, d] = [v, e];
+  }
+  return best;
+}
+
+/** The shortest step from `anchor` toward `dir` (within 35°); null when there is none. */
+export function stepToward(spaces: readonly Space[], anchor: string, dir: Pt2): Pt2 | null {
+  const a = spaces.find((s) => s.id === anchor);
+  if (!a) return null;
+  let best: Pt2 | null = null;
+  let score = Infinity;
+  for (const t of spaces) {
+    if (t.id === a.id || !alike(a, t)) continue;
+    const v: Pt2 = [t.m[0] - a.m[0], t.m[1] - a.m[1]];
+    const len = Math.hypot(v[0], v[1]);
+    const cos = (v[0] * dir[0] + v[1] * dir[1]) / (len * Math.hypot(dir[0], dir[1]));
+    if (cos < Math.cos((35 * Math.PI) / 180)) continue;
+    const sc = len * (2 - cos);
+    if (sc < score) [best, score] = [v, sc];
+  }
+  return best;
+}
+
+/**
+ * Move or turn the selected blocks: each lands on the space alike its own (or, turning, any of its
+ * shape) whose middle is where `to` puts its middle; none there: dropped. Blocks there are
+ * replaced. `turn`: degrees added to each block's own turn.
+ */
+function relocate(
+  quilt: Quilt,
+  ids: readonly string[],
+  spaces: readonly Space[],
+  to: (s: Space) => Pt2,
+  turn: number,
+): { quilt: Quilt; ids: string[] } {
+  const by = new Map(spaces.map((s) => [s.id, s]));
+  const plan: { from: string; to: string | null }[] = ids.flatMap((id) => {
+    const s = by.get(id);
+    if (!s) return [];
+    const p = to(s);
+    const t = spaces.find(
+      (x) =>
+        (turn ? x.shape === s.shape : alike(s, x)) &&
+        Math.hypot(x.m[0] - p[0], x.m[1] - p[1]) <= reach(s),
+    );
+    return [{ from: id, to: t?.id ?? null }];
+  });
+  const landed: string[] = [];
+  const next = produce(quilt, (q) => {
+    const slots = q.layers[0].slots;
+    const moving = plan.flatMap(({ from, to: t }) => {
+      const c = slots[from];
+      delete slots[from];
+      return c && t ? [{ t, c: { ...c } }] : [];
+    });
+    for (const { t, c } of moving) {
+      if (turn) c.rotation = ((c.rotation + turn) % 360) as Content['rotation'];
+      slots[t] = c;
+      landed.push(t);
+    }
+    pruneColorings(q);
+  });
+  return { quilt: next, ids: landed };
+}
+
+/** Move the selected blocks by `v` (quilt units, a step between spaces). */
+export function moveBy(quilt: Quilt, ids: readonly string[], v: Pt2, spaces: readonly Space[]) {
+  if (!v[0] && !v[1]) return { quilt, ids: [...ids] };
+  return relocate(quilt, ids, spaces, (s) => [s.m[0] + v[0], s.m[1] + v[1]], 0);
+}
+
+/**
+ * Turn the selection about its middle: a quarter turn clockwise when every block lands on a space
+ * that way (square spaces only), else a half turn. Shaped spaces aren't turned as a group: null.
+ */
+export function turnBy(
+  quilt: Quilt,
+  ids: readonly string[],
+  spaces: readonly Space[],
+): { quilt: Quilt; ids: string[]; quarter: boolean } | null {
+  const sel = spaces.filter((s) => ids.includes(s.id));
+  if (!sel.length || sel.some((s) => s.shape !== 'square')) return null;
+  const c: Pt2 = [
+    sel.reduce((n, s) => n + s.m[0], 0) / sel.length,
+    sel.reduce((n, s) => n + s.m[1], 0) / sel.length,
+  ];
+  const rot =
+    (deg: number) =>
+    (s: Space): Pt2 => {
+      const r = (deg * Math.PI) / 180;
+      const [x, y] = [s.m[0] - c[0], s.m[1] - c[1]];
+      return [c[0] + x * Math.cos(r) - y * Math.sin(r), c[1] + x * Math.sin(r) + y * Math.cos(r)];
+    };
+  const fits = (deg: number) =>
+    sel.every((s) => {
+      const p = rot(deg)(s);
+      return spaces.some(
+        (x) => x.shape === s.shape && Math.hypot(x.m[0] - p[0], x.m[1] - p[1]) <= reach(s),
+      );
+    });
+  const quarter = fits(90);
+  const r = relocate(quilt, ids, spaces, rot(quarter ? 90 : 180), quarter ? 90 : 180);
+  return { ...r, quarter };
+}

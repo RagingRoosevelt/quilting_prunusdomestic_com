@@ -240,7 +240,7 @@ The left rail holds the tools. Tooltips and a hint line above the tray say what 
 | Tool                      | What a tap does                                                                                                                                                      |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Set block**             | Places the selected block                                                                                                                                            |
-| **Select blocks**         | Picks or unpicks a block; drag a box to pick every block whose middle it holds (Straight Set quilts)                                                                 |
+| **Select blocks**         | Picks or unpicks a block; drag a box to pick every block whose middle it holds                                                                                       |
 | **Move selected blocks**  | Drag (or the arrow keys) to move the picked blocks space by space                                                                                                    |
 | **Rotate**                | Turns a block 90°; on a picked block, turns the whole selection in place                                                                                             |
 | **Flip**                  | Mirrors a block across the quilt, tap the tool again to switch left↔right and top↕bottom. On a turned block, such as in On-Point, it still mirrors as the quilt runs |
@@ -256,13 +256,15 @@ The left rail holds the tools. Tooltips and a hint line above the tray say what 
 
 ### Move and turn several blocks
 
-In a Straight Set quilt, **Select blocks** picks blocks to move or turn together: tap each one, or
+In any quilt with block spaces (data quilts too), **Select blocks** picks blocks to move or turn together: tap each one, or
 drag a box across them. **Esc** clears the selection and **Ctrl+A** picks every block. With **Move
 selected blocks**, drag anywhere to slide them space by space; an outline shows where they will
 land. They replace the blocks they land on, and blocks moved off the quilt are removed. **Rotate**
 on a picked block turns the selection in place: a quarter turn when the picked blocks fill a square
 (and the blocks are square), otherwise a half turn, so the group keeps its shape. Each is one undo
-step.
+step. Outside Straight Set, blocks move only onto spaces of the same shape facing the same way (the
+arrow keys go to the nearest such space that way), and shaped blocks (triangles, diamonds, hexagons)
+turn one at a time.
 
 A middle-button click picks up what is under the pointer, whatever tool is on. On a block, it
 picks the block and the clicked patch's color or fabric, and switches to **Set block** (a

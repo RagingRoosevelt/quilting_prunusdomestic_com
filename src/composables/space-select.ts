@@ -1,11 +1,13 @@
-// Select and Move for a Straight Set quilt's blocks (owner, 2026-12-17; spec 052): Select picks
+// Select and Move for a quilt's blocks (owner, 2026-12-17; spec 052; any block layout and data
+// quilts, 2026-12-18: Straight Set by row and column, the others by where spaces sit): Select picks
 // block spaces by tapping (pick or unpick) and by a box dragged across them (every space whose
 // middle it holds, added to what's picked); Move drags what's picked across the quilt, space by
 // space, replacing what it lands on and dropping what leaves the quilt. Esc clears, Ctrl/Cmd+A
 // picks every space; with Move, the arrow keys shift by one space.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { CanvasOverlay, World } from '@/composables/viewport';
-import { cellOf, moveSpaces } from '@/editor/move';
+import { cellOf, moveBy, moveSpaces, snapStep, stepToward, type Space } from '@/editor/move';
+import { pathPolygon } from '@/model/geometry/path';
 import type { Generated, Slot } from '@/model/layout/slots';
 import type { Quilt } from '@/model/schema/quilt';
 import { useEditorStore } from '@/stores/editor';
@@ -35,8 +37,19 @@ export function useSpaceSelect(o: {
       ),
     );
   });
+  /** Straight Set moves by rows and columns (spanning blocks too); the rest by where spaces sit. */
+  const rows = computed(() => o.quilt()?.layout.style === 'straight-set');
   const blockSpaces = computed(() =>
-    o.generated().slots.filter((s) => s.kind === 'block' && cellOf(s.id)),
+    o.generated().slots.filter((s) => s.kind === 'block' && (!rows.value || cellOf(s.id))),
+  );
+  /** Every block space where a block may land, by where it sits (layouts other than Straight Set). */
+  const spaces = computed<Space[]>(() =>
+    (o.generated().unspanned ?? o.generated().slots)
+      .filter((s) => s.kind === 'block')
+      .map((s) => {
+        const [a, b, c, d] = s.transform;
+        return { id: s.id, m: middle(s), lin: [a, b, c, d], shape: s.shape };
+      }),
   );
   /** One space's step across and down, in quilt units (block plus sashing). */
   const step = computed<World>(() => {
@@ -58,7 +71,7 @@ export function useSpaceSelect(o: {
   const clear = () => set([]);
   /** A tap on a space: pick or unpick it. */
   function tap(id: string) {
-    if (!cellOf(id)) return clear();
+    if (!blockSpaces.value.some((s) => s.id === id)) return clear();
     const s = new Set(picked.value);
     if (s.has(id)) s.delete(id);
     else s.add(id);
@@ -74,7 +87,7 @@ export function useSpaceSelect(o: {
 
   type Drag =
     | { kind: 'box'; a: World; b: World; base: string[] }
-    | { kind: 'move'; a: World; by: [number, number] };
+    | { kind: 'move'; a: World; by: [number, number]; v: World; anchor: string };
   const drag = ref<Drag | null>(null);
   function boxPick(d: Extract<Drag, { kind: 'box' }>) {
     const [x0, x1] = [Math.min(d.a[0], d.b[0]), Math.max(d.a[0], d.b[0])];
@@ -92,9 +105,39 @@ export function useSpaceSelect(o: {
     o.change(r.quilt);
     set(r.ids);
   }
+  /** Any other layout: move by `v` in quilt units. */
+  function applyBy(v: World) {
+    const q = o.quilt();
+    if (!q || (!v[0] && !v[1]) || !editor.spaceSel.length) return;
+    const r = moveBy(q, editor.spaceSel, v, spaces.value);
+    o.change(r.quilt);
+    set(r.ids);
+  }
+  /** The picked block nearest `p`: the one a drag moves space by space. */
+  function anchorAt(p: World): string {
+    let best = editor.spaceSel[0]!,
+      d = Infinity;
+    for (const s of spaces.value) {
+      if (!picked.value.has(s.id)) continue;
+      const e = Math.hypot(s.m[0] - p[0], s.m[1] - p[1]);
+      if (e < d) [best, d] = [s.id, e];
+    }
+    return best;
+  }
 
-  /** The picked spaces' outlines, shifted by `by` (rows, columns). */
-  function outlines(ctx: CanvasRenderingContext2D, by: [number, number]) {
+  /** The picked spaces' outlines, shifted by `by` (rows, columns) or, other layouts, `v`. */
+  function outlines(ctx: CanvasRenderingContext2D, by: [number, number], v: World) {
+    if (!rows.value) {
+      for (const s of blockSpaces.value.filter((x) => picked.value.has(x.id))) {
+        const poly = pathPolygon(s.outline, [1, 1]);
+        ctx.beginPath();
+        poly.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](x + v[0], y + v[1]));
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      return;
+    }
     const [sx, sy] = step.value;
     for (const s of blockSpaces.value.filter((x) => picked.value.has(x.id))) {
       const [a, b, c, d, e, f] = s.transform;
@@ -122,11 +165,11 @@ export function useSpaceSelect(o: {
           ctx.fillRect(x, y, Math.abs(d.b[0] - d.a[0]), Math.abs(d.b[1] - d.a[1]));
           ctx.strokeRect(x, y, Math.abs(d.b[0] - d.a[0]), Math.abs(d.b[1] - d.a[1]));
           ctx.setLineDash([]);
-        } else if (d?.kind === 'move' && (d.by[0] || d.by[1])) {
+        } else if (d?.kind === 'move' && (d.by[0] || d.by[1] || d.v[0] || d.v[1])) {
           // Where the picked blocks would land.
           ctx.strokeStyle = '#1976d2';
           ctx.fillStyle = 'rgba(25,118,210,0.25)';
-          outlines(ctx, d.by);
+          outlines(ctx, d.by, d.v);
         }
       },
       claim: (p) => {
@@ -135,7 +178,7 @@ export function useSpaceSelect(o: {
           return true;
         }
         if (!editor.spaceSel.length) return false;
-        drag.value = { kind: 'move', a: p, by: [0, 0] };
+        drag.value = { kind: 'move', a: p, by: [0, 0], v: [0, 0], anchor: anchorAt(p) };
         return true;
       },
       drag: (p) => {
@@ -143,6 +186,11 @@ export function useSpaceSelect(o: {
         if (d?.kind === 'box') {
           drag.value = { ...d, b: p };
           boxPick(drag.value);
+        } else if (d?.kind === 'move' && !rows.value) {
+          drag.value = {
+            ...d,
+            v: snapStep(spaces.value, d.anchor, [p[0] - d.a[0], p[1] - d.a[1]]),
+          };
         } else if (d?.kind === 'move') {
           const [sx, sy] = step.value;
           drag.value = {
@@ -154,7 +202,10 @@ export function useSpaceSelect(o: {
       end: () => {
         const d = drag.value;
         drag.value = null;
-        if (d?.kind === 'move') apply(d.by);
+        if (d?.kind === 'move') {
+          if (rows.value) apply(d.by);
+          else applyBy(d.v);
+        }
       },
       cursor: () => (tool === 'move' && editor.spaceSel.length ? 'move' : 'crosshair'),
     };
@@ -182,11 +233,14 @@ export function useSpaceSelect(o: {
     const a = ARROWS[k];
     if (a && editor.tool === 'move' && editor.spaceSel.length) {
       e.preventDefault();
-      apply(a);
+      if (rows.value) return apply(a);
+      // The nearest space that way (screen: right is +x, down is +y).
+      const v = stepToward(spaces.value, editor.spaceSel[0]!, [a[1], a[0]]);
+      if (v) applyBy(v);
     }
   }
   onMounted(() => window.addEventListener('keydown', onKey));
   onBeforeUnmount(() => window.removeEventListener('keydown', onKey));
 
-  return { overlay, picked, tap, clear, grid };
+  return { overlay, picked, tap, clear, grid, spaces, rows };
 }
