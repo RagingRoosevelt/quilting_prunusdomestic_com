@@ -1,4 +1,5 @@
 // The demo quilts the shape prototypes cut (owner, 2026-12-18: demo quilts only).
+import { produce } from 'immer';
 import { parseProject } from '@/model/io';
 import type { RrqDoc } from '@/model/schema/project';
 import type { Quilt } from '@/model/schema/quilt';
@@ -20,8 +21,20 @@ export function demoQuilts(): Promise<DemoQuilt[]> {
       const r = await parseProject(await demoText(file));
       if (!r.ok) continue;
       for (const q of r.doc.project.quilts)
-        if (q.layout.style !== 'epp')
+        if (q.layout.style !== 'epp') {
           out.push({ key: `${file}:${q.id}`, label: q.notecard.name, doc: r.doc, quilt: q });
+          // The same layout before any blocks are set, as when a quilt is first laid out.
+          const blank = produce(q, (d) => {
+            d.layers[0].slots = {};
+            delete d.data;
+          });
+          out.push({
+            key: `${file}:${q.id}:blank`,
+            label: `${q.notecard.name} (no blocks yet)`,
+            doc: r.doc,
+            quilt: blank,
+          });
+        }
     }
     return out;
   })());
