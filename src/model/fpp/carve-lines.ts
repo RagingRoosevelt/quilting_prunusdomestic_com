@@ -57,13 +57,31 @@ export function carveOnly(g: Graph, carve: Set<string>): Graph {
   return { ...g, nodes, lines };
 }
 
-/** A carve-only drawing edited, put back with the detail lines `full` had (those still attached). */
-export function mergeCarve(full: Graph, edited: Graph, carve: Set<string>): Graph {
+/**
+ * A carve-only drawing edited, put back with the detail lines `full` had (those still attached).
+ * Hidden detail nodes sitting on a carve line ride with it, as nodes on a line do.
+ */
+export function mergeCarve(full: Graph, edited: Graph, carve: Set<string>, tol = 1e-6): Graph {
   const nodes = new Map(full.nodes);
   // Nodes the edit removed go (a detail line on one goes with it); moved and new ones come in.
   const shown = carveOnly(full, carve).nodes;
   for (const id of shown.keys()) if (!edited.nodes.has(id)) nodes.delete(id);
   for (const [id, p] of edited.nodes) nodes.set(id, p);
+  const after = new Map(edited.lines.map((l) => [l.id, l]));
+  for (const [id, p] of full.nodes) {
+    if (shown.has(id)) continue;
+    for (const l of full.lines) {
+      const now = carve.has(l.id) && after.get(l.id);
+      if (!now) continue;
+      const [a, b] = segOf(full, l);
+      if (off(p, a, b) > tol) continue;
+      const L2 = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2;
+      const t = L2 ? ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / L2 : 0;
+      const [a2, b2] = [edited.nodes.get(now.a)!, edited.nodes.get(now.b)!];
+      nodes.set(id, [a2[0] + t * (b2[0] - a2[0]), a2[1] + t * (b2[1] - a2[1])]);
+      break;
+    }
+  }
   const detail: GLine[] = full.lines.filter(
     (l) => !carve.has(l.id) && nodes.has(l.a) && nodes.has(l.b),
   );

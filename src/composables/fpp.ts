@@ -104,7 +104,7 @@ export function useFpp(o: {
   function commit(g: Graph, carve?: string[]) {
     const full = fullGraph();
     const c = inCarve();
-    const next = c ? mergeCarve(full, g, carveSet(full, carveIds.value)) : g;
+    const next = c ? mergeCarve(full, g, carveSet(full, carveIds.value), tol()) : g;
     o.apply(toDrawing(next, size.value), carve ?? nextCarve(full, carveIds.value, next, c, tol()));
   }
   /** The drawing as it is (read-only view). */

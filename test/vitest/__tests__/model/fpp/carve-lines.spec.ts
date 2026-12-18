@@ -73,6 +73,14 @@ describe('carve lines', () => {
     expect(back.nodes.get('b')).toEqual([10, 6]);
     expect(back.nodes.get('p')).toEqual([5, 0]);
   });
+  it('moves a hidden detail node on a carve line with the line (FPP block 24 (3))', () => {
+    const full = base(); // q (5, 5) sits on c, used only by detail line d
+    const view = carveOnly(full, new Set(['c']));
+    view.nodes.set('b', [10, 7]); // c tilts: its middle goes from y 5 to y 6
+    const back = mergeCarve(full, view, new Set(['c']));
+    expect(back.nodes.get('q')![0]).toBeCloseTo(5);
+    expect(back.nodes.get('q')![1]).toBeCloseTo(6);
+  });
   it('groups patches by the areas carve lines enclose', () => {
     const sq = (x: number, y: number, w: number, h: number): Pt[] => [
       [x, y],
