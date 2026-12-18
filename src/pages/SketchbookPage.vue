@@ -126,9 +126,11 @@
             <q-menu>
               <q-list dense style="min-width: 180px">
                 <q-item v-close-popup clickable @click="openQuilt(q.id)"
+                  ><q-item-section avatar class="menu-icon"><q-icon name="edit" /></q-item-section
                   ><q-item-section>Open</q-item-section></q-item
                 >
                 <q-item v-close-popup clickable @click="saveQuiltImage(project.doc!, q)"
+                  ><q-item-section avatar class="menu-icon"><q-icon name="image" /></q-item-section
                   ><q-item-section>Save image</q-item-section></q-item
                 >
                 <q-item
@@ -136,25 +138,37 @@
                   v-close-popup
                   clickable
                   @click="saveQuiltOverlayImage(project.doc!, q)"
+                  ><q-item-section avatar class="menu-icon"
+                    ><q-icon name="checkroom" /></q-item-section
                   ><q-item-section>Save image w/ overlay</q-item-section></q-item
                 >
                 <q-item v-close-popup clickable @click="printQuilt(q.id)"
+                  ><q-item-section avatar class="menu-icon"><q-icon name="print" /></q-item-section
                   ><q-item-section>Print</q-item-section></q-item
                 >
                 <template v-if="!project.readOnly">
                   <q-item v-close-popup clickable @click="duplicate(q.id)"
+                    ><q-item-section avatar class="menu-icon"
+                      ><q-icon name="content_copy" /></q-item-section
                     ><q-item-section>Create copy</q-item-section></q-item
                   >
                   <q-item v-close-popup clickable @click="project.exportQuilt(q.id)"
+                    ><q-item-section avatar class="menu-icon"
+                      ><q-icon name="file_download" /></q-item-section
                     ><q-item-section>Export quilt…</q-item-section></q-item
                   >
                   <q-item v-close-popup clickable @click="startSwapColorway(q)"
+                    ><q-item-section avatar class="menu-icon"
+                      ><q-icon name="palette" /></q-item-section
                     ><q-item-section>New colorway from palette…</q-item-section></q-item
                   >
                   <q-item v-close-popup clickable @click="quiltDetails(q.id)"
+                    ><q-item-section avatar class="menu-icon"><q-icon name="info" /></q-item-section
                     ><q-item-section>Details</q-item-section></q-item
                   >
                   <q-item v-close-popup clickable @click="deleteQuilt(q.id)"
+                    ><q-item-section avatar class="menu-icon"
+                      ><q-icon name="delete" color="negative" /></q-item-section
                     ><q-item-section class="text-negative">Delete</q-item-section></q-item
                   >
                 </template>
