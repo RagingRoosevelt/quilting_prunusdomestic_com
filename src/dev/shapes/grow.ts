@@ -20,11 +20,20 @@ export const canGrow = (q: Quilt) =>
 export function grow(q: Quilt, width: number, height: number): { quilt: Quilt; middle: Pt } {
   const g0 = generateFor(q);
   const [x0, y0, x1, y1] = g0.center;
-  const [w0, h0] = [x1 - x0, y1 - y0];
   if (!canGrow(q)) return { quilt: q, middle: [(x0 + x1) / 2, (y0 + y1) / 2] };
   const L = q.layout as { cols: number; rows: number };
-  const cols = Math.max(L.cols, Math.ceil((L.cols * width) / w0));
-  const rows = Math.max(L.rows, Math.ceil((L.rows * height) / h0));
+  const cols = Math.max(L.cols, Math.ceil((L.cols * width) / (x1 - x0)));
+  const rows = Math.max(L.rows, Math.ceil((L.rows * height) / (y1 - y0)));
+  const out = growTo(q, cols, rows);
+  const c = generateFor(out).center;
+  return { quilt: out, middle: [(c[0] + c[2]) / 2, (c[1] + c[3]) / 2] };
+}
+
+/** The quilt with `cols` × `rows` spaces, new ones repeating the design. */
+export function growTo(q: Quilt, cols: number, rows: number): Quilt {
+  const g0 = generateFor(q);
+  const [x0, y0, x1, y1] = g0.center;
+  const [w0, h0] = [x1 - x0, y1 - y0];
   const old = g0.slots.filter((s) => q.layers[0].slots[s.id]);
   const out = produce(q, (d) => {
     Object.assign(d.layout, { cols, rows });
@@ -44,6 +53,5 @@ export function grow(q: Quilt, width: number, height: number): { quilt: Quilt; m
       if (best) d.layers[0].slots[s.id] = { ...q.layers[0].slots[best.id]! };
     }
   });
-  const c = generateFor(out).center;
-  return { quilt: out, middle: [(c[0] + c[2]) / 2, (c[1] + c[3]) / 2] };
+  return out;
 }

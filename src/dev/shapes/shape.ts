@@ -356,3 +356,80 @@ export function snapShape(s: QuiltShape, list: readonly SpaceCut[]): QuiltShape 
     center: snapTo(s.center, grid, Infinity),
   };
 }
+
+// --- Borders for straight-edged shapes (owner, 2026-12-18) ---
+
+export interface ShapeBorder {
+  /** Finished width, quilt units. */
+  width: number;
+  color: string;
+}
+
+/** Whether the outline is all straight sides (borders follow those only). */
+export const isStraight = (path: readonly PathCommand[]) =>
+  path.every((c) => c[0] === 'M' || c[0] === 'L' || c[0] === 'Z');
+
+/** A straight outline's corners (no repeated closing point). */
+export function cornersOf(path: readonly PathCommand[]): Pt[] {
+  const pts: Pt[] = [];
+  for (const c of path) if (c[0] === 'M' || c[0] === 'L') pts.push([c[1], c[2]]);
+  const [f, l] = [pts[0], pts[pts.length - 1]];
+  if (f && l && pts.length > 1 && Math.hypot(f[0] - l[0], f[1] - l[1]) < 1e-9) pts.pop();
+  return pts;
+}
+
+/**
+ * The polygon moved in by `d` on every side, corners mitred; null when a side would turn
+ * inside out (the border is wider than the shape allows).
+ */
+export function inset(poly: readonly Pt[], d: number): Pt[] | null {
+  const n = poly.length;
+  let a = 0;
+  for (let i = 0; i < n; i++) {
+    const [p, q] = [poly[i]!, poly[(i + 1) % n]!];
+    a += p[0] * q[1] - q[0] * p[1];
+  }
+  const s = Math.sign(a);
+  // Each side moved in: a point on it and its direction.
+  const sides = poly.map((p, i) => {
+    const q = poly[(i + 1) % n]!;
+    const [dx, dy] = [q[0] - p[0], q[1] - p[1]];
+    const l = Math.hypot(dx, dy) || 1;
+    const m: Pt = [(s * -dy) / l, (s * dx) / l];
+    return { p: [p[0] + m[0] * d, p[1] + m[1] * d] as Pt, v: [dx, dy] as Pt };
+  });
+  const out: Pt[] = [];
+  for (let i = 0; i < n; i++) {
+    const A = sides[(i - 1 + n) % n]!;
+    const B = sides[i]!;
+    const den = A.v[0] * B.v[1] - A.v[1] * B.v[0];
+    if (Math.abs(den) < 1e-12) {
+      out.push(B.p);
+      continue;
+    }
+    const t = ((B.p[0] - A.p[0]) * B.v[1] - (B.p[1] - A.p[1]) * B.v[0]) / den;
+    out.push([A.p[0] + A.v[0] * t, A.p[1] + A.v[1] * t]);
+  }
+  // A side that now runs backwards: too wide.
+  for (let i = 0; i < n; i++) {
+    const [p, q] = [out[i]!, out[(i + 1) % n]!];
+    const v = sides[i]!.v;
+    if ((q[0] - p[0]) * v[0] + (q[1] - p[1]) * v[1] <= 0) return null;
+  }
+  return out;
+}
+
+/** Each border's outer and inner edge, outside in; null once one doesn't fit. */
+export function borderRings(outer: readonly Pt[], borders: readonly ShapeBorder[]) {
+  const rings: { outer: Pt[]; inner: Pt[]; border: ShapeBorder }[] = [];
+  let at = outer.slice();
+  let d = 0;
+  for (const b of borders) {
+    d += b.width;
+    const inner = inset(outer, d);
+    if (!inner) return null;
+    rings.push({ outer: at, inner, border: b });
+    at = inner;
+  }
+  return rings;
+}

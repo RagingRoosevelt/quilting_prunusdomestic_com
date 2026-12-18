@@ -38,9 +38,9 @@
           @click="pick(c)"
         >
           <ShapeStage
-            :shape="c.shape"
+            :shape="c.at.shape"
             :doc="demo.doc"
-            :quilt="demo.quilt"
+            :quilt="c.at.quilt"
             :customs="customs"
             mode="view"
             mini
@@ -54,29 +54,7 @@
     <q-step :name="2" title="Size and turn" icon="straighten" :done="step > 2">
       <div class="row no-wrap" style="gap: 16px">
         <div class="column" style="gap: 10px; width: 320px; flex: none">
-          <div class="text-caption">Sizes by use</div>
-          <div class="row wrap" style="gap: 6px">
-            <q-chip
-              v-for="p in presets"
-              :key="p.label"
-              clickable
-              :outline="r(shape.size) !== p.size"
-              color="primary"
-              :text-color="r(shape.size) === p.size ? 'white' : 'primary'"
-              @click="shape = { ...shape, size: p.size }"
-            >
-              {{ p.label }} · {{ p.size }}{{ demo.doc.units === 'in' ? '″' : ' cm' }}
-            </q-chip>
-          </div>
-          <div class="text-caption">Size across {{ r(shape.size) }} {{ demo.doc.units }}</div>
-          <q-slider
-            :model-value="shape.size"
-            :min="6"
-            :max="maxSize"
-            :step="0.5"
-            dense
-            @update:model-value="(v) => (shape = { ...shape, size: v ?? shape.size })"
-          />
+          <SizesPanel v-model:block="block" v-model:size="size" :units="demo.doc.units" />
           <div class="text-caption">Turn {{ r(shape.turn) }}°</div>
           <q-slider
             :model-value="shape.turn"
@@ -94,9 +72,9 @@
         </div>
         <div class="col">
           <ShapeStage
-            v-model:shape="shape"
+            :shape="at.shape"
             :doc="demo.doc"
-            :quilt="demo.quilt"
+            :quilt="at.quilt"
             :customs="customs"
             mode="view"
             height="460px"
@@ -107,18 +85,19 @@
       </div>
     </q-step>
 
-    <q-step :name="3" title="Place and edges" icon="open_with">
+    <q-step :name="3" title="Place and edges" icon="open_with" :done="step > 3">
       <div class="about q-mb-sm">
-        Drag the shape to place it. Below, the same place with each way of finishing the edge: pick
-        one.
+        Drag the quilt under the shape: its middle snaps to block corners and middles (Alt:
+        anywhere), and the layout grows wherever the shape reaches past it. Below, the same place
+        with each way of finishing the edge: pick one.
       </div>
       <ShapeStage
-        v-model:shape="shape"
+        v-model:shape="placedShape"
         :doc="demo.doc"
-        :quilt="demo.quilt"
+        :quilt="at.quilt"
         :customs="customs"
         :edge="edge"
-        mode="shape"
+        mode="layout"
         height="420px"
         @stats="stats = $event"
       />
@@ -134,9 +113,9 @@
           @click="edge = e.value"
         >
           <ShapeStage
-            :shape="shape"
+            :shape="at.shape"
             :doc="demo.doc"
-            :quilt="demo.quilt"
+            :quilt="at.quilt"
             :customs="customs"
             :edge="e.value"
             mode="view"
@@ -151,10 +130,37 @@
       </div>
     </q-step>
 
+    <q-step :name="4" title="Borders" icon="crop_square">
+      <div class="row no-wrap" style="gap: 16px">
+        <div style="width: 320px; flex: none">
+          <BorderPanel
+            v-model="borders"
+            :straight="straight"
+            :wide="stats?.borders === 'wide'"
+            :units="demo.doc.units"
+          />
+        </div>
+        <div class="col">
+          <ShapeStage
+            :shape="at.shape"
+            :doc="demo.doc"
+            :quilt="at.quilt"
+            :customs="customs"
+            :edge="edge"
+            :borders="borders"
+            mode="view"
+            height="460px"
+            @stats="stats = $event"
+          />
+          <StatsLine v-if="stats" :stats="stats" :units="demo.doc.units" />
+        </div>
+      </div>
+    </q-step>
+
     <template #navigation>
       <q-stepper-navigation class="row" style="gap: 8px">
         <q-btn v-if="step > 1" flat no-caps label="Back" @click="step--" />
-        <q-btn v-if="step < 3" color="primary" unelevated no-caps label="Next" @click="step++" />
+        <q-btn v-if="step < 4" color="primary" unelevated no-caps label="Next" @click="step++" />
         <q-btn v-else color="primary" unelevated no-caps label="Done" @click="step = 1" />
       </q-stepper-navigation>
     </template>
@@ -162,18 +168,26 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import type { DemoQuilt } from '@/dev/shapes/demos';
 import { generateFor } from '@/model/layout/slots';
 import {
   POLYGON_NAMES,
+  isStraight,
+  outline,
   regularCorners,
   startShape,
   type CustomShape,
   type QuiltShape,
+  type ShapeBorder,
   type ShapeKind,
 } from '@/dev/shapes/shape';
 import ShapeStage, { type Edge, type StageStats } from './ShapeStage.vue';
+import BorderPanel from './BorderPanel.vue';
+import SizesPanel from './SizesPanel.vue';
+import { usePlacement } from './usePlacement';
+import { middleOf, placed } from '@/dev/shapes/placed';
+import type { Quilt } from '@/model/schema/quilt';
 import CornerTable from './CornerTable.vue';
 import StatsLine from './StatsLine.vue';
 
@@ -182,6 +196,19 @@ const step = ref(1);
 const g = generateFor(props.demo.quilt);
 const start = startShape(g.bounds);
 const shape = ref<QuiltShape>(start);
+const { block, base, at } = usePlacement(props.demo, shape, () => props.customs);
+shape.value = { ...start, center: middleOf(base.value) };
+const size = computed({
+  get: () => shape.value.size,
+  set: (v: number) => (shape.value = { ...shape.value, size: v }),
+});
+// The stage edits the placed shape; its middle may be moved by whole copies of the quilt.
+const placedShape = computed({
+  get: () => at.value.shape,
+  set: (s: QuiltShape) => (shape.value = s),
+});
+const borders = ref<ShapeBorder[]>([]);
+const straight = computed(() => isStraight(outline(shape.value, props.customs)));
 const sides = ref(6);
 const edge = ref<Edge>('trim');
 const stats = ref<StageStats>();
@@ -190,18 +217,6 @@ const sideOptions = Array.from({ length: 10 }, (_, i) => ({
   value: i + 3,
   label: `${i + 3} · ${POLYGON_NAMES[i + 3]}`,
 }));
-const maxSize = computed(() => {
-  const [x0, y0, x1, y1] = g.bounds;
-  return Math.ceil(Math.hypot(x1 - x0, y1 - y0));
-});
-const cm = props.demo.doc.units === 'cm';
-const presets = [
-  { label: 'Mug rug', size: cm ? 20 : 8 },
-  { label: 'Table topper', size: cm ? 90 : 36 },
-  { label: 'Baby', size: cm ? 100 : 40 },
-  { label: 'Throw', size: cm ? 150 : 60 },
-  { label: 'Round tablecloth', size: cm ? 180 : 70 },
-];
 const EDGES: { value: Edge; label: string; about: string }[] = [
   {
     value: 'trim',
@@ -213,24 +228,33 @@ const EDGES: { value: Edge; label: string; about: string }[] = [
     label: 'Whole blocks',
     about: 'Blocks mostly inside kept whole; a stepped edge.',
   },
-  {
-    value: 'snap',
-    label: 'On block lines',
-    about: 'Sized in whole blocks, placed on block corners.',
-  },
 ];
 
 interface Card {
   key: string;
   label: string;
   shape: QuiltShape;
+  at: { quilt: Quilt; shape: QuiltShape };
 }
+let galleryCache = new Map<string, Quilt>();
+watch(base, () => (galleryCache = new Map()));
 const cards = computed<Card[]>(() => {
-  const k = (kind: ShapeKind, label: string, extra: Partial<QuiltShape> = {}): Card => ({
-    key: kind + (extra.custom ?? ''),
-    label,
-    shape: { ...start, kind, sides: sides.value, ...extra },
-  });
+  const k = (kind: ShapeKind, label: string, extra: Partial<QuiltShape> = {}): Card => {
+    const s: QuiltShape = {
+      ...shape.value,
+      center: middleOf(base.value),
+      turn: 0,
+      kind,
+      sides: sides.value,
+      ...extra,
+    };
+    return {
+      key: kind + (extra.custom ?? ''),
+      label,
+      shape: s,
+      at: placed(base.value, s, props.customs, galleryCache),
+    };
+  };
   return [
     k('circle', 'Circle'),
     k('diamond45', '45° diamond'),
@@ -257,7 +281,7 @@ function pick(c: Card) {
 }
 .edges {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 12px;
 }
 .card.on {

@@ -75,3 +75,34 @@ describe('quilt shapes', () => {
     expect(n.path[0]).toEqual(['M', -0.5, -0.25]);
   });
 });
+
+describe('shape borders (prototype)', () => {
+  it('moves a square in by the border width, either winding, and refuses one too wide', async () => {
+    const { inset, borderRings } = await import('@/dev/shapes/shape');
+    const sq: [number, number][] = [
+      [0, 0],
+      [10, 0],
+      [10, 10],
+      [0, 10],
+    ];
+    expect(inset(sq, 2)).toEqual([
+      [2, 2],
+      [8, 2],
+      [8, 8],
+      [2, 8],
+    ]);
+    const back = inset(sq.slice().reverse(), 2)!;
+    expect(back.map(([x, y]) => [Math.round(x), Math.round(y)])).toEqual([
+      [2, 8],
+      [8, 8],
+      [8, 2],
+      [2, 2],
+    ]);
+    expect(inset(sq, 6)).toBeNull();
+    const rings = borderRings(sq, [
+      { width: 1, color: '#000' },
+      { width: 2, color: '#fff' },
+    ])!;
+    expect(rings[1]!.inner[0]).toEqual([3, 3]);
+  });
+});

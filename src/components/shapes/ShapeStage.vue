@@ -32,9 +32,12 @@ import { drawQuilt, type View } from '@/render/draw';
 import { toPath2D } from '@/render/paths';
 import {
   blockStep,
+  borderRings,
+  cornersOf,
   counts,
   cuts,
   gridPoints,
+  isStraight,
   measure,
   outline,
   polygonOf,
@@ -45,6 +48,7 @@ import {
   unitCorners,
   type CustomShape,
   type QuiltShape,
+  type ShapeBorder,
 } from '@/dev/shapes/shape';
 
 export type Edge = 'trim' | 'whole' | 'snap';
@@ -56,6 +60,8 @@ export interface StageStats {
   height: number;
   around: number;
   area: number;
+  /** Borders: none asked for or they fit ('ok'), the outline has curves, or too wide. */
+  borders: 'ok' | 'curved' | 'wide';
 }
 
 const props = withDefaults(
@@ -76,6 +82,8 @@ const props = withDefaults(
     height?: string;
     /** Draw small: no handles, no ghost labels. */
     mini?: boolean;
+    /** Borders inside a straight-edged outline, outside in. */
+    borders?: ShapeBorder[];
   }>(),
   {
     customs: () => [],
@@ -86,6 +94,7 @@ const props = withDefaults(
     drawing: false,
     height: '560px',
     mini: false,
+    borders: () => [],
   },
 );
 const emit = defineEmits<{
@@ -109,7 +118,20 @@ const effective = computed(() =>
   props.edge === 'snap' ? snapShape(props.shape, spaces.value) : props.shape,
 );
 const path = computed(() => outline(effective.value, props.customs));
-const poly = computed(() => polygonOf(path.value));
+const outerPoly = computed(() => polygonOf(path.value));
+// Borders run inside a straight outline; the blocks fill what's left.
+const rings = computed(() =>
+  props.borders.length && isStraight(path.value)
+    ? borderRings(cornersOf(path.value), props.borders)
+    : null,
+);
+const poly = computed(() => rings.value?.[rings.value.length - 1]?.inner ?? outerPoly.value);
+const polyPath = (pts: readonly Pt[]) => {
+  const p = new Path2D();
+  pts.forEach((q, i) => (i ? p.lineTo(...q) : p.moveTo(...q)));
+  p.closePath();
+  return p;
+};
 const list = computed(() => cuts(g.value.slots, poly.value));
 const grid = computed(() => gridPoints(list.value));
 const step = computed(() => blockStep(list.value));
@@ -124,6 +146,13 @@ watch(
       height: m.height,
       around: m.around,
       area: m.area,
+      borders: !props.borders.length
+        ? 'ok'
+        : !isStraight(path.value)
+          ? 'curved'
+          : rings.value
+            ? 'ok'
+            : 'wide',
     });
   },
   { immediate: true },
@@ -131,7 +160,8 @@ watch(
 
 /** The region shown: the shape, or the blocks kept whole. */
 const clip = computed(() => {
-  if (props.edge !== 'whole') return toPath2D(path.value, [1, 1]);
+  if (props.edge !== 'whole')
+    return rings.value?.length ? polyPath(poly.value) : toPath2D(path.value, [1, 1]);
   const p = new Path2D();
   for (const c of list.value)
     if (c.share >= props.keep) p.addPath(toPath2D(c.slot.outline, [1, 1]));
@@ -220,6 +250,25 @@ function paint() {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.drawImage(off, 0, 0);
   ctx.restore();
+  // Borders: each a mitred band, seams drawn.
+  if (rings.value?.length) {
+    ctx.setTransform(r * v.scale, 0, 0, r * v.scale, r * v.tx, r * v.ty);
+    for (const ring of rings.value) {
+      const band = polyPath(ring.outer);
+      band.addPath(polyPath(ring.inner));
+      ctx.fillStyle = ring.border.color;
+      ctx.fill(band, 'evenodd');
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+      ctx.lineWidth = 1 / v.scale;
+      ctx.beginPath();
+      ring.outer.forEach((p, i) => {
+        ctx.moveTo(...p);
+        ctx.lineTo(...ring.inner[i]!);
+      });
+      ctx.stroke();
+      ctx.stroke(polyPath(ring.inner));
+    }
+  }
   // The outline.
   ctx.setTransform(r * v.scale, 0, 0, r * v.scale, r * v.tx, r * v.ty);
   ctx.lineWidth = (props.mini ? 1.5 : 2.5) / v.scale;
@@ -420,12 +469,13 @@ function move(e: PointerEvent) {
     };
   } else if (drag.kind === 'slide') {
     // The layout follows the pointer: the shape's place on it moves the other way.
-    set({
-      center: [
-        drag.center[0] - (p[0] - drag.from[0]) / k,
-        drag.center[1] - (p[1] - drag.from[1]) / k,
-      ],
-    });
+    let c: Pt = [
+      drag.center[0] - (p[0] - drag.from[0]) / k,
+      drag.center[1] - (p[1] - drag.from[1]) / k,
+    ];
+    // The shape's middle lands on a block corner or middle (Alt: anywhere).
+    if (snapOn() && !e.altKey) c = snapTo(c, grid.value, Infinity);
+    set({ center: c });
   } else if (drag.kind === 'move') {
     let c: Pt = [
       drag.center[0] + (p[0] - drag.from[0]) / k,
@@ -504,7 +554,8 @@ watch(
   (q) => {
     if (quiltRef.value !== q) {
       quiltRef.value = q;
-      fit();
+      // A layout growing under the shape keeps the view.
+      if (props.mode !== 'layout') fit();
     }
     schedule();
   },
@@ -515,6 +566,7 @@ watch(
     () => props.edge,
     () => props.keep,
     () => props.mode,
+    () => props.borders,
     view,
     () => $q.dark.isActive,
   ],
