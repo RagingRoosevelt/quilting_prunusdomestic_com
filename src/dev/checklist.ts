@@ -91,6 +91,19 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
+    id: 'TC-463',
+    group: G.fpp056,
+    text: 'Given a print preview with a multi-page page map, when it scrolls into view, then a Rotate button shows on the toolbar and taps turn templates 15°.',
+    steps: [
+      'Print FPP block 24 (3); scroll to the page map, then away and back.',
+      'Press Rotate; tap S twice, then Shift-tap it.',
+      'Turn Rotate off and drag S; Undo; reload the project.',
+    ],
+    expect:
+      'Rotate shows only while the map is on screen; S turns 15° a tap about its middle (back with Shift), the others stay; its printed sheets match; the turn is kept with the block and undone in one step.',
+    last: 'Owner, 2026-12-18: "a rotation tool to the toolbar. visible when the multi-page layout tool is in view… rotation in 15deg increment."',
+  },
+  {
     id: 'TC-462',
     group: G.fpp056,
     text: 'Given a quilt with a pieced block and an FPP block with sections bigger than a page, when you print it, then each block’s templates follow its page, the FPP block page names sections, and big sections share sheets.',

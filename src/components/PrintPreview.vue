@@ -300,7 +300,10 @@
                     : 'trimmed and butted'
                 }}).
                 <b v-if="s.tool && s.clash" class="text-orange-9">Templates overlap. </b>
-                <template v-if="s.tool"
+                <template v-if="s.tool && editor.posterTool === 'rotate'"
+                  >Rotate: tap a template to turn it 15° (Shift: back).
+                </template>
+                <template v-else-if="s.tool"
                   >Drag a template to move it on the sheets; the arrows nudge
                   {{ picked(s).piece.letter }}.</template
                 >
@@ -1699,16 +1702,51 @@ const edgesOf = (poly: Pt[]) => poly.map((a, i): [Pt, Pt] => [a, poly[(i + 1) % 
 /** A multi-page template of a group, at its place on the group's page grid. */
 interface GroupItem {
   piece: PlacedPiece & { w: number; h: number };
+  /** As made, before its turn. */
+  base: PlacedPiece & { w: number; h: number };
+  turn: number;
   /** Names it among the printout's templates, for its saved place. */
   key: string;
   at: [number, number];
+}
+/** A template turned `deg` clockwise, moved back to start at 0, 0. */
+function turnPiece<T extends PlacedPiece & { w: number; h: number }>(it: T, deg: number): T {
+  if (!deg) return it;
+  const r = (deg * Math.PI) / 180,
+    c = Math.cos(r),
+    s = Math.sin(r);
+  const rot = ([x, y]: Pt): Pt => [x * c - y * s, x * s + y * c];
+  const cut = it.cut.map(rot);
+  const [x0, y0, x1, y1] = bounds(cut);
+  const t = (p: Pt): Pt => {
+    const q = rot(p);
+    return [q[0] - x0, q[1] - y0];
+  };
+  return {
+    ...it,
+    cut: cut.map(([x, y]): Pt => [x - x0, y - y0]),
+    sew: it.sew.map(t),
+    center: t(it.center),
+    grain: rot(it.grain),
+    marks: it.marks.map((m) => ({ p: t(m.p), n: rot(m.n) })),
+    ...(it.inner ? { inner: it.inner.map(([a, b]) => [t(a), t(b)] as [Pt, Pt]) } : {}),
+    ...(it.parts
+      ? { parts: it.parts.map((x) => ({ ...x, p: t(x.p), deg: x.deg + deg, poly: x.poly.map(t) })) }
+      : {}),
+    w: x1 - x0,
+    h: y1 - y0,
+  };
 }
 /**
  * The sheets of a group's templates bigger than a page (one block's, the quilt's pieces…): one
  * page grid for all, smaller ones on the sheets bigger ones use when they fit (owner, 2026-12-18).
  */
 function posterGroup(
-  list: { it: PlacedPiece & { w: number; h: number }; key: string }[],
+  list: {
+    it: PlacedPiece & { w: number; h: number };
+    base: PlacedPiece & { w: number; h: number };
+    key: string;
+  }[],
   heading: string,
 ): Sheet[] {
   const [aw, ah] = area.value;
@@ -1731,8 +1769,10 @@ function posterGroup(
   );
   const g = groupGrid(gp, at, page, aids.join, aids.overlap);
   const clash = overlaps(gp, at);
-  const pieces: GroupItem[] = list.map(({ it, key }) => ({
+  const pieces: GroupItem[] = list.map(({ it, base, key }) => ({
     piece: it,
+    base,
+    turn: poster.turnOf(key),
     key,
     at: at.get(key) ?? [0, 0],
   }));
@@ -1882,14 +1922,39 @@ function mapDown(e: PointerEvent, s: Sheet & { kind: 'posterMap' }) {
   const box = mapBox(s);
   const k = r.width / box[2];
   const p: Pt = [box[0] + (e.clientX - r.left) / k, box[1] + (e.clientY - r.top) / k];
-  // The smallest template whose box holds the pointer.
-  const hit = s.pieces
+  // The template under the pointer (its outline), else the smallest whose box holds it.
+  const inside = (poly: Pt[], [x, y]: Pt) => {
+    let c = false;
+    for (let a = 0, b = poly.length - 1; a < poly.length; b = a++) {
+      const [xa, ya] = poly[a]!,
+        [xb, yb] = poly[b]!;
+      if (ya > y !== yb > y && x < ((xb - xa) * (y - ya)) / (yb - ya) + xa) c = !c;
+    }
+    return c;
+  };
+  const inBox = s.pieces
     .filter(
       ({ piece: it, at }) =>
         p[0] >= at[0] && p[0] <= at[0] + it.w && p[1] >= at[1] && p[1] <= at[1] + it.h,
     )
-    .sort((a, b) => a.piece.w * a.piece.h - b.piece.w * b.piece.h)[0];
+    .sort((a, b) => a.piece.w * a.piece.h - b.piece.w * b.piece.h);
+  const hit = inBox.find((x) => inside(x.piece.cut, [p[0] - x.at[0], p[1] - x.at[1]])) ?? inBox[0];
   if (!hit) return;
+  // Rotate (the rail's tool): 15° a tap about its middle (Shift: back), the others where they are.
+  if (editor.posterTool === 'rotate') {
+    const deg = (((hit.turn + (e.shiftKey ? -15 : 15)) % 360) + 360) % 360;
+    const turned = turnPiece(hit.base, deg);
+    const at: [number, number] = [
+      Math.max(0, hit.at[0] + hit.piece.w / 2 - turned.w / 2),
+      Math.max(0, hit.at[1] + hit.piece.h / 2 - turned.h / 2),
+    ];
+    mapPick.value = hit.key;
+    poster.setOffsets(
+      s.pieces.map((x) => [x.key, x.key === hit.key ? at : x.at] as const),
+      { key: hit.key, deg },
+    );
+    return;
+  }
   // The others stay where they are while one moves (owner, 2026-12-18).
   for (const x of s.pieces) if (x.key !== hit.key) poster.drag(x.key, x.at);
   svg.setPointerCapture(e.pointerId);
@@ -2945,9 +3010,9 @@ function templateSheets(src: {
     out.push(
       ...posterGroup(
         oversize.map((i) => {
-          const it = all[i]!;
-          const key = it.sectionId ? `${prefix ? `${prefix}|` : ''}${it.sectionId}` : it.key;
-          return { it, key };
+          const base = all[i]!;
+          const key = base.sectionId ? `${prefix ? `${prefix}|` : ''}${base.sectionId}` : base.key;
+          return { it: turnPiece(base, poster.turnOf(key)), base, key };
         }),
         src.heading,
       ),
@@ -3232,6 +3297,35 @@ const width = ref(0);
 const observer = new ResizeObserver(([e]) => (width.value = e?.contentRect.width ?? 0));
 onMounted(() => root.value && observer.observe(root.value));
 onBeforeUnmount(() => observer.disconnect());
+// The rail's Rotate tool shows while a page map is on screen (preview only).
+const mapsShown = new Set<Element>();
+const mapSeen = props.printOnly
+  ? null
+  : new IntersectionObserver((es) => {
+      for (const e of es) {
+        if (e.isIntersecting) mapsShown.add(e.target);
+        else mapsShown.delete(e.target);
+      }
+      editor.posterInView = mapsShown.size > 0;
+    });
+watch(
+  () => sheets.value.filter(isTool).length,
+  async () => {
+    if (!mapSeen) return;
+    await nextTick();
+    mapSeen.disconnect();
+    mapsShown.clear();
+    editor.posterInView = false;
+    for (const el of root.value?.querySelectorAll('section.sheet.tool') ?? []) mapSeen.observe(el);
+  },
+  { immediate: true, flush: 'post' },
+);
+onBeforeUnmount(() => {
+  if (!mapSeen) return;
+  mapSeen.disconnect();
+  editor.posterInView = false;
+  editor.posterTool = 'move';
+});
 const fit = computed(() =>
   width.value ? Math.min(1, (width.value - 32) / ((paperMm.value[0]! * 96) / 25.4)) : 1,
 );

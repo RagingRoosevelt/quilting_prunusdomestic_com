@@ -164,6 +164,7 @@ function withV15(doc0: RrqDoc, reference: FppReference): RrqDoc {
       labels: true,
       scale: true,
       offsets: { sa: [1.25, 0.5], 'B|fabric:x.y': [0.25, 0] },
+      turns: { sa: 45 },
     },
     foundation: {
       sections: [
@@ -448,7 +449,8 @@ it('the projects carry what rrq v13, v14 and v15 added', async () => {
         b.poster?.join === 'trim' &&
         b.poster.marks.length === 2 &&
         b.poster.offsets?.sa?.[0] === 1.25 &&
-        b.poster.offsets['B|fabric:x.y']?.[0] === 0.25,
+        b.poster.offsets['B|fabric:x.y']?.[0] === 0.25 &&
+        b.poster.turns?.sa === 45,
     ),
   ).toBe(true);
   const quilts = docs.flatMap((d) => d.project.quilts);

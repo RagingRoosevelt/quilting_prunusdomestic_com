@@ -89,6 +89,10 @@ export const useEditorStore = defineStore('editor', () => {
   const sidebar = ref(true);
   /** Print preview scale (1 = true size); null = fit the page width. `printFit` is that fit. */
   const printZoom = ref<number | null>(null);
+  /** A multi-page template map is on screen (spec 059): the rail shows its Rotate tool. */
+  const posterInView = ref(false);
+  /** The page map's tool: drag templates, or tap one to turn it 15°. */
+  const posterTool = ref<'move' | 'rotate'>('move');
   const printFit = ref(1);
   const printScale = computed(() => printZoom.value ?? printFit.value);
   const zoomPrint = (k: number) =>
@@ -212,6 +216,8 @@ export const useEditorStore = defineStore('editor', () => {
     labels,
     sidebar,
     printZoom,
+    posterInView,
+    posterTool,
     printFit,
     printScale,
     zoomPrint,

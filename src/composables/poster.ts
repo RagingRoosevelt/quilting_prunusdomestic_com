@@ -13,6 +13,8 @@ type Kind = 'block' | 'quilt' | 'steps' | 'rosette';
 
 /** Places dragged but not saved, by what is printed and template (`kind|id|key`). */
 const live = ref(new Map<string, [number, number]>());
+/** Turns not saved, as `live`. */
+const liveTurns = ref(new Map<string, number>());
 /** Aids changed where they can't be saved (a library block, a read-only project), by `kind|id`. */
 const liveAids = ref(new Map<string, Partial<PosterAids>>());
 
@@ -75,12 +77,19 @@ export function usePoster(k: () => Kind, i: () => string, doc: () => RrqDoc | nu
       o.poster = { ...p, offsets };
     });
   }
-  /** Save several templates' places at once (one undo step). */
-  function setOffsets(list: readonly (readonly [string, [number, number]])[]) {
+  /** A template's turn on its page grid (degrees clockwise). */
+  const turnOf = (key: string): number =>
+    liveTurns.value.get(liveKey(key)) ?? saved.value?.turns?.[key] ?? 0;
+  /** Save several templates' places at once, and one's turn (one undo step). */
+  function setOffsets(
+    list: readonly (readonly [string, [number, number]])[],
+    turn?: { key: string; deg: number },
+  ) {
     const m = new Map(live.value);
     if (!canSave.value) {
       for (const [key, off] of list) m.set(liveKey(key), off);
       live.value = m;
+      if (turn) liveTurns.value = new Map(liveTurns.value).set(liveKey(turn.key), turn.deg);
       return;
     }
     for (const [key] of list) m.delete(liveKey(key));
@@ -91,7 +100,13 @@ export function usePoster(k: () => Kind, i: () => string, doc: () => RrqDoc | nu
       const p: PosterPrint = o.poster ?? posterDefaults(d.units);
       const offsets = { ...(p.offsets ?? {}) };
       for (const [key, off] of list) offsets[key] = [off[0], off[1]];
-      o.poster = { ...p, offsets };
+      const turns = { ...(p.turns ?? {}) };
+      if (turn) {
+        if (turn.deg) turns[turn.key] = turn.deg;
+        else delete turns[turn.key];
+      }
+      o.poster = { ...p, offsets, ...(Object.keys(turns).length ? { turns } : {}) };
+      if (!Object.keys(turns).length) delete o.poster.turns;
     });
   }
   /** Templates back to their automatic places (one undo step). */
@@ -108,5 +123,5 @@ export function usePoster(k: () => Kind, i: () => string, doc: () => RrqDoc | nu
       o.poster = { ...o.poster, offsets };
     });
   }
-  return { aids, canSave, offsetOf, setAids, drag, setOffset, setOffsets, resetOffsets };
+  return { aids, canSave, offsetOf, turnOf, setAids, drag, setOffset, setOffsets, resetOffsets };
 }

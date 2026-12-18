@@ -1909,6 +1909,17 @@
                           }
                         },
                         "maxProperties": 2000
+                      },
+                      "turns": {
+                        "type": "object",
+                        "patternProperties": {
+                          "^.*$": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 360
+                          }
+                        },
+                        "maxProperties": 2000
                       }
                     }
                   },
@@ -3365,6 +3376,17 @@
                           }
                         },
                         "maxProperties": 2000
+                      },
+                      "turns": {
+                        "type": "object",
+                        "patternProperties": {
+                          "^.*$": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 360
+                          }
+                        },
+                        "maxProperties": 2000
                       }
                     }
                   },
@@ -4680,6 +4702,17 @@
                               }
                             ],
                             "minItems": 2
+                          }
+                        },
+                        "maxProperties": 2000
+                      },
+                      "turns": {
+                        "type": "object",
+                        "patternProperties": {
+                          "^.*$": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 360
                           }
                         },
                         "maxProperties": 2000
@@ -6204,6 +6237,17 @@
                           }
                         },
                         "maxProperties": 2000
+                      },
+                      "turns": {
+                        "type": "object",
+                        "patternProperties": {
+                          "^.*$": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 360
+                          }
+                        },
+                        "maxProperties": 2000
                       }
                     }
                   },
@@ -7608,6 +7652,17 @@
                               }
                             ],
                             "minItems": 2
+                          }
+                        },
+                        "maxProperties": 2000
+                      },
+                      "turns": {
+                        "type": "object",
+                        "patternProperties": {
+                          "^.*$": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 360
                           }
                         },
                         "maxProperties": 2000
@@ -10946,6 +11001,17 @@
                           }
                         ],
                         "minItems": 2
+                      }
+                    },
+                    "maxProperties": 2000
+                  },
+                  "turns": {
+                    "type": "object",
+                    "patternProperties": {
+                      "^.*$": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 360
                       }
                     },
                     "maxProperties": 2000

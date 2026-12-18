@@ -119,6 +119,12 @@ export const PosterPrint = Type.Object({
       maxProperties: 2000,
     }),
   ),
+  /** Templates turned on their page grid, degrees clockwise (by template, as `offsets`). */
+  turns: Type.Optional(
+    Type.Record(Type.String({ maxLength: 200 }), Type.Number({ minimum: 0, maximum: 360 }), {
+      maxProperties: 2000,
+    }),
+  ),
 });
 
 export const FppInfo = Type.Object({
