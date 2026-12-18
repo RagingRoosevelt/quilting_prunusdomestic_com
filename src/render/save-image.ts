@@ -7,7 +7,8 @@ import type { Quilt } from '@/model/schema/quilt';
 import { exportFile } from '@/storage/files';
 import { generateFor } from '@/model/layout/slots';
 import { placeTarget } from '@/model/targets';
-import { drawQuilt, fitView } from './draw';
+import { withPpi, ppiOf } from '@/model/png';
+import { boundsWithTarget, drawQuilt, fitView } from './draw';
 import { bitmap, imageStatus } from './fabric-images';
 import { blockThumbnail, quiltThumbnail } from './thumbnail';
 
@@ -18,8 +19,9 @@ async function fabricsReady(doc: RrqDoc) {
     await new Promise((r) => setTimeout(r, 100));
 }
 
-const pngBytes = async (dataUrl: string) =>
-  new Uint8Array(await (await fetch(dataUrl)).arrayBuffer());
+/** The PNG's bytes, its resolution set so it prints at true size: `perUnit` pixels a project unit. */
+const pngBytes = async (dataUrl: string, perUnit: number, units: 'in' | 'cm') =>
+  withPpi(new Uint8Array(await (await fetch(dataUrl)).arrayBuffer()), ppiOf(perUnit, units));
 
 /** `withTarget`: include the reference overlay when it's switched on, and `outlines`: seam lines
  *  (both the editor's Details tab, as the editor shows them; the project's quilt list leaves them out). */
@@ -32,7 +34,11 @@ export async function saveQuiltImage(
   await fabricsReady(doc);
   // A fresh object, so the thumbnail cache draws it anew (with the images now loaded).
   const url = quiltThumbnail(doc, { ...quilt }, 2048, false, withTarget, false, outlines);
-  await exportFile(quiltImageName(quilt), await pngBytes(url), 'png');
+  // As the thumbnail fits it: the quilt's real size (with its overlay) across 2048 px, less margins.
+  const g = generateFor(quilt);
+  const bounds = withTarget ? boundsWithTarget(quilt, g.bounds, g.anchor) : g.bounds;
+  const perUnit = fitView(bounds, 2048, 2048, 6).scale;
+  await exportFile(quiltImageName(quilt), await pngBytes(url, perUnit, doc.units), 'png');
 }
 
 /**
@@ -62,7 +68,11 @@ export async function saveQuiltOverlayImage(doc: RrqDoc, quilt: Quilt) {
   t.outline.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
   ctx.closePath();
   ctx.fill();
-  await exportFile(`${quiltImageName(quilt)} - overlay`, await pngBytes(c.toDataURL()), 'png');
+  await exportFile(
+    `${quiltImageName(quilt)} - overlay`,
+    await pngBytes(c.toDataURL(), view.scale, doc.units),
+    'png',
+  );
 }
 
 /** A quilt picture's name: with colorways, the one shown too, "<quilt> - <colorway>" (owner,
@@ -79,5 +89,7 @@ export async function saveBlockImage(
   await fabricsReady(doc);
   // No traces: a download is the block itself.
   const url = blockThumbnail(doc, { ...block }, 1024, false, coloring, libraryColors, false);
-  await exportFile(block.notecard.name, await pngBytes(url), 'png');
+  // As the thumbnail draws it: its size (inches or cm) across 1024 px less a 4 px margin.
+  const perUnit = (1024 - 8) / Math.max(...block.size);
+  await exportFile(block.notecard.name, await pngBytes(url, perUnit, doc.units), 'png');
 }

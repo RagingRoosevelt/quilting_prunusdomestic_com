@@ -91,6 +91,18 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
+    id: 'TC-469',
+    group: G.fpp056,
+    text: "Given a quilt or block, when you Save image (or w/ overlay), then the PNG's resolution makes it print at the quilt's or block's real size.",
+    steps: [
+      'Save image of Quilt 6 (4), of a 12 in block, and with overlay.',
+      'Open each in an image viewer or editor and read its print size or DPI.',
+    ],
+    expect:
+      'Quilt 6 (4): about 63 ppi, the quilt 32.5 in across; a 12 in block: about 85 ppi, 12 in across; a cm project the same in cm.',
+    last: 'Owner, 2026-12-18: "the PPI for the image is correct given the default block size or the specified quilt size."',
+  },
+  {
     id: 'TC-468',
     group: G.fpp056,
     text: 'Given a quilt with a reference overlay, when you choose Save image w/ overlay in its card menu, then a PNG of the design cut to the overlay downloads.',
