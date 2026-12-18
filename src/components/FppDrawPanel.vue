@@ -26,6 +26,15 @@
       >
         <template #prepend><q-icon name="image" /></template>
       </q-file>
+      <q-btn
+        v-if="!ro && fpp.reference.value && !pending"
+        outline
+        dense
+        no-caps
+        icon="hide_image"
+        label="Remove the picture"
+        @click="emit('removeReference')"
+      />
       <template v-if="pending">
         <q-select
           v-model="keep"
@@ -750,6 +759,7 @@ import type { Asset } from '@/model/schema/shared';
 const props = defineProps<{ fpp: Fpp; readonly: boolean; units: string }>();
 const emit = defineEmits<{
   reference: [r: FppReference];
+  removeReference: [];
   rotate: [deg: number, key: string];
   frame: [f: FppFrame, key: string];
   mask: [mask: Asset | null, key: string];

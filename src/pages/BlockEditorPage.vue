@@ -218,6 +218,7 @@
           :readonly="ro"
           :units="units"
           @reference="onReference"
+          @remove-reference="onRemoveReference"
           @rotate="onRotate"
           @frame="onFrame"
           @mask="onMask"
@@ -396,6 +397,7 @@
 </template>
 
 <script setup lang="ts">
+import { withoutReference } from '@/composables/fpp-share';
 import ToolLabelsToggle from '@/components/ToolLabelsToggle.vue';
 import { movingId, useIdOffer } from '@/composables/id-offer';
 import { projectAction } from '@/composables/search';
@@ -746,6 +748,13 @@ function onReference(r: FppReference) {
     // A picture again: where a left-out one sat (`placed`) is no longer needed.
     b.fpp = { ...(b.fpp ?? {}), reference: r };
     delete b.fpp.placed;
+  });
+}
+/** Remove the reference picture (where it sat is kept, so adding it again puts it back). */
+function onRemoveReference() {
+  changeFpp((b) => {
+    const fpp = withoutReference(b as Block).fpp;
+    if (fpp) b.fpp = fpp;
   });
 }
 function onFoundation(f: Foundation, key: string, n?: number) {

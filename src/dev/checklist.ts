@@ -91,6 +91,19 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
+    id: 'TC-470',
+    group: G.fpp056,
+    text: 'Given an FPP block with a picture, when you remove it (Picture step button or the card menu), then the picture goes and adding it again puts it back in place.',
+    steps: [
+      'Draw › Picture: Remove the picture; Undo; Redo.',
+      'Project › FPP: card menu › Remove picture (only shown on blocks with a picture).',
+      'Add the same picture again.',
+    ],
+    expect:
+      'The picture is gone (seams and sections stay); Undo brings it back; the re-added picture sits where it was, at the same turn.',
+    last: "Owner, 2026-12-18: \"a 'remove picture' button below the 'replace picture' file interface. also a 'remove picture' option in the FPP block context menu.\"",
+  },
+  {
     id: 'TC-469',
     group: G.fpp056,
     text: "Given a quilt or block, when you Save image (or w/ overlay), then the PNG's resolution makes it print at the quilt's or block's real size.",

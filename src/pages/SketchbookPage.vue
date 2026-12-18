@@ -391,6 +391,16 @@
                               ><q-icon name="change_history" /></q-item-section
                             ><q-item-section>Copy in another shape…</q-item-section>
                           </q-item>
+                          <q-item
+                            v-if="b.kind === 'seam' && b.fpp?.reference && !project.readOnly"
+                            v-close-popup
+                            clickable
+                            @click="removePicture(b.id)"
+                          >
+                            <q-item-section avatar class="menu-icon"
+                              ><q-icon name="hide_image" /></q-item-section
+                            ><q-item-section>Remove picture</q-item-section>
+                          </q-item>
                           <q-item v-close-popup clickable @click="startSwapColoring(b)">
                             <q-item-section avatar class="menu-icon"
                               ><q-icon name="palette" /></q-item-section
@@ -2555,6 +2565,13 @@ async function editCopy(id: string) {
  * An FPP block copied in another shape (spec 056 FR-007): the copy's seams stretched to it and cut
  * to its outline; its sections kept where their patches survive, marked for review.
  */
+/** An FPP block's reference picture removed (where it sat is kept for adding it again). */
+function removePicture(id: string) {
+  project.change((d) => {
+    const i = d.project.blocks.findIndex((x) => x.id === id);
+    if (i >= 0) d.project.blocks[i] = withoutReference(d.project.blocks[i]!);
+  });
+}
 function copyInShape(id: string) {
   const b = blocks.value.find((x) => x.id === id);
   if (b?.kind !== 'seam') return;
