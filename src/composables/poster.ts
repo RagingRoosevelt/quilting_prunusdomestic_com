@@ -9,7 +9,7 @@ import { posterDefaults, type PosterAids } from '@/model/print/poster';
 import type { PosterPrint } from '@/model/schema/block';
 
 /** Templates' places and turns: on the poster settings, or a block's print size. */
-type Places = { offsets?: Record<string, [number, number]>; turns?: Record<string, number> };
+export type Places = { offsets?: Record<string, [number, number]>; turns?: Record<string, number> };
 import type { RrqDoc } from '@/model/schema/project';
 
 type Kind = 'block' | 'quilt' | 'steps' | 'rosette';
@@ -56,8 +56,8 @@ export function usePoster(
   });
   const liveKey = (key: string) => `${k()}|${i()}|${sizeId() ?? ''}|${key}`;
   /** A template's place on its page grid: dragged, saved, or none (the fewest sheets). */
-  const offsetOf = (key: string): [number, number] | undefined =>
-    live.value.get(liveKey(key)) ?? places.value?.offsets?.[key];
+  const offsetOf = (key: string, or?: [number, number]): [number, number] | undefined =>
+    live.value.get(liveKey(key)) ?? places.value?.offsets?.[key] ?? or;
   function setAids(patch: Partial<PosterAids>) {
     if (!canSave.value) {
       const key = `${k()}|${i()}`;
@@ -106,8 +106,8 @@ export function usePoster(
     });
   }
   /** A template's turn on its page grid (degrees clockwise). */
-  const turnOf = (key: string): number =>
-    liveTurns.value.get(liveKey(key)) ?? places.value?.turns?.[key] ?? 0;
+  const turnOf = (key: string, or = 0): number =>
+    liveTurns.value.get(liveKey(key)) ?? places.value?.turns?.[key] ?? or;
   /** Save several templates' places at once, and one's turn (one undo step). */
   function setOffsets(
     list: readonly (readonly [string, [number, number]])[],

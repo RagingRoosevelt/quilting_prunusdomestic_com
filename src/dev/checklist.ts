@@ -91,6 +91,19 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
+    id: 'TC-465',
+    group: G.fpp056,
+    text: "Given a page map with Rotate, when you right click and tap templates, then turns go back, steps go down, turns pivot on the pointer, and a block's own layout carries into a quilt at the same size.",
+    steps: [
+      'Right click Rotate a few times (badge 90°, 45°, 15°…).',
+      'Tap near one end of a long template, then right click it.',
+      "In a block's print, add a print size matching its size in a quilt and turn a template; print the quilt.",
+    ],
+    expect:
+      "Right click steps 90 → 45 → 15 → 10 → 5; the tapped point stays under the pointer while the template turns, right click turns it back; the quilt's page map starts with the block's turns and places at that size.",
+    last: 'Owner, 2026-12-18: "right clicking… opposite direction… rotations… centered on the mouse location… a matching block size… that multi-page layout should be used in a quilt."',
+  },
+  {
     id: 'TC-464',
     group: G.fpp056,
     text: 'Given a block in the Print tab, when you add print sizes, then each is kept with the block with its own page-map arrangement, and quilt sizes are no longer listed.',

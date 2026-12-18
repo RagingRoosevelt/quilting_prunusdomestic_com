@@ -225,6 +225,7 @@
                 :width="`${Math.min(area[0], (mapBox(s)[2] / mapBox(s)[3]) * area[1] * 0.6)}${units}`"
                 :viewBox="mapBox(s).join(' ')"
                 @pointerdown="(e) => s.tool && mapDown(e, s)"
+                @contextmenu.prevent
                 @pointermove="mapMove"
                 @pointerup="mapUp"
                 @pointercancel="mapUp"
@@ -995,7 +996,7 @@ import { eppQuiltPieces, rosettePieces, shapeAsRosette } from '@/model/epp/print
 import { generateFor } from '@/model/layout/slots';
 import { fmtFabric, fmtLen, splitApprox } from '@/model/print/format';
 import { pack, pillWidth, splitFlow, wrapPills } from '@/model/print/pack';
-import { usePoster } from '@/composables/poster';
+import { usePoster, type Places } from '@/composables/poster';
 import {
   blockPieces,
   quiltPieces,
@@ -1710,6 +1711,16 @@ interface GroupItem {
   key: string;
   at: [number, number];
 }
+/** A point turned `deg` clockwise about 0, 0. */
+function turnPt([x, y]: Pt, deg: number): Pt {
+  const r = (deg * Math.PI) / 180;
+  return [x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r)];
+}
+/** Where `turnPiece` moves a template's corner from: its turned outline's top left. */
+function turnedCorner(it: PlacedPiece, deg: number): Pt {
+  const [x0, y0] = bounds(it.cut.map((q) => turnPt(q, deg)));
+  return [x0, y0];
+}
 /** A template turned `deg` clockwise, moved back to start at 0, 0. */
 function turnPiece<T extends PlacedPiece & { w: number; h: number }>(it: T, deg: number): T {
   if (!deg) return it;
@@ -1747,9 +1758,12 @@ function posterGroup(
     it: PlacedPiece & { w: number; h: number };
     base: PlacedPiece & { w: number; h: number };
     key: string;
+    /** Its block's own place and turn, where the quilt has none. */
+    fb?: { off?: [number, number] | undefined; turn?: number | undefined } | undefined;
   }[],
   heading: string,
 ): Sheet[] {
+  const fbOf = new Map(list.map((x) => [x.key, x.fb]));
   const [aw, ah] = area.value;
   const page: [number, number] = [aw, ah];
   const aids = poster.aids.value;
@@ -1766,14 +1780,14 @@ function posterGroup(
     aids.join,
     aids.overlap,
     units.value === 'in' ? 0.25 : 0.6,
-    poster.offsetOf,
+    (k) => poster.offsetOf(k, fbOf.get(k)?.off),
   );
   const g = groupGrid(gp, at, page, aids.join, aids.overlap);
   const clash = overlaps(gp, at);
-  const pieces: GroupItem[] = list.map(({ it, base, key }) => ({
+  const pieces: GroupItem[] = list.map(({ it, base, key, fb }) => ({
     piece: it,
     base,
-    turn: poster.turnOf(key),
+    turn: poster.turnOf(key, fb?.turn),
     key,
     at: at.get(key) ?? [0, 0],
   }));
@@ -1918,6 +1932,9 @@ const picked = (s: Sheet & { kind: 'posterMap' }) =>
   s.pieces.find((x) => x.key === mapPick.value) ?? s.pieces[0]!;
 function mapDown(e: PointerEvent, s: Sheet & { kind: 'posterMap' }) {
   if (props.printOnly) return;
+  // Right button: Rotate's way back; nothing in Move.
+  const back = e.button === 2 || e.shiftKey;
+  if (e.button === 2 && editor.posterTool !== 'rotate') return;
   const svg = e.currentTarget as SVGSVGElement;
   const r = svg.getBoundingClientRect();
   const box = mapBox(s);
@@ -1943,12 +1960,17 @@ function mapDown(e: PointerEvent, s: Sheet & { kind: 'posterMap' }) {
   if (!hit) return;
   // Rotate (the rail's tool): 15° or 45° a tap about its middle (Shift: back), the others where they are.
   if (editor.posterTool === 'rotate') {
+    // Turns about the pointer: the point of the template under it stays put.
     const step = editor.posterStep;
-    const deg = (((hit.turn + (e.shiftKey ? -step : step)) % 360) + 360) % 360;
-    const turned = turnPiece(hit.base, deg);
+    const deg = (((hit.turn + (back ? -step : step)) % 360) + 360) % 360;
+    const base = hit.base;
+    const was = turnedCorner(base, hit.turn);
+    const now = turnedCorner(base, deg);
+    const b = turnPt([p[0] - hit.at[0] + was[0], p[1] - hit.at[1] + was[1]], -hit.turn);
+    const q = turnPt(b, deg);
     const at: [number, number] = [
-      Math.max(0, hit.at[0] + hit.piece.w / 2 - turned.w / 2),
-      Math.max(0, hit.at[1] + hit.piece.h / 2 - turned.h / 2),
+      Math.max(0, p[0] - (q[0] - now[0])),
+      Math.max(0, p[1] - (q[1] - now[1])),
     ];
     mapPick.value = hit.key;
     poster.setOffsets(
@@ -2678,6 +2700,14 @@ function keyLabels(keyPieces: Piece[], prefix: string) {
   });
 }
 
+/** A block's own template places at `size`: a print size of that size, else its own size's. */
+function blockPlacesAt(block: Block, size: [number, number]): Places | undefined {
+  const same = (s: readonly [number, number]) =>
+    Math.abs(s[0] - size[0]) < 1e-6 && Math.abs(s[1] - size[1]) < 1e-6;
+  return (
+    block.printSizes?.find((s) => same(s.size)) ?? (same(block.size) ? block.poster : undefined)
+  );
+}
 /** A quilt's block's templates (its number as their prefix). */
 function blockTemplates(u: ReturnType<typeof quiltBlocks>[number]): Sheet[] {
   const wanted = prefs.value.quiltSections;
@@ -2688,6 +2718,7 @@ function blockTemplates(u: ReturnType<typeof quiltBlocks>[number]): Sheet[] {
     heading: `Templates: ${u.number} · ${u.block.notecard.name}`,
     prefix: String(u.number),
     noKey: prefs.value.keyOnBlockPage && wanted.includes('blocks'),
+    blockPlaces: blockPlacesAt(u.block, u.size),
     ...(u.block.kind === 'seam' && u.block.fpp
       ? { fpp: fppSource(u.block, u.size, u.coloring, u.slots.length) }
       : {}),
@@ -2873,6 +2904,9 @@ function templateSheets(src: {
   withSeam?: boolean;
   /** A note under the key. */
   keyNote?: string;
+  /** A quilt's block: its own template places and turns at this size (its block printout's), used
+   *  where the quilt has none of its own. */
+  blockPlaces?: Places | undefined;
   /** An FPP block (spec 056): its sections as templates, made `count` times, and the key's labels
    *  (A1, A2… by patch, in `keyPieces` order). */
   fpp?: FppSource;
@@ -3014,7 +3048,11 @@ function templateSheets(src: {
         oversize.map((i) => {
           const base = all[i]!;
           const key = base.sectionId ? `${prefix ? `${prefix}|` : ''}${base.sectionId}` : base.key;
-          return { it: turnPiece(base, poster.turnOf(key)), base, key };
+          // The same template's key in its block's own printout (no block number).
+          const own = base.sectionId ?? (key.startsWith(prefix) ? key.slice(prefix.length) : key);
+          const bp = src.blockPlaces;
+          const fb = bp && { off: bp.offsets?.[own], turn: bp.turns?.[own] };
+          return { it: turnPiece(base, poster.turnOf(key, fb?.turn)), base, key, fb };
         }),
         src.heading,
       ),
