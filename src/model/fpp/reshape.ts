@@ -74,10 +74,14 @@ export function cutToOutline(d: Drawing, outline: Pt[], newId: () => string): Dr
   return { nodes: [...nodes].map(([id, [x, y]]) => ({ id, x, y })), segments };
 }
 
-/** Where a block goes on a new one: its design units × `s`, then moved by `t` (new design units). */
+/**
+ * Where a block goes on a new one: its design units × `s`, moved by `t` (new design units), then
+ * turned `r` degrees (clockwise on screen) about its middle.
+ */
 export interface Placement {
   s: number;
   t: Pt;
+  r?: number;
 }
 
 /** The old block centred on the new one at its own size. */
@@ -91,9 +95,35 @@ export function placePoint(
   p: readonly [number, number],
   from: [number, number],
   to: [number, number],
-  { s, t }: Placement,
+  { s, t, r = 0 }: Placement,
 ): Pt {
-  return [(p[0] * from[0] * s + t[0]) / to[0], (p[1] * from[1] * s + t[1]) / to[1]];
+  let x = p[0] * from[0] * s + t[0],
+    y = p[1] * from[1] * s + t[1];
+  if (r) {
+    const cx = t[0] + (from[0] * s) / 2,
+      cy = t[1] + (from[1] * s) / 2;
+    const a = (r * Math.PI) / 180,
+      dx = x - cx,
+      dy = y - cy;
+    x = cx + dx * Math.cos(a) - dy * Math.sin(a);
+    y = cy + dx * Math.sin(a) + dy * Math.cos(a);
+  }
+  return [x / to[0], y / to[1]];
+}
+
+/** A picture's frame (normalized, turned `rotate` about its middle) placed on the new block. */
+export function placeFrame(
+  f: { x: number; y: number; w: number; h: number },
+  rotate: number | undefined,
+  from: [number, number],
+  to: [number, number],
+  place: Placement,
+): { frame: { x: number; y: number; w: number; h: number }; rotate: number } {
+  const [cx, cy] = placePoint([f.x + f.w / 2, f.y + f.h / 2], from, to, place);
+  const w = (f.w * from[0] * place.s) / to[0],
+    h = (f.h * from[1] * place.s) / to[1];
+  const turn = (((((rotate ?? 0) + (place.r ?? 0) + 180) % 360) + 360) % 360) - 180;
+  return { frame: { x: cx - w / 2, y: cy - h / 2, w, h }, rotate: turn };
 }
 
 /** A path's points placed (scale and move only, so arcs keep their sweep). */

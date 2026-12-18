@@ -159,7 +159,8 @@ allowances.
 
 **Copy in another shape** (the block's menu in the sketchbook) makes a copy in a triangle, diamond,
 hexagon, or square. Pick the shape, then drag the block to move it on the new shape and scale it
-with the slider or the mouse wheel. The picture moves with it. What falls outside the new shape is
+with the slider or the mouse wheel. **Turn** spins it about its middle (**Straighten** puts it
+back). The picture moves and turns with it. What falls outside the new shape is
 trimmed, and the old block's edge becomes a seam wherever it falls inside.
 
 ## Printing

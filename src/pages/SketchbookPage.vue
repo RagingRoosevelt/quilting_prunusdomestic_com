@@ -1482,6 +1482,7 @@ import { applySeamEdit } from '@/model/blocks/edit';
 import {
   cutToOutline,
   outlineOf,
+  placeFrame,
   placePath,
   placePoint,
   shapedSize,
@@ -2578,9 +2579,10 @@ async function copyAs(b: SeamBlock, shape: BlockShape | undefined, place: Placem
       for (const p of c.patches) p.path = castDraft(placePath(p.path, at1));
       const r = c.fpp?.reference;
       if (r) {
-        const [x, y] = at1([r.frame.x, r.frame.y]);
-        const [x2, y2] = at1([r.frame.x + r.frame.w, r.frame.y + r.frame.h]);
-        r.frame = { x, y, w: x2 - x, h: y2 - y };
+        const f = placeFrame(r.frame, r.rotate, from, size, place);
+        r.frame = f.frame;
+        if (f.rotate) r.rotate = f.rotate;
+        else delete r.rotate;
       }
     },
   );

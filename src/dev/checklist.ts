@@ -91,6 +91,19 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
+    id: 'TC-460',
+    group: G.fpp056,
+    text: 'Given an FPP block with a picture, when you open Copy in another shape, then the new shape fills about 90% of the preview and the Turn slider spins the block and picture on it.',
+    steps: [
+      'Sketchbook › FPP block menu › Copy in another shape; try each shape.',
+      'Turn to 45°, move and scale it; Straighten; Center.',
+      'Turn to 30°; Make the copy; open it.',
+    ],
+    expect:
+      'The new shape nearly fills the preview; seams and picture turn together about the block’s middle; the copy has the seams and picture turned as previewed.',
+    last: 'Owner, 2026-12-18: "in the FPP Copy in another shape tool, the new shape should fill the preview to around 90%. the original block should be rotatable relative to the new block with a second slider."',
+  },
+  {
     id: 'TC-459',
     group: G.fpp056,
     text: 'Given an FPP block, when you draw in Carve and in Detail, then carve and detail lines show in two colors that stand out on the picture (the Line tool and step name match), Carve hides detail lines, a detail line can become a carve line, and Sections can make a section per carve area.',
