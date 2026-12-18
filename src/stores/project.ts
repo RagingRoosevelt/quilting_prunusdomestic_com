@@ -441,6 +441,8 @@ export const useProjectStore = defineStore('project', () => {
 
   return {
     doc,
+    /** The text a save would write (file size profiler). */
+    fileText,
     handle,
     writing,
     mismatches,

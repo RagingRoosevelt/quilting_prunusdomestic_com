@@ -87,9 +87,24 @@ const G = {
   colors: 'Colors and palettes',
   blockEditor: 'Block editor (spec 007)',
   snapSync: 'Step and divisions kept in step',
+  help: 'Help',
 };
 
 export const CHECKS: Check[] = [
+  {
+    id: 'TC-471',
+    group: G.help,
+    text: "Given a project, when you open Help › About › File size profiler, then a treemap shows which parts take the file's size, and another .rrq file can be profiled.",
+    steps: [
+      'Open a project with fabric pictures; open Help › About › File size profiler.',
+      'Click a big box to look inside; go back out with the trail.',
+      'Profile a .rrq file… and pick another project file; then This project.',
+      'With no project open: the page asks for a file.',
+    ],
+    expect:
+      'The size matches the saved file; boxes are sized by share; the table lists the same parts; the other file is only read, not opened.',
+    last: 'Owner, 2026-12-18: "a page for \'file size profiler\' that gives a treemap chart of what parts of the file use up what proportion of the filesize."',
+  },
   {
     id: 'TC-470',
     group: G.fpp056,
