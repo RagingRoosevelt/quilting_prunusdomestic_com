@@ -104,6 +104,7 @@ export const CHECKS: Check[] = [
         steps: [
           'Detail: Make a carve line (repartition icon, C); tap a detail line whose ends are on carve lines or the edge.',
           'Tap a detail line with an end on another detail line.',
+          'Carve: the same tool (Make a detail line); tap a carve line no other carve line ends on, then one another carve line ends on.',
         ],
       },
       {
@@ -123,7 +124,7 @@ export const CHECKS: Check[] = [
     ],
     expect:
       'Carve shows only carve lines; Detail shows both colors; the tool converts only when neither end is on another detail line (else a message); the button paints a section per area and asks before replacing; each is one undo step.',
-    last: 'Owner, 2026-12-17: "let\'s use different colors for carve lines and detail lines. detail lines aren\'t visible in carve tab. when moving to section tab, we\'ll have a button to offer to define sections based on carve regions"; "in detail mode, we\'ll have a button for converting a detail line to a carve line that works on any detail line as long as neither end lands on a detail line"; "use the repartition icon for this tool"; "the colors for the carve vs detail lines should be chosen to contrast with the current image. the line tool in the toolbar should match the chosen line type. the carve and detail label, when active, should also match."',
+    last: 'Owner, 2026-12-17: "let\'s use different colors for carve lines and detail lines. detail lines aren\'t visible in carve tab. when moving to section tab, we\'ll have a button to offer to define sections based on carve regions"; "in detail mode, we\'ll have a button for converting a detail line to a carve line that works on any detail line as long as neither end lands on a detail line"; "use the repartition icon for this tool"; "the colors for the carve vs detail lines should be chosen to contrast with the current image. the line tool in the toolbar should match the chosen line type. the carve and detail label, when active, should also match."; "that button should convert to detail line, too, when in carve mode"',
   },
   {
     id: 'TC-458',
