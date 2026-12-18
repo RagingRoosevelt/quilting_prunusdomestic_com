@@ -217,6 +217,7 @@
           :units="units"
           @reference="onReference"
           @rotate="onRotate"
+          @frame="onFrame"
           @mask="onMask"
           @foundation="onFoundation"
           @say="say"

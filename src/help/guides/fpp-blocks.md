@@ -20,7 +20,8 @@ The **Draw** tab works in four steps, picked at the top of the sidebar.
 **Picture** (optional). Add a picture of the design to draw over: a photo of a quilt, or a pattern.
 Choose how large a copy to keep, with a preview. Drag the round handle in its middle to move it and
 a corner to size it. To turn it, pick **Rotate** (between Move and Mask): drag around the picture,
-or use the turn buttons, in steps of 15 degrees or a step you choose; **Straighten** turns it back.
+or use the turn buttons, in steps of 15 degrees or a step you choose; **Straighten** turns it back. With **Move**, **H-center** and **V-center**
+center the picture across or up and down the block.
 **Show picture**, **Picture below the patches**, and the picture's opacity are
 your own view settings. The picture is kept with the block in the project but never prints or shows
 in quilts. Adding the same file again later at another size puts it back in the same place.

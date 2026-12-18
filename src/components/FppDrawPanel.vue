@@ -57,6 +57,30 @@
             (v) => (editor.fppPictureTool = v as 'move' | 'rotate' | 'keep' | 'remove')
           "
         />
+        <div
+          v-if="!ro && editor.fppPictureTool === 'move'"
+          class="row items-center"
+          style="gap: 6px"
+        >
+          <q-btn
+            dense
+            outline
+            no-caps
+            icon="align_horizontal_center"
+            label="H-center"
+            title="Center the picture across the block"
+            @click="centre('x')"
+          />
+          <q-btn
+            dense
+            outline
+            no-caps
+            icon="align_vertical_center"
+            label="V-center"
+            title="Center the picture up and down the block"
+            @click="centre('y')"
+          />
+        </div>
         <template v-if="editor.fppPictureTool === 'rotate'">
           <label class="row items-center no-wrap" style="gap: 8px">
             <span class="text-caption">Turn in steps of</span>
@@ -672,7 +696,7 @@ import SliderRow from '@/components/FppSliderRow.vue';
 import FieldGroup from '@/components/FieldGroup.vue';
 import type { Fpp } from '@/composables/fpp';
 import { useEditorStore, type FppStep } from '@/stores/editor';
-import type { Foundation, FppReference } from '@/model/schema/block';
+import type { Foundation, FppFrame, FppReference } from '@/model/schema/block';
 import type { FppPrefs, SnapKind } from '@/model/fpp/prefs';
 import {
   LETTERS,
@@ -705,6 +729,7 @@ const props = defineProps<{ fpp: Fpp; readonly: boolean; units: string }>();
 const emit = defineEmits<{
   reference: [r: FppReference];
   rotate: [deg: number, key: string];
+  frame: [f: FppFrame, key: string];
   mask: [mask: Asset | null, key: string];
   foundation: [f: Foundation, key: string];
   say: [message: string];
@@ -732,6 +757,16 @@ const PICTURE_TOOLS = [
   { value: 'keep', label: 'Reveal' },
 ];
 const ROT_STEPS = [1, 5, 15, 30, 45, 90].map((d) => ({ value: d, label: `${d}°` }));
+/** Center the picture across (`x`) or up and down (`y`) the block; it turns about its middle. */
+function centre(axis: 'x' | 'y') {
+  const f = props.fpp.reference.value?.frame;
+  if (!f) return;
+  emit(
+    'frame',
+    axis === 'x' ? { ...f, x: (1 - f.w) / 2 } : { ...f, y: (1 - f.h) / 2 },
+    `fpp-centre-${Date.now()}`,
+  );
+}
 /** Turn the picture by `d` degrees (kept in -180…180). */
 function turnBy(d: number) {
   const r = (((((props.fpp.reference.value?.rotate ?? 0) + d + 180) % 360) + 360) % 360) - 180;

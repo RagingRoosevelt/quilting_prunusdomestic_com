@@ -91,6 +91,20 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
+    id: 'TC-458',
+    group: G.fpp056,
+    text: 'Given an FPP block with a picture, when you press H-center or V-center under the Move tool, then the picture centers across or up and down the block.',
+    steps: [
+      'Draw › Picture › Move: drag the picture off to one corner.',
+      'H-center, then V-center.',
+      'Turn it with Rotate, back to Move, H-center.',
+      'Undo.',
+    ],
+    expect:
+      'Each button centers the picture on its axis, keeping its size and turn; the buttons show only with Move; one undo step each.',
+    last: 'Owner, 2026-12-17: "add a h-center and v-center button to the picture adding page in fpp"; "the buttons should be shown right under the move / rotate / ... and should be shown when in move mode"',
+  },
+  {
     id: 'TC-457',
     group: G.colors,
     text: 'Given a quilt with a block that has several colorings, when you tap it with Switch coloring and pick one, then that coloring shows there (or on every or alternate copy by Apply to).',
