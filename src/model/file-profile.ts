@@ -1,16 +1,19 @@
 // File size profiler (Help › About, owner 2026-12-18): which parts of a project file take its
-// bytes, as a tree for a treemap. Sizes are each part's compact JSON bytes, scaled so the whole
-// matches the file's real size (saved files are pretty-printed).
+// bytes, as a tree for a treemap. Each part is measured as the app lays it out when saving
+// (`format` in json.ts: indented, short values on one line), so a part's size doesn't depend on
+// the rest of the file.
+
+import { format } from './json';
 
 export interface SizeNode {
   label: string;
-  /** Bytes, scaled to the file. */
+  /** Bytes in the saved file. */
   bytes: number;
   children?: SizeNode[];
 }
 
 const enc = new TextEncoder();
-const strBytes = (s: string) => enc.encode(JSON.stringify(s)).length;
+const size = (s: string) => enc.encode(s).length;
 
 /** What to call an array item: its name, its id, or its place. */
 function itemLabel(v: unknown, i: number): string {
@@ -23,31 +26,23 @@ function itemLabel(v: unknown, i: number): string {
   return `#${i + 1}`;
 }
 
-/** The size tree of a JSON value (compact bytes). */
-function build(label: string, v: unknown): SizeNode {
-  if (typeof v === 'string') return { label, bytes: strBytes(v) };
-  if (v === null || typeof v !== 'object') return { label, bytes: String(v).length };
-  const entries: [string, unknown][] = Array.isArray(v)
-    ? v.map((x, i) => [itemLabel(x, i), x])
-    : Object.entries(v);
-  const children = entries.map(([k, x]) => {
-    const n = build(k, x);
-    // An object's key and its quotes and colon count toward the value.
-    if (!Array.isArray(v)) n.bytes += strBytes(k) + 1;
+/** The parts of `v` (laid out at `indent`), each with the bytes of its own lines. */
+function partsOf(v: unknown, indent: string): SizeNode[] | undefined {
+  if (v === null || typeof v !== 'object') return undefined;
+  const pad = indent + '  ';
+  const entries: [string, string, unknown][] = Array.isArray(v)
+    ? v.map((x, i) => [itemLabel(x, i), '', x])
+    : Object.entries(v)
+        .filter(([, x]) => x !== undefined && typeof x !== 'function')
+        .map(([k, x]) => [k, `${JSON.stringify(k)}: `, x]);
+  const out = entries.map(([label, key, x]) => {
+    // The part's line(s): indent, key, value and the ",\n" after it.
+    const n: SizeNode = { label, bytes: size(`${pad}${key}${format(x, pad)},\n`) };
+    const kids = partsOf(x, pad);
+    if (kids?.length) n.children = kids;
     return n;
   });
-  const bytes = 2 + children.reduce((s, c) => s + c.bytes, 0) + Math.max(0, children.length - 1);
-  // Leaves too small to see stay out of the tree (their bytes count in the parent).
-  return children.length ? { label, bytes, children } : { label, bytes };
-}
-
-/** Scale every size by `k`. */
-function scale(n: SizeNode, k: number): SizeNode {
-  return {
-    label: n.label,
-    bytes: n.bytes * k,
-    ...(n.children ? { children: n.children.map((c) => scale(c, k)) } : {}),
-  };
+  return out;
 }
 
 /** The size tree of a file's text; null when it isn't JSON. */
@@ -58,8 +53,12 @@ export function profileText(text: string, label = 'File'): SizeNode | null {
   } catch {
     return null;
   }
-  const root = build(label, v);
-  return scale(root, enc.encode(text).length / root.bytes);
+  // The file's real size; parts are as the app would write them (a file saved elsewhere, compact
+  // or differently indented, may not add up exactly).
+  const root: SizeNode = { label, bytes: size(text) };
+  const kids = partsOf(v, '');
+  if (kids?.length) root.children = kids;
+  return root;
 }
 
 /**

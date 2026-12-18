@@ -1,23 +1,40 @@
 import { describe, expect, it } from 'vitest';
+import { prettyJson } from '@/model/json';
 import { profileText, shown, squarify, type SizeNode } from '@/model/file-profile';
 
 describe('file size profiler', () => {
-  const text = JSON.stringify(
-    {
-      format: 'rrq',
-      project: { quilts: [{ notecard: { name: 'Big' }, x: 'a'.repeat(900) }, { id: 'q2' }] },
-    },
-    null,
-    2,
-  );
+  const text = prettyJson({
+    format: 'rrq',
+    project: { quilts: [{ notecard: { name: 'Big' }, x: 'a'.repeat(900) }, { id: 'q2' }] },
+  });
 
   it('sizes parts so the whole matches the file, and names array items', () => {
     const root = profileText(text)!;
     expect(root.bytes).toBeCloseTo(new TextEncoder().encode(text).length, 6);
+    // Parts add up to the file: less "{\n" and "}", plus a comma the last part doesn't have.
+    expect(root.children!.reduce((t, c) => t + c.bytes, 0)).toBe(root.bytes - 2);
     const quilts = root.children![1]!.children![0]!;
     expect(quilts.children!.map((c) => c.label)).toEqual(['Big', 'q2']);
     expect(quilts.children![0]!.bytes).toBeGreaterThan(900);
     expect(profileText('not json')).toBeNull();
+  });
+
+  it("measures a part the same whatever else the file holds (a removed picture doesn't change it)", () => {
+    const block = {
+      patches: [
+        {
+          id: 'p1',
+          points: [
+            [0, 0],
+            [1, 0],
+            [0, 1],
+          ],
+        },
+      ],
+    };
+    const size = (extra: object) =>
+      profileText(prettyJson({ project: { block, ...extra } }))!.children![0]!.children![0]!.bytes;
+    expect(size({ picture: 'x'.repeat(50000) })).toBe(size({}));
   });
 
   it('lays tiles that fill the box exactly, by size', () => {
