@@ -75,6 +75,25 @@ export function usePoster(k: () => Kind, i: () => string, doc: () => RrqDoc | nu
       o.poster = { ...p, offsets };
     });
   }
+  /** Save several templates' places at once (one undo step). */
+  function setOffsets(list: readonly (readonly [string, [number, number]])[]) {
+    const m = new Map(live.value);
+    if (!canSave.value) {
+      for (const [key, off] of list) m.set(liveKey(key), off);
+      live.value = m;
+      return;
+    }
+    for (const [key] of list) m.delete(liveKey(key));
+    live.value = m;
+    project.change((d) => {
+      const o = owner(d);
+      if (!o) return;
+      const p: PosterPrint = o.poster ?? posterDefaults(d.units);
+      const offsets = { ...(p.offsets ?? {}) };
+      for (const [key, off] of list) offsets[key] = [off[0], off[1]];
+      o.poster = { ...p, offsets };
+    });
+  }
   /** Templates back to their automatic places (one undo step). */
   function resetOffsets(keys: string[]) {
     const m = new Map(live.value);
@@ -89,5 +108,5 @@ export function usePoster(k: () => Kind, i: () => string, doc: () => RrqDoc | nu
       o.poster = { ...o.poster, offsets };
     });
   }
-  return { aids, canSave, offsetOf, setAids, drag, setOffset, resetOffsets };
+  return { aids, canSave, offsetOf, setAids, drag, setOffset, setOffsets, resetOffsets };
 }

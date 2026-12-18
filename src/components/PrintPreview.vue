@@ -221,7 +221,7 @@
             <div v-else-if="s.kind === 'posterMap'" class="column items-center" style="gap: 8px">
               <svg
                 class="poster-map"
-                :class="{ grab: s.tool }"
+                :class="{ grab: s.tool, clash: s.tool && s.clash }"
                 :width="`${Math.min(area[0], (mapBox(s)[2] / mapBox(s)[3]) * area[1] * 0.6)}${units}`"
                 :viewBox="mapBox(s).join(' ')"
                 @pointerdown="(e) => s.tool && mapDown(e, s)"
@@ -299,6 +299,7 @@
                     ? `overlapping by ${fmt(s.grid.overlap)}`
                     : 'trimmed and butted'
                 }}).
+                <b v-if="s.tool && s.clash" class="text-orange-9">Templates overlap. </b>
                 <template v-if="s.tool"
                   >Drag a template to move it on the sheets; the arrows nudge
                   {{ picked(s).piece.letter }}.</template
@@ -948,6 +949,7 @@ import { sectionPieces, type SectionPiece } from '@/model/fpp/print';
 import {
   groupGrid,
   groupLayout,
+  overlaps,
   joinMarks,
   posterGrid,
   type PosterAids,
@@ -1728,6 +1730,7 @@ function posterGroup(
     poster.offsetOf,
   );
   const g = groupGrid(gp, at, page, aids.join, aids.overlap);
+  const clash = overlaps(gp, at);
   const pieces: GroupItem[] = list.map(({ it, key }) => ({
     piece: it,
     key,
@@ -1754,6 +1757,7 @@ function posterGroup(
       page,
       aids,
       names,
+      clash,
       tool: true,
     },
     ...g.sheets.map((sh, k): Sheet => ({
@@ -1884,8 +1888,11 @@ function mapDown(e: PointerEvent, s: Sheet & { kind: 'posterMap' }) {
     )
     .sort((a, b) => a.piece.w * a.piece.h - b.piece.w * b.piece.h)[0];
   if (!hit) return;
+  // The others stay where they are while one moves (owner, 2026-12-18).
+  for (const x of s.pieces) if (x.key !== hit.key) poster.drag(x.key, x.at);
   svg.setPointerCapture(e.pointerId);
   mapPick.value = hit.key;
+  mapGroup = s.pieces;
   mapDrag = { key: hit.key, from: [e.clientX, e.clientY], start: hit.at, k };
 }
 function mapMove(e: PointerEvent) {
@@ -1896,17 +1903,23 @@ function mapMove(e: PointerEvent) {
     Math.max(0, d.start[1] + (e.clientY - d.from[1]) / d.k),
   ]);
 }
+let mapGroup: GroupItem[] = [];
 function mapUp() {
   if (!mapDrag) return;
-  const key = mapDrag.key;
-  const off = poster.offsetOf(key);
   mapDrag = null;
-  if (off) poster.setOffset(key, off);
+  // Every template of the group keeps its place now (one undo step).
+  poster.setOffsets(mapGroup.map((x) => [x.key, poster.offsetOf(x.key) ?? x.at] as const));
 }
 function nudge(s: Sheet & { kind: 'posterMap' }, dx: number, dy: number) {
   const step = units.value === 'in' ? 0.125 : 0.5;
-  const x = picked(s);
-  poster.setOffset(x.key, [Math.max(0, x.at[0] + dx * step), Math.max(0, x.at[1] + dy * step)]);
+  const p = picked(s);
+  poster.setOffsets(
+    s.pieces.map((x) =>
+      x.key === p.key
+        ? ([x.key, [Math.max(0, x.at[0] + dx * step), Math.max(0, x.at[1] + dy * step)]] as const)
+        : ([x.key, x.at] as const),
+    ),
+  );
 }
 /** The page map's view: the whole grid with a little room. */
 function mapBox(s: Sheet & { kind: 'posterMap' }): [number, number, number, number] {
@@ -2024,6 +2037,8 @@ type Sheet = (
       aids: PosterAids;
       /** Its templates' letters. */
       names: string;
+      /** Some templates overlap (placed by hand). */
+      clash: boolean;
       /** The preview's tool to place the template: not a page, never printed or numbered. */
       tool?: boolean;
     }
@@ -3470,6 +3485,11 @@ td {
 }
 .poster-map.grab {
   cursor: grab;
+}
+/* Templates placed over each other: the map turns orange. */
+.poster-map.clash {
+  outline: 3px solid #fb8c00;
+  background: rgba(251, 140, 0, 0.12);
 }
 /* A preview tool between pages (placing a template): a plain panel, not a page. */
 .sheet.tool {

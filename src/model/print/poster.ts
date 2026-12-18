@@ -273,8 +273,8 @@ function clear(a: Pt[], b: Pt[], gap: number): boolean {
 
 /**
  * Where each template of a multi-page group goes on one shared page grid (positions of their
- * corners; sheet (r, c) starts at c × step, r × step). Saved places are kept (unless they overlap
- * one placed before). The rest go biggest first (most sheets on their own): each into sheets
+ * corners; sheet (r, c) starts at c × step, r × step). Saved places are kept, overlapping or not
+ * (`overlaps` tells). The rest go biggest first (most sheets on their own): each into sheets
  * already used, clear of the others by `gap`, when it fits there without adding a sheet; else on
  * sheets of its own, to the right of the rest.
  */
@@ -337,7 +337,7 @@ function layoutWith(
   const rest: GroupPiece[] = [];
   for (const p of pieces) {
     const at = saved(p.key);
-    if (at && at[0] >= 0 && at[1] >= 0 && free(moved(p.poly, at))) put(p, at);
+    if (at && at[0] >= 0 && at[1] >= 0) put(p, at);
     else rest.push(p);
   }
   rest.sort((a, b) => own.get(b.key)!.n - own.get(a.key)!.n);
@@ -357,12 +357,22 @@ function layoutWith(
             break search;
           }
         }
-      // Sheets of its own: two columns clear of the rest.
-      at ??= [(c1 + 3) * step[0] + own.get(p.key)!.off[0], own.get(p.key)!.off[1]];
+      // Sheets of its own, right after the rest (a column further if it would touch them).
+      const off = own.get(p.key)!.off;
+      if (!at) {
+        at = [(c1 + 1) * step[0] + off[0], off[1]];
+        if (!free(moved(p.poly, at))) at = [(c1 + 2) * step[0] + off[0], off[1]];
+      }
     }
     put(p, at ?? own.get(p.key)!.off);
   }
   return out;
+}
+
+/** Do any of the placed templates overlap (or touch)? */
+export function overlaps(pieces: GroupPiece[], at: Map<string, [number, number]>): boolean {
+  const polys = pieces.map((p) => moved(p.poly, at.get(p.key) ?? [0, 0]));
+  return polys.some((a, i) => polys.slice(i + 1).some((b) => !clear(a, b, 1e-9)));
 }
 
 /**

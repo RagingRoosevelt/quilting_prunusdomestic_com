@@ -97,7 +97,7 @@ export const CHECKS: Check[] = [
     steps: [
       'Open Quilt 6 (3); Print with every section ticked.',
       'Read the page order; look at the FPP block page.',
-      'In the page map drag 2V onto other sheets, nudge it, then Auto-place.',
+      'In the page map drag 2S onto 2T (the others stay put; the panel turns orange), drag it clear, nudge it, then Auto-place.',
       'Repeat with Trim and butt, and on a single FPP block’s own Print tab.',
     ],
     expect:

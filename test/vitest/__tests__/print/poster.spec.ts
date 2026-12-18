@@ -126,15 +126,24 @@ describe('multi-page groups', () => {
     const at = groupLayout([a, b], page, 'trim', 0, 0.25, () => undefined);
     const g = groupGrid([a, b], at, page, 'trim', 0);
     expect(g.sheets).toHaveLength(4 + 2);
-    expect(at.get('B')![0]).toBeGreaterThan(15);
+    // Right after A's two columns of sheets, no gap.
+    expect(at.get('B')![0]).toBeGreaterThan(14);
+    expect(at.get('B')![0]).toBeLessThan(15 + 7.5);
   });
-  it('keeps a saved place unless it overlaps one placed before', async () => {
-    const { groupLayout } = await import('@/model/print/poster');
+  it('keeps saved places, overlapping or not, and says when they overlap', async () => {
+    const { groupLayout, overlaps } = await import('@/model/print/poster');
     const page: [number, number] = [7.5, 10];
     const a = { key: 'A', poly: rect(9, 4), w: 9, h: 4 };
     const b = { key: 'B', poly: rect(9, 4), w: 9, h: 4 };
     const at = groupLayout([a, b], page, 'trim', 0, 0.25, () => [1, 1]);
     expect(at.get('A')).toEqual([1, 1]);
-    expect(at.get('B')).not.toEqual([1, 1]);
+    expect(at.get('B')).toEqual([1, 1]);
+    expect(overlaps([a, b], at)).toBe(true);
+    expect(
+      overlaps(
+        [a, b],
+        groupLayout([a, b], page, 'trim', 0, 0.25, () => undefined),
+      ),
+    ).toBe(false);
   });
 });
