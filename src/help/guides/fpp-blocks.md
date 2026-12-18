@@ -85,6 +85,10 @@ be sewn or joined straight across. **Straighten** (T) makes such a run one strai
 picking it turns the marks on. Deleting a node between two lines joins them into one straight
 line.
 
+When a node sits a hair off a line (close enough to look joined, but not on it), the status says so:
+the seams there read as bent or crossed, and sewing checks can report a set-in seam that isn't
+really there. **Show** marks the spots and **Put on the line** moves each node exactly onto its line.
+
 **Snapping** (in the sidebar) pulls the pointer to nodes and crossings, grid points, lines, the
 lines' extensions, the nearest node level or plumb, set angles, and edges in the picture. Each has
 its own switch and pull, measured in screen pixels. Grid points show as dots in Carve and Detail,

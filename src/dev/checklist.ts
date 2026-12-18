@@ -91,6 +91,19 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
+    id: 'TC-461',
+    group: G.fpp056,
+    text: 'Given an FPP block with a node a hair off a line, when you open Detail or Sections, then the status says so and Put on the line fixes it.',
+    steps: [
+      'Open FPP block 24 (3); Draw › Sections.',
+      'Read the status; press Show, then Put on the line.',
+      'Undo, then redo.',
+    ],
+    expect:
+      '"1 node sits a hair off a line…" with Show and Put on the line; after the fix the message and the false T2 set-in seam are gone; Undo brings them back.',
+    last: 'Owner, 2026-12-18: "a button next to that status line that puts those nodes exactly onto the line".',
+  },
+  {
     id: 'TC-460',
     group: G.fpp056,
     text: 'Given an FPP block with a picture, when you open Copy in another shape, then the new shape fills about 90% of the preview and the Turn slider spins the block and picture on it.',

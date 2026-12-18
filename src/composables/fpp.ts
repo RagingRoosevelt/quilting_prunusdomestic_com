@@ -21,6 +21,7 @@ import {
   fromDrawing,
   lineCrossings,
   looseEnds,
+  nearMisses,
   slightBends,
   segs as graphSegs,
   toDrawing,
@@ -101,6 +102,8 @@ export function useFpp(o: {
     return b ? carveSet(fullGraph(), carveIds.value) : new Set<string>();
   });
   const tol = () => 1e-4 * Math.max(...size.value);
+  /** A node this many `tol` off a line counts as meant to be on it (0.01 in on a 4 in block). */
+  const NEAR = 25;
   function commit(g: Graph, carve?: string[]) {
     const full = fullGraph();
     const c = inCarve();
@@ -196,6 +199,7 @@ export function useFpp(o: {
       lines: g.lines.length,
       loose: looseEnds(g).length,
       crossings: lineCrossings(g).length,
+      near: nearMisses(g, NEAR * tol()),
       analysis: a,
     };
   });

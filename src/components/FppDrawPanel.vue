@@ -739,7 +739,7 @@ import {
   usedIn,
   withProposal,
 } from '@/model/fpp/sections';
-import { addSeam, nodeNear, straightenAt } from '@/model/fpp/graph';
+import { addSeam, dragTo, nearMisses, nodeNear, startDrag, straightenAt } from '@/model/fpp/graph';
 import type { FppLit } from '@/stores/editor';
 import type { Seg } from '@/model/fpp/geom';
 import { SECTION_INKS } from '@/model/fpp/colors';
@@ -1186,6 +1186,13 @@ const statusLines = computed(() => {
               text: `Needs sections (${a.why === 'overlap' ? 'seams overlap' : 'seams form a cycle'}): the Sections step suggests them.`,
             },
       );
+    if (st.near.length)
+      out.push({
+        text: `${st.near.length} node${st.near.length > 1 ? 's sit' : ' sits'} a hair off a line, so the seams there read as bent or crossed.`,
+        warn: true,
+        show: { at: st.near.map((x) => x.to) },
+        fix: { label: 'Put on the line', run: snapNear },
+      });
     if (st.crossings)
       out.push({
         text: `${st.crossings} crossing${st.crossings > 1 ? 's' : ''}: seams must end in a T.`,
@@ -1197,6 +1204,14 @@ const statusLines = computed(() => {
   const labels = f.labels.value;
   // Lines meant to be straight, drawn slightly bent: no section can join or sew along them.
   const bent = f.junctions.value.filter((y) => y.bend < BENT);
+  if (st.near.length)
+    out.push({
+      text: `${st.near.length} node${st.near.length > 1 ? 's sit' : ' sits'} a hair off a line, so the seams there read as bent or crossed.`,
+      warn: true,
+      show: { at: st.near.map((x) => x.to) },
+      fix: { label: 'Put on the line', run: snapNear },
+    });
+
   if (bent.length)
     out.push({
       text: `A line that looks straight bends slightly at ${bent.length === 1 ? 'one point' : `${bent.length} points`} (${bent.map((y) => `${y.bend.toFixed(1)}°`).join(', ')}), so nothing can be sewn or joined straight across ${bent.length === 1 ? 'it' : 'them'}. Straighten puts them on straight lines.`,
@@ -1366,6 +1381,18 @@ function toggleLit(key: string, show: Omit<FppLit, 'key'>) {
   pick.lit = pick.lit?.key === key ? null : { key, ...show };
 }
 /** Put the nodes at these points (and the lines through them) back on straight lines. */
+/** Nodes a hair off a line, put exactly on it (the lines and nodes riding on theirs follow). */
+function snapNear() {
+  const g = props.fpp.graph();
+  const near = nearMisses(g, 25 * props.fpp.tol());
+  for (const { id, to } of near) {
+    const d = startDrag(g, id);
+    d.host = null;
+    dragTo(g, d, to, to, 0);
+  }
+  pick.lit = null;
+  if (near.length) props.fpp.commit(g);
+}
 function straighten(points: [number, number][]) {
   const g = props.fpp.graph();
   const ids = points.map((p) => nodeNear(g, p, 1e-4));

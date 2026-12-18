@@ -229,3 +229,38 @@ describe('FPP drawing: nothing splits on its own (spec 056)', () => {
     ).toBe(false);
   });
 });
+
+describe('near misses', () => {
+  it('finds a node a hair off a line and puts it on it (FPP block 24 (3))', async () => {
+    const { nearMisses, startDrag, dragTo, hostsOf } = await import('@/model/fpp/graph');
+    const g = {
+      nodes: new Map<string, Pt>([
+        ['a', [0, 2]],
+        ['b', [4, 2]],
+        ['n', [2, 2.0004]], // 0.0004 off line a–b
+        ['m', [2, 3]],
+      ]),
+      lines: [
+        { id: 'ab', a: 'a', b: 'b' },
+        { id: 'nm', a: 'n', b: 'm' },
+      ],
+      outline: [
+        [0, 0],
+        [4, 0],
+        [4, 4],
+        [0, 4],
+      ] as Pt[],
+      newId: () => 'x',
+    };
+    const near = nearMisses(g, 0.01);
+    expect(near.map((x) => x.id)).toEqual(['n']);
+    for (const { id, to } of near) {
+      const d = startDrag(g, id);
+      d.host = null;
+      dragTo(g, d, to, to, 0);
+    }
+    expect(g.nodes.get('n')![1]).toBeCloseTo(2, 9);
+    expect(hostsOf(g, 'n').map((l) => l.id)).toEqual(['ab']);
+    expect(nearMisses(g, 0.01)).toEqual([]);
+  });
+});
