@@ -97,7 +97,8 @@ export const CHECKS: Check[] = [
     steps: [
       'Print FPP block 24 (3); scroll to the page map, then away and back.',
       'Press Rotate; tap S twice, then Shift-tap it.',
-      'Turn Rotate off and drag S; Undo; reload the project.',
+      'Press Rotate again (badge 45°); tap S.',
+      'Press Move and drag S; Undo; reload the project.',
     ],
     expect:
       'Rotate shows only while the map is on screen; S turns 15° a tap about its middle (back with Shift), the others stay; its printed sheets match; the turn is kept with the block and undone in one step.',

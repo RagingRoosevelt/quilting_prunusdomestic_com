@@ -184,7 +184,8 @@ circles, any of them), join labels (the page number each edge joins), and a scal
 sheet. These choices are kept with the block. Sections bigger than a page share sheets when they
 fit, without adding sheets to the biggest. In the preview, a panel above their sheets (not
 printed) shows them: drag any section on the sheets, nudge the last one touched with the arrows,
-or choose **Auto-place**. **Rotate** on the toolbar turns the section you tap 15 degrees. Moving
+or choose **Auto-place**. **Rotate** on the toolbar turns the section you tap 15 or 45 degrees
+(press it again to switch; **Move** goes back to dragging). Moving
 one leaves the others where they are, and the panel turns orange
 if sections overlap. Sheets with nothing on them are left out, and the places you choose are
 kept with the block.

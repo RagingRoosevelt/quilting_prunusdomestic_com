@@ -301,7 +301,7 @@
                 }}).
                 <b v-if="s.tool && s.clash" class="text-orange-9">Templates overlap. </b>
                 <template v-if="s.tool && editor.posterTool === 'rotate'"
-                  >Rotate: tap a template to turn it 15° (Shift: back).
+                  >Rotate: tap a template to turn it {{ editor.posterStep }}° (Shift: back).
                 </template>
                 <template v-else-if="s.tool"
                   >Drag a template to move it on the sheets; the arrows nudge
@@ -1940,9 +1940,10 @@ function mapDown(e: PointerEvent, s: Sheet & { kind: 'posterMap' }) {
     .sort((a, b) => a.piece.w * a.piece.h - b.piece.w * b.piece.h);
   const hit = inBox.find((x) => inside(x.piece.cut, [p[0] - x.at[0], p[1] - x.at[1]])) ?? inBox[0];
   if (!hit) return;
-  // Rotate (the rail's tool): 15° a tap about its middle (Shift: back), the others where they are.
+  // Rotate (the rail's tool): 15° or 45° a tap about its middle (Shift: back), the others where they are.
   if (editor.posterTool === 'rotate') {
-    const deg = (((hit.turn + (e.shiftKey ? -15 : 15)) % 360) + 360) % 360;
+    const step = editor.posterStep;
+    const deg = (((hit.turn + (e.shiftKey ? -step : step)) % 360) + 360) % 360;
     const turned = turnPiece(hit.base, deg);
     const at: [number, number] = [
       Math.max(0, hit.at[0] + hit.piece.w / 2 - turned.w / 2),
