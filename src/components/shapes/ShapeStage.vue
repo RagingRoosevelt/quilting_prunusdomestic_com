@@ -436,8 +436,8 @@ function move(e: PointerEvent) {
   } else if (drag.kind === 'size') {
     const q = toQuiltPt(p);
     let size = Math.hypot(q[0] - s.center[0], q[1] - s.center[1]) / Math.SQRT1_2 || s.size;
-    // Snap edges: whole blocks across; otherwise whole inches (or cm).
-    const unit = props.edge === 'snap' ? step.value : 1;
+    // Snapping to blocks: whole blocks across; otherwise whole inches (or cm).
+    const unit = snapOn() ? step.value : 1;
     if (!e.altKey) size = Math.max(unit, Math.round(size / unit) * unit);
     set({ size });
   } else if (drag.kind === 'turn') {

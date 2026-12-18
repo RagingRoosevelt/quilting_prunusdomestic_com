@@ -7,7 +7,8 @@
       <b>Cookie cutter.</b> The layout stays where it is and the shape moves over it. Drag inside
       the shape to move it, the <b>square</b> to size it, the <b>round</b> handle to turn it (15°
       steps; hold Alt for free). Blocks are trimmed exactly at the outline. Irregular polygons: drag
-      any corner. Middle and corners snap to block corners and middles.
+      any corner. With Snap to blocks on, the middle and corners snap to block corners and middles
+      and the size steps in whole blocks.
     </div>
     <ShapePicker v-model:shape="shape" :customs="customs" />
     <div class="row no-wrap" style="gap: 12px">
