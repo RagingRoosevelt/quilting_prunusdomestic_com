@@ -181,10 +181,11 @@ A section bigger than a page prints across several sheets. Under **Multi-page te
 print options, choose how the sheets join (**Overlap**, with its width, or **Trim and butt**) and
 which aids print: shading on the overlap, trim lines, registration marks (crosshairs, diamonds,
 circles, any of them), join labels (the page number each edge joins), and a scale square on each
-sheet. These choices are kept with the block. In the preview, a panel above each such
-section's sheets (not printed) shows them: drag the section on its sheets, nudge it with the arrows, or choose **Center**, **Corner**,
-or **Fewest sheets**. Sheets with none of the section on them are left out, and the place you
-choose is kept with the block.
+sheet. These choices are kept with the block. Sections bigger than a page share sheets when they
+fit, without adding sheets to the biggest. In the preview, a panel above their sheets (not
+printed) shows them: drag any section on the sheets, nudge the last one touched with the arrows,
+or choose **Auto-place**. Sheets with nothing on them are left out, and the places you choose are
+kept with the block.
 
 ## Sharing
 

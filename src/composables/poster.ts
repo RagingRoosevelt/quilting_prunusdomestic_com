@@ -75,5 +75,19 @@ export function usePoster(k: () => Kind, i: () => string, doc: () => RrqDoc | nu
       o.poster = { ...p, offsets };
     });
   }
-  return { aids, canSave, offsetOf, setAids, drag, setOffset };
+  /** Templates back to their automatic places (one undo step). */
+  function resetOffsets(keys: string[]) {
+    const m = new Map(live.value);
+    for (const key of keys) m.delete(liveKey(key));
+    live.value = m;
+    if (!canSave.value) return;
+    project.change((d) => {
+      const o = owner(d);
+      if (!o?.poster?.offsets) return;
+      const offsets = { ...o.poster.offsets };
+      for (const key of keys) delete offsets[key];
+      o.poster = { ...o.poster, offsets };
+    });
+  }
+  return { aids, canSave, offsetOf, setAids, drag, setOffset, resetOffsets };
 }

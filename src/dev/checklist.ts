@@ -91,6 +91,20 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
+    id: 'TC-462',
+    group: G.fpp056,
+    text: 'Given a quilt with a pieced block and an FPP block with sections bigger than a page, when you print it, then each block’s templates follow its page, the FPP block page names sections, and big sections share sheets.',
+    steps: [
+      'Open Quilt 6 (3); Print with every section ticked.',
+      'Read the page order; look at the FPP block page.',
+      'In the page map drag 2V onto other sheets, nudge it, then Auto-place.',
+      'Repeat with Trim and butt, and on a single FPP block’s own Print tab.',
+    ],
+    expect:
+      'Quarter Log Cabin page, its templates, FPP block page (2A, 2B… one per section), its templates; 2S, 2T, 2U, 2V on 2 sheets; dragging moves only that section and pages follow; Auto-place puts them back.',
+    last: 'Owner, 2026-12-18: "each block\'s elements should be grouped… multi-page pieces should try to fit on the same pages but if part A takes 2 pages, then adding B shouldn\'t increase the number of pages dedicated to A."',
+  },
+  {
     id: 'TC-461',
     group: G.fpp056,
     text: 'Given an FPP block with a node a hair off a line, when you open Detail or Sections, then the status says so and Put on the line fixes it.',

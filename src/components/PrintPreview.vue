@@ -156,7 +156,13 @@
                   fill="rgba(0,0,0,0.07)"
                   stroke="none"
                 />
-                <TemplatePiece :piece="s.piece" :look="lookFor(s.piece)" :fmt="fmt" />
+                <g
+                  v-for="x in s.pieces"
+                  :key="x.key"
+                  :transform="`translate(${x.at[0]} ${x.at[1]})`"
+                >
+                  <TemplatePiece :piece="x.piece" :look="lookFor(x.piece)" :fmt="fmt" />
+                </g>
                 <line
                   v-for="(t, j) in b.trims"
                   :key="`t${j}`"
@@ -220,8 +226,8 @@
                 :viewBox="mapBox(s).join(' ')"
                 @pointerdown="(e) => s.tool && mapDown(e, s)"
                 @pointermove="mapMove"
-                @pointerup="mapUp(s)"
-                @pointercancel="mapUp(s)"
+                @pointerup="mapUp"
+                @pointercancel="mapUp"
               >
                 <rect
                   v-for="(c, j) in mapCells(s)"
@@ -235,24 +241,41 @@
                   :stroke-width="stroke * 2"
                   :stroke-dasharray="c.on ? undefined : `${stroke * 6} ${stroke * 6}`"
                 />
-                <path
-                  :d="d(s.piece.cut)"
-                  fill="#fff"
-                  fill-opacity="0.6"
-                  stroke="#000"
-                  :stroke-width="stroke * 2"
-                />
-                <path :d="d(s.piece.sew)" fill="none" stroke="#000" :stroke-width="stroke" />
-                <line
-                  v-for="(l, j) in s.piece.inner ?? []"
-                  :key="`i${j}`"
-                  :x1="l[0][0]"
-                  :y1="l[0][1]"
-                  :x2="l[1][0]"
-                  :y2="l[1][1]"
-                  stroke="#666"
-                  :stroke-width="stroke"
-                />
+                <g
+                  v-for="x in s.pieces"
+                  :key="x.key"
+                  :transform="`translate(${x.at[0]} ${x.at[1]})`"
+                >
+                  <path
+                    :d="d(x.piece.cut)"
+                    fill="#fff"
+                    fill-opacity="0.6"
+                    :stroke="s.tool && picked(s).key === x.key ? '#1976d2' : '#000'"
+                    :stroke-width="stroke * 2"
+                  />
+                  <path :d="d(x.piece.sew)" fill="none" stroke="#000" :stroke-width="stroke" />
+                  <line
+                    v-for="(l, j) in x.piece.inner ?? []"
+                    :key="`i${j}`"
+                    :x1="l[0][0]"
+                    :y1="l[0][1]"
+                    :x2="l[1][0]"
+                    :y2="l[1][1]"
+                    stroke="#666"
+                    :stroke-width="stroke"
+                  />
+                  <text
+                    :x="x.piece.w / 2"
+                    :y="x.piece.h / 2"
+                    :font-size="Math.min(s.page[0], s.page[1]) * 0.1"
+                    text-anchor="middle"
+                    dominant-baseline="central"
+                    class="halo"
+                    :stroke-width="Math.min(s.page[0], s.page[1]) * 0.02"
+                  >
+                    {{ x.piece.letter }}
+                  </text>
+                </g>
                 <text
                   v-for="(c, j) in mapCells(s).filter((x) => x.on)"
                   :key="`n${j}`"
@@ -270,15 +293,16 @@
                 </text>
               </svg>
               <div class="text-caption text-center">
-                Template {{ s.piece.letter }} on {{ s.grid.sheets.length }} sheet{{
-                  s.grid.sheets.length === 1 ? '' : 's'
-                }}
-                ({{
+                {{ s.pieces.length === 1 ? 'Template' : 'Templates' }} {{ s.names }} on
+                {{ s.grid.sheets.length }} sheet{{ s.grid.sheets.length === 1 ? '' : 's' }} ({{
                   s.aids.join === 'overlap'
                     ? `overlapping by ${fmt(s.grid.overlap)}`
                     : 'trimmed and butted'
                 }}).
-                <template v-if="s.tool">Drag the template to move it on the sheets.</template>
+                <template v-if="s.tool"
+                  >Drag a template to move it on the sheets; the arrows nudge
+                  {{ picked(s).piece.letter }}.</template
+                >
               </div>
               <div v-if="s.tool" class="row items-center" style="gap: 4px">
                 <q-btn
@@ -309,9 +333,13 @@
                   aria-label="Nudge right"
                   @click="nudge(s, 1, 0)"
                 />
-                <q-btn dense flat no-caps label="Center" @click="centre(s)" />
-                <q-btn dense flat no-caps label="Corner" @click="poster.setOffset(s.key, [0, 0])" />
-                <q-btn dense flat no-caps label="Fewest sheets" @click="fewest(s)" />
+                <q-btn
+                  dense
+                  flat
+                  no-caps
+                  label="Auto-place"
+                  @click="poster.resetOffsets(s.pieces.map((x) => x.key))"
+                />
               </div>
             </div>
 
@@ -514,7 +542,7 @@
                     <div class="text-h6">{{ s.name }}</div>
                     <div>Finished size {{ s.size }}</div>
                     <div v-if="s.labels.length" class="text-caption">
-                      Letters are the template codes.
+                      {{ s.fpp ? 'Letters are the sections.' : 'Letters are the template codes.' }}
                     </div>
                     <div>
                       {{ s.count }} block{{ s.count === 1 ? '' : 's' }}
@@ -918,9 +946,8 @@ import HelpLink from '@/components/HelpLink.vue';
 import TemplatePiece from '@/components/TemplatePiece.vue';
 import { sectionPieces, type SectionPiece } from '@/model/fpp/print';
 import {
-  centredOffset,
-  defaultOffset,
-  fewestSheets,
+  groupGrid,
+  groupLayout,
   joinMarks,
   posterGrid,
   type PosterAids,
@@ -1190,15 +1217,15 @@ function fppSource(
   coloring: ColoringBody | undefined,
   count: number,
 ): FppSource {
+  return { sections: sectionPieces(block, size, coloring), count, keyNames: fppKeyNames(block) };
+}
+/** An FPP block's sewing labels by patch (A1, A2…; ? in no section). */
+function fppKeyNames(block: SeamBlock) {
   const labels = labelsOf(block.foundation);
-  return {
-    sections: sectionPieces(block, size, coloring),
-    count,
-    keyNames: block.patches.map((p) => {
-      const l = labels.get(p.id);
-      return l ? `${LETTERS[l.s] ?? '?'}${l.n ?? ''}` : '?';
-    }),
-  };
+  return block.patches.map((p) => {
+    const l = labels.get(p.id);
+    return l ? `${LETTERS[l.s] ?? '?'}${l.n ?? ''}` : '?';
+  });
 }
 /** An EPP template's look: its own seam allowance, fabric (`epp`) or paper, whatever the print's
  *  Include seam allowance. */
@@ -1667,38 +1694,72 @@ const poster = usePoster(
   () => doc.value,
 );
 const edgesOf = (poly: Pt[]) => poly.map((a, i): [Pt, Pt] => [a, poly[(i + 1) % poly.length]!]);
-/** A template's sheets: `key` names it among the printout's templates, for its saved place. */
-function posterSheets(it: PlacedPiece & { w: number; h: number }, key: string): Sheet[] {
+/** A multi-page template of a group, at its place on the group's page grid. */
+interface GroupItem {
+  piece: PlacedPiece & { w: number; h: number };
+  /** Names it among the printout's templates, for its saved place. */
+  key: string;
+  at: [number, number];
+}
+/**
+ * The sheets of a group's templates bigger than a page (one block's, the quilt's pieces…): one
+ * page grid for all, smaller ones on the sheets bigger ones use when they fit (owner, 2026-12-18).
+ */
+function posterGroup(
+  list: { it: PlacedPiece & { w: number; h: number }; key: string }[],
+  heading: string,
+): Sheet[] {
   const [aw, ah] = area.value;
   const page: [number, number] = [aw, ah];
   const aids = poster.aids.value;
-  // Centered unless placed, or fewest sheets when that takes fewer (owner, 2026-12-17).
-  const offset =
-    poster.offsetOf(key) ??
-    defaultOffset(it.cut, it.w, it.h, page, aids.join, aids.overlap, [...it.cut, ...it.sew]);
-  const g = posterGrid(it.cut, it.w, it.h, page, aids.join, aids.overlap, offset);
-  const lines = [...edgesOf(it.cut), ...edgesOf(it.sew), ...(it.inner ?? [])];
+  const gp = list.map(({ it, key }) => ({
+    key,
+    poly: it.cut,
+    w: it.w,
+    h: it.h,
+    points: [...it.cut, ...it.sew],
+  }));
+  const at = groupLayout(
+    gp,
+    page,
+    aids.join,
+    aids.overlap,
+    units.value === 'in' ? 0.25 : 0.6,
+    poster.offsetOf,
+  );
+  const g = groupGrid(gp, at, page, aids.join, aids.overlap);
+  const pieces: GroupItem[] = list.map(({ it, key }) => ({
+    piece: it,
+    key,
+    at: at.get(key) ?? [0, 0],
+  }));
+  const mv = (poly: Pt[], [x, y]: [number, number]) => poly.map(([px, py]): Pt => [px + x, py + y]);
+  const lines = pieces.flatMap(({ piece: it, at: o }) => [
+    ...edgesOf(mv(it.cut, o)),
+    ...edgesOf(mv(it.sew, o)),
+    ...(it.inner ?? []).map(([a, b]) => [mv([a], o)[0]!, mv([b], o)[0]!] as [Pt, Pt]),
+  ]);
   const marks = aids.marks.length
     ? joinMarks(g, page, lines, units.value === 'in' ? 0.2 : 0.5)
     : [];
   const n = g.sheets.length;
-  const map = {
-    kind: 'posterMap' as const,
-    heading: `Template ${it.letter}: page map (${n} sheets)`,
-    piece: it,
-    grid: g,
-    page,
-    offset,
-    key,
-    aids,
-  };
+  const names = pieces.map((x) => x.piece.letter).join(', ');
   return [
-    // The panel to place it on its sheets (preview only: not a page, never printed).
-    { ...map, tool: true },
+    // The panel to place them on their sheets (preview only: not a page, never printed).
+    {
+      kind: 'posterMap',
+      heading: `${heading}: page map (${n} sheets)`,
+      pieces,
+      grid: g,
+      page,
+      aids,
+      names,
+      tool: true,
+    },
     ...g.sheets.map((sh, k): Sheet => ({
       kind: 'poster',
-      heading: `Template ${it.letter}, sheet ${k + 1} of ${n}`,
-      piece: it,
+      heading: `${heading} (${names}), sheet ${k + 1} of ${n}`,
+      pieces,
       sheet: sh,
       grid: g,
       page,
@@ -1782,7 +1843,11 @@ function posterBits(s: Sheet & { kind: 'poster' }) {
     [sh.x + pad, sh.y + pad * 3],
   ];
   const clear = (c: Pt) =>
-    !posterGrid(s.piece.cut, 0, 0, [sq, sq], 'trim', 0, [-c[0], -c[1]]).sheets.length;
+    s.pieces.every(
+      ({ piece, at }) =>
+        !posterGrid(piece.cut, 0, 0, [sq, sq], 'trim', 0, [at[0] - c[0], at[1] - c[1]]).sheets
+          .length,
+    );
   const square = aids.scale ? (corners.find(clear) ?? corners[0]!) : null;
   return { shade, trims, joins, square };
 }
@@ -1799,69 +1864,57 @@ function markPath(kind: PosterMark, [x, y]: Pt, r: number) {
   if (kind === 'diamond') return `M${x} ${y - r}L${x + r} ${y}L${x} ${y + r}L${x - r} ${y}Z`;
   return `${ring(0.7)}${ring(0.12)}`;
 }
-// Dragging the template on a page map.
-let mapDrag: {
-  key: string;
-  from: Pt;
-  start: [number, number];
-  k: number;
-  step: [number, number];
-} | null = null;
+// Dragging a template on a page map; the arrows nudge the one last touched.
+const mapPick = ref<string | null>(null);
+let mapDrag: { key: string; from: Pt; start: [number, number]; k: number } | null = null;
+const picked = (s: Sheet & { kind: 'posterMap' }) =>
+  s.pieces.find((x) => x.key === mapPick.value) ?? s.pieces[0]!;
 function mapDown(e: PointerEvent, s: Sheet & { kind: 'posterMap' }) {
   if (props.printOnly) return;
   const svg = e.currentTarget as SVGSVGElement;
-  svg.setPointerCapture(e.pointerId);
   const r = svg.getBoundingClientRect();
-  mapDrag = {
-    key: s.key,
-    from: [e.clientX, e.clientY],
-    start: s.offset,
-    k: r.width / mapBox(s)[2],
-    step: s.grid.step,
-  };
+  const box = mapBox(s);
+  const k = r.width / box[2];
+  const p: Pt = [box[0] + (e.clientX - r.left) / k, box[1] + (e.clientY - r.top) / k];
+  // The smallest template whose box holds the pointer.
+  const hit = s.pieces
+    .filter(
+      ({ piece: it, at }) =>
+        p[0] >= at[0] && p[0] <= at[0] + it.w && p[1] >= at[1] && p[1] <= at[1] + it.h,
+    )
+    .sort((a, b) => a.piece.w * a.piece.h - b.piece.w * b.piece.h)[0];
+  if (!hit) return;
+  svg.setPointerCapture(e.pointerId);
+  mapPick.value = hit.key;
+  mapDrag = { key: hit.key, from: [e.clientX, e.clientY], start: hit.at, k };
 }
 function mapMove(e: PointerEvent) {
   if (!mapDrag) return;
   const d = mapDrag;
-  const keep = (v: number, m: number) => Math.min(m, Math.max(0, v));
-  const off: [number, number] = [
-    keep(d.start[0] + (e.clientX - d.from[0]) / d.k, d.step[0]),
-    keep(d.start[1] + (e.clientY - d.from[1]) / d.k, d.step[1]),
-  ];
-  poster.drag(d.key, off);
+  poster.drag(d.key, [
+    Math.max(0, d.start[0] + (e.clientX - d.from[0]) / d.k),
+    Math.max(0, d.start[1] + (e.clientY - d.from[1]) / d.k),
+  ]);
 }
-function mapUp(s: Sheet & { kind: 'posterMap' }) {
+function mapUp() {
   if (!mapDrag) return;
-  const off = poster.offsetOf(mapDrag.key);
+  const key = mapDrag.key;
+  const off = poster.offsetOf(key);
   mapDrag = null;
-  if (off) poster.setOffset(s.key, off);
+  if (off) poster.setOffset(key, off);
 }
 function nudge(s: Sheet & { kind: 'posterMap' }, dx: number, dy: number) {
   const step = units.value === 'in' ? 0.125 : 0.5;
-  const [sx, sy] = s.grid.step;
-  poster.setOffset(s.key, [
-    Math.min(sx, Math.max(0, s.offset[0] + dx * step)),
-    Math.min(sy, Math.max(0, s.offset[1] + dy * step)),
-  ]);
-}
-function centre(s: Sheet & { kind: 'posterMap' }) {
-  const { piece: it, page, aids } = s;
-  poster.setOffset(s.key, centredOffset(it.cut, it.w, it.h, page, aids.join, aids.overlap));
-}
-function fewest(s: Sheet & { kind: 'posterMap' }) {
-  const { piece: it, page, aids } = s;
-  poster.setOffset(
-    s.key,
-    fewestSheets(it.cut, it.w, it.h, page, aids.join, aids.overlap, [...it.cut, ...it.sew]),
-  );
+  const x = picked(s);
+  poster.setOffset(x.key, [Math.max(0, x.at[0] + dx * step), Math.max(0, x.at[1] + dy * step)]);
 }
 /** The page map's view: the whole grid with a little room. */
 function mapBox(s: Sheet & { kind: 'posterMap' }): [number, number, number, number] {
   const g = s.grid;
   const pad = font.value;
   return [
-    -s.offset[0] - pad,
-    -s.offset[1] - pad,
+    -pad,
+    -pad,
     g.cols * g.step[0] + g.overlap + 2 * pad,
     g.rows * g.step[1] + g.overlap + 2 * pad,
   ];
@@ -1874,8 +1927,8 @@ function mapCells(s: Sheet & { kind: 'posterMap' }) {
     for (let c = 0; c < g.cols; c++) {
       const sh = g.sheets.find((x) => x.row === r && x.col === c);
       out.push({
-        x: c * g.step[0] - s.offset[0],
-        y: r * g.step[1] - s.offset[1],
+        x: c * g.step[0],
+        y: r * g.step[1],
         name: sh ? `pg ${posterPage(g, sh)}` : '',
         on: !!sh,
       });
@@ -1955,7 +2008,7 @@ type Sheet = (
   | {
       kind: 'poster';
       heading: string;
-      piece: PlacedPiece;
+      pieces: GroupItem[];
       sheet: PosterSheet;
       grid: PosterGrid;
       page: [number, number];
@@ -1965,13 +2018,12 @@ type Sheet = (
   | {
       kind: 'posterMap';
       heading: string;
-      piece: PlacedPiece & { w: number; h: number };
+      pieces: GroupItem[];
       grid: PosterGrid;
       page: [number, number];
-      offset: [number, number];
-      /** The template among the printout's, for its saved place. */
-      key: string;
       aids: PosterAids;
+      /** Its templates' letters. */
+      names: string;
       /** The preview's tool to place the template: not a page, never printed or numbered. */
       tool?: boolean;
     }
@@ -2030,6 +2082,8 @@ type Sheet = (
       notes?: string | undefined;
       /** Template codes on the picture (the template key). */
       labels: { x: number; y: number; text: string; light: boolean }[];
+      /** An FPP block: its labels are sections. */
+      fpp?: boolean;
       /** Fabric numbers this block uses (tinted codes). */
       fabrics: { n: number; name: string; css: string }[];
     }
@@ -2199,6 +2253,8 @@ const logical = computed<Sheet[]>(() => {
             u.number,
           ),
         );
+        // Its templates right after its page: each block's pages together (owner, 2026-12-18).
+        if (wanted.includes('templates')) out.push(...blockTemplates(u));
       }
       continue;
     }
@@ -2299,21 +2355,8 @@ const logical = computed<Sheet[]>(() => {
       );
     }
     if (section === 'templates' && !isBlock) {
-      for (const u of quiltBlocks()) {
-        out.push(
-          ...templateSheets({
-            pieces: quiltPieces(doc.value!, u.quilt, u.block.id, u.slots),
-            size: u.size,
-            keyPieces: blockPieces(u.block, u.size, u.coloring),
-            heading: `Templates: ${u.number} · ${u.block.notecard.name}`,
-            prefix: String(u.number),
-            noKey: prefs.value.keyOnBlockPage && wanted.includes('blocks'),
-            ...(u.block.kind === 'seam' && u.block.fpp
-              ? { fpp: fppSource(u.block, u.size, u.coloring, u.slots.length) }
-              : {}),
-          }),
-        );
-      }
+      // With block pages, each block's templates went after its page.
+      if (!wanted.includes('blocks')) for (const u of quiltBlocks()) out.push(...blockTemplates(u));
       // Pieces of the quilt itself that need templates (patches, setting and border shapes, strip
       // patterns): the ones the cutting chart says to cut from a template, lettered Q….
       const quilt = doc.value!.project.quilts.find((q) => q.id === props.id);
@@ -2547,6 +2590,21 @@ function keyLabels(keyPieces: Piece[], prefix: string) {
   });
 }
 
+/** A quilt's block's templates (its number as their prefix). */
+function blockTemplates(u: ReturnType<typeof quiltBlocks>[number]): Sheet[] {
+  const wanted = prefs.value.quiltSections;
+  return templateSheets({
+    pieces: quiltPieces(doc.value!, u.quilt, u.block.id, u.slots),
+    size: u.size,
+    keyPieces: blockPieces(u.block, u.size, u.coloring),
+    heading: `Templates: ${u.number} · ${u.block.notecard.name}`,
+    prefix: String(u.number),
+    noKey: prefs.value.keyOnBlockPage && wanted.includes('blocks'),
+    ...(u.block.kind === 'seam' && u.block.fpp
+      ? { fpp: fppSource(u.block, u.size, u.coloring, u.slots.length) }
+      : {}),
+  });
+}
 /** Blocks placed in the quilt being printed, in layout order: size and coloring of the first. A
  *  block set at more than one span size (spec 057: 1U and 2U) is listed once per size, each with
  *  its own spaces (`slots`), so pages, counts, templates and keys follow the size. */
@@ -2859,13 +2917,20 @@ function templateSheets(src: {
       }),
     });
   }
-  // Across sheets, with the alignment aids and its own place (spec 059). Named by its block's
-  // number and FPP section, else its letter and fabrics (unique in the printout).
-  for (const i of oversize) {
-    const it = all[i]!;
-    const key = it.sectionId ? `${prefix ? `${prefix}|` : ''}${it.sectionId}` : it.key;
-    out.push(...posterSheets(it, key));
-  }
+  // Across sheets, with the alignment aids (spec 059), the group's together on one page grid.
+  // Each named by its block's number and FPP section, else its letter and fabrics (unique in the
+  // printout), for its saved place.
+  if (oversize.length)
+    out.push(
+      ...posterGroup(
+        oversize.map((i) => {
+          const it = all[i]!;
+          const key = it.sectionId ? `${prefix ? `${prefix}|` : ''}${it.sectionId}` : it.key;
+          return { it, key };
+        }),
+        src.heading,
+      ),
+    );
   return out;
 }
 
@@ -2959,9 +3024,29 @@ function blockPage(
     author: authorOf(block),
     basedOn: priorCredits(block),
     notes: block.notecard.notes,
-    labels: prefs.value.keyOnBlockPage ? keyLabels(one, number ? String(number) : '') : [],
+    labels: prefs.value.keyOnBlockPage
+      ? pageLabels(block, size, one, number ? String(number) : '')
+      : [],
+    ...(block.kind === 'seam' && block.fpp ? { fpp: true } : {}),
     fabrics: fabricItems.value.filter((f) => pieces.has(f.fill)),
   };
+}
+/** A block page's key: template letters; an FPP block's section letters, one per section
+ *  (owner, 2026-12-18), as its section templates are named. */
+function pageLabels(block: Block, size: [number, number], one: Piece[], prefix: string) {
+  if (block.kind !== 'seam' || !block.fpp) return keyLabels(one, prefix);
+  return sectionPieces(block, size, undefined).map((sec) => {
+    const [R, G, B] = (
+      fillInfo(sec.parts[0]?.fill ?? '').css.match(/\d+/g) ?? ['255', '255', '255']
+    ).map(Number);
+    const { p } = roomiest(sec.poly);
+    return {
+      x: p[0],
+      y: p[1],
+      text: `${prefix}${sec.letter}`,
+      light: !prefs.value.outline && 0.299 * R! + 0.587 * G! + 0.114 * B! < 128,
+    };
+  });
 }
 /** Each author's credits social (their pick, else the first): you (Settings), the project's author, and library/pack authors. */
 const firstSocial = computed(() => {

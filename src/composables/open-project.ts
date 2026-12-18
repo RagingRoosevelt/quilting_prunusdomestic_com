@@ -11,6 +11,9 @@ export function useOpenProject() {
 
   async function openWith(action: () => Promise<string[]>) {
     try {
+      // Off the project's pages first (search can open from there): they'd draw the old project
+      // as it closes.
+      if (router.currentRoute.value.path !== '/') await router.push('/');
       const report = await action();
       if (report.length) {
         $q.notify({

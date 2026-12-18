@@ -95,3 +95,46 @@ describe('poster printing (spec 059)', () => {
     }
   });
 });
+
+describe('multi-page groups', () => {
+  it('puts smaller templates on the sheets a bigger one uses, never adding sheets to it', async () => {
+    const { groupLayout, groupGrid } = await import('@/model/print/poster');
+    const page: [number, number] = [7.5, 10];
+    const tri: Pt[] = [
+      [0, 0],
+      [14, 0],
+      [0, 19],
+    ];
+    const big = { key: 'A', poly: tri, w: 14, h: 19 };
+    const small = { key: 'B', poly: rect(4, 3), w: 4, h: 3 };
+    const alone = groupGrid(
+      [big],
+      groupLayout([big], page, 'trim', 0, 0.25, () => undefined),
+      page,
+      'trim',
+      0,
+    );
+    const at = groupLayout([small, big], page, 'trim', 0, 0.25, () => undefined);
+    const g = groupGrid([small, big], at, page, 'trim', 0);
+    expect(g.sheets).toHaveLength(alone.sheets.length);
+  });
+  it('gives a template sheets of its own when it doesn’t fit', async () => {
+    const { groupLayout, groupGrid } = await import('@/model/print/poster');
+    const page: [number, number] = [7.5, 10];
+    const a = { key: 'A', poly: rect(14, 19), w: 14, h: 19 };
+    const b = { key: 'B', poly: rect(9, 4), w: 9, h: 4 };
+    const at = groupLayout([a, b], page, 'trim', 0, 0.25, () => undefined);
+    const g = groupGrid([a, b], at, page, 'trim', 0);
+    expect(g.sheets).toHaveLength(4 + 2);
+    expect(at.get('B')![0]).toBeGreaterThan(15);
+  });
+  it('keeps a saved place unless it overlaps one placed before', async () => {
+    const { groupLayout } = await import('@/model/print/poster');
+    const page: [number, number] = [7.5, 10];
+    const a = { key: 'A', poly: rect(9, 4), w: 9, h: 4 };
+    const b = { key: 'B', poly: rect(9, 4), w: 9, h: 4 };
+    const at = groupLayout([a, b], page, 'trim', 0, 0.25, () => [1, 1]);
+    expect(at.get('A')).toEqual([1, 1]);
+    expect(at.get('B')).not.toEqual([1, 1]);
+  });
+});

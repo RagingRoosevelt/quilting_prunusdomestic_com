@@ -112,8 +112,8 @@ export const PosterPrint = Type.Object({
   labels: Type.Boolean(),
   /** A scale-check square on each sheet. */
   scale: Type.Boolean(),
-  /** Each template's place on its page grid (by template: an FPP section's id, else its letter
-   *  and fabrics): its corner's offset into the first sheet. */
+  /** Each template's place on its group's page grid (by template: an FPP section's id, else its
+   *  letter and fabrics): its corner, from the grid's first sheet's corner. */
   offsets: Type.Optional(
     Type.Record(Type.String({ maxLength: 200 }), Type.Tuple([Type.Number(), Type.Number()]), {
       maxProperties: 2000,
