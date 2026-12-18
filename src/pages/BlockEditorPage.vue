@@ -658,11 +658,7 @@ const FPP_TOOLS: { id: FppTool; icon: string; label: string }[] = [
   { id: 'vertex', icon: 'scatter_plot', label: 'Vertex (V)' },
   { id: 'split', icon: 'content_cut', label: 'Split (S)' },
   { id: 'straighten', icon: mdiRulerSquare, label: 'Straighten: tap one line, then another (T)' },
-  {
-    id: 'carve',
-    icon: 'repartition',
-    label: 'Make a carve line: tap a detail line whose ends aren’t on other detail lines (C)',
-  },
+  { id: 'carve', icon: 'repartition', label: '' },
   { id: 'delete', icon: ERASER, label: 'Delete (D)' },
   { id: 'pan', icon: 'pan_tool', label: 'Pan (H)' },
 ];
@@ -673,13 +669,28 @@ function lineInk(id: FppTool) {
   const c = fpp.inks.value[editor.fppStep];
   return editor.fppTool === 'line' ? { background: c, color: 'white' } : { color: c };
 }
-/** The rail's FPP tools: Make a carve line only in the Detail step. */
+const lineSteps = () => editor.fppStep === 'carve' || editor.fppStep === 'detail';
+/** The rail's FPP tools: the carve/detail switch only in Carve (to detail) and Detail (to carve). */
 const fppTools = computed(() =>
-  FPP_TOOLS.filter((t) => t.id !== 'carve' || editor.fppStep === 'detail'),
+  FPP_TOOLS.flatMap((t) =>
+    t.id !== 'carve'
+      ? [t]
+      : !lineSteps()
+        ? []
+        : [
+            {
+              ...t,
+              label:
+                editor.fppStep === 'detail'
+                  ? 'Make a carve line: tap a detail line whose ends aren’t on other detail lines (C)'
+                  : 'Make a detail line: tap a carve line no other carve line ends on (C)',
+            },
+          ],
+  ),
 );
 watch(
   () => editor.fppStep,
-  (s) => s !== 'detail' && editor.fppTool === 'carve' && (editor.fppTool = 'line'),
+  () => !lineSteps() && editor.fppTool === 'carve' && (editor.fppTool = 'line'),
 );
 const say = (message: string) => $q.notify({ message, timeout: 2500 });
 /** Change this FPP block (its fpp record and foundation) as one undo step per `key`. */
@@ -1165,7 +1176,7 @@ function onKey(e: KeyboardEvent) {
       t: 'straighten',
       d: 'delete',
       h: 'pan',
-      ...(editor.fppStep === 'detail' ? { c: 'carve' as const } : {}),
+      ...(lineSteps() ? { c: 'carve' as const } : {}),
     };
     if (!e.ctrlKey && !e.metaKey && !e.altKey && map[k]) editor.fppTool = map[k];
     return;

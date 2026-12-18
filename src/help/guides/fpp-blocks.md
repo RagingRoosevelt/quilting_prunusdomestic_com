@@ -47,7 +47,8 @@ Lines drawn in Carve are **carve lines** and lines drawn in Detail are **detail 
 has its own color, picked to stand out on the picture; the Line tool and the step's name take the
 color of the lines it draws. The Carve step shows only the carve lines. In Detail, **Make a
 carve line** (C) turns a detail line into a carve line, as long as neither of its ends lands on
-another detail line. Blocks drawn before count every line as a carve line.
+another detail line. In Carve the same tool, **Make a detail line**, turns a carve line back into a
+detail line, as long as no other carve line ends on it. Blocks drawn before count every line as a carve line.
 
 **Detail**. Here you refine the actual shapes of the design. Check the **Sections** step now and
 then to see that the design can still be pieced. Pick a helper for the finer lines:

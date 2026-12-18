@@ -20,7 +20,7 @@
 </template>
 
 <script setup lang="ts">
-import { toCarve } from '@/model/fpp/carve-lines';
+import { toCarve, toDetail } from '@/model/fpp/carve-lines';
 import { computed, ref, shallowRef, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import { useViewport, type World } from '@/composables/viewport';
@@ -313,12 +313,20 @@ function onTap(w: World) {
   if (tool === 'carve') {
     const l = lineNear(g, p, px(TAP));
     if (!l) return;
-    const c = toCarve(g, F.value.carveLines.value, l.id, F.value.tol());
+    const carve = F.value.carveLines.value;
+    if (step.value === 'carve') {
+      // In Carve every line shown is a carve line: back to a detail line.
+      const c = toDetail(F.value.current.value ?? g, carve, l.id, F.value.tol());
+      if (c) F.value.commit(g, c);
+      else emit('say', 'Another carve line ends on that one; make that a detail line first.');
+      return;
+    }
+    const c = toCarve(g, carve, l.id, F.value.tol());
     if (c) F.value.commit(g, c);
     else
       emit(
         'say',
-        F.value.carveLines.value.has(l.id)
+        carve.has(l.id)
           ? 'That is a carve line already.'
           : 'An end of that line is on another detail line; make that one a carve line first.',
       );

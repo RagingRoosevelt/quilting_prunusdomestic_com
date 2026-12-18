@@ -93,6 +93,13 @@ describe('carve lines', () => {
     expect(toCarve(x, new Set(['c']), 'd', 1e-6)).toBeNull();
     expect(toCarve(x, new Set(['c']), 'c', 1e-6)).toBeNull();
   });
+  it('turns a carve line into a detail line unless another carve line ends on it', async () => {
+    const { toDetail } = await import('@/model/fpp/carve-lines');
+    const x = base();
+    expect(toDetail(x, new Set(['c', 'd']), 'c', 1e-6)).toBeNull(); // d ends on c
+    expect(toDetail(x, new Set(['c', 'd']), 'd', 1e-6)).toEqual(['c']);
+    expect(toDetail(x, new Set(['c']), 'd', 1e-6)).toBeNull();
+  });
 });
 
 describe('contrastInks', () => {

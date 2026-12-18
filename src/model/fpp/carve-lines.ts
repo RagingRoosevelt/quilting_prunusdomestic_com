@@ -165,3 +165,16 @@ export function contrastInks(rgb: Float32Array, keep?: Uint8Array): typeof LINE_
   const l = light / count > 0.5 ? 0.32 : 0.72;
   return { carve: hsl(h1, 0.9, l), detail: hsl(h2, 0.9, l) };
 }
+
+/**
+ * Carve line `id` as a detail line (Carve step): allowed when no other carve line ends on it. Null
+ * when it can't be (not a carve line, or one ends on it).
+ */
+export function toDetail(g: Graph, carve: Set<string>, id: string, tol: number): string[] | null {
+  const l = g.lines.find((x) => x.id === id);
+  if (!l || !carve.has(id)) return null;
+  const seg = [segOf(g, l)];
+  const ends = g.lines.filter((x) => x.id !== id && carve.has(x.id)).flatMap((x) => segOf(g, x));
+  if (ends.some((p) => onAny(p, seg, tol))) return null;
+  return [...carve].filter((c) => c !== id);
+}
