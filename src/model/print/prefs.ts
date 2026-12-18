@@ -19,6 +19,8 @@ export interface PrintTarget {
   quilt?: string | undefined;
   size?: [number, number] | undefined;
   coloring?: string | undefined;
+  /** A block's saved print size (`block.printSizes`): its templates' places are its own. */
+  sizeId?: string | undefined;
 }
 
 export const PRINT_DEFAULTS = {

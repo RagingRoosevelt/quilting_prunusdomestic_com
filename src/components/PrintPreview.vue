@@ -1697,6 +1697,7 @@ const poster = usePoster(
   () => props.kind,
   () => props.id,
   () => doc.value,
+  () => props.target?.sizeId,
 );
 const edgesOf = (poly: Pt[]) => poly.map((a, i): [Pt, Pt] => [a, poly[(i + 1) % poly.length]!]);
 /** A multi-page template of a group, at its place on the group's page grid. */

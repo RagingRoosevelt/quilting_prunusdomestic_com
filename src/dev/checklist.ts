@@ -91,6 +91,20 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
+    id: 'TC-464',
+    group: G.fpp056,
+    text: 'Given a block in the Print tab, when you add print sizes, then each is kept with the block with its own page-map arrangement, and quilt sizes are no longer listed.',
+    steps: [
+      'Print a block used in a quilt; open Size (no "As in" entries).',
+      'New size; set Width 9 in; move a template on the page map.',
+      'Switch to Block size and back; reload the project.',
+      'Delete the 9 in size with the bin.',
+    ],
+    expect:
+      'Sizes listed: Block size, saved sizes, New size. Each size keeps its own template places and turns; the new size survives reload; the bin removes it and goes back to Block size (disabled on Block size).',
+    last: 'Owner, 2026-12-18: "multiple print sizes to be saved with a block… don\'t show the quilt-sourced sizes… rename it to new… a delete button… each size will need to keep track of it\'s own arangment of multi-page template layouts."',
+  },
+  {
     id: 'TC-463',
     group: G.fpp056,
     text: 'Given a print preview with a multi-page page map, when it scrolls into view, then a Rotate button shows on the toolbar and taps turn templates 15°.',

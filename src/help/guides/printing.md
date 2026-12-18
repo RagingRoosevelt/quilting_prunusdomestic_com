@@ -10,7 +10,7 @@ Both editors have a **Print** tab. It replaces the canvas with a preview of the 
 
 1. Open a block in the block editor and choose its **Print** tab.
 2. Under **Print**, tick what you want, from **Block page (picture, fabric, credits)**, **Rotary cutting chart**, and **Templates**.
-3. Choose a **Size**, either the finished size or **Custom size** with **Width** and **Height**.
+3. Choose a **Size**: the block's own, or one of its print sizes. **New size** adds a print size, kept with the block, with its own **Width** and **Height**; the bin beside the list deletes the size picked. Each print size keeps its own arrangement of templates across pages.
 4. Check the page count above the preview, then click **Print**.
 
 ## Print a quilt
