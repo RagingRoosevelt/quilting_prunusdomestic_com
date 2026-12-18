@@ -93,7 +93,7 @@ export const CHECKS: Check[] = [
   {
     id: 'TC-459',
     group: G.fpp056,
-    text: 'Given an FPP block, when you draw in Carve and in Detail, then carve lines show purple, detail lines in ink, Carve hides detail lines, a detail line can become a carve line, and Sections can make a section per carve area.',
+    text: 'Given an FPP block, when you draw in Carve and in Detail, then carve and detail lines show in two colors that stand out on the picture (the Line tool and step name match), Carve hides detail lines, a detail line can become a carve line, and Sections can make a section per carve area.',
     steps: [
       {
         case: 'Colors',
@@ -117,13 +117,13 @@ export const CHECKS: Check[] = [
       {
         case: 'Older block',
         steps: [
-          'Open a block drawn before this change: every line is purple; Sections from carve areas is hidden.',
+          'Open a block drawn before this change: every line is a carve line; Sections from carve areas is hidden.',
         ],
       },
     ],
     expect:
       'Carve shows only carve lines; Detail shows both colors; the tool converts only when neither end is on another detail line (else a message); the button paints a section per area and asks before replacing; each is one undo step.',
-    last: 'Owner, 2026-12-17: "let\'s use different colors for carve lines and detail lines. detail lines aren\'t visible in carve tab. when moving to section tab, we\'ll have a button to offer to define sections based on carve regions"; "in detail mode, we\'ll have a button for converting a detail line to a carve line that works on any detail line as long as neither end lands on a detail line"; "use the repartition icon for this tool"',
+    last: 'Owner, 2026-12-17: "let\'s use different colors for carve lines and detail lines. detail lines aren\'t visible in carve tab. when moving to section tab, we\'ll have a button to offer to define sections based on carve regions"; "in detail mode, we\'ll have a button for converting a detail line to a carve line that works on any detail line as long as neither end lands on a detail line"; "use the repartition icon for this tool"; "the colors for the carve vs detail lines should be chosen to contrast with the current image. the line tool in the toolbar should match the chosen line type. the carve and detail label, when active, should also match."',
   },
   {
     id: 'TC-458',

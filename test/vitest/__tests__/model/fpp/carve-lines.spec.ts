@@ -94,3 +94,22 @@ describe('carve lines', () => {
     expect(toCarve(x, new Set(['c']), 'c', 1e-6)).toBeNull();
   });
 });
+
+describe('contrastInks', () => {
+  it('picks hues away from a green picture, dark on a light one', async () => {
+    const { contrastInks } = await import('@/model/fpp/carve-lines');
+    const px = 700;
+    const rgb = new Float32Array(px * 3);
+    for (let i = 0; i < px; i++) rgb.set([120, 200, 110], i * 3);
+    const { carve, detail } = contrastInks(rgb);
+    const hue = (hex: string) => {
+      return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+    };
+    for (const c of [carve, detail]) {
+      const [r, g, b] = hue(c);
+      expect(g).toBeLessThan(Math.max(r, b)); // not green
+      expect((Math.max(r, g, b) + Math.min(r, g, b)) / 2).toBeLessThan(128); // dark
+    }
+    expect(carve).not.toBe(detail);
+  });
+});

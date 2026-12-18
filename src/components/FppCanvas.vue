@@ -807,12 +807,17 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
     ctx.setLineDash([]);
   };
   // Carve and Detail: carve lines in their own color, detail lines in ink.
-  const carveInk = dark ? '#ce93d8' : '#7b1fa2';
+  const inks = fpp.inks.value;
   const tinted = props.mode === 'draw' && (step.value === 'carve' || step.value === 'detail');
   const carved = fpp.carveLines.value;
   if (g)
     for (const l of g.lines)
-      line(g.nodes.get(l.a)!, g.nodes.get(l.b)!, tinted && carved.has(l.id) ? carveInk : ink, 2);
+      line(
+        g.nodes.get(l.a)!,
+        g.nodes.get(l.b)!,
+        tinted ? (carved.has(l.id) ? inks.carve : inks.detail) : ink,
+        2,
+      );
   // Almost-straight lines: the two lines at each slight bend, and a ring at the bend.
   if (g && props.mode === 'draw' && step.value !== 'picture')
     for (const bnd of fpp.bends.value) {

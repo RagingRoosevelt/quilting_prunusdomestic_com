@@ -43,8 +43,9 @@ how much of each strip along a cut must be that color. Patches already one color
 Start from the outside and remove big chunks of solid color first, ideally with lines that run
 from one edge of the block to the other.
 
-Lines drawn in Carve are **carve lines** and show in purple; lines drawn in Detail are **detail
-lines** and show in the usual ink. The Carve step shows only the carve lines. In Detail, **Make a
+Lines drawn in Carve are **carve lines** and lines drawn in Detail are **detail lines**. Each kind
+has its own color, picked to stand out on the picture; the Line tool and the step's name take the
+color of the lines it draws. The Carve step shows only the carve lines. In Detail, **Make a
 carve line** (C) turns a detail line into a carve line, as long as neither of its ends lands on
 another detail line. Blocks drawn before count every line as a carve line.
 

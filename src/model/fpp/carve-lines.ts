@@ -113,3 +113,55 @@ export function toCarve(g: Graph, carve: Set<string>, id: string, tol: number): 
 export const regionSections = (regions: string[][]): Foundation => ({
   sections: regions.map((ids) => ({ id: newId(), patches: [], painted: ids.slice() })),
 });
+
+/** Carve and detail line colors when there's no picture to set them against. */
+export const LINE_INKS = { carve: '#7b1fa2', detail: '#00796b' };
+
+const hsl = (h: number, s: number, l: number): string => {
+  const a = s * Math.min(l, 1 - l);
+  const f = (n: number) => {
+    const k = (n + h / 30) % 12;
+    return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))))
+      .toString(16)
+      .padStart(2, '0');
+  };
+  return `#${f(0)}${f(8)}${f(4)}`;
+};
+
+/**
+ * Carve and detail line colors that stand out on the picture (RGB 0–255, 3 per pixel; `keep`:
+ * the pixels that show): the two hues furthest from the picture's own colors, apart from each
+ * other, darker on a light picture and lighter on a dark one.
+ */
+export function contrastInks(rgb: Float32Array, keep?: Uint8Array): typeof LINE_INKS {
+  const bins = new Float64Array(36);
+  let light = 0,
+    count = 0;
+  for (let i = 0, n = rgb.length / 3; i < n; i += 7) {
+    if (keep && !keep[i]) continue;
+    const r = rgb[i * 3]! / 255,
+      g = rgb[i * 3 + 1]! / 255,
+      b = rgb[i * 3 + 2]! / 255;
+    const mx = Math.max(r, g, b),
+      mn = Math.min(r, g, b);
+    light += (mx + mn) / 2;
+    count++;
+    const c = mx - mn;
+    if (c < 0.08) continue;
+    const h = mx === r ? ((g - b) / c + 6) % 6 : mx === g ? (b - r) / c + 2 : (r - g) / c + 4;
+    bins[Math.floor(h * 6) % 36]! += c;
+  }
+  if (!count) return LINE_INKS;
+  // How much of the picture's color sits near each hue (10° steps), purple first on ties.
+  const near = (h: number) =>
+    bins.reduce((s, w, i) => {
+      const d = Math.min(Math.abs(i * 10 + 5 - h), 360 - Math.abs(i * 10 + 5 - h));
+      return s + w * Math.max(0, 1 - d / 90);
+    }, 0);
+  const hues = Array.from({ length: 36 }, (_, i) => (280 + i * 10) % 360);
+  const by = (xs: number[]) => xs.reduce((a, b) => (near(b) < near(a) ? b : a));
+  const h1 = by(hues);
+  const h2 = by(hues.filter((h) => Math.min(Math.abs(h - h1), 360 - Math.abs(h - h1)) >= 90));
+  const l = light / count > 0.5 ? 0.32 : 0.72;
+  return { carve: hsl(h1, 0.9, l), detail: hsl(h2, 0.9, l) };
+}

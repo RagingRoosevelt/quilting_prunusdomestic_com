@@ -2,7 +2,12 @@
   <!-- An FPP block's Draw tab sidebar (spec 056): its steps and their helpers, snapping, sections
        and numbers, and what the drawing sews as. -->
   <div class="fpp-panel column" style="gap: 12px">
-    <SlidePicker v-model="step" :options="STEPS" label="Step" />
+    <SlidePicker
+      v-model="step"
+      :options="STEPS"
+      :colors="{ carve: fpp.inks.value.carve, detail: fpp.inks.value.detail }"
+      label="Step"
+    />
 
     <!-- Picture (optional) -->
     <template v-if="editor.fppStep === 'picture'">

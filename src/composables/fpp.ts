@@ -1,7 +1,15 @@
 // An FPP block's editor state (spec 056), shared by its canvas and sidebar: the outline and patches
 // in block units, the reference picture and its work image, suggestions (carving, picture edges,
 // sections), checks and status. Everything derived is cached per block object (edits make a new one).
-import { carveOnly, carveSet, mergeCarve, nextCarve } from '@/model/fpp/carve-lines';
+import { Dark } from 'quasar';
+import {
+  carveOnly,
+  carveSet,
+  contrastInks,
+  LINE_INKS,
+  mergeCarve,
+  nextCarve,
+} from '@/model/fpp/carve-lines';
 import { computed, type ComputedRef } from 'vue';
 import type { Drawing, SeamBlock } from '@/model/schema/block';
 import { lattice, SHAPE_OUTLINE } from '@/model/blocks/shape';
@@ -151,6 +159,12 @@ export function useFpp(o: {
     // What the helpers read follows what shows: hidden background left out.
     return maskOn.value && r.mask ? workOf(r.image, r.mask) : workOf(r.image);
   });
+  /** Carve and detail line colors, picked to stand out on the picture. */
+  const inks = computed(() => {
+    const w = work.value;
+    if (w) return contrastInks(w.rgb, w.keep);
+    return Dark.isActive ? { carve: '#ce93d8', detail: '#80cbc4' } : LINE_INKS;
+  });
   /** The picture's frame in block units. */
   const frame = computed(() => {
     const r = reference.value;
@@ -295,6 +309,7 @@ export function useFpp(o: {
     graph,
     commit,
     carveLines,
+    inks,
     tol,
     current,
     patches,

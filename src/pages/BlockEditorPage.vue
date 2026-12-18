@@ -96,7 +96,8 @@
             :key="t.id"
             :flat="editor.fppTool !== t.id"
             :unelevated="editor.fppTool === t.id"
-            :color="editor.fppTool === t.id ? 'primary' : undefined"
+            :color="editor.fppTool === t.id && !lineInk(t.id) ? 'primary' : undefined"
+            :style="lineInk(t.id)"
             dense
             :icon="t.icon"
             :aria-label="t.label"
@@ -665,6 +666,13 @@ const FPP_TOOLS: { id: FppTool; icon: string; label: string }[] = [
   { id: 'delete', icon: ERASER, label: 'Delete (D)' },
   { id: 'pan', icon: 'pan_tool', label: 'Pan (H)' },
 ];
+/** The Line tool in Carve or Detail: in the color of the lines it draws (filled when picked). */
+function lineInk(id: FppTool) {
+  if (id !== 'line' || (editor.fppStep !== 'carve' && editor.fppStep !== 'detail'))
+    return undefined;
+  const c = fpp.inks.value[editor.fppStep];
+  return editor.fppTool === 'line' ? { background: c, color: 'white' } : { color: c };
+}
 /** The rail's FPP tools: Make a carve line only in the Detail step. */
 const fppTools = computed(() =>
   FPP_TOOLS.filter((t) => t.id !== 'carve' || editor.fppStep === 'detail'),
