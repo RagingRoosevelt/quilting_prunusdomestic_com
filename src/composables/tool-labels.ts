@@ -18,8 +18,21 @@ const SKIP = new Set([
   'and',
 ]);
 
+/** Names chosen by the owner (2026-12-18), by the tool's accessible name. */
+const NAMES: [RegExp, (m: RegExpExecArray) => string][] = [
+  [/^Paint\b/, () => 'Paint\ncolor'],
+  [/^Spray\b/, () => 'Spray\ncolor'],
+  [/^(Show|Hide) block names/, () => 'Block\nlabels'],
+  [/^(Show|Hide) seam lines/, (m) => `${m[1]}\nseams`],
+  [/^Set block\b/, () => 'Place\nblock'],
+];
+
 /** "Move selected blocks (M)" → "Move\nblocks". */
 export function shortLabel(name: string): string {
+  for (const [re, f] of NAMES) {
+    const m = re.exec(name);
+    if (m) return f(m);
+  }
   const words = name
     .replace(/\(.*?\)|:.*$|…/g, '')
     .split(/\s+/)

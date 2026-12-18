@@ -2,11 +2,28 @@
 // 052): spaces are cells `b:r<row>c<col>`; a block's cells are its space and, spanning k × k
 // (spec 057), the ones it covers. Blocks landing off the quilt are dropped; blocks under where the
 // selection lands are replaced.
-import { produce } from 'immer';
+import { produce, type Draft } from 'immer';
 import type { Quilt } from '@/model/schema/quilt';
 import { pruneColorings } from './actions';
 
 type Cell = [r: number, c: number];
+
+/**
+ * A data quilt's placements (`data.places`, by space) follow their blocks (owner, 2026-12-18): a
+ * moved block keeps its day; a dropped one's placement goes; one replaced loses its.
+ */
+function carryPlaces(q: Draft<Quilt>, moves: readonly (readonly [string, string | null])[]) {
+  if (!q.data?.places.length) return;
+  const to = new Map(moves);
+  const taken = new Set(moves.flatMap(([, t]) => (t ? [t] : [])));
+  q.data.places = q.data.places.flatMap((p) => {
+    if (to.has(p.space)) {
+      const t = to.get(p.space);
+      return t ? [{ ...p, space: t }] : [];
+    }
+    return taken.has(p.space) ? [] : [p];
+  });
+}
 const ID = /^b:r(\d+)c(\d+)$/;
 export const cellOf = (id: string): Cell | null => {
   const m = ID.exec(id);
@@ -20,6 +37,8 @@ type Content = Quilt['layers'][0]['slots'][string];
 interface Placed {
   at: Cell;
   content: Content;
+  /** Where it came from (its placement follows it). */
+  from: string;
 }
 
 /**
@@ -33,10 +52,15 @@ function land(
 ): string[] {
   const slots = q.layers[0].slots;
   const landed: string[] = [];
+  const moves: [string, string | null][] = [];
   for (const m of moving) {
     const k = m.content.span ?? 1;
     const cells = cellsOf(m.at, k).map(idOf);
-    if (!cells.every((id) => grid.has(id))) continue;
+    if (!cells.every((id) => grid.has(id))) {
+      moves.push([m.from, null]);
+      continue;
+    }
+    moves.push([m.from, idOf(m.at)]);
     const under = new Set(cells);
     for (const [id, c] of Object.entries(slots)) {
       const at = cellOf(id);
@@ -45,6 +69,7 @@ function land(
     slots[idOf(m.at)] = m.content;
     landed.push(idOf(m.at));
   }
+  carryPlaces(q as Draft<Quilt>, moves);
   pruneColorings(q);
   return landed;
 }
@@ -56,7 +81,7 @@ function take(slots: Record<string, Content>, ids: readonly string[]): Placed[] 
     const at = cellOf(id);
     const content = slots[id];
     if (!at || !content) continue;
-    out.push({ at, content: { ...content } }); // its fields are plain values
+    out.push({ at, content: { ...content }, from: id }); // its fields are plain values
     delete slots[id];
   }
   return out;
@@ -113,7 +138,7 @@ export function turnSpaces(
         ...content,
         rotation: ((content.rotation + (quarter ? 90 : 180)) % 360) as Content['rotation'],
       };
-      return { at, content: turned };
+      return { at, content: turned, from: idOf([r, c]) };
     });
     landed = land(q, moving, grid);
   });
@@ -211,6 +236,10 @@ function relocate(
       slots[t] = c;
       landed.push(t);
     }
+    carryPlaces(
+      q,
+      plan.map((x) => [x.from, x.to] as const),
+    );
     pruneColorings(q);
   });
   return { quilt: next, ids: landed };

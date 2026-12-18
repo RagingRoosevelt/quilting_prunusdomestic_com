@@ -270,7 +270,7 @@ on a picked block turns the selection in place: a quarter turn when the picked b
 (and the blocks are square), otherwise a half turn, so the group keeps its shape. Each is one undo
 step. Outside Straight Set, blocks move only onto spaces of the same shape facing the same way (the
 arrow keys go to the nearest such space that way), and shaped blocks (triangles, diamonds, hexagons)
-turn one at a time.
+turn one at a time. In a data quilt each moved block keeps its day, week or month.
 
 A middle-button click picks up what is under the pointer, whatever tool is on. On a block, it
 picks the block and the clicked patch's color or fabric, and switches to **Set block** (a

@@ -127,3 +127,33 @@ describe('moving in any layout (spaces by where they sit)', () => {
     expect(turnBy(quilt({ t: at('T') }), ['t'], spaces)).toBeNull();
   });
 });
+
+describe('a data quilt’s days follow moved blocks', () => {
+  it('moves each placement with its block, dropping replaced and fallen-off ones', () => {
+    const q = structuredClone(quilt({ 'b:r1c1': at('A'), 'b:r1c2': at('B'), 'b:r1c3': at('C') }));
+    (q as { data?: unknown }).data = {
+      on: true,
+      places: [
+        { space: 'b:r1c1', n: 1, block: 'A' },
+        { space: 'b:r1c2', n: 2, block: 'B' },
+        { space: 'b:r1c3', n: 3, block: 'C' },
+      ],
+    };
+    // A and C move right: A lands on B (replaced), C falls off.
+    const r = moveSpaces(q, ['b:r1c1', 'b:r1c3'], [0, 1], grid);
+    expect(r.quilt.data!.places).toEqual([{ space: 'b:r1c2', n: 1, block: 'A' }]);
+    const g = moveBy(
+      q,
+      ['b:r1c1'],
+      [1, 0],
+      [
+        { id: 'b:r1c1', m: [0, 0], lin: [1, 0, 0, 1], shape: 'square' },
+        { id: 'b:r1c2', m: [1, 0], lin: [1, 0, 0, 1], shape: 'square' },
+      ],
+    );
+    expect(g.quilt.data!.places.map((p) => [p.space, p.n])).toEqual([
+      ['b:r1c2', 1],
+      ['b:r1c3', 3],
+    ]);
+  });
+});
