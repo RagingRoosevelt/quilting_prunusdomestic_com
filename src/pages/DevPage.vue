@@ -20,6 +20,7 @@
 
     <DevChecklist v-if="view === 'checklist'" />
     <DevViewport v-else-if="view === 'viewport'" />
+    <DevShapes v-else-if="view === 'shapes'" />
 
     <template v-else-if="view === 'blocks'">
       <div class="bar">
@@ -144,6 +145,7 @@ import { computed, ref, shallowReactive, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import DevChecklist from '@/components/DevChecklist.vue';
 import DevViewport from '@/components/DevViewport.vue';
+import DevShapes from '@/components/shapes/DevShapes.vue';
 import DevQuiltCards from '@/components/DevQuiltCards.vue';
 import PrintPreview from '@/components/PrintPreview.vue';
 import { BORDERS } from '@/dev/borders';
@@ -170,6 +172,13 @@ import type { RrqDoc } from '@/model/schema/project';
 import { useProjectStore } from '@/stores/project';
 
 const TABS = [
+  {
+    name: 'shapes',
+    label: 'Quilt shapes',
+    icon: 'pentagon',
+    about:
+      'Prototype (spec 055): four ways to cut a quilt to a circle, diamond or polygon, and a custom shape editor. Shapes live on the page only; custom shapes are kept in this browser.',
+  },
   {
     name: 'checklist',
     label: 'Checklist',

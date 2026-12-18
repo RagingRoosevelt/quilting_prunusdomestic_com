@@ -62,7 +62,7 @@ const routes: RouteRecordRaw[] = [
     ? [
         { path: '/dev', redirect: '/dev/checklist' },
         {
-          path: '/dev/:view(checklist|gallery|borders|sweeps|extremes|blocks|print|pictures|viewport)',
+          path: '/dev/:view(checklist|gallery|borders|sweeps|extremes|blocks|print|pictures|viewport|shapes)',
           component: () => import('@/pages/DevPage.vue'),
         },
       ]
