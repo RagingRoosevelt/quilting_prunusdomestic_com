@@ -14,6 +14,7 @@ export type Tool =
   | 'set'
   | 'select'
   | 'move'
+  | 'coloring'
   | 'rotate'
   | 'flip'
   | 'erase'
@@ -64,6 +65,7 @@ export const BLOCK_TOOLS: Tool[] = [
   'set',
   'select',
   'move',
+  'coloring',
   'rotate',
   'flip',
   'erase',

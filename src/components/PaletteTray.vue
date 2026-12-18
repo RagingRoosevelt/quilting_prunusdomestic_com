@@ -84,19 +84,12 @@
             @click.stop
             >{{ offered(b).length }}
             <q-menu>
-              <div class="row q-pa-sm" style="gap: 6px; max-width: 320px">
-                <button
-                  v-for="(c, i) in offered(b)"
-                  :key="c.id"
-                  v-close-popup
-                  class="tile"
-                  :class="{ active: shown(b) === c.id }"
-                  :title="c.name ?? `Coloring ${i + 1}`"
-                  @click="chooseColoring(b.id, c.id)"
-                >
-                  <img :src="thumb(b, c.id)" :alt="c.name ?? ''" />
-                </button>
-              </div> </q-menu
+              <ColoringChoices
+                :block="b"
+                :colorings="offered(b)"
+                :active="shown(b)"
+                @pick="(id) => chooseColoring(b.id, id)"
+              /> </q-menu
           ></span>
         </button>
       </div>
@@ -163,21 +156,12 @@
                   @click.stop
                   >{{ offered(b).length }}
                   <q-menu>
-                    <div class="row q-pa-sm" style="gap: 6px; max-width: 320px">
-                      <button
-                        v-for="(c, i) in offered(b)"
-                        :key="c.id"
-                        v-close-popup
-                        class="tile"
-                        :class="{
-                          active: shown(b) === c.id,
-                        }"
-                        :title="c.name ?? `Coloring ${i + 1}`"
-                        @click="chooseColoring(b.id, c.id)"
-                      >
-                        <img :src="thumb(b, c.id)" :alt="c.name ?? ''" />
-                      </button>
-                    </div> </q-menu
+                    <ColoringChoices
+                      :block="b"
+                      :colorings="offered(b)"
+                      :active="shown(b)"
+                      @pick="(id) => chooseColoring(b.id, id)"
+                    /> </q-menu
                 ></span>
               </button>
             </template>
@@ -215,21 +199,12 @@
                   @click.stop
                   >{{ offered(b).length }}
                   <q-menu>
-                    <div class="row q-pa-sm" style="gap: 6px; max-width: 320px">
-                      <button
-                        v-for="(c, i) in offered(b)"
-                        :key="c.id"
-                        v-close-popup
-                        class="tile"
-                        :class="{
-                          active: shown(b) === c.id,
-                        }"
-                        :title="c.name ?? `Coloring ${i + 1}`"
-                        @click="chooseColoring(b.id, c.id)"
-                      >
-                        <img :src="thumb(b, c.id)" :alt="c.name ?? ''" />
-                      </button>
-                    </div> </q-menu
+                    <ColoringChoices
+                      :block="b"
+                      :colorings="offered(b)"
+                      :active="shown(b)"
+                      @pick="(id) => chooseColoring(b.id, id)"
+                    /> </q-menu
                 ></span>
               </button>
             </TraySection>
@@ -391,6 +366,7 @@ import type { RGB } from '@/editor/color';
 import { itemId } from '@/model/identity';
 import { useSettingsStore } from '@/stores/settings';
 import { blockThumbnail } from '@/render/thumbnail';
+import ColoringChoices from './ColoringChoices.vue';
 import FavoriteBadge from '@/components/FavoriteBadge.vue';
 import { FAVORITE, tagsFor, visibleTags } from '@/model/tags';
 import { useEditorStore } from '@/stores/editor';

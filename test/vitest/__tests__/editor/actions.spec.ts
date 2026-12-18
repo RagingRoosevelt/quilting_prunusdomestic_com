@@ -422,3 +422,23 @@ describe('where blocks can be set', () => {
     expect(set(d, ids, 'cs:r1c1', byName('Ohio Star').id).message).toMatch(/isn't square/);
   });
 });
+
+describe('Switch coloring', () => {
+  it('shows another coloring in this space, or all of that block, keeping turns', async () => {
+    const { setColoring } = await import('@/editor/actions');
+    const { doc, ids, byName } = setup();
+    const b = byName('Ohio Star');
+    let d = run(doc, ids, 'b:r1c1', { tool: 'set', scope: 'all', block: b.id, color: null }).doc!;
+    d = run(d, ids, 'b:r1c1', { tool: 'rotate', scope: 'this', block: null, color: null }).doc!;
+    const other = 'other-coloring';
+    const one = setColoring(d, 'q', ids, 'b:r1c1', 'this', other)!;
+    const base = (x: RrqDoc, id: string) =>
+      q(x).colorings[q(x).layers[0].slots[id]!.coloring]!.base;
+    expect(base(one, 'b:r1c1')).toBe(other);
+    expect(base(one, 'b:r2c2')).not.toBe(other);
+    expect(q(one).layers[0].slots['b:r1c1']!.rotation).toBe(90);
+    const all = setColoring(d, 'q', ids, 'b:r1c1', 'all', other)!;
+    expect(base(all, 'b:r2c2')).toBe(other);
+    expect(setColoring(d, 'q', ids, 'nowhere', 'this', other)).toBeUndefined();
+  });
+});

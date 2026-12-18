@@ -186,6 +186,26 @@
           @pick="onPick"
           @hover="(h) => (hover = h)"
         />
+        <!-- Switch coloring: the tapped block's colorings, opened where it was tapped. -->
+        <div
+          v-if="coloringMenu"
+          class="coloring-anchor"
+          :style="{ left: `${coloringMenu.at[0]}px`, top: `${coloringMenu.at[1]}px` }"
+        >
+          <q-menu
+            :model-value="true"
+            anchor="bottom left"
+            self="top left"
+            @hide="coloringMenu = null"
+          >
+            <ColoringChoices
+              :block="coloringMenu.block"
+              :colorings="coloringMenu.colorings"
+              :active="coloringMenu.active"
+              @pick="pickColoring"
+            />
+          </q-menu>
+        </div>
         <div class="sizes q-pa-xs text-caption">
           Finished {{ dims(generated.bounds) }} · Center {{ dims(generated.center) }}
           <span v-if="spanNote"> · {{ spanNote }}</span>
@@ -362,6 +382,8 @@ import EppLayoutSection from '@/components/EppLayoutSection.vue';
 import { ERASER } from '@/components/icons';
 import { useDataTab } from '@/composables/data-tab';
 import type { Block } from '@/model/schema/block';
+import type { Coloring } from '@/model/schema/coloring';
+import ColoringChoices from '@/components/ColoringChoices.vue';
 import QuiltColorways from '@/components/QuiltColorways.vue';
 import ColorwayMapping from '@/components/ColorwayMapping.vue';
 import { shownColorway } from '@/model/colorways';
@@ -405,10 +427,10 @@ import { useStl } from '@/composables/stl';
 import PrintZoom from '@/components/PrintZoom.vue';
 import QuiltCanvas from '@/components/QuiltCanvas.vue';
 import { useEppCut } from '@/composables/epp-cut';
-import { applyTool, dataSpan, setSpan } from '@/editor/actions';
+import { applyTool, dataSpan, setColoring, setSpan } from '@/editor/actions';
 import { turnSpaces } from '@/editor/move';
 import { useSpaceSelect } from '@/composables/space-select';
-import { syncLibraryItems } from '@/model/library-items';
+import { projectColorings, syncLibraryItems } from '@/model/library-items';
 import { useSpanSet } from '@/composables/span-set';
 import type { Span } from '@/model/layout/spans';
 import type { Pt } from '@/model/geometry/path';
@@ -641,6 +663,7 @@ const tools: { id: Tool; icon: string; label: string }[] = [
   { id: 'set', icon: 'add_box', label: 'Set block' },
   { id: 'select', icon: 'highlight_alt', label: 'Select blocks' },
   { id: 'move', icon: 'open_with', label: 'Move selected blocks' },
+  { id: 'coloring', icon: 'format_color_reset', label: 'Switch coloring' },
   { id: 'rotate', icon: 'rotate_right', label: 'Rotate' },
   { id: 'flip', icon: 'flip', label: 'Flip' },
   { id: 'erase', icon: ERASER, label: 'Erase block' },
@@ -657,6 +680,7 @@ const HINTS: Record<Tool, string> = {
   select:
     'Tap blocks to pick or unpick them, or drag a box across them. Then Move or Rotate them. Esc clears; Ctrl+A picks all.',
   move: 'Drag to move the picked blocks (or use the arrow keys). They replace what they land on; any moved off the quilt are removed.',
+  coloring: 'Tap a block to choose which of its colorings it shows (This, All or Alternate).',
   rotate: 'Tap a block to turn it 90°. Tap a picked block to turn the whole selection in place.',
   flip: 'Tap a block to mirror it. Tap the Flip tool again to switch left↔right / top↕bottom.',
   erase: 'Tap a block to remove it.',
@@ -973,11 +997,51 @@ function onStripTap(hit: Hit, l: StripLayout) {
   } else editor.selectedStrip = id;
 }
 
-function onTap(hit: Hit, p?: Pt) {
+/** Switch coloring: the tapped block's colorings, in a menu where it was tapped. */
+const coloringMenu = ref<{
+  slot: string;
+  block: Block;
+  colorings: Coloring[];
+  active: string | undefined;
+  at: [number, number];
+} | null>(null);
+function openColorings(slot: string, e?: PointerEvent) {
+  const q = quilt.value;
+  const content = q?.layers[0].slots[slot];
+  const block = content && project.doc?.project.blocks.find((b) => b.id === content.block);
+  if (!q || !content || !block || block.id === PLAIN_BLOCK) return;
+  const own = projectColorings(block, library.lookup)?.own;
+  const colorings = own?.length ? own : block.colorings;
+  if (colorings.length < 2)
+    return void $q.notify({ message: 'This block has one coloring.', timeout: 1500 });
+  coloringMenu.value = {
+    slot,
+    block,
+    colorings,
+    active: q.colorings[content.coloring]?.base,
+    at: [e?.clientX ?? window.innerWidth / 2, e?.clientY ?? window.innerHeight / 2],
+  };
+}
+function pickColoring(id: string) {
+  const m = coloringMenu.value;
+  coloringMenu.value = null;
+  if (!m || !quilt.value || !project.doc || project.readOnly) return;
+  const next = setColoring(
+    project.doc,
+    quilt.value.id,
+    generated.value.slots,
+    m.slot,
+    editor.scope,
+    id,
+  );
+  if (next) project.change(() => next);
+}
+function onTap(hit: Hit, p?: Pt, e?: PointerEvent) {
   if (!project.doc || !quilt.value) return;
   if (editor.mode === 'layout') return strips.value ? onStripTap(hit, strips.value) : undefined;
   if (editor.tool === 'entry') return onDataTap(hit);
   if (editor.tool === 'select' || editor.tool === 'move') return spaceSelect.tap(hit.slotId);
+  if (editor.tool === 'coloring') return openColorings(hit.slotId, e);
   // Rotate on a picked block turns the whole selection in place (spec 052).
   if (editor.tool === 'rotate' && spaceSelect.picked.value.has(hit.slotId) && !project.readOnly) {
     const l = quilt.value.layout;
@@ -1225,5 +1289,11 @@ function changeLayout(layout: Layout, borders: Border[], coalesce: string) {
   background: rgba(255, 255, 255, 0.85);
   color: #222;
   border-radius: 4px;
+}
+.coloring-anchor {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
 }
 </style>

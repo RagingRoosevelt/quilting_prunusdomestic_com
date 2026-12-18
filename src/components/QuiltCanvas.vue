@@ -62,7 +62,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   /** `p`: where, in quilt units. */
-  tap: [hit: Hit, p: Pt];
+  tap: [hit: Hit, p: Pt, e?: PointerEvent];
   /** A middle click: pick up what's there. */
   pick: [hit: Hit];
   hover: [hit: Hit | null];
@@ -141,9 +141,9 @@ const vp = useViewport({
       });
     }
   },
-  onTap: (p) => {
+  onTap: (p, e) => {
     const hit = hitAt(p);
-    if (hit) emit('tap', hit, p);
+    if (hit) emit('tap', hit, p, e);
   },
   onMiddle: (p) => {
     const hit = hitAt(p);

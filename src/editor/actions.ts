@@ -382,3 +382,34 @@ export function pruneColorings(q: { layers: Quilt['layers']; colorings: Quilt['c
   for (const item of q.layers.flatMap((l) => l.items)) if (item.coloring) used.add(item.coloring);
   for (const id of Object.keys(q.colorings)) if (!used.has(id)) delete q.colorings[id];
 }
+
+/**
+ * The Switch coloring tool: the block in `slotId` (and, by `scope`, the same block elsewhere) shows
+ * the block's coloring `coloringId`, its turn and flip kept. Undefined when the space is empty.
+ */
+export function setColoring(
+  doc: RrqDoc,
+  quiltId: string,
+  spaces: readonly Space[],
+  slotId: string,
+  scope: Scope,
+  coloringId: string,
+): RrqDoc | undefined {
+  const quilt = doc.project.quilts.find((q) => q.id === quiltId);
+  if (!quilt?.layers[0].slots[slotId]) return undefined;
+  const targets = placementTargets(quilt, spaces, slotId, scope);
+  return withQuilt(
+    doc,
+    produce(quilt, (q) => {
+      let coloring: string;
+      do coloring = newId();
+      while (coloring in q.colorings);
+      q.colorings[coloring] = { base: coloringId, fills: {} };
+      for (const t of targets) {
+        const c = q.layers[0].slots[t];
+        if (c) c.coloring = coloring;
+      }
+      pruneColorings(q);
+    }),
+  );
+}

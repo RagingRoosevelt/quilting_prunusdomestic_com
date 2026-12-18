@@ -91,6 +91,31 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
+    id: 'TC-457',
+    group: G.colors,
+    text: 'Given a quilt with a block that has several colorings, when you tap it with Switch coloring and pick one, then that coloring shows there (or on every or alternate copy by Apply to).',
+    steps: [
+      {
+        case: 'This',
+        steps: [
+          'Switch coloring (drop-with-slash icon); Apply to: This; tap a block; pick another coloring.',
+        ],
+      },
+      {
+        case: 'All / Alternate',
+        steps: ['Apply to: All; tap the block; pick a coloring.', 'Apply to: Alternate; repeat.'],
+      },
+      {
+        case: 'Edges',
+        steps: ['Tap a block with one coloring.', 'Tap an empty space or a sash.', 'Undo.'],
+      },
+      { case: 'Tray', steps: ['Click a tray block’s coloring count: same menu as before.'] },
+    ],
+    expect:
+      'The menu opens where you tapped, with the current coloring outlined; This changes one space, All every copy of that block, Alternate every other one; turns kept; a one-coloring block says so; empty spaces and sashes do nothing; one undo step.',
+    last: 'Owner, 2026-12-17: "let\'s add a color variant switcher tool to the toolbar. uses the reset colors icon. respects the this/all/alternate picker. shows a context menu on clicked block with color variant options (reuse the existing one we use for blocks)"',
+  },
+  {
     id: 'TC-456',
     group: G.colors,
     text: 'Given a Straight Set block quilt, when you pick blocks with Select and use Move or Rotate, then they move space by space or turn in place, replacing what they cover.',
