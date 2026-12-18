@@ -39,6 +39,10 @@ Below the layout settings, **Reference overlay** draws a size to aim for as a da
 the quilt: a bed with its drop, a placemat, a garment piece, or a custom size. Pick it under
 **Target size**, as in the new quilt wizard. It's saved with the quilt. **Show** hides or shows the outline, **Fill** sets how strongly it's shaded, the color swatch picks its tint, **Invert** shades outside the shape instead, and **None** removes it.
 
+A quilt with an overlay has **Save image w/ overlay** in its card menu on the Project page: a
+picture of the design cut to the overlay's outline, see-through outside it, for seeing a garment
+or a bed as it will look.
+
 ### Even edge length
 
 Under the block size, **Even edge length** sizes the blocks so that one edge of one patch comes out

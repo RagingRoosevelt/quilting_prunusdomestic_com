@@ -91,6 +91,18 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
+    id: 'TC-468',
+    group: G.fpp056,
+    text: 'Given a quilt with a reference overlay, when you choose Save image w/ overlay in its card menu, then a PNG of the design cut to the overlay downloads.',
+    steps: [
+      'Project › Quilts: open the card menu of a quilt with an overlay (Quilt 6 (4)), then of one without.',
+      'Save image w/ overlay; open the file.',
+    ],
+    expect:
+      'Only quilts with an overlay offer it; "<quilt> - overlay.png" is the overlay\'s size, the design inside its outline, transparent outside.',
+    last: 'Owner, 2026-12-18: "a "save image w/ Overlay" option to the quilt context menu… clip the quilt design to the region within the overlay mask."',
+  },
+  {
     id: 'TC-467',
     group: G.fpp056,
     text: 'Given any editor, when you press the text button at the left of the tab bar, then each toolbar tool shows a short name beside its icon.',

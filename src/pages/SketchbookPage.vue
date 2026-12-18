@@ -131,6 +131,13 @@
                 <q-item v-close-popup clickable @click="saveQuiltImage(project.doc!, q)"
                   ><q-item-section>Save image</q-item-section></q-item
                 >
+                <q-item
+                  v-if="q.target"
+                  v-close-popup
+                  clickable
+                  @click="saveQuiltOverlayImage(project.doc!, q)"
+                  ><q-item-section>Save image w/ overlay</q-item-section></q-item
+                >
                 <q-item v-close-popup clickable @click="printQuilt(q.id)"
                   ><q-item-section>Print</q-item-section></q-item
                 >
@@ -1528,7 +1535,7 @@ import { newId } from '@/model/ids';
 import { variationName } from '@/model/new-quilt';
 import { describeSlot } from '@/model/plain';
 import type { Block, DataKind, SeamBlock } from '@/model/schema/block';
-import { saveBlockImage, saveQuiltImage } from '@/render/save-image';
+import { saveBlockImage, saveQuiltImage, saveQuiltOverlayImage } from '@/render/save-image';
 import { blockThumbnail, quiltThumbnail } from '@/render/thumbnail';
 import { is3d, isEpp } from '@/model/epp/quilt-ops';
 import { useQuiltPicture } from '@/composables/quilt-picture';
