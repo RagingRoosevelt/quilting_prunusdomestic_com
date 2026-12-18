@@ -242,6 +242,21 @@
                   :stroke-width="stroke * 2"
                   :stroke-dasharray="c.on ? undefined : `${stroke * 6} ${stroke * 6}`"
                 />
+                <!-- Page numbers under the templates (owner, 2026-12-18). -->
+                <text
+                  v-for="(c, j) in mapCells(s).filter((x) => x.on)"
+                  :key="`n${j}`"
+                  :x="c.x + s.page[0] / 2"
+                  :y="c.y + s.page[1] / 2"
+                  :font-size="Math.min(s.page[0], s.page[1]) * 0.18"
+                  text-anchor="middle"
+                  dominant-baseline="central"
+                  fill="#1976d2"
+                  font-weight="bold"
+                  fill-opacity="0.35"
+                >
+                  {{ c.name }}
+                </text>
                 <g
                   v-for="x in s.pieces"
                   :key="x.key"
@@ -277,21 +292,6 @@
                     {{ x.piece.letter }}
                   </text>
                 </g>
-                <text
-                  v-for="(c, j) in mapCells(s).filter((x) => x.on)"
-                  :key="`n${j}`"
-                  :x="c.x + s.page[0] / 2"
-                  :y="c.y + s.page[1] / 2"
-                  :font-size="Math.min(s.page[0], s.page[1]) * 0.18"
-                  text-anchor="middle"
-                  dominant-baseline="central"
-                  fill="#1976d2"
-                  font-weight="bold"
-                  class="halo"
-                  :stroke-width="Math.min(s.page[0], s.page[1]) * 0.03"
-                >
-                  {{ c.name }}
-                </text>
               </svg>
               <div class="text-caption text-center">
                 {{ s.pieces.length === 1 ? 'Template' : 'Templates' }} {{ s.names }} on
