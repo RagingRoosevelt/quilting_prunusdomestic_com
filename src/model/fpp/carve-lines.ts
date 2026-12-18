@@ -104,9 +104,18 @@ export function carveRegions(block: FppShape, carveSegs: [Pt, Pt][]): string[][]
 export function toCarve(g: Graph, carve: Set<string>, id: string, tol: number): string[] | null {
   const l = g.lines.find((x) => x.id === id);
   if (!l || carve.has(id)) return null;
-  const others = g.lines.filter((x) => x.id !== id && !carve.has(x.id)).map((x) => segOf(g, x));
-  if (segOf(g, l).some((p) => onAny(p, others, tol))) return null;
-  return [...carve, id];
+  return carveBlockers(g, carve, id, tol).length ? null : [...carve, id];
+}
+/** The other detail lines an end of line `id` lands on (what keeps it from being a carve line). */
+export function carveBlockers(g: Graph, carve: Set<string>, id: string, tol: number): string[] {
+  const l = g.lines.find((x) => x.id === id);
+  if (!l) return [];
+  const ends = segOf(g, l);
+  return g.lines
+    .filter(
+      (x) => x.id !== id && !carve.has(x.id) && ends.some((p) => onAny(p, [segOf(g, x)], tol)),
+    )
+    .map((x) => x.id);
 }
 
 /** A section per carve area, its patches painted on (no sewing numbers yet). */
@@ -173,8 +182,15 @@ export function contrastInks(rgb: Float32Array, keep?: Uint8Array): typeof LINE_
 export function toDetail(g: Graph, carve: Set<string>, id: string, tol: number): string[] | null {
   const l = g.lines.find((x) => x.id === id);
   if (!l || !carve.has(id)) return null;
-  const seg = [segOf(g, l)];
-  const ends = g.lines.filter((x) => x.id !== id && carve.has(x.id)).flatMap((x) => segOf(g, x));
-  if (ends.some((p) => onAny(p, seg, tol))) return null;
+  if (detailBlockers(g, carve, id, tol).length) return null;
   return [...carve].filter((c) => c !== id);
+}
+/** The other carve lines ending on line `id` (what keeps it from being a detail line). */
+export function detailBlockers(g: Graph, carve: Set<string>, id: string, tol: number): string[] {
+  const l = g.lines.find((x) => x.id === id);
+  if (!l) return [];
+  const seg = [segOf(g, l)];
+  return g.lines
+    .filter((x) => x.id !== id && carve.has(x.id) && segOf(g, x).some((p) => onAny(p, seg, tol)))
+    .map((x) => x.id);
 }

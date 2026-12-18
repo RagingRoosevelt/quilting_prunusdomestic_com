@@ -104,7 +104,7 @@ export const CHECKS: Check[] = [
         steps: [
           'Detail: Make a carve line (repartition icon, C); tap a detail line whose ends are on carve lines or the edge.',
           'Tap a detail line with an end on another detail line.',
-          'Carve: the same tool (Make a detail line); tap a carve line no other carve line ends on, then one another carve line ends on.',
+          'Carve: the same tool (Make a detail line); tap a carve line no other carve line ends on, then one another carve line ends on (that line is marked in red).',
         ],
       },
       {

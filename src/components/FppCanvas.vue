@@ -20,7 +20,7 @@
 </template>
 
 <script setup lang="ts">
-import { toCarve, toDetail } from '@/model/fpp/carve-lines';
+import { carveBlockers, detailBlockers, toCarve, toDetail } from '@/model/fpp/carve-lines';
 import { computed, ref, shallowRef, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import { useViewport, type World } from '@/composables/viewport';
@@ -138,6 +138,16 @@ const hoverPatch = ref<string | null>(null);
 let paintKey = '';
 /** Straighten: the first line tapped (its id), waiting for the second. */
 const straightFirst = ref<string | null>(null);
+/** Lines keeping a tapped line from switching carve / detail, marked for a few seconds. */
+const blockers = ref<string[]>([]);
+let blockTimer = 0;
+function flash(ids: string[]) {
+  blockers.value = ids;
+  window.clearTimeout(blockTimer);
+  blockTimer = window.setTimeout(() => ((blockers.value = []), vp.schedule()), 3000);
+  vp.schedule();
+  return ids.length;
+}
 watch(
   () => editor.fppTool,
   (t) => {
@@ -316,20 +326,23 @@ function onTap(w: World) {
     const carve = F.value.carveLines.value;
     if (step.value === 'carve') {
       // In Carve every line shown is a carve line: back to a detail line.
-      const c = toDetail(F.value.current.value ?? g, carve, l.id, F.value.tol());
-      if (c) F.value.commit(g, c);
-      else emit('say', 'Another carve line ends on that one; make that a detail line first.');
+      const c = toDetail(g, carve, l.id, F.value.tol());
+      if (c) return F.value.commit(g, c);
+      const n = flash(detailBlockers(g, carve, l.id, F.value.tol()));
+      emit(
+        'say',
+        `${n > 1 ? `${n} other carve lines end` : 'Another carve line ends'} on that one (marked in red); make ${n > 1 ? 'them' : 'it'} a detail line first.`,
+      );
       return;
     }
     const c = toCarve(g, carve, l.id, F.value.tol());
-    if (c) F.value.commit(g, c);
-    else
-      emit(
-        'say',
-        carve.has(l.id)
-          ? 'That is a carve line already.'
-          : 'An end of that line is on another detail line; make that one a carve line first.',
-      );
+    if (c) return F.value.commit(g, c);
+    if (carve.has(l.id)) return emit('say', 'That is a carve line already.');
+    flash(carveBlockers(g, carve, l.id, F.value.tol()));
+    emit(
+      'say',
+      'An end of that line is on another detail line (marked in red); make that one a carve line first.',
+    );
     return;
   }
   if (tool === 'vertex') {
@@ -837,6 +850,10 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
       ctx.lineWidth = 2.5 * onePx;
       ctx.stroke();
     }
+  // The lines keeping a line from switching carve / detail.
+  if (g)
+    for (const l of g.lines.filter((x) => blockers.value.includes(x.id)))
+      line(g.nodes.get(l.a)!, g.nodes.get(l.b)!, '#e53935', 6);
   // Straighten: the first line tapped, waiting for the other.
   const sf = editor.fppTool === 'straighten' && g?.lines.find((l) => l.id === straightFirst.value);
   if (sf && g) line(g.nodes.get(sf.a)!, g.nodes.get(sf.b)!, '#1976d2', 5);

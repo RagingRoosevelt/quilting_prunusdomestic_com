@@ -97,6 +97,9 @@ describe('carve lines', () => {
     const { toDetail } = await import('@/model/fpp/carve-lines');
     const x = base();
     expect(toDetail(x, new Set(['c', 'd']), 'c', 1e-6)).toBeNull(); // d ends on c
+    const { detailBlockers, carveBlockers } = await import('@/model/fpp/carve-lines');
+    expect(detailBlockers(x, new Set(['c', 'd']), 'c', 1e-6)).toEqual(['d']);
+    expect(carveBlockers(x, new Set(['c']), 'd', 1e-6)).toEqual([]);
     expect(toDetail(x, new Set(['c', 'd']), 'd', 1e-6)).toEqual(['c']);
     expect(toDetail(x, new Set(['c']), 'd', 1e-6)).toBeNull();
   });
