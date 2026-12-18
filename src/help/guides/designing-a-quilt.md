@@ -264,7 +264,8 @@ on a picked block turns the selection in place: a quarter turn when the picked b
 step.
 
 A middle-button click picks up what is under the pointer, whatever tool is on. On a block, it
-picks the block for **Set** and the clicked patch's color or fabric. On a sash, border, or other
+picks the block and the clicked patch's color or fabric, and switches to **Set block** (a
+coloring tool stays on, ready to paint with the color). On a sash, border, or other
 patch, it picks the color or fabric for **Paint**. On a data quilt's data block, it picks the block,
 its values, and its number for placing (see **Data quilts**). A middle-button drag still moves the
 view.

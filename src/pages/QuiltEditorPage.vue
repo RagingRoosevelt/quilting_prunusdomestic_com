@@ -427,7 +427,7 @@ import type {
 } from '@/model/schema/quilt';
 import type { View } from '@/render/draw';
 import type { Hit } from '@/render/hit';
-import { useEditorStore, type Mode, type Tool } from '@/stores/editor';
+import { COLOR_TOOLS, useEditorStore, type Mode, type Tool } from '@/stores/editor';
 import { useLibraryStore } from '@/stores/library';
 import { useProjectStore } from '@/stores/project';
 import { useSettingsStore } from '@/stores/settings';
@@ -1066,7 +1066,8 @@ function onPick(hit: Hit) {
   });
   if (block && block.id !== PLAIN_BLOCK && !block.data) {
     editor.block = block.id;
-    if (['number', 'entry'].includes(editor.tool)) editor.tool = 'set';
+    // Picked up to place: the Set tool (a color tool keeps painting, with the color picked up).
+    if (!COLOR_TOOLS.includes(editor.tool)) editor.tool = 'set';
   } else if (r.selectColor && ['set', 'number', 'entry', 'find'].includes(editor.tool))
     editor.tool = 'paint';
   if (r.selectColor) editor.useColor(r.selectColor);
