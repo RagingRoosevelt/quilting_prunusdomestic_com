@@ -491,6 +491,20 @@
 
     <!-- Sections -->
     <template v-if="editor.fppStep === 'sections'">
+      <div v-if="!ro && carveAreas" class="column q-mb-sm" style="gap: 4px">
+        <q-btn
+          dense
+          outline
+          no-caps
+          color="primary"
+          icon="dashboard"
+          :label="`Sections from carve areas (${carveAreas.length})`"
+          @click="fromCarve"
+        />
+        <div class="text-caption text-grey-7">
+          A section for each area the carve lines enclose, its patches painted on. Then number them.
+        </div>
+      </div>
       <div class="row items-center justify-between">
         <div class="text-subtitle2">Suggest sections</div>
         <q-btn-toggle
@@ -690,6 +704,9 @@
 <script setup lang="ts">
 import { syncedGrid } from '@/editor/snap';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { useQuasar } from 'quasar';
+import { carveRegions, regionSections } from '@/model/fpp/carve-lines';
+import type { Pt } from '@/model/fpp/sew';
 import SlidePicker from '@/components/SlidePicker.vue';
 import TintPicker from '@/components/TintPicker.vue';
 import SliderRow from '@/components/FppSliderRow.vue';
@@ -734,6 +751,7 @@ const emit = defineEmits<{
   foundation: [f: Foundation, key: string];
   say: [message: string];
 }>();
+const $q = useQuasar();
 const editor = useEditorStore();
 const pick = editor.fppPick;
 const ro = computed(() => props.readonly);
@@ -1048,6 +1066,30 @@ function unhold() {
   window.clearTimeout(holdTimer);
   pick.hotSection = null;
   pick.hotNumber = null;
+}
+/** The areas the carve lines enclose, when there are detail lines inside some (else none). */
+const carveAreas = computed(() => {
+  const g = props.fpp.current.value;
+  const carve = props.fpp.carveLines.value;
+  if (!g || g.lines.every((l) => carve.has(l.id))) return null;
+  const segs = g.lines
+    .filter((l) => carve.has(l.id))
+    .map((l): [Pt, Pt] => [g.nodes.get(l.a)!, g.nodes.get(l.b)!]);
+  const areas = carveRegions(props.fpp.shape.value, segs);
+  return areas.length > 1 ? areas : null;
+});
+function fromCarve() {
+  const areas = carveAreas.value;
+  if (!areas) return;
+  const go = () => setFoundation(regionSections(areas));
+  if (!props.fpp.foundation.value?.sections.some((s) => s.patches.length || s.painted?.length))
+    return go();
+  $q.dialog({
+    title: 'Replace the sections?',
+    message: `This block has sections already. Make ${areas.length} new ones from the carve areas instead?`,
+    cancel: true,
+    ok: { label: 'Replace', color: 'primary', unelevated: true },
+  }).onOk(go);
 }
 const setFoundation = (f: Foundation) => {
   pick.peek = false;

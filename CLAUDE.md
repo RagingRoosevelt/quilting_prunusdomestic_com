@@ -336,7 +336,9 @@ Framework-free (lint forbids Vue/Quasar/stores imports) — pure functions over 
   `proto/fpp-sections`): `graph.ts` no-split drawing (nodes sit along lines unsplit and ride with
   them; Split splits), `snap.ts`, `sew.ts` (sewing rule, straight-cut sections, `propose` with a
   deadline), `hyper.ts` (Leake et al. hypergraph), `picture.ts`/`carve.ts`/`detail.ts`/`colours.ts`
-  (picture helpers), `sections.ts`, `format.ts` (repairs on load), `prefs.ts` (app settings `fpp`).
+  (picture helpers), `sections.ts`, `format.ts` (repairs on load), `prefs.ts` (app settings `fpp`),
+  `carve-lines.ts` (`fpp.carve` = lines drawn in Carve; Carve edits only them, `commit` merges the
+  detail lines back; sections per carve area).
 - UI: `composables/fpp.ts` (shared state), `components/FppCanvas.vue` (Draw steps and the Color tab's
   painting), `FppDrawPanel.vue` (Picture, Carve, Detail, Sections), `FppColorPanel.vue`;
   `render/fpp-picture.ts` decodes reference pictures; `storage/fabric-files.ts` embeds/absorbs them and

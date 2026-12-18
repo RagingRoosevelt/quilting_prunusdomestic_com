@@ -1820,6 +1820,13 @@
                           "pattern": "^[a-z0-9][a-z0-9-]{0,63}(\\.[a-z0-9-]{1,64})?$"
                         },
                         "maxItems": 64
+                      },
+                      "carve": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9]{1,32}$"
+                        }
                       }
                     }
                   },
@@ -3269,6 +3276,13 @@
                           "pattern": "^[a-z0-9][a-z0-9-]{0,63}(\\.[a-z0-9-]{1,64})?$"
                         },
                         "maxItems": 64
+                      },
+                      "carve": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9]{1,32}$"
+                        }
                       }
                     }
                   },
@@ -4580,6 +4594,13 @@
                           "pattern": "^[a-z0-9][a-z0-9-]{0,63}(\\.[a-z0-9-]{1,64})?$"
                         },
                         "maxItems": 64
+                      },
+                      "carve": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9]{1,32}$"
+                        }
                       }
                     }
                   },
@@ -6094,6 +6115,13 @@
                           "pattern": "^[a-z0-9][a-z0-9-]{0,63}(\\.[a-z0-9-]{1,64})?$"
                         },
                         "maxItems": 64
+                      },
+                      "carve": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9]{1,32}$"
+                        }
                       }
                     }
                   },
@@ -7494,6 +7522,13 @@
                           "pattern": "^[a-z0-9][a-z0-9-]{0,63}(\\.[a-z0-9-]{1,64})?$"
                         },
                         "maxItems": 64
+                      },
+                      "carve": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9]{1,32}$"
+                        }
                       }
                     }
                   },

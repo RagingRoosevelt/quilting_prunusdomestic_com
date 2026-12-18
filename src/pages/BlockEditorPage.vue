@@ -92,7 +92,7 @@
         <template v-if="isFpp && editor.blockMode === 'draw'">
           <q-separator />
           <q-btn
-            v-for="t in FPP_TOOLS"
+            v-for="t in fppTools"
             :key="t.id"
             :flat="editor.fppTool !== t.id"
             :unelevated="editor.fppTool === t.id"
@@ -650,16 +650,29 @@ const fppCanvas = computed(
 );
 const fpp = useFpp({
   block: () => (isFpp.value ? block.value : undefined),
-  apply: (d) => applyDrawing(d),
+  apply: (d, carve) => applyDrawing(d, undefined, carve),
 });
 const FPP_TOOLS: { id: FppTool; icon: string; label: string }[] = [
   { id: 'line', icon: 'horizontal_rule', label: 'Line (L)' },
   { id: 'vertex', icon: 'scatter_plot', label: 'Vertex (V)' },
   { id: 'split', icon: 'content_cut', label: 'Split (S)' },
   { id: 'straighten', icon: mdiRulerSquare, label: 'Straighten: tap one line, then another (T)' },
+  {
+    id: 'carve',
+    icon: 'repartition',
+    label: 'Make a carve line: tap a detail line whose ends aren’t on other detail lines (C)',
+  },
   { id: 'delete', icon: ERASER, label: 'Delete (D)' },
   { id: 'pan', icon: 'pan_tool', label: 'Pan (H)' },
 ];
+/** The rail's FPP tools: Make a carve line only in the Detail step. */
+const fppTools = computed(() =>
+  FPP_TOOLS.filter((t) => t.id !== 'carve' || editor.fppStep === 'detail'),
+);
+watch(
+  () => editor.fppStep,
+  (s) => s !== 'detail' && editor.fppTool === 'carve' && (editor.fppTool = 'line'),
+);
 const say = (message: string) => $q.notify({ message, timeout: 2500 });
 /** Change this FPP block (its fpp record and foundation) as one undo step per `key`. */
 function changeFpp(fn: (b: SeamBlock) => void, key?: string, session?: SessionRestore) {
@@ -893,20 +906,27 @@ const withBlock = (doc: RrqDoc, fn: (b: Block) => Block): RrqDoc =>
   });
 
 /** A drawing change: re-derive patches (stable ids, inherited fills) and mark library items derived. */
-function applyDrawing(drawing: Drawing, editorPatch?: Partial<BlockEditorSettings>) {
+function applyDrawing(
+  drawing: Drawing,
+  editorPatch?: Partial<BlockEditorSettings>,
+  carve?: string[],
+) {
   const id = block.value!.id;
   const nextEditor = editorPatch && { ...settings.value, ...editorPatch };
+  const live = new Set(drawing.segments.map((s) => s.id));
   project.change(() => {
     const r = applySeamEdit(project.doc!, id, drawing, variantDays.value);
-    return withBlock(r.doc, (b) =>
-      markDerived(
-        nextEditor ? { ...b, editor: nextEditor } : b,
+    return withBlock(r.doc, (b) => {
+      // An FPP block's carve lines: as given, else those still drawn.
+      const kept = carve ?? b.fpp?.carve?.filter((s) => live.has(s));
+      const withCarve = b.fpp && kept ? { ...b, fpp: { ...b.fpp, carve: kept } } : b;
+      return markDerived(
+        nextEditor ? { ...withCarve, editor: nextEditor } : withCarve,
         appSettings.settings.author,
         project.doc!.project.license,
-      ),
-    );
+      );
+    });
   });
-  const live = new Set(drawing.segments.map((s) => s.id));
   selection.value = new Set([...selection.value].filter((s) => live.has(s)));
 }
 
@@ -1137,6 +1157,7 @@ function onKey(e: KeyboardEvent) {
       t: 'straighten',
       d: 'delete',
       h: 'pan',
+      ...(editor.fppStep === 'detail' ? { c: 'carve' as const } : {}),
     };
     if (!e.ctrlKey && !e.metaKey && !e.altKey && map[k]) editor.fppTool = map[k];
     return;

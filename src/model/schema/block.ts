@@ -137,6 +137,8 @@ export const FppInfo = Type.Object({
   ),
   /** The block's color chips: project color ids, in order. */
   palette: Type.Optional(Type.Array(ItemId, { maxItems: 64 })),
+  /** Lines drawn in the Carve step (segment ids); absent = every line (blocks drawn before). */
+  carve: Type.Optional(Type.Array(Id)),
 });
 
 export const GridType = Type.Union([

@@ -1,6 +1,7 @@
 // An FPP block's editor state (spec 056), shared by its canvas and sidebar: the outline and patches
 // in block units, the reference picture and its work image, suggestions (carving, picture edges,
 // sections), checks and status. Everything derived is cached per block object (edits make a new one).
+import { carveOnly, carveSet, mergeCarve, nextCarve } from '@/model/fpp/carve-lines';
 import { computed, type ComputedRef } from 'vue';
 import type { Drawing, SeamBlock } from '@/model/schema/block';
 import { lattice, SHAPE_OUTLINE } from '@/model/blocks/shape';
@@ -39,7 +40,7 @@ export interface FppPatch {
 export function useFpp(o: {
   block: () => SeamBlock | undefined;
   /** A drawing change (patches re-derived, one undo step). */
-  apply: (d: Drawing) => void;
+  apply: (d: Drawing, carve?: string[]) => void;
 }) {
   const app = useSettingsStore();
   const editor = useEditorStore();
@@ -74,12 +75,30 @@ export function useFpp(o: {
           [0, h],
         ];
   });
-  /** A working copy of the drawing to edit (commit it with `commit`). */
-  function graph(): Graph {
+  /** Every line of the drawing, to edit. */
+  function fullGraph(): Graph {
     const b = o.block()!;
     return fromDrawing(b.drawing, b.size, outline.value, () => newId());
   }
-  const commit = (g: Graph) => o.apply(toDrawing(g, size.value));
+  const carveIds = computed(() => o.block()?.fpp?.carve);
+  const inCarve = () => editor.blockMode === 'draw' && editor.fppStep === 'carve';
+  /** A working copy of the drawing to edit (commit it with `commit`): in Carve, its carve lines. */
+  function graph(): Graph {
+    const g = fullGraph();
+    return inCarve() ? carveOnly(g, carveSet(g, carveIds.value)) : g;
+  }
+  /** Carve lines (ids) of the drawing as it is. */
+  const carveLines = computed(() => {
+    const b = o.block();
+    return b ? carveSet(fullGraph(), carveIds.value) : new Set<string>();
+  });
+  const tol = () => 1e-4 * Math.max(...size.value);
+  function commit(g: Graph, carve?: string[]) {
+    const full = fullGraph();
+    const c = inCarve();
+    const next = c ? mergeCarve(full, g, carveSet(full, carveIds.value)) : g;
+    o.apply(toDrawing(next, size.value), carve ?? nextCarve(full, carveIds.value, next, c, tol()));
+  }
   /** The drawing as it is (read-only view). */
   const current = computed(() => (o.block() ? graph() : null));
 
@@ -275,6 +294,8 @@ export function useFpp(o: {
     outline,
     graph,
     commit,
+    carveLines,
+    tol,
     current,
     patches,
     shape,

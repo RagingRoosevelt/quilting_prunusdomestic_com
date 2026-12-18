@@ -1,0 +1,96 @@
+import { describe, expect, it } from 'vitest';
+import {
+  carveOnly,
+  carveRegions,
+  carveSet,
+  mergeCarve,
+  nextCarve,
+  toCarve,
+} from '@/model/fpp/carve-lines';
+import type { Graph } from '@/model/fpp/graph';
+import type { Pt } from '@/model/fpp/sew';
+
+let n = 0;
+const g = (nodes: Record<string, Pt>, lines: [string, string, string][]): Graph => ({
+  nodes: new Map(Object.entries(nodes)),
+  lines: lines.map(([id, a, b]) => ({ id, a, b })),
+  outline: [
+    [0, 0],
+    [10, 0],
+    [10, 10],
+    [0, 10],
+  ],
+  newId: () => `n${n++}`,
+});
+// A carve line across the middle (c), a detail line in the top half (d).
+const base = () =>
+  g({ a: [0, 5], b: [10, 5], p: [5, 0], q: [5, 5] }, [
+    ['c', 'a', 'b'],
+    ['d', 'p', 'q'],
+  ]);
+
+describe('carve lines', () => {
+  it('counts every line as carve when none are listed', () => {
+    expect([...carveSet(base(), undefined)].sort()).toEqual(['c', 'd']);
+  });
+  it('keeps carve lines, adds Carve-step lines and pieces of a split carve line', () => {
+    const before = base();
+    const after = base();
+    after.nodes.set('m', [3, 5]);
+    after.lines = [
+      { id: 'c1', a: 'a', b: 'm' },
+      { id: 'c2', a: 'm', b: 'b' },
+      { id: 'd', a: 'p', b: 'q' },
+      { id: 'e', a: 'q', b: 'm' },
+    ];
+    // A Detail-step edit: the split pieces stay carve, the new line along it too, d stays detail.
+    expect(nextCarve(before, ['c'], after, false, 1e-6).sort()).toEqual(['c1', 'c2', 'e']);
+    after.nodes.set('z', [2, 8]);
+    after.lines.push({ id: 'f', a: 'z', b: 'm' });
+    expect(nextCarve(before, ['c'], after, false, 1e-6)).not.toContain('f');
+    expect(nextCarve(before, ['c'], after, true, 1e-6)).toContain('f');
+  });
+  it('shows only carve lines in Carve and puts detail lines back after', () => {
+    const full = base();
+    const view = carveOnly(full, new Set(['c']));
+    expect(view.lines.map((l) => l.id)).toEqual(['c']);
+    expect(view.nodes.has('p')).toBe(false);
+    view.nodes.set('b', [10, 6]);
+    const back = mergeCarve(full, view, new Set(['c']));
+    expect(back.lines.map((l) => l.id).sort()).toEqual(['c', 'd']);
+    expect(back.nodes.get('b')).toEqual([10, 6]);
+    expect(back.nodes.get('p')).toEqual([5, 0]);
+  });
+  it('groups patches by the areas carve lines enclose', () => {
+    const sq = (x: number, y: number, w: number, h: number): Pt[] => [
+      [x, y],
+      [x + w, y],
+      [x + w, y + h],
+      [x, y + h],
+    ];
+    const block = {
+      size: [10, 10] as [number, number],
+      patches: [
+        { id: 'tl', poly: sq(0, 0, 5, 5) },
+        { id: 'tr', poly: sq(5, 0, 5, 5) },
+        { id: 'bottom', poly: sq(0, 5, 10, 5) },
+      ],
+    };
+    expect(
+      carveRegions(block, [
+        [
+          [0, 5],
+          [10, 5],
+        ],
+      ]),
+    ).toEqual([['tl', 'tr'], ['bottom']]);
+  });
+  it('turns a detail line into a carve line unless an end lands on another detail line', () => {
+    const x = base();
+    expect(toCarve(x, new Set(['c']), 'd', 1e-6)).toEqual(['c', 'd']);
+    x.nodes.set('r', [8, 0]);
+    x.lines.push({ id: 'd2', a: 'q', b: 'r' });
+    expect(toCarve(x, new Set(['c']), 'd', 1e-6)).toBeNull();
+    expect(toCarve(x, new Set(['c']), 'c', 1e-6)).toBeNull();
+  });
+});

@@ -20,6 +20,7 @@
 </template>
 
 <script setup lang="ts">
+import { toCarve } from '@/model/fpp/carve-lines';
 import { computed, ref, shallowRef, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import { useViewport, type World } from '@/composables/viewport';
@@ -307,6 +308,20 @@ function onTap(w: World) {
         'Those lines aren’t one line carrying on (each turn under 10°), so there’s nothing to straighten.',
       );
     vp.schedule();
+    return;
+  }
+  if (tool === 'carve') {
+    const l = lineNear(g, p, px(TAP));
+    if (!l) return;
+    const c = toCarve(g, F.value.carveLines.value, l.id, F.value.tol());
+    if (c) F.value.commit(g, c);
+    else
+      emit(
+        'say',
+        F.value.carveLines.value.has(l.id)
+          ? 'That is a carve line already.'
+          : 'An end of that line is on another detail line; make that one a carve line first.',
+      );
     return;
   }
   if (tool === 'vertex') {
@@ -791,7 +806,13 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
     ctx.stroke();
     ctx.setLineDash([]);
   };
-  if (g) for (const l of g.lines) line(g.nodes.get(l.a)!, g.nodes.get(l.b)!, ink, 2);
+  // Carve and Detail: carve lines in their own color, detail lines in ink.
+  const carveInk = dark ? '#ce93d8' : '#7b1fa2';
+  const tinted = props.mode === 'draw' && (step.value === 'carve' || step.value === 'detail');
+  const carved = fpp.carveLines.value;
+  if (g)
+    for (const l of g.lines)
+      line(g.nodes.get(l.a)!, g.nodes.get(l.b)!, tinted && carved.has(l.id) ? carveInk : ink, 2);
   // Almost-straight lines: the two lines at each slight bend, and a ring at the bend.
   if (g && props.mode === 'draw' && step.value !== 'picture')
     for (const bnd of fpp.bends.value) {

@@ -43,6 +43,11 @@ how much of each strip along a cut must be that color. Patches already one color
 Start from the outside and remove big chunks of solid color first, ideally with lines that run
 from one edge of the block to the other.
 
+Lines drawn in Carve are **carve lines** and show in purple; lines drawn in Detail are **detail
+lines** and show in the usual ink. The Carve step shows only the carve lines. In Detail, **Make a
+carve line** (C) turns a detail line into a carve line, as long as neither of its ends lands on
+another detail line. Blocks drawn before count every line as a carve line.
+
 **Detail**. Here you refine the actual shapes of the design. Check the **Sections** step now and
 then to see that the design can still be pieced. Pick a helper for the finer lines:
 
@@ -89,6 +94,10 @@ The status under the sidebar says how many patches and lines there are, whether 
 ends or crossings (seams must end in a T), and whether the block sews as one section.
 
 ## Sections and sewing numbers
+
+When the block has detail lines, **Sections from carve areas** makes one section for each area the
+carve lines enclose, with its patches painted on, ready for **Number painted sections**. It asks
+before replacing sections you already have.
 
 In the **Sections** step, two buttons propose sections for the patches that have no label yet:
 
