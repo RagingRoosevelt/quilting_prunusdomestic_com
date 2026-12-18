@@ -357,11 +357,12 @@ function layoutWith(
             break search;
           }
         }
-      // Sheets of its own, right after the rest (a column further if it would touch them).
+      // Sheets of its own, in the rows right under the rest (a row further if it would touch
+      // them): the group grows down, never wider than its widest template needs (owner, 2026-12-18).
       const off = own.get(p.key)!.off;
       if (!at) {
-        at = [(c1 + 1) * step[0] + off[0], off[1]];
-        if (!free(moved(p.poly, at))) at = [(c1 + 2) * step[0] + off[0], off[1]];
+        at = [c0 * step[0] + off[0], (r1 + 1) * step[1] + off[1]];
+        if (!free(moved(p.poly, at))) at = [at[0], at[1] + step[1]];
       }
     }
     put(p, at ?? own.get(p.key)!.off);

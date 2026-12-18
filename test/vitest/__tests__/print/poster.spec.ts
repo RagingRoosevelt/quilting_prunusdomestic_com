@@ -126,9 +126,10 @@ describe('multi-page groups', () => {
     const at = groupLayout([a, b], page, 'trim', 0, 0.25, () => undefined);
     const g = groupGrid([a, b], at, page, 'trim', 0);
     expect(g.sheets).toHaveLength(4 + 2);
-    // Right after A's two columns of sheets, no gap.
-    expect(at.get('B')![0]).toBeGreaterThan(14);
-    expect(at.get('B')![0]).toBeLessThan(15 + 7.5);
+    // Under A's two rows of sheets, no gap, within A's two columns.
+    expect(at.get('B')![1]).toBeGreaterThan(19);
+    expect(at.get('B')![1]).toBeLessThan(20 + 10);
+    expect(at.get('B')![0] + 9).toBeLessThanOrEqual(15);
   });
   it('keeps saved places, overlapping or not, and says when they overlap', async () => {
     const { groupLayout, overlaps } = await import('@/model/print/poster');
