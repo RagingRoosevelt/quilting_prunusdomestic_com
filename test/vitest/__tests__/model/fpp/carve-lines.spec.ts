@@ -50,6 +50,18 @@ describe('carve lines', () => {
     expect(nextCarve(before, ['c'], after, false, 1e-6)).not.toContain('f');
     expect(nextCarve(before, ['c'], after, true, 1e-6)).toContain('f');
   });
+  it('counts a Detail line from one carve line to another as detail', () => {
+    const before = g({ a: [0, 2], b: [10, 2], c: [0, 8], d: [10, 8] }, [
+      ['top', 'a', 'b'],
+      ['bottom', 'c', 'd'],
+    ]);
+    const after = g({ a: [0, 2], b: [10, 2], c: [0, 8], d: [10, 8], p: [5, 2], q: [5, 8] }, [
+      ['top', 'a', 'b'],
+      ['bottom', 'c', 'd'],
+      ['new', 'p', 'q'],
+    ]);
+    expect(nextCarve(before, undefined, after, false, 1e-6).sort()).toEqual(['bottom', 'top']);
+  });
   it('shows only carve lines in Carve and puts detail lines back after', () => {
     const full = base();
     const view = carveOnly(full, new Set(['c']));

@@ -41,8 +41,9 @@ export function nextCarve(
     .filter((l) => {
       if (old.has(l.id)) return was.has(l.id);
       if (inCarve) return true;
+      // A piece of a split carve line: both ends on the same one (not a line from one to another).
       const [a, b] = segOf(after, l);
-      return onAny(a, carveSegs, tol) && onAny(b, carveSegs, tol);
+      return carveSegs.some(([p, q]) => off(a, p, q) <= tol && off(b, p, q) <= tol);
     })
     .map((l) => l.id);
 }
