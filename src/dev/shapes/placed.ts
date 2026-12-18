@@ -51,15 +51,32 @@ export function placed(
   const [w0, h0] = [x1 - x0, y1 - y0];
   if (!canGrow(base) || w0 <= 0 || h0 <= 0) return { quilt: base, shape };
   const box = measure(outline(shape, customs)).box;
-  const kx = Math.floor((box[0] - x0) / w0);
-  const ky = Math.floor((box[1] - y0) / h0);
-  const center: Pt = [shape.center[0] - kx * w0, shape.center[1] - ky * h0];
   const L0 = base.layout as unknown as { cols: number; rows: number };
-  const cols = Math.max(L0.cols, Math.ceil((L0.cols * (box[2] - kx * w0 - x0)) / w0));
-  const rows = Math.max(L0.rows, Math.ceil((L0.rows * (box[3] - ky * h0 - y0)) / h0));
-  const key = `${cols}x${rows}`;
-  let quilt = cache.get(key);
-  if (!quilt) cache.set(key, (quilt = growTo(base, cols, rows)));
+  // A block's room past the shape on every side, so the layout's own edge (setting triangles,
+  // edge sashing) never shows inside it.
+  const [mx, my] = [w0 / L0.cols, h0 / L0.rows];
+  const kx = Math.floor((box[0] - mx - x0) / w0);
+  const ky = Math.floor((box[1] - my - y0) / h0);
+  const center: Pt = [shape.center[0] - kx * w0, shape.center[1] - ky * h0];
+  const [fx, fy] = [box[2] - kx * w0 + mx, box[3] - ky * h0 + my];
+  // A first guess from the base's width per column; layouts whose width isn't in step with their
+  // columns (on point: setting triangles) get more until their blocks reach past the shape.
+  let cols = Math.max(L0.cols, Math.ceil((L0.cols * (fx - x0)) / w0));
+  let rows = Math.max(L0.rows, Math.ceil((L0.rows * (fy - y0)) / h0));
+  const get = () => {
+    const key = `${cols}x${rows}`;
+    let q = cache.get(key);
+    if (!q) cache.set(key, (q = growTo(base, cols, rows)));
+    return q;
+  };
+  let quilt = get();
+  for (let i = 0; i < 200; i++) {
+    const [, , gx1, gy1] = generateFor(quilt).center;
+    if (gx1 >= fx - 1e-6 && gy1 >= fy - 1e-6) break;
+    if (gx1 < fx - 1e-6) cols += Math.max(1, Math.ceil(((fx - gx1) / w0) * L0.cols));
+    if (gy1 < fy - 1e-6) rows += Math.max(1, Math.ceil(((fy - gy1) / h0) * L0.rows));
+    quilt = get();
+  }
   return { quilt, shape: { ...shape, center } };
 }
 

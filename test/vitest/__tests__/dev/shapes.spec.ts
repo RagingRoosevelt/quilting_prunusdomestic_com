@@ -106,3 +106,35 @@ describe('shape borders (prototype)', () => {
     expect(rings[1]!.inner[0]).toEqual([3, 3]);
   });
 });
+
+describe('layout under the shape (prototype)', () => {
+  it('grows to cover the shape whatever the block size', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { parseProject } = await import('@/model/io');
+    const { placed, shapedBase, middleOf } = await import('@/dev/shapes/placed');
+    const { generateFor } = await import('@/model/layout/slots');
+    const { measure, outline } = await import('@/dev/shapes/shape');
+    const r = await parseProject(readFileSync('public/demo/block-quilts.rrq', 'utf8'));
+    if (!r.ok) throw new Error('demo');
+    for (const q of r.doc.project.quilts.filter((x) => /point/i.test(x.layout.style)))
+      for (const block of [2, 5, 14]) {
+        const base = shapedBase(q, block);
+        const shape = {
+          kind: 'regular' as const,
+          sides: 6,
+          size: 77,
+          turn: 0,
+          center: middleOf(base),
+        };
+        const at = placed(base, shape, [], new Map());
+        const [x0, y0, x1, y1] = generateFor(at.quilt).center;
+        const b = measure(outline(at.shape)).box;
+        expect([
+          b[0] >= x0 - 1e-6,
+          b[1] >= y0 - 1e-6,
+          b[2] <= x1 + 1e-6,
+          b[3] <= y1 + 1e-6,
+        ]).toEqual([true, true, true, true]);
+      }
+  });
+});

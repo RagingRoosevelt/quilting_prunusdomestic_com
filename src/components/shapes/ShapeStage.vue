@@ -184,14 +184,17 @@ function shown(): View {
 function fit() {
   const [x0, y0, x1, y1] = g.value.bounds;
   const m = measure(path.value).box;
-  const box = [Math.min(x0, m[0]), Math.min(y0, m[1]), Math.max(x1, m[2]), Math.max(y1, m[3])];
+  // Small pictures show the shape, centered, whatever the quilt's size.
+  const box = props.mini
+    ? m
+    : [Math.min(x0, m[0]), Math.min(y0, m[1]), Math.max(x1, m[2]), Math.max(y1, m[3])];
   const [w, h] = size.value;
   const pad = props.mini ? 6 : 40;
-  const s = Math.min((w - 2 * pad) / (box[2]! - box[0]!), (h - 2 * pad) / (box[3]! - box[1]!));
+  const s = Math.min((w - 2 * pad) / (box[2] - box[0]), (h - 2 * pad) / (box[3] - box[1]));
   view.value = {
     scale: s,
-    tx: (w - s * (box[0]! + box[2]!)) / 2,
-    ty: (h - s * (box[1]! + box[3]!)) / 2,
+    tx: (w - s * (box[0] + box[2])) / 2,
+    ty: (h - s * (box[1] + box[3])) / 2,
   };
 }
 defineExpose({ fit });
@@ -548,6 +551,11 @@ onBeforeUnmount(() => {
   ro?.disconnect();
   cancelAnimationFrame(frame);
 });
+// Small pictures follow the shape (a new block size or shape size keeps it centered).
+watch(
+  () => (props.mini ? path.value : null),
+  () => props.mini && fit(),
+);
 const quiltRef = shallowRef(props.quilt);
 watch(
   () => props.quilt,
