@@ -98,7 +98,7 @@ export const CHECKS: Check[] = [
       {
         case: 'This',
         steps: [
-          'Switch coloring (drop-with-slash icon); Apply to: This; tap a block; pick another coloring.',
+          'Switch coloring (reset colors icon); Apply to: This; tap a block; pick another coloring.',
         ],
       },
       {

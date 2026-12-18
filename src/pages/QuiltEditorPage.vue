@@ -663,7 +663,6 @@ const tools: { id: Tool; icon: string; label: string }[] = [
   { id: 'set', icon: 'add_box', label: 'Set block' },
   { id: 'select', icon: 'highlight_alt', label: 'Select blocks' },
   { id: 'move', icon: 'open_with', label: 'Move selected blocks' },
-  { id: 'coloring', icon: 'format_color_reset', label: 'Switch coloring' },
   { id: 'rotate', icon: 'rotate_right', label: 'Rotate' },
   { id: 'flip', icon: 'flip', label: 'Flip' },
   { id: 'erase', icon: ERASER, label: 'Erase block' },
@@ -673,6 +672,13 @@ const tools: { id: Tool; icon: string; label: string }[] = [
   { id: 'spray', icon: 'format_color_fill', label: 'Spray (same color)' },
   { id: 'swap', icon: 'swap_horiz', label: 'Swap color everywhere' },
   { id: 'eyedropper', icon: 'colorize', label: 'Eyedropper' },
+  // Material Symbols reset_colors (Apache 2.0), as a Quasar SVG path|viewBox: the bundled
+  // Material Icons font predates it.
+  {
+    id: 'coloring',
+    icon: 'M678-44.5Q667-49 658-58L498-218q-18-17-18-42t18-43l146-145-78-78 56-56 281 279q9 9 13.5 20t4.5 22q0 11-4.5 22.5T903-218L743-58q-9 9-20.5 13.5T700-40q-11 0-22-4.5ZM568-260h264L700-392 568-260ZM160-120v-80h94q-62-50-98-122.5T120-480q0-75 28.5-140.5t77-114q48.5-48.5 114-77T480-840q129 0 226.5 79.5T831-560h-83q-26-88-99-144t-169-56q-117 0-198.5 81.5T200-480q0 72 32.5 132t87.5 98v-110h80v240H160Z|0 -960 960 960',
+    label: 'Switch coloring',
+  },
   { id: 'pan', icon: 'pan_tool', label: 'Pan' },
 ];
 const HINTS: Record<Tool, string> = {

@@ -242,7 +242,6 @@ The left rail holds the tools. Tooltips and a hint line above the tray say what 
 | **Set block**             | Places the selected block                                                                                                                                            |
 | **Select blocks**         | Picks or unpicks a block; drag a box to pick every block whose middle it holds (Straight Set quilts)                                                                 |
 | **Move selected blocks**  | Drag (or the arrow keys) to move the picked blocks space by space                                                                                                    |
-| **Switch coloring**       | Opens a menu of the tapped block's colorings; the one picked shows there, or by **Apply to** on every copy (All) or alternate copies                                 |
 | **Rotate**                | Turns a block 90°; on a picked block, turns the whole selection in place                                                                                             |
 | **Flip**                  | Mirrors a block across the quilt, tap the tool again to switch left↔right and top↕bottom. On a turned block, such as in On-Point, it still mirrors as the quilt runs |
 | **Erase block**           | Removes a block                                                                                                                                                      |
@@ -252,6 +251,7 @@ The left rail holds the tools. Tooltips and a hint line above the tray say what 
 | **Spray (same color)**    | Recolors every patch of the same color                                                                                                                               |
 | **Swap color everywhere** | Replaces that color throughout the quilt                                                                                                                             |
 | **Eyedropper**            | Picks up a patch's color                                                                                                                                             |
+| **Switch coloring**       | Opens a menu of the tapped block's colorings; the one picked shows there, or by **Apply to** on every copy (All) or alternate copies                                 |
 | **Pan**                   | Drag to move around (with the other tools, pinch with two fingers or drag with the right mouse button)                                                               |
 
 ### Move and turn several blocks
