@@ -97,7 +97,7 @@ export const CHECKS: Check[] = [
     steps: [
       'Print FPP block 24 (3); scroll to the page map, then away and back.',
       'Press Rotate; tap S twice, then Shift-tap it.',
-      'Press Rotate again (badge 45°); tap S.',
+      'Press Rotate again and again (badge 45°, 90°, 5°, 10°, 15°); tap S at each.',
       'Press Move and drag S; Undo; reload the project.',
     ],
     expect:

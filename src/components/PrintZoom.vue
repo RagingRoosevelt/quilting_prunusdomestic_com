@@ -35,7 +35,7 @@
       <q-badge floating color="primary" :label="`${editor.posterStep}°`" style="font-size: 9px" />
       <q-tooltip anchor="center right" self="center left"
         >Rotate: tap a template on a page map to turn it {{ editor.posterStep }}° (Shift: back).
-        Press again for {{ editor.posterStep === 15 ? 45 : 15 }}° steps.</q-tooltip
+        Press again for {{ nextStep() }}° steps.</q-tooltip
       >
     </q-btn>
   </template>
@@ -46,9 +46,12 @@
 import { useEditorStore } from '@/stores/editor';
 
 const editor = useEditorStore();
-/** Rotate: picked, then each press switches 15° ↔ 45° steps. */
+/** Rotate's steps, in turn as it's pressed again. */
+const STEPS = [5, 10, 15, 45, 90];
+const nextStep = () => STEPS[(STEPS.indexOf(editor.posterStep) + 1) % STEPS.length]!;
+/** Rotate: picked, then each press goes to the next step. */
 function rotate() {
-  if (editor.posterTool === 'rotate') editor.posterStep = editor.posterStep === 15 ? 45 : 15;
+  if (editor.posterTool === 'rotate') editor.posterStep = nextStep();
   else editor.posterTool = 'rotate';
 }
 </script>

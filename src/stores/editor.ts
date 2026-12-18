@@ -93,8 +93,8 @@ export const useEditorStore = defineStore('editor', () => {
   const posterInView = ref(false);
   /** The page map's tool: drag templates, or tap one to turn it 15°. */
   const posterTool = ref<'move' | 'rotate'>('move');
-  /** Rotate's step: 15° or 45° (pressing Rotate again switches). */
-  const posterStep = ref<15 | 45>(15);
+  /** Rotate's step in degrees (pressing Rotate again goes to the next of 5, 10, 15, 45, 90). */
+  const posterStep = ref(15);
   const printFit = ref(1);
   const printScale = computed(() => printZoom.value ?? printFit.value);
   const zoomPrint = (k: number) =>
