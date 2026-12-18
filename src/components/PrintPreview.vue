@@ -1871,6 +1871,8 @@ function markPath(kind: PosterMark, [x, y]: Pt, r: number) {
 // Dragging a template on a page map; the arrows nudge the one last touched.
 const mapPick = ref<string | null>(null);
 let mapDrag: { key: string; from: Pt; start: [number, number]; k: number } | null = null;
+/** While dragging, the map keeps its frame (pages added or dropped show, nothing shifts). */
+const mapFrozen = ref<{ key: string; box: [number, number, number, number] } | null>(null);
 const picked = (s: Sheet & { kind: 'posterMap' }) =>
   s.pieces.find((x) => x.key === mapPick.value) ?? s.pieces[0]!;
 function mapDown(e: PointerEvent, s: Sheet & { kind: 'posterMap' }) {
@@ -1893,6 +1895,7 @@ function mapDown(e: PointerEvent, s: Sheet & { kind: 'posterMap' }) {
   svg.setPointerCapture(e.pointerId);
   mapPick.value = hit.key;
   mapGroup = s.pieces;
+  mapFrozen.value = { key: hit.key, box };
   mapDrag = { key: hit.key, from: [e.clientX, e.clientY], start: hit.at, k };
 }
 function mapMove(e: PointerEvent) {
@@ -1907,6 +1910,7 @@ let mapGroup: GroupItem[] = [];
 function mapUp() {
   if (!mapDrag) return;
   mapDrag = null;
+  mapFrozen.value = null;
   // Every template of the group keeps its place now (one undo step).
   poster.setOffsets(mapGroup.map((x) => [x.key, poster.offsetOf(x.key) ?? x.at] as const));
 }
@@ -1923,6 +1927,8 @@ function nudge(s: Sheet & { kind: 'posterMap' }, dx: number, dy: number) {
 }
 /** The page map's view: the whole grid with a little room. */
 function mapBox(s: Sheet & { kind: 'posterMap' }): [number, number, number, number] {
+  const f = mapFrozen.value;
+  if (f && s.pieces.some((x) => x.key === f.key)) return f.box;
   const g = s.grid;
   const pad = font.value;
   return [
@@ -3485,6 +3491,10 @@ td {
 }
 .poster-map.grab {
   cursor: grab;
+}
+/* Pages added past the frame mid-drag still show. */
+.poster-map {
+  overflow: visible;
 }
 /* Templates placed over each other: the map turns orange. */
 .poster-map.clash {
