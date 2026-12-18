@@ -4,6 +4,7 @@
       class="row items-center no-wrap q-px-sm bar"
       :class="{ reverse: appSettings.settings.sidesSwapped }"
     >
+      <ToolLabelsToggle />
       <q-tabs v-model="editor.blockMode" dense no-caps inline-label class="col">
         <q-tab name="details" icon="info" label="Details" />
         <q-tab
@@ -395,6 +396,7 @@
 </template>
 
 <script setup lang="ts">
+import ToolLabelsToggle from '@/components/ToolLabelsToggle.vue';
 import { movingId, useIdOffer } from '@/composables/id-offer';
 import { projectAction } from '@/composables/search';
 import { saveBlockImage } from '@/render/save-image';

@@ -135,10 +135,12 @@ import WelcomeWizard from '@/components/WelcomeWizard.vue';
 import { settingsOpen } from '@/composables/settings-open';
 import { useProjectStore } from '@/stores/project';
 import { useSettingsStore } from '@/stores/settings';
+import { useToolLabels } from '@/composables/tool-labels';
 
 const $q = useQuasar();
 const project = useProjectStore();
 const settings = useSettingsStore();
+useToolLabels();
 const taking = ref(false);
 const route = useRoute();
 const header = ref<{ $el: HTMLElement }>();

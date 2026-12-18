@@ -235,7 +235,9 @@ so hexagon blocks always fill one space. Neither do Baby Blocks, whose diamonds 
 
 ## Tools
 
-The left rail holds the tools. Tooltips and a hint line above the tray say what each does.
+The left rail holds the tools. Tooltips and a hint line above the tray say what each does. The
+**Tool names** button (the text icon at the left of the tab bar) shows each tool's name beside it,
+in every editor; press it again to hide them.
 
 | Tool                      | What a tap does                                                                                                                                                      |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

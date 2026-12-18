@@ -47,6 +47,8 @@ export interface Settings {
   searchKey: SearchKey;
   /** After renaming an own item or changing its author: offer it an id from its new name. */
   offerIdChange: boolean;
+  /** Editors' toolbars show each tool's name beside its icon (tab bar's text button). */
+  toolLabels: boolean;
   /** Quilt editor block sidebar: only blocks the quilt's layout takes. */
   compatibleBlocks: boolean;
   /** Project (sketchbook) page: last tab. */
@@ -141,6 +143,7 @@ export const defaults = (): Settings => ({
   dataTab: 'auto',
   searchKey: '/',
   offerIdChange: true,
+  toolLabels: false,
   libraryType: 'block',
   epp: { vertexGrid: 'square', angleStep: 15, mode: 'free', ungrouped: false, syncGrid: true },
   epp3dSplit: 'vertical',
@@ -205,6 +208,7 @@ const validators: Partial<Record<string, (v: unknown) => boolean>> = {
   dataTab: (v) => v === 'auto' || v === 'on' || v === 'off',
   searchKey: (v) => SEARCH_KEYS.includes(v as SearchKey),
   offerIdChange: (v) => typeof v === 'boolean',
+  toolLabels: (v) => typeof v === 'boolean',
   // 'styles' (before spec 029) falls back to the default.
   libraryGroupBy: (v) =>
     v === 'none' || v === 'category' || v === 'tags' || v === 'techniques' || v === 'shape',

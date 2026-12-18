@@ -1,6 +1,7 @@
 <template>
   <q-page v-if="project.doc && shape" class="editor column no-wrap" :style-fn="fill">
     <div class="row items-center no-wrap q-px-sm bar" :class="{ reverse: swapped }">
+      <ToolLabelsToggle />
       <q-tabs v-model="tab" dense no-caps inline-label class="col">
         <q-tab name="details" icon="info" label="Details" />
         <q-tab name="draw" icon="draw" label="Draw" />
@@ -200,6 +201,7 @@
 <script setup lang="ts">
 // The shape editor (spec 027 FR-006a): drag corners on a 1U grid, move and mark edges, drag angle
 // markers, lock corners; Multi-shape splits an outline into the shapes of a new rosette.
+import ToolLabelsToggle from '@/components/ToolLabelsToggle.vue';
 import { projectAction } from '@/composables/search';
 import { useSearchItems } from '@/composables/search';
 import { useQuasar } from 'quasar';

@@ -1,6 +1,7 @@
 <template>
   <q-page v-if="project.doc && rosette" class="editor column no-wrap" :style-fn="fill">
     <div class="row items-center no-wrap q-px-sm bar" :class="{ reverse: swapped }">
+      <ToolLabelsToggle />
       <q-tabs v-model="tab" dense no-caps inline-label class="col">
         <q-tab name="details" icon="info" label="Details" />
         <q-tab name="design" icon="hive" label="Design" />
@@ -273,6 +274,7 @@
 <script setup lang="ts">
 // The rosette editor (spec 050, spec 027 FR-003b): place shapes and rosettes in Free, Grow or Grid
 // mode, snap them edge to edge, close gaps, color them like a block.
+import ToolLabelsToggle from '@/components/ToolLabelsToggle.vue';
 import { projectAction } from '@/composables/search';
 import { useSearchItems } from '@/composables/search';
 import { useQuasar } from 'quasar';

@@ -91,6 +91,18 @@ const G = {
 
 export const CHECKS: Check[] = [
   {
+    id: 'TC-467',
+    group: G.fpp056,
+    text: 'Given any editor, when you press the text button at the left of the tab bar, then each toolbar tool shows a short name beside its icon.',
+    steps: [
+      'Quilt Design and Print, block Draw, FPP, shape, rosette, data steps: press Tool names.',
+      'Switch tabs and tools; reload; press it again.',
+    ],
+    expect:
+      'Off by default (greyed). On: names of at most two words, two lines when two, beside each icon; the toolbar widens a little; kept after reload; off again hides them.',
+    last: 'Owner, 2026-12-18: "a button to the tab bar… text_fields… toggles text labels for the tools in the toolbar… at most two words… two rows."',
+  },
+  {
     id: 'TC-466',
     group: G.fpp056,
     text: 'Given an On-Point, Diamond Point, shaped-block, Baby Blocks or data quilt, when you Select blocks and Move them, then they slide space by space onto alike spaces.',

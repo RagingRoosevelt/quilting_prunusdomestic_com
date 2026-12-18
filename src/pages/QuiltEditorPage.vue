@@ -5,6 +5,7 @@
       class="row items-center no-wrap q-px-sm bar"
       :class="{ reverse: appSettings.settings.sidesSwapped }"
     >
+      <ToolLabelsToggle />
       <q-tabs v-model="editor.mode" dense no-caps inline-label class="col">
         <q-tab name="details" icon="info" label="Details" />
         <q-tab name="layout" icon="grid_on" label="Layout" />
@@ -373,6 +374,7 @@
 </template>
 
 <script setup lang="ts">
+import ToolLabelsToggle from '@/components/ToolLabelsToggle.vue';
 import { projectAction } from '@/composables/search';
 import { saveQuiltImage } from '@/render/save-image';
 import { useSearchItems } from '@/composables/search';
