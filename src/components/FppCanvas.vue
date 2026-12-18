@@ -338,10 +338,11 @@ function onTap(w: World) {
     const c = toCarve(g, carve, l.id, F.value.tol());
     if (c) return F.value.commit(g, c);
     if (carve.has(l.id)) return emit('say', 'That is a carve line already.');
-    flash(carveBlockers(g, carve, l.id, F.value.tol()));
     emit(
       'say',
-      'An end of that line is on another detail line (marked in red); make that one a carve line first.',
+      flash(carveBlockers(g, carve, l.id, F.value.tol()))
+        ? 'An end of that line is on a detail line (marked in red), not a carve line or the edge; make that one a carve line first.'
+        : 'An end of that line isn’t on a carve line or the block’s edge.',
     );
     return;
   }

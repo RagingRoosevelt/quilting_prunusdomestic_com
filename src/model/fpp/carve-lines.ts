@@ -98,23 +98,31 @@ export function carveRegions(block: FppShape, carveSegs: [Pt, Pt][]): string[][]
   return [...groups.values()].sort((a, b) => top(a) - top(b));
 }
 
+/** The block's outline as segments. */
+const sidesOf = (g: Graph): [Pt, Pt][] =>
+  g.outline.map((p, i): [Pt, Pt] => [p, g.outline[(i + 1) % g.outline.length]!]);
+/** `p` sits on the outline or on a carve line other than `skip`. */
+const held = (g: Graph, carve: Set<string>, p: Pt, tol: number, skip: string) =>
+  onAny(p, sidesOf(g), tol) ||
+  g.lines.some((x) => x.id !== skip && carve.has(x.id) && onAny(p, [segOf(g, x)], tol));
+
 /**
- * Detail line `id` as a carve line (Detail step): allowed when neither end lands on another detail
- * line. Null when it can't be (not a detail line, or an end on one).
+ * Detail line `id` as a carve line (Detail step): allowed when both its ends sit on carve lines or
+ * the block's edge (detail lines meeting there too don't matter). Null when it can't be.
  */
 export function toCarve(g: Graph, carve: Set<string>, id: string, tol: number): string[] | null {
   const l = g.lines.find((x) => x.id === id);
   if (!l || carve.has(id)) return null;
-  return carveBlockers(g, carve, id, tol).length ? null : [...carve, id];
+  return segOf(g, l).every((p) => held(g, carve, p, tol, id)) ? [...carve, id] : null;
 }
-/** The other detail lines an end of line `id` lands on (what keeps it from being a carve line). */
+/** The detail lines at an end of line `id` that isn't on a carve line or the edge (what's in the way). */
 export function carveBlockers(g: Graph, carve: Set<string>, id: string, tol: number): string[] {
   const l = g.lines.find((x) => x.id === id);
   if (!l) return [];
-  const ends = segOf(g, l);
+  const loose = segOf(g, l).filter((p) => !held(g, carve, p, tol, id));
   return g.lines
     .filter(
-      (x) => x.id !== id && !carve.has(x.id) && ends.some((p) => onAny(p, [segOf(g, x)], tol)),
+      (x) => x.id !== id && !carve.has(x.id) && loose.some((p) => onAny(p, [segOf(g, x)], tol)),
     )
     .map((x) => x.id);
 }
@@ -177,21 +185,26 @@ export function contrastInks(rgb: Float32Array, keep?: Uint8Array): typeof LINE_
 }
 
 /**
- * Carve line `id` as a detail line (Carve step): allowed when no other carve line ends on it. Null
- * when it can't be (not a carve line, or one ends on it).
+ * Carve line `id` as a detail line (Carve step): allowed unless another carve line ends on it and
+ * nowhere else holding (no other carve line or the edge there). Null when it can't be.
  */
 export function toDetail(g: Graph, carve: Set<string>, id: string, tol: number): string[] | null {
-  const l = g.lines.find((x) => x.id === id);
-  if (!l || !carve.has(id)) return null;
+  if (!carve.has(id) || !g.lines.some((x) => x.id === id)) return null;
   if (detailBlockers(g, carve, id, tol).length) return null;
   return [...carve].filter((c) => c !== id);
 }
-/** The other carve lines ending on line `id` (what keeps it from being a detail line). */
+/** The other carve lines with an end held only by line `id` (what keeps it a carve line). */
 export function detailBlockers(g: Graph, carve: Set<string>, id: string, tol: number): string[] {
   const l = g.lines.find((x) => x.id === id);
   if (!l) return [];
   const seg = [segOf(g, l)];
+  const without = new Set([...carve].filter((c) => c !== id));
   return g.lines
-    .filter((x) => x.id !== id && carve.has(x.id) && segOf(g, x).some((p) => onAny(p, seg, tol)))
+    .filter(
+      (x) =>
+        x.id !== id &&
+        carve.has(x.id) &&
+        segOf(g, x).some((p) => onAny(p, seg, tol) && !held(g, without, p, tol, x.id)),
+    )
     .map((x) => x.id);
 }

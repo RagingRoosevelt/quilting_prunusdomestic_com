@@ -97,12 +97,20 @@ describe('carve lines', () => {
       ]),
     ).toEqual([['tl', 'tr'], ['bottom']]);
   });
-  it('turns a detail line into a carve line unless an end lands on another detail line', () => {
+  it('turns a detail line into a carve line when both ends sit on carve lines or the edge', async () => {
+    const { carveBlockers } = await import('@/model/fpp/carve-lines');
     const x = base();
     expect(toCarve(x, new Set(['c']), 'd', 1e-6)).toEqual(['c', 'd']);
+    // Another detail line meeting it on the carve line doesn't matter (FPP block 24).
     x.nodes.set('r', [8, 0]);
     x.lines.push({ id: 'd2', a: 'q', b: 'r' });
-    expect(toCarve(x, new Set(['c']), 'd', 1e-6)).toBeNull();
+    expect(toCarve(x, new Set(['c']), 'd', 1e-6)).toEqual(['c', 'd']);
+    // An end only on a detail line: blocked by that line.
+    x.nodes.set('s', [10, 2]);
+    x.nodes.set('t', [6.2, 3]);
+    x.lines.push({ id: 'e', a: 's', b: 't' });
+    expect(toCarve(x, new Set(['c']), 'e', 1e-6)).toBeNull();
+    expect(carveBlockers(x, new Set(['c']), 'e', 1e-6)).toEqual(['d2']);
     expect(toCarve(x, new Set(['c']), 'c', 1e-6)).toBeNull();
   });
   it('turns a carve line into a detail line unless another carve line ends on it', async () => {
