@@ -3487,6 +3487,9 @@ td {
 }
 .poster-map {
   touch-action: none;
+  /* Dragging templates mustn't select their letters or the page numbers. */
+  user-select: none;
+  -webkit-user-select: none;
   max-width: 100%;
 }
 .poster-map.grab {
