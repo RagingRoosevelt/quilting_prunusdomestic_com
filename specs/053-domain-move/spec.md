@@ -25,6 +25,16 @@
   releases stay on `RRQuilts`). The new site goes live and its DNS and HTTPS are checked **before**
   `theodorelindsey.io/RRQuilts/` is switched to the moving build, so the old address never points
   at a site that isn't working.
+- **SHA-256, attribution trailers dropped** (owner, 2026-12-22): the new repository is created with
+  SHA-256 object format; the history is converted with
+  `git fast-export --all --signed-tags=strip | python3 ~/Code/strip_trailers.py | git fast-import` (a
+  local script, not in git) into a
+  bare `git init --object-format=sha256` repo, which removes the `Co-Authored-By: Claude …` (and
+  `Claude-Session:`) trailers from commit messages (795 commits, 2026-10-11 to 2026-11-15). Only
+  messages change: authors, dates, files and tags stay. Dry run 2026-12-22: 1505 commits and 19
+  tags kept, no trailers left, `command-palette`, `v0.11.0` and `v0.4.0` give identical files.
+  Every commit gets a new id, so old short hashes (in messages, specs, checklist build labels) no
+  longer resolve there. Check GitHub's checkout action on SHA-256 before relying on CI.
 
 **Input**: Owner, 2026-10-29: "if I move RRQuilts to a org repo, can I keep the deployment attached
 to my github pages custom domain?" Then: "can we put this domain/repo ownership switch into a spec?
