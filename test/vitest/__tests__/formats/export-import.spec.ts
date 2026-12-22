@@ -114,6 +114,8 @@ async function ownPicture(): Promise<FppReference> {
     mask,
     source: { name: 'design.jpg', width: 3200, height: 2400 },
     frame: { x: 0, y: 0.125, w: 1, h: 0.75 },
+    // rrq v16: turned.
+    rotate: 30,
   };
 }
 
@@ -162,7 +164,9 @@ function withV15(doc0: RrqDoc, reference: FppReference): RrqDoc {
       labels: true,
       scale: true,
       offsets: { sa: [1.25, 0.5], 'B|fabric:x.y': [0.25, 0] },
+      turns: { sa: 45 },
     },
+    printSizes: [{ id: 'ps1', size: [6, 6], offsets: { sa: [0.5, 0] }, turns: { sa: 90 } }],
     foundation: {
       sections: [
         { id: 'sa', patches: [ids[0]!] },
@@ -446,7 +450,10 @@ it('the projects carry what rrq v13, v14 and v15 added', async () => {
         b.poster?.join === 'trim' &&
         b.poster.marks.length === 2 &&
         b.poster.offsets?.sa?.[0] === 1.25 &&
-        b.poster.offsets['B|fabric:x.y']?.[0] === 0.25,
+        b.poster.offsets['B|fabric:x.y']?.[0] === 0.25 &&
+        b.poster.turns?.sa === 45 &&
+        b.printSizes?.[0]?.size[0] === 6 &&
+        b.printSizes[0].turns?.sa === 90,
     ),
   ).toBe(true);
   const quilts = docs.flatMap((d) => d.project.quilts);

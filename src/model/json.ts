@@ -1,4 +1,4 @@
-// Saved files as readable JSON: indented 2 spaces, with anything short (a point, a node, a fill)
+// Saved files as readable JSON (`format` is also used by the file size profiler): indented 2 spaces, with anything short (a point, a node, a fill)
 // kept on one line, so a file reads well in a text editor or a gist without tripling in size.
 
 const WIDTH = 80;
@@ -25,7 +25,7 @@ function inline(v: unknown, budget: number): string | null {
   return arr ? `[${parts.join(', ')}]` : `{${parts.join(', ')}}`;
 }
 
-function format(v: unknown, indent: string): string {
+export function format(v: unknown, indent: string): string {
   const one = inline(v, WIDTH - indent.length);
   if (one !== null || v === null || typeof v !== 'object') return one ?? JSON.stringify(v);
   const pad = indent + '  ';

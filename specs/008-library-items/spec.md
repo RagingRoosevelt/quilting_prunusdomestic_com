@@ -206,7 +206,9 @@ and the quilt design picker offers only its project colorings.
 **Identity**
 
 - **FR-001**: Shareable items (blocks, colors now; fabrics, threads, layouts, photos later) MUST have
-  `id` = `<author slug>.<random>` (built-in: `rrquilts.<readable name>`), immutable once created.
+  `id` = `<author slug>.<random>` (built-in: `rrquilts.<readable name>`), immutable once created,
+  except that renaming an own item or changing its author offers `<author slug>.<name slug>` (owner,
+  2026-12-17; setting `offerIdChange`, on by default; every reference in the project follows).
 - **FR-002**: Items MUST carry `version` = first 12 hex chars of SHA-256 of their canonical design
   content (blocks: kind, size, geometry, patches, own colorings; colors: RGB) — excluding notecard,
   attribution, and editor settings — and an integer `revision` that increments whenever `version`

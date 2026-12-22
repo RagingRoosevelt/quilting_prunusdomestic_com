@@ -90,3 +90,18 @@ describe('FPP block copied in another shape (spec 056)', () => {
     expect(cutToOutline(half, sq, id).segments).toHaveLength(0);
   });
 });
+
+describe('placing turned', () => {
+  it('turns points and the picture about the placed block’s middle', async () => {
+    const { placePoint, placeFrame } = await import('@/model/fpp/reshape');
+    const place = { s: 1, t: [0, 0] as [number, number], r: 90 };
+    // A quarter turn clockwise on screen: the top-left corner goes to the top-right.
+    const [x, y] = placePoint([0, 0], [10, 10], [10, 10], place);
+    expect(x).toBeCloseTo(1);
+    expect(y).toBeCloseTo(0);
+    const f = placeFrame({ x: 0, y: 0, w: 0.5, h: 0.5 }, 100, [10, 10], [10, 10], place);
+    expect(f.rotate).toBe(-170);
+    expect(f.frame.x + f.frame.w / 2).toBeCloseTo(0.75);
+    expect(f.frame.y + f.frame.h / 2).toBeCloseTo(0.25);
+  });
+});

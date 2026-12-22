@@ -39,6 +39,10 @@ Below the layout settings, **Reference overlay** draws a size to aim for as a da
 the quilt: a bed with its drop, a placemat, a garment piece, or a custom size. Pick it under
 **Target size**, as in the new quilt wizard. It's saved with the quilt. **Show** hides or shows the outline, **Fill** sets how strongly it's shaded, the color swatch picks its tint, **Invert** shades outside the shape instead, and **None** removes it.
 
+A quilt with an overlay has **Save image w/ overlay** in its card menu on the Project page: a
+picture of the design cut to the overlay's outline, see-through outside it, for seeing a garment
+or a bed as it will look.
+
 ### Even edge length
 
 Under the block size, **Even edge length** sizes the blocks so that one edge of one patch comes out
@@ -199,6 +203,9 @@ For cutting lengths, see [Borders](/help/math/borders).
 2. Click a block in the **Blocks** tab. If it has several colorings, a small number on its tile lets
    you choose which coloring to place.
 3. Pick the **Set block** tool (the first tool on the left rail) and tap a space in the quilt.
+   A block set over another keeps that block's turn and flip.
+
+Point at a block in the tray to light every space it's in.
 
 ### Blocks over several spaces
 
@@ -232,12 +239,16 @@ so hexagon blocks always fill one space. Neither do Baby Blocks, whose diamonds 
 
 ## Tools
 
-The left rail holds the tools. Tooltips and a hint line above the tray say what each does.
+The left rail holds the tools. Tooltips and a hint line above the tray say what each does. The
+**Tool names** button (the text icon at the left of the tab bar) shows each tool's name beside it,
+in every editor; press it again to hide them.
 
 | Tool                      | What a tap does                                                                                                                                                      |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Set block**             | Places the selected block                                                                                                                                            |
-| **Rotate**                | Turns a block 90°                                                                                                                                                    |
+| **Select blocks**         | Picks or unpicks a block; drag a box to pick every block whose middle it holds                                                                                       |
+| **Move selected blocks**  | Drag (or the arrow keys) to move the picked blocks space by space                                                                                                    |
+| **Rotate**                | Turns a block 90°; on a picked block, turns the whole selection in place                                                                                             |
 | **Flip**                  | Mirrors a block across the quilt, tap the tool again to switch left↔right and top↕bottom. On a turned block, such as in On-Point, it still mirrors as the quilt runs |
 | **Erase block**           | Removes a block                                                                                                                                                      |
 | **Split spanning block**  | Makes a block that fills several spaces fill only its first one (shown where blocks can span)                                                                        |
@@ -246,10 +257,24 @@ The left rail holds the tools. Tooltips and a hint line above the tray say what 
 | **Spray (same color)**    | Recolors every patch of the same color                                                                                                                               |
 | **Swap color everywhere** | Replaces that color throughout the quilt                                                                                                                             |
 | **Eyedropper**            | Picks up a patch's color                                                                                                                                             |
+| **Switch coloring**       | Opens a menu of the tapped block's colorings; the one picked shows there, or by **Apply to** on every copy (All) or alternate copies                                 |
 | **Pan**                   | Drag to move around (with the other tools, pinch with two fingers or drag with the right mouse button)                                                               |
 
+### Move and turn several blocks
+
+In any quilt with block spaces (data quilts too), **Select blocks** picks blocks to move or turn together: tap each one, or
+drag a box across them. **Esc** clears the selection and **Ctrl+A** picks every block. With **Move
+selected blocks**, drag anywhere to slide them space by space; an outline shows where they will
+land. They replace the blocks they land on, and blocks moved off the quilt are removed. **Rotate**
+on a picked block turns the selection in place: a quarter turn when the picked blocks fill a square
+(and the blocks are square), otherwise a half turn, so the group keeps its shape. Each is one undo
+step. Outside Straight Set, blocks move only onto spaces of the same shape facing the same way (the
+arrow keys go to the nearest such space that way), and shaped blocks (triangles, diamonds, hexagons)
+turn one at a time. In a data quilt each moved block keeps its day, week or month.
+
 A middle-button click picks up what is under the pointer, whatever tool is on. On a block, it
-picks the block for **Set** and the clicked patch's color or fabric. On a sash, border, or other
+picks the block and the clicked patch's color or fabric, and switches to **Set block** (a
+coloring tool stays on, ready to paint with the color). On a sash, border, or other
 patch, it picks the color or fabric for **Paint**. On a data quilt's data block, it picks the block,
 its values, and its number for placing (see **Data quilts**). A middle-button drag still moves the
 view.

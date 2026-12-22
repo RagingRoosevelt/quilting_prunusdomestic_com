@@ -37,6 +37,10 @@ that release's code, plus a quilt for each layout capability the version added (
   triangle), Spanning at the Edge (On-Point, a 2U from a setting triangle), Spanning Data (the
   first data quilt's copy with a 2U data block): `__tests__/formats/v14.ts`, which the project
   sample uses too
+- v15: FPP Blocks (a 3 × 3 Straight Set with sashing, every space the FPP Flying Geese block, two
+  geese in two sections, one section's last pieces painted, shared without its picture; poster
+  printing settings on the block and the quilt): `__tests__/formats/v15.ts`, which the project,
+  block and library samples use too
 
 `demo-v<N>/` holds a PNG of each of its quilts and blocks, saved with the app's Save image by a
 release that writes that version.

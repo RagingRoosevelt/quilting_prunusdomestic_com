@@ -7,6 +7,7 @@
       outlined
       :readonly="fixed"
       @update:model-value="(v) => set('name', v)"
+      @focus="atFocus = item.name"
       @blur="(e: Event) => set('name', (e.target as HTMLInputElement).value, true)"
     />
     <QuiltColorways v-if="quilt" :quilt="quilt" mode="row" :readonly="ro" />
@@ -34,6 +35,7 @@
           : undefined
       "
       @update:model-value="(v) => set('author', v)"
+      @focus="atFocus = item.author ?? ''"
       @blur="(e: Event) => set('author', (e.target as HTMLInputElement).value, true)"
     />
     <q-select
@@ -284,6 +286,7 @@ import { convertUnits } from '@/model/units';
 import { useEditorStore } from '@/stores/editor';
 import { useProjectStore } from '@/stores/project';
 import { useSettingsStore } from '@/stores/settings';
+import { useIdOffer } from '@/composables/id-offer';
 
 const props = defineProps<{
   kind: 'project' | 'quilt' | 'block' | 'shape' | 'rosette';
@@ -502,9 +505,22 @@ function setUnits(units: Units) {
 
 type Field = 'name' | 'notes' | 'author' | 'license';
 /** Typing keeps spaces as typed; leaving the field (`final`) trims them. */
+const offerId = useIdOffer();
+/** The name or author when its field was entered: an id is offered only when it changed. */
+let atFocus: string | null = null;
 function set(field: Field, raw: string | number | null, final = false) {
   const text = String(raw ?? '');
   if (field === 'name' && !text.trim()) return;
+  // Leaving a renamed item's name or author: offer it an id to match.
+  const changed = final && atFocus !== null && text.trim() !== atFocus.trim();
+  if (final) atFocus = null;
+  if (
+    changed &&
+    (field === 'name' || field === 'author') &&
+    props.kind !== 'project' &&
+    props.kind !== 'quilt'
+  )
+    queueMicrotask(() => offerId(props.id));
   const value = text.trim() ? (final ? text.trim() : text) : '';
   project.change(
     (d) => {

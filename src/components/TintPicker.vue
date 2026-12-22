@@ -1,5 +1,5 @@
 <template>
-  <!-- The reference overlay's tint: a swatch that opens Quasar's color picker (not the browser's). -->
+  <!-- A color swatch that opens our color picker (spectrum plus RGB / HSV / hex text; not the browser's). -->
   <button
     type="button"
     class="tint"
@@ -9,36 +9,26 @@
     :title="title ?? 'Overlay tint (shared by Layout and print)'"
   >
     <q-menu v-if="!disable" anchor="bottom left" self="top left">
-      <q-color
+      <ColorFields
         :model-value="modelValue"
-        no-header-tabs
-        default-view="palette"
-        format-model="hex"
-        :palette="PALETTE"
-        style="width: 240px"
-        @change="(v: string | null) => v && emit('update:modelValue', v)"
+        class="q-pa-sm"
+        style="width: 256px"
+        @update:model-value="(v) => emit('update:modelValue', v)"
       />
     </q-menu>
   </button>
 </template>
 
 <script setup lang="ts">
-defineProps<{ modelValue: string; disable?: boolean; label?: string; title?: string }>();
-const emit = defineEmits<{ 'update:modelValue': [tint: string] }>();
+import ColorFields from './ColorFields.vue';
 
-/** Colors that read well over quilts; any other from the picker's Spectrum tab. */
-const PALETTE = [
-  '#1976d2',
-  '#d32f2f',
-  '#2e7d32',
-  '#f57c00',
-  '#7b1fa2',
-  '#00838f',
-  '#c2185b',
-  '#5d4037',
-  '#212121',
-  '#757575',
-];
+defineProps<{
+  modelValue: string;
+  disable?: boolean;
+  label?: string;
+  title?: string;
+}>();
+const emit = defineEmits<{ 'update:modelValue': [tint: string] }>();
 </script>
 
 <style scoped>

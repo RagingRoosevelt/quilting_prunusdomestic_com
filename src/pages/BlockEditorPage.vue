@@ -4,6 +4,7 @@
       class="row items-center no-wrap q-px-sm bar"
       :class="{ reverse: appSettings.settings.sidesSwapped }"
     >
+      <ToolLabelsToggle />
       <q-tabs v-model="editor.blockMode" dense no-caps inline-label class="col">
         <q-tab name="details" icon="info" label="Details" />
         <q-tab
@@ -92,11 +93,12 @@
         <template v-if="isFpp && editor.blockMode === 'draw'">
           <q-separator />
           <q-btn
-            v-for="t in FPP_TOOLS"
+            v-for="t in fppTools"
             :key="t.id"
             :flat="editor.fppTool !== t.id"
             :unelevated="editor.fppTool === t.id"
-            :color="editor.fppTool === t.id ? 'primary' : undefined"
+            :color="editor.fppTool === t.id && !lineInk(t.id) ? 'primary' : undefined"
+            :style="lineInk(t.id)"
             dense
             :icon="t.icon"
             :aria-label="t.label"
@@ -154,6 +156,7 @@
           :readonly="ro"
           :class="{ gray: gray }"
           @frame="onFrame"
+          @rotate="onRotate"
           @mask="onMask"
           @foundation="onFoundation"
           @patch="onPatch"
@@ -215,6 +218,9 @@
           :readonly="ro"
           :units="units"
           @reference="onReference"
+          @remove-reference="onRemoveReference"
+          @rotate="onRotate"
+          @frame="onFrame"
           @mask="onMask"
           @foundation="onFoundation"
           @say="say"
@@ -228,6 +234,7 @@
           :units="units"
           :readonly="ro"
           @rename="rename"
+          @renamed="offerId(block?.id)"
           @resize="resize"
           @settings="saveSettings"
           @op="onOp"
@@ -374,7 +381,7 @@
             header-class="text-subtitle2"
             @update:model-value="(v) => setOpen('Colors', v)"
           >
-            <PaletteTray colors-only sidebar />
+            <PaletteTray colors-only sidebar :block-fills="shownFills" />
           </q-expansion-item>
           <div class="text-caption text-grey-7">
             Paint taps a patch; Spray recolors every patch of the same color; Eyedropper picks one
@@ -390,6 +397,12 @@
 </template>
 
 <script setup lang="ts">
+import { withoutReference } from '@/composables/fpp-share';
+import ToolLabelsToggle from '@/components/ToolLabelsToggle.vue';
+import { movingId, useIdOffer } from '@/composables/id-offer';
+import { projectAction } from '@/composables/search';
+import { saveBlockImage } from '@/render/save-image';
+import { useSearchItems } from '@/composables/search';
 import { mdiRulerSquare } from '@quasar/extras/mdi-v7';
 import { castDraft, produce } from 'immer';
 import HelpLink from '@/components/HelpLink.vue';
@@ -407,7 +420,7 @@ import { hexOf, type Rgb } from '@/model/fpp/colours';
 import type { Foundation, FppFrame, FppReference } from '@/model/schema/block';
 import type { Color } from '@/model/schema/palette';
 import type { Asset } from '@/model/schema/shared';
-import type { FppTool } from '@/stores/editor';
+import type { BlockMode, FppStep, FppTool } from '@/stores/editor';
 import BlockInspector from '@/components/BlockInspector.vue';
 import DetailsPanel from '@/components/DetailsPanel.vue';
 import PaletteTray from '@/components/PaletteTray.vue';
@@ -540,9 +553,23 @@ const stl = useStl(() =>
 const numeralCount = computed(
   () => variantDays.value ?? KIND_DAYS[stored.value?.data?.kind ?? 'month'],
 );
+// Another block (or this one opened again): its own variant and section picks, from A1.
 watch(
   () => stored.value?.id,
-  () => (editor.blockVariant = null),
+  () => {
+    editor.blockVariant = null;
+    Object.assign(editor.fppPick, {
+      s: 0,
+      n: 1,
+      erase: false,
+      alt: 0,
+      peek: false,
+      hotSection: null,
+      hotNumber: null,
+      lit: null,
+    });
+  },
+  { immediate: true },
 );
 // Numeral painting only lasts while a data block is shown: elsewhere the picked color paints.
 watch(
@@ -555,6 +582,71 @@ const notSeam = computed(() => !!anyBlock.value && !stored.value);
 
 // --- FPP blocks (spec 056) ---
 const isFpp = computed(() => !!stored.value?.fpp);
+// Search (spec 067): this block's tabs (and an FPP block's Draw steps), named for it.
+useSearchItems(() => {
+  const b = anyBlock.value;
+  if (!b) return [];
+  const name = b.notecard.name;
+  const tab = (mode: BlockMode, label: string, icon: string) => ({
+    kind: 'app' as const,
+    label: `${label} › ${name}`,
+    detail: isFpp.value ? 'Open FPP block' : 'Open block',
+    icon,
+    run: () => (editor.blockMode = mode),
+  });
+  const steps: [FppStep, string][] = [
+    ['picture', 'Picture'],
+    ['carve', 'Carve'],
+    ['detail', 'Detail'],
+    ['sections', 'Sections'],
+  ];
+  const card = (a: string) => () => projectAction(router, 'block', b.id, a);
+  const act = (label: string, icon: string, run: () => unknown) => ({
+    kind: 'action' as const,
+    label,
+    detail: name,
+    icon,
+    run,
+  });
+  const own = !libraryView.value && !project.readOnly;
+  return [
+    // The block card's menu (spec 067: actions from within an editor).
+    act('Save image', 'image', () =>
+      saveBlockImage(project.doc!, b, coloringId.value, library.items.colors),
+    ),
+    act('Export (.rrqbl)', 'ios_share', card('export')),
+    ...(own
+      ? [
+          act('Edit a copy', 'content_copy', card('copy')),
+          ...(isFpp.value ? [act('Copy in another shape…', 'change_history', card('shape'))] : []),
+          act('New coloring from palette swap…', 'swap_horiz', card('swap')),
+          act('Add or sync to my library', 'library_add', card('library')),
+          act('Tags…', 'sell', card('tags')),
+          act('Delete block', 'delete', card('delete')),
+        ]
+      : []),
+    ...(libraryView.value && !project.readOnly
+      ? [
+          act('Edit (make a copy)', 'edit', () => editLibrary(b)),
+          act('Create a coloration variant', 'palette', () => colorVariant(b)),
+          act('Tags…', 'sell', card('tags')),
+        ]
+      : []),
+    act(sidebarLabel.value, 'menu', () => (editor.sidebar = !editor.sidebar)),
+    tab('details', 'Details', 'info'),
+    ...(!b.colorVariant && !libraryView.value
+      ? isFpp.value
+        ? steps.map(([step, label]) => ({
+            ...tab('draw', `Draw › ${label}`, 'draw'),
+            run: () => ((editor.blockMode = 'draw'), (editor.fppStep = step)),
+          }))
+        : [tab('draw', 'Draw', 'draw')]
+      : []),
+    ...(libraryView.value ? [] : [tab('color', 'Color', 'palette')]),
+    tab('print', 'Print', 'print'),
+    ...(isFpp.value ? [] : [tab('print3d', '3D Print', 'view_in_ar')]),
+  ];
+});
 /** The FPP canvas: the Draw tab, and the Colour tab of FPP blocks that aren't data blocks. */
 const fppCanvas = computed(
   () =>
@@ -563,16 +655,47 @@ const fppCanvas = computed(
 );
 const fpp = useFpp({
   block: () => (isFpp.value ? block.value : undefined),
-  apply: (d) => applyDrawing(d),
+  apply: (d, carve) => applyDrawing(d, undefined, carve),
 });
 const FPP_TOOLS: { id: FppTool; icon: string; label: string }[] = [
   { id: 'line', icon: 'horizontal_rule', label: 'Line (L)' },
   { id: 'vertex', icon: 'scatter_plot', label: 'Vertex (V)' },
   { id: 'split', icon: 'content_cut', label: 'Split (S)' },
   { id: 'straighten', icon: mdiRulerSquare, label: 'Straighten: tap one line, then another (T)' },
+  { id: 'carve', icon: 'repartition', label: '' },
   { id: 'delete', icon: ERASER, label: 'Delete (D)' },
   { id: 'pan', icon: 'pan_tool', label: 'Pan (H)' },
 ];
+/** The Line tool in Carve or Detail: in the color of the lines it draws (filled when picked). */
+function lineInk(id: FppTool) {
+  if (id !== 'line' || (editor.fppStep !== 'carve' && editor.fppStep !== 'detail'))
+    return undefined;
+  const c = fpp.inks.value[editor.fppStep];
+  return editor.fppTool === 'line' ? { background: c, color: 'white' } : { color: c };
+}
+const lineSteps = () => editor.fppStep === 'carve' || editor.fppStep === 'detail';
+/** The rail's FPP tools: the carve/detail switch only in Carve (to detail) and Detail (to carve). */
+const fppTools = computed(() =>
+  FPP_TOOLS.flatMap((t) =>
+    t.id !== 'carve'
+      ? [t]
+      : !lineSteps()
+        ? []
+        : [
+            {
+              ...t,
+              label:
+                editor.fppStep === 'detail'
+                  ? 'Make a carve line: tap a detail line whose ends aren’t on other detail lines (C)'
+                  : 'Make a detail line: tap a carve line no other carve line ends on (C)',
+            },
+          ],
+  ),
+);
+watch(
+  () => editor.fppStep,
+  () => !lineSteps() && editor.fppTool === 'carve' && (editor.fppTool = 'line'),
+);
 const say = (message: string) => $q.notify({ message, timeout: 2500 });
 /** Change this FPP block (its fpp record and foundation) as one undo step per `key`. */
 function changeFpp(fn: (b: SeamBlock) => void, key?: string, session?: SessionRestore) {
@@ -604,6 +727,14 @@ function onFrame(f: FppFrame, key: string) {
     if (b.fpp?.reference) b.fpp.reference.frame = f;
   }, key);
 }
+function onRotate(deg: number, key: string) {
+  changeFpp((b) => {
+    const r = b.fpp?.reference;
+    if (!r) return;
+    if (deg) r.rotate = deg;
+    else delete r.rotate;
+  }, key);
+}
 function onMask(mask: Asset | null, key: string) {
   changeFpp((b) => {
     const r = b.fpp?.reference;
@@ -617,6 +748,13 @@ function onReference(r: FppReference) {
     // A picture again: where a left-out one sat (`placed`) is no longer needed.
     b.fpp = { ...(b.fpp ?? {}), reference: r };
     delete b.fpp.placed;
+  });
+}
+/** Remove the reference picture (where it sat is kept, so adding it again puts it back). */
+function onRemoveReference() {
+  changeFpp((b) => {
+    const fpp = withoutReference(b as Block).fpp;
+    if (fpp) b.fpp = fpp;
   });
 }
 function onFoundation(f: Foundation, key: string, n?: number) {
@@ -685,7 +823,7 @@ function onFppRemove(colorId: string) {
 watch(
   anyBlock,
   (b) => {
-    if (project.doc && !b) void router.replace('/project');
+    if (project.doc && !b && !movingId.value) void router.replace('/project');
   },
   { immediate: true },
 );
@@ -798,23 +936,31 @@ const withBlock = (doc: RrqDoc, fn: (b: Block) => Block): RrqDoc =>
   });
 
 /** A drawing change: re-derive patches (stable ids, inherited fills) and mark library items derived. */
-function applyDrawing(drawing: Drawing, editorPatch?: Partial<BlockEditorSettings>) {
+function applyDrawing(
+  drawing: Drawing,
+  editorPatch?: Partial<BlockEditorSettings>,
+  carve?: string[],
+) {
   const id = block.value!.id;
   const nextEditor = editorPatch && { ...settings.value, ...editorPatch };
+  const live = new Set(drawing.segments.map((s) => s.id));
   project.change(() => {
     const r = applySeamEdit(project.doc!, id, drawing, variantDays.value);
-    return withBlock(r.doc, (b) =>
-      markDerived(
-        nextEditor ? { ...b, editor: nextEditor } : b,
+    return withBlock(r.doc, (b) => {
+      // An FPP block's carve lines: as given, else those still drawn.
+      const kept = carve ?? b.fpp?.carve?.filter((s) => live.has(s));
+      const withCarve = b.fpp && kept ? { ...b, fpp: { ...b.fpp, carve: kept } } : b;
+      return markDerived(
+        nextEditor ? { ...withCarve, editor: nextEditor } : withCarve,
         appSettings.settings.author,
         project.doc!.project.license,
-      ),
-    );
+      );
+    });
   });
-  const live = new Set(drawing.segments.map((s) => s.id));
   selection.value = new Set([...selection.value].filter((s) => live.has(s)));
 }
 
+const offerId = useIdOffer();
 function rename(name: string) {
   if (name.trim())
     project.change(
@@ -1041,6 +1187,7 @@ function onKey(e: KeyboardEvent) {
       t: 'straighten',
       d: 'delete',
       h: 'pan',
+      ...(lineSteps() ? { c: 'carve' as const } : {}),
     };
     if (!e.ctrlKey && !e.metaKey && !e.altKey && map[k]) editor.fppTool = map[k];
     return;
@@ -1053,10 +1200,6 @@ function onKey(e: KeyboardEvent) {
     editor.blockTool = 'select';
     selection.value = new Set(block.value.drawing.segments.map((s) => s.id));
   } else if (e.key === 'Escape') selection.value = new Set();
-  else if (e.key === ' ' && editor.blockTool === 'arc') {
-    e.preventDefault();
-    editor.arcSign = editor.arcSign === 1 ? -1 : 1;
-  }
 }
 onMounted(() => window.addEventListener('keydown', onKey));
 onBeforeUnmount(() => {

@@ -66,7 +66,34 @@ describe('changelog parsing (spec 054)', () => {
   it('keeps every line of the real changelog', () => {
     const text = readFileSync('CHANGELOG.md', 'utf8');
     const n = parseChangelog(text).flatMap((v) => v.sections.flatMap((s) => s.changes)).length;
-    expect(n).toBe(text.split('\n').filter((l) => l.startsWith('- ')).length);
+    expect(n).toBe(text.split('\n').filter((l) => /^\s*- /.test(l)).length);
+  });
+
+  it('reads sub-lines flat, and Help nests them under their line, majors first', () => {
+    const log = [
+      '## 1.0.0 (2026-01-01)',
+      '',
+      '### New features',
+      '',
+      '- Small thing.',
+      '- [major] Big thing,',
+      '  wrapped.',
+      '  - Part one.',
+      '  - [major] Part two,',
+      '    wrapped.',
+      '- Last thing.',
+    ].join('\n');
+    const changes = parseChangelog(log)[0]!.sections[0]!.changes;
+    expect(changes).toEqual([
+      { text: 'Small thing.', major: false },
+      { text: 'Big thing, wrapped.', major: true },
+      { text: 'Part one.', major: false, sub: true },
+      { text: 'Part two, wrapped.', major: true, sub: true },
+      { text: 'Last thing.', major: false },
+    ]);
+    expect(changelogMarkdown(log)).toContain(
+      '- Big thing, wrapped.\n  - Part two, wrapped.\n  - Part one.\n- Small thing.\n- Last thing.',
+    );
   });
 });
 

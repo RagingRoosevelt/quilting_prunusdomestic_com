@@ -71,6 +71,7 @@
           :class="{ active: editor.block === b.id }"
           :data-block="b.id"
           :title="b.notecard.name"
+          v-on="blockSpot(b.id)"
           @click="pickBlock(b)"
         >
           <img :src="thumb(b, shown(b))" :alt="b.notecard.name" />
@@ -83,19 +84,12 @@
             @click.stop
             >{{ offered(b).length }}
             <q-menu>
-              <div class="row q-pa-sm" style="gap: 6px; max-width: 320px">
-                <button
-                  v-for="(c, i) in offered(b)"
-                  :key="c.id"
-                  v-close-popup
-                  class="tile"
-                  :class="{ active: shown(b) === c.id }"
-                  :title="c.name ?? `Coloring ${i + 1}`"
-                  @click="chooseColoring(b.id, c.id)"
-                >
-                  <img :src="thumb(b, c.id)" :alt="c.name ?? ''" />
-                </button>
-              </div> </q-menu
+              <ColoringChoices
+                :block="b"
+                :colorings="offered(b)"
+                :active="shown(b)"
+                @pick="(id) => chooseColoring(b.id, id)"
+              /> </q-menu
           ></span>
         </button>
       </div>
@@ -140,6 +134,7 @@
                 :class="{ active: editor.block === b.id }"
                 :data-block="b.id"
                 :title="b.notecard.name"
+                v-on="blockSpot(b.id)"
                 @click="pickBlock(b)"
               >
                 <img :src="thumb(b, shown(b))" :alt="b.notecard.name" />
@@ -161,21 +156,12 @@
                   @click.stop
                   >{{ offered(b).length }}
                   <q-menu>
-                    <div class="row q-pa-sm" style="gap: 6px; max-width: 320px">
-                      <button
-                        v-for="(c, i) in offered(b)"
-                        :key="c.id"
-                        v-close-popup
-                        class="tile"
-                        :class="{
-                          active: shown(b) === c.id,
-                        }"
-                        :title="c.name ?? `Coloring ${i + 1}`"
-                        @click="chooseColoring(b.id, c.id)"
-                      >
-                        <img :src="thumb(b, c.id)" :alt="c.name ?? ''" />
-                      </button>
-                    </div> </q-menu
+                    <ColoringChoices
+                      :block="b"
+                      :colorings="offered(b)"
+                      :active="shown(b)"
+                      @pick="(id) => chooseColoring(b.id, id)"
+                    /> </q-menu
                 ></span>
               </button>
             </template>
@@ -191,6 +177,7 @@
                 :class="{ active: editor.block === b.id }"
                 :data-block="b.id"
                 :title="b.notecard.name"
+                v-on="blockSpot(b.id)"
                 @click="pickBlock(b)"
               >
                 <img :src="thumb(b, shown(b))" :alt="b.notecard.name" />
@@ -212,21 +199,12 @@
                   @click.stop
                   >{{ offered(b).length }}
                   <q-menu>
-                    <div class="row q-pa-sm" style="gap: 6px; max-width: 320px">
-                      <button
-                        v-for="(c, i) in offered(b)"
-                        :key="c.id"
-                        v-close-popup
-                        class="tile"
-                        :class="{
-                          active: shown(b) === c.id,
-                        }"
-                        :title="c.name ?? `Coloring ${i + 1}`"
-                        @click="chooseColoring(b.id, c.id)"
-                      >
-                        <img :src="thumb(b, c.id)" :alt="c.name ?? ''" />
-                      </button>
-                    </div> </q-menu
+                    <ColoringChoices
+                      :block="b"
+                      :colorings="offered(b)"
+                      :active="shown(b)"
+                      @pick="(id) => chooseColoring(b.id, id)"
+                    /> </q-menu
                 ></span>
               </button>
             </TraySection>
@@ -353,7 +331,7 @@
         </template>
       </div>
     </template>
-    <ColorEditor ref="editorDialog" @done="saveColor" />
+    <ColorEditor ref="editorDialog" multi @done="saveColor" @done-many="saveColors" />
     <FabricImportDialog
       ref="importDialog"
       :units="doc.units"
@@ -380,6 +358,7 @@ import {
 import ColorEditor from '@/components/ColorEditor.vue';
 import FabricImportDialog from '@/components/FabricImportDialog.vue';
 import { fabricPaint } from '@/editor/paint';
+import type { Fill } from '@/model/schema/coloring';
 import { HOLD_MS } from '@/composables/viewport';
 import { swatchStyle } from '@/render/fabric-images';
 import { colorInUse, colorsPainted, deleteColor } from '@/editor/colors';
@@ -387,6 +366,7 @@ import type { RGB } from '@/editor/color';
 import { itemId } from '@/model/identity';
 import { useSettingsStore } from '@/stores/settings';
 import { blockThumbnail } from '@/render/thumbnail';
+import ColoringChoices from './ColoringChoices.vue';
 import FavoriteBadge from '@/components/FavoriteBadge.vue';
 import { FAVORITE, tagsFor, visibleTags } from '@/model/tags';
 import { useEditorStore } from '@/stores/editor';
@@ -435,6 +415,8 @@ const props = withDefaults(
     fitsQuilt?: (b: Block) => boolean;
     /** A data quilt: the `blocks` and `data` slots fill the Blocks and Data tabs. */
     data?: boolean;
+    /** Block editors: the shown coloring's fills, listed first as "This block" (the same entries). */
+    blockFills?: Record<string, Fill>;
   }>(),
   { colorsOnly: false, sidebar: false, noBlocks: false, data: false },
 );
@@ -615,7 +597,34 @@ const colorTree = computed(() => {
   // Fabrics: the project's own, then library fabrics painted here but not in a picked palette.
   const fabrics = doc.value.project.palette.fabrics;
   const usedFabrics = fabrics.filter((f) => isLibraryItem(f) && !shownFabrics.has(f.id));
+  // The block's colors and fabrics, in patch order, own ones apart (they offer Edit…).
+  const fills = Object.values(props.blockFills ?? {});
+  const inBlock = [...new Set(fills.flatMap((f) => ('color' in f ? [f.color] : [])))]
+    .map((id) => colors.find((c) => c.id === id) ?? library.lookup.color(id))
+    .filter((c): c is Color => !!c);
+  const blockFabrics = [...new Set(fills.flatMap((f) => ('fabric' in f ? [f.fabric] : [])))]
+    .map((id) => fabrics.find((f) => f.id === id))
+    .filter((f): f is NonNullable<typeof f> => !!f);
+  const ownIds = new Set(mine.map((c) => c.id));
   return [
+    {
+      lib: '',
+      label: 'This block',
+      groups: [
+        {
+          label: 'own',
+          items: inBlock.filter((c) => ownIds.has(c.id)),
+          fabrics: blockFabrics.filter((f) => !isLibraryItem(f)),
+          mine: true,
+        },
+        {
+          label: 'library',
+          items: inBlock.filter((c) => !ownIds.has(c.id)),
+          fabrics: blockFabrics.filter((f) => isLibraryItem(f)),
+          mine: false,
+        },
+      ],
+    },
     {
       // The project's own palettes (format v3), each a section like a library's palettes.
       lib: 'project',
@@ -720,7 +729,15 @@ watch(
   },
   { deep: true },
 );
-onBeforeUnmount(() => (editor.spotPaints = []));
+onBeforeUnmount(() => {
+  editor.spotPaints = [];
+  editor.spotBlock = null;
+});
+/** A block tile pointed at (mouse): the quilt lights the spaces holding that block. */
+const blockSpot = (id: string) => ({
+  pointerenter: (e: PointerEvent) => e.pointerType === 'mouse' && (editor.spotBlock = id),
+  pointerleave: () => editor.spotBlock === id && (editor.spotBlock = null),
+});
 let holdTimer: ReturnType<typeof setTimeout> | undefined;
 const letGo = () => {
   clearTimeout(holdTimer);
@@ -785,6 +802,19 @@ function saveColor({ name, rgb }: { name: string; rgb: RGB }) {
       editor.useColor(nid);
     }
   });
+}
+
+/** Colors picked off a gradient: all added in one step; the first is picked to paint with. */
+function saveColors(list: { name: string; rgb: RGB }[]) {
+  editing.value = null;
+  const author = useSettingsStore().settings.author;
+  const ids = list.map(() => itemId(author));
+  project.change((d) => {
+    list.forEach(({ name, rgb }, i) =>
+      d.project.palette.colors.push({ id: ids[i]!, notecard: { name }, rgb }),
+    );
+  });
+  if (ids[0]) editor.useColor(ids[0]);
 }
 
 function remove(id: string) {

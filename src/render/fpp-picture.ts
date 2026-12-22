@@ -74,3 +74,18 @@ export function workOf(asset: Asset, mask?: Asset): Work | undefined {
   e.masked.set(mask.sha256, w);
   return w;
 }
+
+/** Draw `img` over the picture frame `f` (block units, in the current transform), turned `f.rot`
+ *  degrees about its middle. */
+export function drawFramed(
+  ctx: CanvasRenderingContext2D,
+  img: CanvasImageSource,
+  f: { x: number; y: number; w: number; h: number; rot?: number },
+) {
+  if (!f.rot) return ctx.drawImage(img, f.x, f.y, f.w, f.h);
+  ctx.save();
+  ctx.translate(f.x + f.w / 2, f.y + f.h / 2);
+  ctx.rotate((f.rot * Math.PI) / 180);
+  ctx.drawImage(img, -f.w / 2, -f.h / 2, f.w, f.h);
+  ctx.restore();
+}

@@ -79,6 +79,7 @@
             <!-- Bundled, trusted content (src/help/*.md), never user input. -->
             <!-- eslint-disable-next-line vue/no-v-html -->
             <div v-if="seg.kind === 'html'" class="help-md" v-html="fill(seg.html)" />
+            <FileProfiler v-else-if="seg.name === 'file-profiler'" />
             <HelpCalc v-else :name="seg.name" />
           </template>
         </component>
@@ -112,6 +113,7 @@ import { useQuasar } from 'quasar';
 import { computed, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import HelpCalc from '@/components/HelpCalc.vue';
+import FileProfiler from '@/components/FileProfiler.vue';
 import { supportsFileAccess } from '@/storage/files';
 import { useSettingsStore } from '@/stores/settings';
 import {

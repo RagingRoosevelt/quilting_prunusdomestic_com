@@ -2,7 +2,12 @@
   <!-- An FPP block's Draw tab sidebar (spec 056): its steps and their helpers, snapping, sections
        and numbers, and what the drawing sews as. -->
   <div class="fpp-panel column" style="gap: 12px">
-    <SlidePicker v-model="step" :options="STEPS" label="Step" />
+    <SlidePicker
+      v-model="step"
+      :options="STEPS"
+      :colors="{ carve: fpp.inks.value.carve, detail: fpp.inks.value.detail }"
+      label="Step"
+    />
 
     <!-- Picture (optional) -->
     <template v-if="editor.fppStep === 'picture'">
@@ -21,6 +26,15 @@
       >
         <template #prepend><q-icon name="image" /></template>
       </q-file>
+      <q-btn
+        v-if="!ro && fpp.reference.value && !pending"
+        outline
+        dense
+        no-caps
+        icon="hide_image"
+        label="Remove the picture"
+        @click="emit('removeReference')"
+      />
       <template v-if="pending">
         <q-select
           v-model="keep"
@@ -53,10 +67,78 @@
           :model-value="editor.fppPictureTool"
           :options="PICTURE_TOOLS"
           label="Picture tool"
-          @update:model-value="(v) => (editor.fppPictureTool = v as 'move' | 'keep' | 'remove')"
+          @update:model-value="
+            (v) => (editor.fppPictureTool = v as 'move' | 'rotate' | 'keep' | 'remove')
+          "
         />
+        <div
+          v-if="!ro && editor.fppPictureTool === 'move'"
+          class="row items-center"
+          style="gap: 6px"
+        >
+          <q-btn
+            dense
+            outline
+            no-caps
+            icon="align_horizontal_center"
+            label="H-center"
+            title="Center the picture across the block"
+            @click="centre('x')"
+          />
+          <q-btn
+            dense
+            outline
+            no-caps
+            icon="align_vertical_center"
+            label="V-center"
+            title="Center the picture up and down the block"
+            @click="centre('y')"
+          />
+        </div>
+        <template v-if="editor.fppPictureTool === 'rotate'">
+          <label class="row items-center no-wrap" style="gap: 8px">
+            <span class="text-caption">Turn in steps of</span>
+            <q-select
+              :model-value="view.rotStep"
+              :options="ROT_STEPS"
+              emit-value
+              map-options
+              dense
+              options-dense
+              style="min-width: 70px"
+              @update:model-value="(v) => setView({ rotStep: v })"
+            />
+          </label>
+          <div v-if="!ro" class="row items-center" style="gap: 6px">
+            <q-btn
+              dense
+              outline
+              no-caps
+              icon="rotate_left"
+              :aria-label="`Turn ${view.rotStep}° left`"
+              @click="turnBy(-view.rotStep)"
+            />
+            <q-btn
+              dense
+              outline
+              no-caps
+              icon="rotate_right"
+              :aria-label="`Turn ${view.rotStep}° right`"
+              @click="turnBy(view.rotStep)"
+            />
+            <span class="text-caption">{{ fpp.reference.value.rotate ?? 0 }}°</span>
+            <q-btn
+              dense
+              flat
+              no-caps
+              label="Straighten"
+              :disable="!fpp.reference.value.rotate"
+              @click="emit('rotate', 0, `fpp-rotate-${Date.now()}`)"
+            />
+          </div>
+        </template>
         <SliderRow
-          v-if="editor.fppPictureTool !== 'move'"
+          v-if="editor.fppPictureTool === 'keep' || editor.fppPictureTool === 'remove'"
           label="Brush"
           :value="view.brush"
           :min="4"
@@ -65,7 +147,11 @@
           @set="(v) => setView({ brush: v })"
         />
         <template
-          v-if="editor.fppPictureTool !== 'move' || (fpp.reference.value.mask && view.mask)"
+          v-if="
+            editor.fppPictureTool === 'keep' ||
+            editor.fppPictureTool === 'remove' ||
+            (fpp.reference.value.mask && view.mask)
+          "
         >
           <label class="row items-center no-wrap" style="gap: 8px">
             <span class="text-caption">Hidden part shows as</span>
@@ -88,10 +174,12 @@
         <div class="text-caption text-grey-7">
           {{
             editor.fppPictureTool === 'move'
-              ? 'Move drags the picture by its handles. Keep and Remove paint what of it shows: paint over the background with Remove, and back over the quilt with Keep.'
-              : editor.fppPictureTool === 'keep'
-                ? 'Paint over what should show.'
-                : 'Paint over the background to hide it.'
+              ? 'Move drags the picture by its handles. Mask and Reveal paint what of it shows: paint over the background with Mask, and back over the quilt with Reveal.'
+              : editor.fppPictureTool === 'rotate'
+                ? 'Drag around the picture to turn it, in steps of the size picked, or use the buttons.'
+                : editor.fppPictureTool === 'keep'
+                  ? 'Paint over what should show.'
+                  : 'Paint over the background to hide it.'
           }}
         </div>
         <div v-if="!ro" class="row" style="gap: 6px">
@@ -388,7 +476,7 @@
                   step="0.125"
                   class="q-pl-lg"
                   :label="`Grid spacing (${units})`"
-                  @update:model-value="(v) => Number(v) > 0 && setSnapExtra({ gridIn: Number(v) })"
+                  @update:model-value="(v) => Number(v) > 0 && setStep(Number(v))"
                 />
                 <div v-else class="row no-wrap q-pl-lg" style="gap: 8px">
                   <q-input
@@ -417,10 +505,47 @@
 
     <!-- Sections -->
     <template v-if="editor.fppStep === 'sections'">
-      <div class="text-subtitle2">Suggest sections</div>
-      <div class="text-caption text-grey-7">
+      <div v-if="!ro && carveAreas" class="column q-mb-sm" style="gap: 4px">
+        <q-btn
+          dense
+          outline
+          no-caps
+          color="primary"
+          icon="dashboard"
+          :label="`Sections from carve areas (${carveAreas.length})`"
+          @click="fromCarve"
+        />
+        <div class="text-caption text-grey-7">
+          A section for each area the carve lines enclose, its patches painted on. Then number them.
+        </div>
+      </div>
+      <div class="row items-center justify-between">
+        <div class="text-subtitle2">Suggest sections</div>
+        <q-btn-toggle
+          v-model="pick.scope"
+          dense
+          no-caps
+          unelevated
+          size="sm"
+          toggle-color="primary"
+          :options="[
+            { value: 'all', label: 'All sections' },
+            { value: 'one', label: `Section ${LETTERS[pick.s]}` },
+          ]"
+          @update:model-value="pick.peek = false"
+        />
+      </div>
+      <div v-if="pick.scope === 'one' && pickedCount" class="text-caption text-grey-7">
+        The buttons act on section {{ LETTERS[pick.s] }} only: a proposal splits its
+        {{ pickedCount }} patches afresh and takes its place.
+      </div>
+      <div v-else-if="fpp.unlabelled.value.length || !hasPainted" class="text-caption text-grey-7">
         For the {{ fpp.unlabelled.value.length }} patches without a label. Nothing changes until you
         use the proposal.
+      </div>
+      <!-- Every patch in a section you painted: the help left is a sewing order in each. -->
+      <div v-else class="text-caption text-grey-7">
+        Every patch is in a section. Number painted sections finds a sewing order inside each one.
       </div>
       <div class="row" style="gap: 6px">
         <q-btn
@@ -432,7 +557,7 @@
           :unelevated="pick.peek && pick.approach === a.value"
           :color="pick.peek && pick.approach === a.value ? 'primary' : undefined"
           :label="a.label"
-          :disable="ro || !fpp.unlabelled.value.length"
+          :disable="ro || (propOne === undefined && !fpp.unlabelled.value.length)"
           @click="propose(a.value)"
         />
       </div>
@@ -455,15 +580,29 @@
           dense
           flat
           no-caps
-          label="Clear labels"
-          :disable="ro"
-          @click="setFoundation({ sections: [] })"
+          :label="pick.scope === 'one' ? `Clear ${LETTERS[pick.s]} labels` : 'Clear labels'"
+          :disable="ro || (pick.scope === 'one' && !pickedCount)"
+          @click="clearLabels"
         />
         <q-btn
           dense
           flat
           no-caps
-          label="Number painted sections"
+          :label="pick.scope === 'one' ? `Clear ${LETTERS[pick.s]} numbers` : 'Clear numbers'"
+          :disable="ro || !hasNumbers"
+          @click="
+            setFoundation(unnumber(fpp.foundation.value, pick.scope === 'one' ? pick.s : undefined))
+          "
+        />
+        <q-btn
+          dense
+          no-caps
+          :flat="!!fpp.unlabelled.value.length || !hasPainted"
+          :unelevated="!fpp.unlabelled.value.length && hasPainted"
+          :color="!fpp.unlabelled.value.length && hasPainted ? 'primary' : undefined"
+          :label="
+            pick.scope === 'one' ? `Number ${LETTERS[pick.s]} in order` : 'Number painted sections'
+          "
           :disable="ro || !hasPainted"
           @click="numberThem"
         />
@@ -490,7 +629,7 @@
           :color="s - 1 === pick.s && !pick.erase ? 'primary' : undefined"
           :style="s - 1 === pick.s && !pick.erase ? {} : { color: ink(s - 1) }"
           :label="LETTERS[s - 1]"
-          @click="pickSection(s - 1)"
+          @click="pickSection(s - 1, true)"
           @mouseenter="pick.hotSection = s - 1"
           @mouseleave="pick.hotSection = null"
           @touchstart.passive="hold(s - 1, null)"
@@ -577,14 +716,18 @@
 </template>
 
 <script setup lang="ts">
+import { syncedGrid } from '@/editor/snap';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { useQuasar } from 'quasar';
+import { carveRegions, regionSections } from '@/model/fpp/carve-lines';
+import type { Pt } from '@/model/fpp/sew';
 import SlidePicker from '@/components/SlidePicker.vue';
 import TintPicker from '@/components/TintPicker.vue';
 import SliderRow from '@/components/FppSliderRow.vue';
 import FieldGroup from '@/components/FieldGroup.vue';
 import type { Fpp } from '@/composables/fpp';
 import { useEditorStore, type FppStep } from '@/stores/editor';
-import type { Foundation, FppReference } from '@/model/schema/block';
+import type { Foundation, FppFrame, FppReference } from '@/model/schema/block';
 import type { FppPrefs, SnapKind } from '@/model/fpp/prefs';
 import {
   LETTERS,
@@ -595,8 +738,17 @@ import {
   stuckGroup,
 } from '@/model/fpp/sew';
 import { ordersText } from '@/model/fpp/hyper';
-import { fromSections, numberPainted, splitSection, usedIn } from '@/model/fpp/sections';
-import { addSeam, nodeNear, straightenAt } from '@/model/fpp/graph';
+import {
+  dropSection,
+  inJoinOrder,
+  numberPainted,
+  sectionPatches,
+  splitSection,
+  unnumber,
+  usedIn,
+  withProposal,
+} from '@/model/fpp/sections';
+import { addSeam, dragTo, nearMisses, nodeNear, startDrag, straightenAt } from '@/model/fpp/graph';
 import type { FppLit } from '@/stores/editor';
 import type { Seg } from '@/model/fpp/geom';
 import { SECTION_INKS } from '@/model/fpp/colors';
@@ -607,10 +759,14 @@ import type { Asset } from '@/model/schema/shared';
 const props = defineProps<{ fpp: Fpp; readonly: boolean; units: string }>();
 const emit = defineEmits<{
   reference: [r: FppReference];
+  removeReference: [];
+  rotate: [deg: number, key: string];
+  frame: [f: FppFrame, key: string];
   mask: [mask: Asset | null, key: string];
   foundation: [f: Foundation, key: string];
   say: [message: string];
 }>();
+const $q = useQuasar();
 const editor = useEditorStore();
 const pick = editor.fppPick;
 const ro = computed(() => props.readonly);
@@ -629,9 +785,26 @@ const step = computed({
 });
 const PICTURE_TOOLS = [
   { value: 'move', label: 'Move' },
-  { value: 'keep', label: 'Keep' },
-  { value: 'remove', label: 'Remove' },
+  { value: 'rotate', label: 'Rotate' },
+  { value: 'remove', label: 'Mask' },
+  { value: 'keep', label: 'Reveal' },
 ];
+const ROT_STEPS = [1, 5, 15, 30, 45, 90].map((d) => ({ value: d, label: `${d}°` }));
+/** Center the picture across (`x`) or up and down (`y`) the block; it turns about its middle. */
+function centre(axis: 'x' | 'y') {
+  const f = props.fpp.reference.value?.frame;
+  if (!f) return;
+  emit(
+    'frame',
+    axis === 'x' ? { ...f, x: (1 - f.w) / 2 } : { ...f, y: (1 - f.h) / 2 },
+    `fpp-centre-${Date.now()}`,
+  );
+}
+/** Turn the picture by `d` degrees (kept in -180…180). */
+function turnBy(d: number) {
+  const r = (((((props.fpp.reference.value?.rotate ?? 0) + d + 180) % 360) + 360) % 360) - 180;
+  emit('rotate', r === -180 ? 180 : r, `fpp-rotate-${Date.now()}`);
+}
 const KEEP = [
   { value: 800, label: '800 px' },
   { value: 1600, label: '1600 px' },
@@ -658,7 +831,11 @@ const proposalText = computed(() => {
   const s = props.fpp.suggestion.value;
   if (!s.list) return 'No proposal.';
   const n = s.list.length,
-    from = props.fpp.foundation.value?.sections.length ?? 0;
+    from = propOne.value ?? props.fpp.foundation.value?.sections.length ?? 0;
+  if (propOne.value !== undefined)
+    return n === 1
+      ? `Proposal: section ${LETTERS[from]} sewn in one, in this order.`
+      : `Proposal: section ${LETTERS[from]} split into ${n} (${LETTERS[from]} to ${LETTERS[from + n - 1]}); later letters move up.`;
   const letters = n === 1 ? LETTERS[from] : `${LETTERS[from]} to ${LETTERS[from + n - 1]}`;
   return `Proposal: ${n} new section${n > 1 ? 's' : ''} (${letters}).`;
 });
@@ -696,8 +873,15 @@ function setDivision(i: number, v: string | number | null) {
   if (!Number.isFinite(n) || n < 1 || n > 64) return;
   const d: [number, number] = [...props.fpp.prefs.value.snap.divisions];
   d[i] = n;
-  setSnapExtra({ divisions: d });
+  const g = syncedGrid(props.fpp.size.value, unitsOf(), { divisions: d }, 64);
+  setSnapExtra({ divisions: g.divisions, gridIn: g.step });
 }
+/** Grid spacing; Across and Down follow it (and it follows them), so switching keeps the grid. */
+function setStep(v: number) {
+  const { divisions } = syncedGrid(props.fpp.size.value, unitsOf(), { step: v }, 64);
+  setSnapExtra({ gridIn: v, divisions });
+}
+const unitsOf = () => (props.units === 'cm' ? 'cm' : 'in');
 const setSnapExtra = (
   v: Partial<{
     step: number;
@@ -799,8 +983,13 @@ async function use() {
   // A picture left out of a shared copy: by its pixel size alone (the name wasn't kept).
   let frame =
     old && sameSource() ? old.frame : !old && samePlaced() ? props.fpp.placed.value!.frame : null;
-  // The same original keeps its mask too (stretched over the new copy).
+  // The same original keeps its mask too (stretched over the new copy), and its turn.
   const mask = old && sameSource() ? old.mask : undefined;
+  const rotate = frame
+    ? old && sameSource()
+      ? old.rotate
+      : props.fpp.placed.value?.rotate
+    : undefined;
   if (!frame) {
     const [w, h] = props.fpp.size.value;
     const aspect = p.img.naturalWidth / p.img.naturalHeight;
@@ -812,8 +1001,11 @@ async function use() {
     image: { sha256, ...meta },
     source: { name: p.name.slice(0, 255), width: p.img.naturalWidth, height: p.img.naturalHeight },
     frame,
+    ...(rotate ? { rotate } : {}),
     ...(mask ? { mask } : {}),
   });
+  // A new picture shows in full, whatever the opacity was (owner, 2026-12-16).
+  setView({ pictureOpacity: 1 });
   cancel();
 }
 
@@ -855,10 +1047,19 @@ const shownNumbers = computed(() => {
   for (let n = 1; n <= max; n++) if (n === 1 || used.value.has(n - 1) || n === pick.n) out.push(n);
   return out;
 });
-function pickSection(s: number) {
+/** Pick section s: its next number, or still painting without numbers (⛔) when that's on. */
+/** Clear the picked section's labels (or all), then number from its first patch again (A1). */
+function clearLabels() {
+  const one = pick.scope === 'one';
+  setFoundation(one ? dropSection(props.fpp.foundation.value, pick.s) : { sections: [] });
+  if (!one) pick.s = 0;
+  pick.n = 1;
+}
+function pickSection(s: number, keepPaint = false) {
+  const painting = keepPaint && pick.n === null && !pick.erase;
   pick.s = s;
   pick.erase = false;
-  pick.n = (props.fpp.foundation.value?.sections[s]?.patches.length ?? 0) + 1;
+  pick.n = painting ? null : (props.fpp.foundation.value?.sections[s]?.patches.length ?? 0) + 1;
 }
 function paintMode() {
   pick.n = null;
@@ -881,17 +1082,50 @@ function unhold() {
   pick.hotSection = null;
   pick.hotNumber = null;
 }
+/** The areas the carve lines enclose, when there are detail lines inside some (else none). */
+const carveAreas = computed(() => {
+  const g = props.fpp.current.value;
+  const carve = props.fpp.carveLines.value;
+  if (!g || g.lines.every((l) => carve.has(l.id))) return null;
+  const segs = g.lines
+    .filter((l) => carve.has(l.id))
+    .map((l): [Pt, Pt] => [g.nodes.get(l.a)!, g.nodes.get(l.b)!]);
+  const areas = carveRegions(props.fpp.shape.value, segs);
+  return areas.length > 1 ? areas : null;
+});
+function fromCarve() {
+  const areas = carveAreas.value;
+  if (!areas) return;
+  const go = () => setFoundation(regionSections(areas));
+  if (!props.fpp.foundation.value?.sections.some((s) => s.patches.length || s.painted?.length))
+    return go();
+  $q.dialog({
+    title: 'Replace the sections?',
+    message: `This block has sections already. Make ${areas.length} new ones from the carve areas instead?`,
+    cancel: true,
+    ok: { label: 'Replace', color: 'primary', unelevated: true },
+  }).onOk(go);
+}
 const setFoundation = (f: Foundation) => {
   pick.peek = false;
   emit('foundation', f, `fpp-sections-${Date.now()}`);
 };
-const hasPainted = computed(
-  () => !!props.fpp.foundation.value?.sections.some((s) => s.painted?.length),
+const one = computed(() => (pick.scope === 'one' ? pick.s : undefined));
+/** A proposal's section: the picked one when it has patches, else new ones for the unlabelled. */
+const propOne = computed(() => (pickedCount.value ? one.value : undefined));
+const inScope = computed(() =>
+  (props.fpp.foundation.value?.sections ?? []).filter(
+    (_, i) => one.value === undefined || i === one.value,
+  ),
 );
+/** Sections in scope have sewing numbers (Clear numbers takes them off, their patches kept). */
+const hasNumbers = computed(() => inScope.value.some((s) => s.patches.length));
+const hasPainted = computed(() => inScope.value.some((s) => s.painted?.length));
+const pickedCount = computed(() => sectionPatches(props.fpp.foundation.value, pick.s).length);
 function numberThem() {
   const f = props.fpp.foundation.value;
   if (!f) return;
-  const r = numberPainted(f, props.fpp.shape.value);
+  const r = numberPainted(f, props.fpp.shape.value, undefined, one.value);
   setFoundation(r.foundation);
   if (r.failed.length)
     emit(
@@ -911,11 +1145,9 @@ function useSuggestion() {
     );
     return;
   }
-  // The new sections go after the quilter's own.
-  setFoundation({
-    sections: [...(props.fpp.foundation.value?.sections ?? []), ...fromSections(s.list).sections],
-  });
-  pickSection(0);
+  // The new sections go after the quilter's own, or in place of the picked one.
+  setFoundation(withProposal(props.fpp.foundation.value, s.list, propOne.value));
+  pickSection(propOne.value ?? 0);
 }
 
 // --- Status ---
@@ -964,6 +1196,13 @@ const statusLines = computed(() => {
               text: `Needs sections (${a.why === 'overlap' ? 'seams overlap' : 'seams form a cycle'}): the Sections step suggests them.`,
             },
       );
+    if (st.near.length)
+      out.push({
+        text: `${st.near.length} node${st.near.length > 1 ? 's sit' : ' sits'} a hair off a line, so the seams there read as bent or crossed.`,
+        warn: true,
+        show: { at: st.near.map((x) => x.to) },
+        fix: { label: 'Put on the line', run: snapNear },
+      });
     if (st.crossings)
       out.push({
         text: `${st.crossings} crossing${st.crossings > 1 ? 's' : ''}: seams must end in a T.`,
@@ -975,6 +1214,14 @@ const statusLines = computed(() => {
   const labels = f.labels.value;
   // Lines meant to be straight, drawn slightly bent: no section can join or sew along them.
   const bent = f.junctions.value.filter((y) => y.bend < BENT);
+  if (st.near.length)
+    out.push({
+      text: `${st.near.length} node${st.near.length > 1 ? 's sit' : ' sits'} a hair off a line, so the seams there read as bent or crossed.`,
+      warn: true,
+      show: { at: st.near.map((x) => x.to) },
+      fix: { label: 'Put on the line', run: snapNear },
+    });
+
   if (bent.length)
     out.push({
       text: `A line that looks straight bends slightly at ${bent.length === 1 ? 'one point' : `${bent.length} points`} (${bent.map((y) => `${y.bend.toFixed(1)}°`).join(', ')}), so nothing can be sewn or joined straight across ${bent.length === 1 ? 'it' : 'them'}. Straighten puts them on straight lines.`,
@@ -1051,7 +1298,18 @@ const statusLines = computed(() => {
     out.push(
       r.tree === null
         ? joinsText(f.checks.value.map((c) => c.order))
-        : { text: `✓ ${joinText(r.tree)}` },
+        : (() => {
+            const reordered = inJoinOrder(f.foundation.value, r.tree, f.checks.value);
+            return reordered
+              ? {
+                  text: `✓ ${joinText(r.tree)}`,
+                  fix: {
+                    label: 'Letter sections in join order',
+                    run: () => setFoundation(reordered),
+                  },
+                }
+              : { text: `✓ ${joinText(r.tree)}` };
+          })(),
     );
   return out;
 });
@@ -1133,6 +1391,18 @@ function toggleLit(key: string, show: Omit<FppLit, 'key'>) {
   pick.lit = pick.lit?.key === key ? null : { key, ...show };
 }
 /** Put the nodes at these points (and the lines through them) back on straight lines. */
+/** Nodes a hair off a line, put exactly on it (the lines and nodes riding on theirs follow). */
+function snapNear() {
+  const g = props.fpp.graph();
+  const near = nearMisses(g, 25 * props.fpp.tol());
+  for (const { id, to } of near) {
+    const d = startDrag(g, id);
+    d.host = null;
+    dragTo(g, d, to, to, 0);
+  }
+  pick.lit = null;
+  if (near.length) props.fpp.commit(g);
+}
 function straighten(points: [number, number][]) {
   const g = props.fpp.graph();
   const ids = points.map((p) => nodeNear(g, p, 1e-4));
@@ -1141,6 +1411,15 @@ function straighten(points: [number, number][]) {
   pick.lit = null;
   if (moved) props.fpp.commit(g);
 }
+// A shown message's marks follow it: redrawn as it changes, gone once it's fixed (owner, 2026-12-16).
+watch(statusLines, (lines) => {
+  const key = pick.lit?.key;
+  if (!key) return;
+  // The same message, its counts aside ("3 patches…" → "2 patches…").
+  const kind = (t: string) => t.replace(/\d+/g, '#');
+  const l = lines.find((x) => kind(x.text) === kind(key));
+  pick.lit = l?.show ? { key: l.text, ...l.show } : null;
+});
 const statusClass = computed(() => (statusLines.value.some((l) => l.warn) ? 'warnish' : 'ok'));
 </script>
 

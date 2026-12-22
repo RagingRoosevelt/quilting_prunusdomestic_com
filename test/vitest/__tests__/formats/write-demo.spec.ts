@@ -73,6 +73,8 @@ const ADDED: Record<number, Add[]> = {
   13: [],
   // v14 (0.10.0) added spanning blocks, no layouts: built by v14.ts.
   14: [],
+  // v15 (0.11.0) added FPP blocks and poster printing, no layouts: built by v15.ts.
+  15: [],
   10: [
     {
       name: 'Data Weeks, Two Values',
@@ -123,6 +125,8 @@ it.skipIf(!dir)('write the demo project', async () => {
   if ((VERSION as number) === 13) doc = (await import('./v13')).addV13(doc, kit);
   // v14 (0.10.0): spanning blocks (Straight Set with sashing, triangles, an On-Point edge, data).
   if ((VERSION as number) === 14) doc = (await import('./v14')).addV14(doc, kit);
+  // v15 (0.11.0): an FPP block (sections, poster settings) in a Straight Set, "FPP Blocks".
+  if ((VERSION as number) === 15) doc = (await import('./v15')).addV15(doc, kit);
   writeFileSync(`${dir}/demo-v${VERSION}.rrq`, serializeProject(doc));
 });
 

@@ -144,6 +144,8 @@ export const migrations: Migrations = {
   13: (doc) => doc,
   // v15 (spec 056): FPP blocks (`fpp`), painted section members, variant foundations; all optional.
   14: (doc) => doc,
+  // v16: an FPP reference picture may be turned (`rotate`); optional.
+  15: (doc) => doc,
 };
 
 /** Defaults for the spec 018 layouts (`k` = project units per inch: 2.5 for cm). */

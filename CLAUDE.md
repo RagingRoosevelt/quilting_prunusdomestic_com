@@ -222,6 +222,17 @@ Framework-free (lint forbids Vue/Quasar/stores imports) — pure functions over 
   (origin first); copying/editing others' work (`creditCopy`) appends the previous author. Chain
   locks the license (ARR > NC > SA). `components/DetailsPanel.vue` = Details tab (project/quilt/block)
 
+## Search (spec 067)
+
+- `components/SearchDialog.vue` (in `MainLayout`, opened by setting `searchKey` or the top-bar
+  button): places, Sketchbook and Libraries tabs, global actions, the open project's items, help
+  titles and calculators (`help:` / `?:` only; `project:` = only the project's items). `model/search.ts` = prefixes and order (places and
+  tabs, actions, items). Pages add their own entries while mounted with `useSearchItems`
+  (`composables/search.ts`): editor tabs named for the open item, Sketchbook New/Import, Save,
+  Open recent, and each editor's card-menu actions; those needing the Project page's dialogs go
+  there by `/project?do=<action>&kind=&id=` (`projectAction`; `runAction` in SketchbookPage, `act`
+  in EppItems). A new tab or New/Import action goes there too.
+
 ## Libraries (spec 011)
 
 - `src/model/schema/library.ts` (`.rrqlib`: My library backups with embedded packs, and packs;
@@ -325,7 +336,9 @@ Framework-free (lint forbids Vue/Quasar/stores imports) — pure functions over 
   `proto/fpp-sections`): `graph.ts` no-split drawing (nodes sit along lines unsplit and ride with
   them; Split splits), `snap.ts`, `sew.ts` (sewing rule, straight-cut sections, `propose` with a
   deadline), `hyper.ts` (Leake et al. hypergraph), `picture.ts`/`carve.ts`/`detail.ts`/`colours.ts`
-  (picture helpers), `sections.ts`, `format.ts` (repairs on load), `prefs.ts` (app settings `fpp`).
+  (picture helpers), `sections.ts`, `format.ts` (repairs on load), `prefs.ts` (app settings `fpp`),
+  `carve-lines.ts` (`fpp.carve` = lines drawn in Carve; Carve edits only them, `commit` merges the
+  detail lines back; sections per carve area).
 - UI: `composables/fpp.ts` (shared state), `components/FppCanvas.vue` (Draw steps and the Color tab's
   painting), `FppDrawPanel.vue` (Picture, Carve, Detail, Sections), `FppColorPanel.vue`;
   `render/fpp-picture.ts` decodes reference pictures; `storage/fabric-files.ts` embeds/absorbs them and

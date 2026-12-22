@@ -1,0 +1,1 @@
+.dialog-close{z-index:1;position:absolute;top:6px;right:6px}:is(.q-card:has(>.dialog-close)>.q-card__section:first-of-type,.q-card:has(>.dialog-close)>.q-card__section:nth-child(2)){padding-right:40px}

@@ -9,6 +9,10 @@ import {
   paint,
   placeNumber,
   splitSection,
+  unnumber,
+  dropSection,
+  inJoinOrder,
+  withProposal,
 } from '@/model/fpp/sections';
 import { report } from '@/model/fpp/sew';
 import { kaleidoscope, logCabin } from './fixtures';
@@ -70,5 +74,72 @@ describe('FPP sections and numbers (spec 056)', () => {
     expect(g.sections.map((x) => x.patches)).toEqual([['a', 'b'], ['c'], ['d']]);
     expect(labelsOf(g).get('d')).toEqual({ s: 2, n: 1 }); // D became C
     expect(splitSection(f, 0, 3)).toBe(f); // nothing after the last number
+  });
+});
+
+describe('unnumber', () => {
+  it("takes one section's numbers off; it keeps its patches, painted", () => {
+    const f = {
+      sections: [
+        { id: 'a', patches: ['p1', 'p2'], painted: ['p3'] },
+        { id: 'b', patches: ['p4'] },
+      ],
+    };
+    expect(unnumber(f, 0)).toEqual({
+      sections: [
+        { id: 'a', patches: [], painted: ['p1', 'p2', 'p3'] },
+        { id: 'b', patches: ['p4'] },
+      ],
+    });
+    expect(unnumber(f, 1).sections[1]).toEqual({ id: 'b', patches: [], painted: ['p4'] });
+    expect(unnumber(undefined, 0)).toEqual({ sections: [] });
+    // No section: every one's numbers off.
+    expect(unnumber(f).sections.map((x) => x.patches.length)).toEqual([0, 0]);
+  });
+});
+describe('one section at a time', () => {
+  const f = {
+    sections: [
+      { id: 'a', patches: ['p1', 'p2'] },
+      { id: 'b', patches: ['p3', 'p4', 'p5'] },
+      { id: 'c', patches: ['p6'] },
+    ],
+  };
+  it('drops a section, its patches left without a label', () => {
+    expect(dropSection(f, 1).sections.map((x) => x.id)).toEqual(['a', 'c']);
+  });
+  it("puts a proposal in the picked section's place, or after the rest", () => {
+    const one = withProposal(f, [['p3'], ['p4', 'p5']], 1).sections;
+    expect(one.map((x) => x.patches)).toEqual([['p1', 'p2'], ['p3'], ['p4', 'p5'], ['p6']]);
+    const all = withProposal(f, [['p7']]).sections;
+    expect(all.map((x) => x.patches)).toEqual([['p1', 'p2'], ['p3', 'p4', 'p5'], ['p6'], ['p7']]);
+  });
+});
+
+describe('inJoinOrder', () => {
+  const f = {
+    sections: ['a', 'b', 'c', 'd'].map((id) => ({ id, patches: [id + '1'] })),
+  };
+  const checked = [0, 1, 2, 3].map((s) => ({ s }));
+  it('letters the sections as they join: A + D, then AD + B, then ABD + C', () => {
+    const r = inJoinOrder(f, [[[0, 3], 1], 2], checked);
+    expect(r?.sections.map((x) => x.id)).toEqual(['a', 'd', 'b', 'c']);
+  });
+  it('follows the joins as read: A + B, then E + F, then D + EF, then C + DEF', () => {
+    const g = { sections: ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, patches: [id] })) };
+    const six = [0, 1, 2, 3, 4, 5].map((s) => ({ s }));
+    const r = inJoinOrder(
+      g,
+      [
+        [0, 1],
+        [2, [3, [4, 5]]],
+      ],
+      six,
+    );
+    expect(r?.sections.map((x) => x.id)).toEqual(['a', 'b', 'e', 'f', 'd', 'c']);
+  });
+  it('is null when they join in letter order already', () => {
+    expect(inJoinOrder(f, [[[0, 1], 2], 3], checked)).toBeNull();
+    expect(inJoinOrder(f, 0, checked)).toBeNull();
   });
 });

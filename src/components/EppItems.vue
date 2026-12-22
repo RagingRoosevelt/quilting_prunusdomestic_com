@@ -369,6 +369,19 @@ async function exportItem(c: Card) {
   const fabrics = file.fabrics && (await embedFabrics(file.fabrics, app.settings.saveSize));
   void exportFile(c.name, serializeEpp(fabrics ? { ...file, fabrics } : file), 'rrqepp');
 }
+/** A card-menu action by name (search, spec 067: from the shape or rosette editor). */
+function act(id: string, action: string) {
+  const c = cards.value.get(id);
+  const run: Record<string, (c: Card) => unknown> = {
+    duplicate,
+    copy: copyToProject,
+    export: exportItem,
+    library: toLibrary,
+    delete: remove,
+  };
+  if (c) void run[action]?.(c);
+}
+defineExpose({ newShapeItem, newRosetteItem, importFile, act });
 async function importFile() {
   const f = await pickFile(['rrqepp']);
   if (!f) return;

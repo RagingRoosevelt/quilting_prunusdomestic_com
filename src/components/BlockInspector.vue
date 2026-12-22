@@ -9,7 +9,8 @@
         label="Block name"
         :readonly="readonly"
         @update:model-value="(v) => emit('rename', String(v ?? ''))"
-        @blur="(e: Event) => emit('rename', (e.target as HTMLInputElement).value.trim())"
+        @focus="nameAtFocus = block.notecard.name"
+        @blur="(e: Event) => nameLeft((e.target as HTMLInputElement).value.trim())"
       />
       <template v-if="block.shape">
         <div class="text-caption text-grey-7">{{ SHAPE_NAME[block.shape] }} block</div>
@@ -49,16 +50,9 @@
     </div>
 
     <!-- Tool options -->
-    <div v-if="tool === 'arc'" class="row items-center" style="gap: 8px">
-      <q-btn
-        dense
-        outline
-        no-caps
-        icon="swap_vert"
-        label="Flip arc direction"
-        @click="editor.arcSign = editor.arcSign === 1 ? -1 : 1"
-      />
-      <span class="text-caption text-grey-7">or press Space while drawing</span>
+    <div v-if="tool === 'arc'" class="text-caption text-grey-7">
+      Click where the arc starts, then where it ends, then move to bend it and click again (Esc
+      cancels). Its hollow control point, where the tangents meet, snaps; Edit nodes drags it later.
     </div>
     <div v-if="tool === 'grid'" class="row no-wrap" style="gap: 8px">
       <q-input
@@ -411,7 +405,7 @@ import LengthInput from '@/components/LengthInput.vue';
 import ShapeSize from '@/components/ShapeSize.vue';
 import { SHAPE_NAME } from '@/model/blocks/shape';
 import { attribution, type BlockEditorSettings, type SelectionOp } from '@/editor/block-ops';
-import type { SnapSettings, SnapTarget } from '@/editor/snap';
+import { syncedGrid, type SnapSettings, type SnapTarget } from '@/editor/snap';
 import { settingsOpen } from '@/composables/settings-open';
 import type { SeamBlock } from '@/model/schema/block';
 import { useEditorStore, type BlockTool } from '@/stores/editor';
@@ -427,10 +421,18 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   rename: [name: string];
+  /** The name field was left with another name than it had. */
+  renamed: [];
   resize: [size: [number, number]];
   settings: [patch: Partial<BlockEditorSettings>];
   op: [op: SelectionOp];
 }>();
+let nameAtFocus: string | null = null;
+function nameLeft(name: string) {
+  emit('rename', name);
+  if (nameAtFocus !== null && name && name !== nameAtFocus.trim()) emit('renamed');
+  nameAtFocus = null;
+}
 
 const editor = useEditorStore();
 const app = useSettingsStore();
@@ -455,8 +457,18 @@ const credit = computed(() => attribution(props.block));
 const unconnected = computed(() => props.block.unconnected?.length ?? 0);
 const clampInt = (v: string | number | null) =>
   Math.max(1, Math.min(96, Math.round(Number(v) || 1)));
-const setSnap = (patch: Partial<SnapSettings>) =>
-  emit('settings', { snap: { ...props.settings.snap, ...patch } });
+const setSnap = (patch: Partial<SnapSettings>) => {
+  // A new step or divisions sets the other too, so switching modes keeps the grid.
+  const grid =
+    patch.step !== undefined
+      ? syncedGrid(props.block.size, props.units === 'cm' ? 'cm' : 'in', { step: patch.step })
+      : patch.divisions
+        ? syncedGrid(props.block.size, props.units === 'cm' ? 'cm' : 'in', {
+            divisions: patch.divisions,
+          })
+        : {};
+  emit('settings', { snap: { ...props.settings.snap, ...patch, ...grid } });
+};
 
 const SNAP_TOGGLES: { target: SnapTarget; label: string }[] = [
   // The same order as Settings › Block design › Snapping gravity.

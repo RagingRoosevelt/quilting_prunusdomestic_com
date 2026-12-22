@@ -20,12 +20,17 @@
 </template>
 
 <script setup lang="ts">
+import { carveBlockers, detailBlockers, toCarve, toDetail } from '@/model/fpp/carve-lines';
 import { computed, ref, shallowRef, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import { useViewport, type World } from '@/composables/viewport';
 import type { Fpp } from '@/composables/fpp';
 import type { View } from '@/render/draw';
-import { colorLookup, drawBlock } from '@/render/draw';
+import { colorLookup, complement, drawBlock } from '@/render/draw';
+import { glowGroup, spotGlow } from '@/render/glow';
+import type { M } from '@/render/affine';
+import { OVERLAY_TINT } from '@/model/targets';
+import { spotKeys } from '@/editor/paint';
 import { blockPaths } from '@/render/paths';
 import { useEditorStore } from '@/stores/editor';
 import type { RrqDoc } from '@/model/schema/project';
@@ -54,11 +59,19 @@ import {
   type NodeDrag,
 } from '@/model/fpp/graph';
 import { gridOf, snapAt, type Snapped } from '@/model/fpp/snap';
-import { edgeNear, fromImg, toImg, unitsPerPx } from '@/model/fpp/picture';
+import {
+  edgeNear,
+  fromImg,
+  toImg,
+  turnAbout,
+  unitsPerPx,
+  type PicFrame,
+} from '@/model/fpp/picture';
 import { fitToEdge, outlineArea } from '@/model/fpp/detail';
-import { erase, labelsOf, paint, placeNumber } from '@/model/fpp/sections';
+import { erase, labelsOf, paint, placeNumber, withProposal } from '@/model/fpp/sections';
 import { SECTION_INKS, SECTION_TINTS } from '@/model/fpp/colors';
 import { applyMask, brush, hiddenOverlay, maskCanvas, storeMask } from '@/render/fpp-mask';
+import { drawFramed } from '@/render/fpp-picture';
 import type { Asset } from '@/model/schema/shared';
 
 const props = defineProps<{
@@ -75,6 +88,8 @@ const emit = defineEmits<{
   'update:view': [v: View];
   /** The picture's frame (block-normalized), as one undo step per `key`. */
   frame: [f: FppFrame, key: string];
+  /** The picture turned to `deg` degrees (clockwise), one undo step per `key`. */
+  rotate: [deg: number, key: string];
   /** New sections, one undo step per `key`. */
   /** New sections; `n`: the sewing number picked next (undo puts the picked one back). */
   foundation: [f: Foundation, key: string, n?: number];
@@ -106,11 +121,11 @@ const live = shallowRef<Graph | null>(null);
 let nodeDrag: NodeDrag | null = null;
 const lineDrag = shallowRef<{ a: Pt; b: Pt; aSnap: Snapped; snap: Snapped; raw: Pt } | null>(null);
 const snapShown = shallowRef<{ s: Snapped; raw: Pt } | null>(null);
-const framePreview = shallowRef<{ x: number; y: number; w: number; h: number } | null>(null);
+const framePreview = shallowRef<PicFrame | null>(null);
 let frameDrag: {
-  kind: 'move' | 'corner';
+  kind: 'move' | 'corner' | 'rotate';
   from: Pt;
-  start: { x: number; y: number; w: number; h: number };
+  start: PicFrame;
   corner: number;
 } | null = null;
 const hot = ref(-1);
@@ -123,6 +138,16 @@ const hoverPatch = ref<string | null>(null);
 let paintKey = '';
 /** Straighten: the first line tapped (its id), waiting for the second. */
 const straightFirst = ref<string | null>(null);
+/** Lines keeping a tapped line from switching carve / detail, marked for a few seconds. */
+const blockers = ref<string[]>([]);
+let blockTimer = 0;
+function flash(ids: string[]) {
+  blockers.value = ids;
+  window.clearTimeout(blockTimer);
+  blockTimer = window.setTimeout(() => ((blockers.value = []), vp.schedule()), 3000);
+  vp.schedule();
+  return ids.length;
+}
 watch(
   () => editor.fppTool,
   (t) => {
@@ -172,6 +197,8 @@ const px = (n: number) => n * vp.worldPerPx();
 watch(
   () => [
     props.block,
+    props.coloringId,
+    props.doc,
     props.view,
     props.mode,
     editor.fppStep,
@@ -184,6 +211,7 @@ watch(
     editor.fppPick.approach,
     editor.fppPick.alt,
     editor.fppPick.lit,
+    editor.spotPaints,
     F.value.prefs.value,
     F.value.picture.value,
     F.value.carve.value,
@@ -215,7 +243,7 @@ function snap(g: Graph, p: Pt, froms: Pt[] = [], skip?: Set<string>): Snapped {
 
 // --- Gestures ---
 function onHover(p: World | null) {
-  if (step.value === 'picture' && editor.fppPictureTool !== 'move') {
+  if (step.value === 'picture' && brushTool()) {
     brushAt.value = p ? [p[0], p[1]] : null;
     vp.schedule();
   }
@@ -290,6 +318,32 @@ function onTap(w: World) {
         'Those lines aren’t one line carrying on (each turn under 10°), so there’s nothing to straighten.',
       );
     vp.schedule();
+    return;
+  }
+  if (tool === 'carve') {
+    const l = lineNear(g, p, px(TAP));
+    if (!l) return;
+    const carve = F.value.carveLines.value;
+    if (step.value === 'carve') {
+      // In Carve every line shown is a carve line: back to a detail line.
+      const c = toDetail(g, carve, l.id, F.value.tol());
+      if (c) return F.value.commit(g, c);
+      const n = flash(detailBlockers(g, carve, l.id, F.value.tol()));
+      emit(
+        'say',
+        `${n > 1 ? `${n} other carve lines end` : 'Another carve line ends'} on that one (marked in red); make ${n > 1 ? 'them' : 'it'} a detail line first.`,
+      );
+      return;
+    }
+    const c = toCarve(g, carve, l.id, F.value.tol());
+    if (c) return F.value.commit(g, c);
+    if (carve.has(l.id)) return emit('say', 'That is a carve line already.');
+    emit(
+      'say',
+      flash(carveBlockers(g, carve, l.id, F.value.tol()))
+        ? 'An end of that line is on a detail line (marked in red), not a carve line or the edge; make that one a carve line first.'
+        : 'An end of that line isn’t on a carve line or the block’s edge.',
+    );
     return;
   }
   if (tool === 'vertex') {
@@ -372,7 +426,11 @@ function onDragStart(w: World): boolean {
     return true;
   }
   if (step.value === 'picture')
-    return editor.fppPictureTool === 'move' ? frameStart(p) : maskStart(p);
+    return editor.fppPictureTool === 'move'
+      ? frameStart(p)
+      : editor.fppPictureTool === 'rotate'
+        ? rotateStart(p)
+        : maskStart(p);
   if (step.value === 'sections') {
     const pick = editor.fppPick;
     if (pick.n !== null && !pick.erase) return false;
@@ -474,12 +532,16 @@ function paintOver(p: Pt) {
 
 // --- The picture's handles (Picture step) ---
 const shownFrame = () => framePreview.value ?? F.value.frame.value;
-const corners = (f: { x: number; y: number; w: number; h: number }): Pt[] => [
+const brushTool = () => editor.fppPictureTool === 'keep' || editor.fppPictureTool === 'remove';
+/** The frame's corners, unturned (in the picture's own directions). */
+const plainCorners = (f: PicFrame): Pt[] => [
   [f.x, f.y],
   [f.x + f.w, f.y],
   [f.x + f.w, f.y + f.h],
   [f.x, f.y + f.h],
 ];
+/** The frame's corners on the block (turned with the picture). */
+const corners = (f: PicFrame): Pt[] => plainCorners(f).map((q) => turnAbout(f, q, f.rot ?? 0));
 function frameStart(p: Pt): boolean {
   const f = F.value.frame.value;
   if (!f) return false;
@@ -496,28 +558,49 @@ function frameMove(p: Pt) {
   const s = d.start;
   if (d.kind === 'move') {
     framePreview.value = { ...s, x: s.x + p[0] - d.from[0], y: s.y + p[1] - d.from[1] };
+  } else if (d.kind === 'rotate') {
+    // Turned by the pointer's angle about the middle, in steps (default 15°).
+    const mid: Pt = [s.x + s.w / 2, s.y + s.h / 2];
+    const ang = (q: Pt) => (Math.atan2(q[1] - mid[1], q[0] - mid[0]) * 180) / Math.PI;
+    const stepDeg = F.value.prefs.value.view.rotStep;
+    const raw = (s.rot ?? 0) + ang(p) - ang(d.from);
+    framePreview.value = { ...s, rot: normDeg(Math.round(raw / stepDeg) * stepDeg) };
   } else {
-    // The opposite corner stays; the picture keeps its proportions.
-    const opp = corners(s)[(d.corner + 2) % 4]!;
-    const v = sub(p, opp);
-    const diag: Pt = sub(corners(s)[d.corner]!, opp);
+    // The opposite corner stays; the picture keeps its proportions. Worked in the picture's own
+    // (unturned) directions, then put back where the opposite corner was.
+    const rot = s.rot ?? 0;
+    const q = turnAbout(s, p, -rot);
+    const opp = plainCorners(s)[(d.corner + 2) % 4]!;
+    const v = sub(q, opp);
+    const diag: Pt = sub(plainCorners(s)[d.corner]!, opp);
     const k = Math.max(0.05, dot(v, diag) / dot(diag, diag));
     const w = s.w * k,
       h = s.h * k;
-    framePreview.value = {
-      x: Math.min(opp[0], opp[0] + diag[0] * k),
-      y: Math.min(opp[1], opp[1] + diag[1] * k),
-      w,
-      h,
-    };
+    const x = Math.min(opp[0], opp[0] + diag[0] * k),
+      y = Math.min(opp[1], opp[1] + diag[1] * k);
+    const c = turnAbout(s, [x + w / 2, y + h / 2], rot);
+    framePreview.value = { x: c[0] - w / 2, y: c[1] - h / 2, w, h, rot };
   }
   vp.schedule();
 }
+function rotateStart(p: Pt): boolean {
+  const f = F.value.frame.value;
+  if (!f) return false;
+  frameDrag = { kind: 'rotate', from: p, start: f, corner: -1 };
+  return true;
+}
+/** Degrees in (-180, 180]. */
+const normDeg = (d: number) => {
+  const r = ((((d + 180) % 360) + 360) % 360) - 180;
+  return r === -180 ? 180 : r;
+};
 function frameEnd() {
   const f = framePreview.value;
+  const kind = frameDrag?.kind;
   frameDrag = null;
   framePreview.value = null;
   if (!f) return;
+  if (kind === 'rotate') return emit('rotate', f.rot ?? 0, `fpp-rotate-${Date.now()}`);
   const [w, h] = size.value;
   emit('frame', { x: f.x / w, y: f.y / h, w: f.w / w, h: f.h / h }, `fpp-frame-${Date.now()}`);
 }
@@ -534,7 +617,8 @@ function toMask(p: Pt): [number, number] | null {
   const fr = F.value.frame.value,
     sz = maskSize();
   if (!fr || !sz) return null;
-  return [((p[0] - fr.x) / fr.w) * sz[0], ((p[1] - fr.y) / fr.h) * sz[1]];
+  const q = turnAbout(fr, p, -(fr.rot ?? 0));
+  return [((q[0] - fr.x) / fr.w) * sz[0], ((q[1] - fr.y) / fr.h) * sz[1]];
 }
 const brushPx = () => {
   const fr = F.value.frame.value,
@@ -617,30 +701,24 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
     ctx.globalAlpha = pr.view.pictureOpacity;
     // Outside the Picture step the picture shows only within the block.
     if (step.value !== 'picture') ctx.clip(outline);
-    // Picture step, painting the mask (Keep, Remove) or with the background hidden: the whole
+    // Picture step, painting the mask (Mask, Reveal) or with the background hidden: the whole
     // picture, the hidden part covered in the mask's color at its opacity, so what's hidden can still
     // be seen. Else the picture as shown (hidden part clear, so patches show through).
     const mask = maskLive ?? fpp.mask.value;
     const r = fpp.reference.value;
     if (
       step.value === 'picture' &&
-      (editor.fppPictureTool !== 'move' || pr.view.mask) &&
+      (editor.fppPictureTool === 'keep' || editor.fppPictureTool === 'remove' || pr.view.mask) &&
       mask &&
       r
     ) {
-      ctx.drawImage(pic, fr.x, fr.y, fr.w, fr.h);
+      drawFramed(ctx, pic, fr);
       const key = maskLive ? undefined : `${r.image.sha256}:${r.mask?.sha256 ?? ''}`;
       ctx.globalAlpha = pr.view.pictureOpacity * pr.view.maskOpacity;
-      ctx.drawImage(
-        hiddenOverlay(mask, pic.width, pic.height, pr.view.maskColor, key),
-        fr.x,
-        fr.y,
-        fr.w,
-        fr.h,
-      );
+      drawFramed(ctx, hiddenOverlay(mask, pic.width, pic.height, pr.view.maskColor, key), fr);
     } else {
       const src = maskLive ? applyMask(pic, maskLive) : (fpp.shown.value ?? pic);
-      ctx.drawImage(src, fr.x, fr.y, fr.w, fr.h);
+      drawFramed(ctx, src, fr);
     }
     ctx.restore();
   };
@@ -648,18 +726,27 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
 
   // Patches: colors only in the Color tab; section tints in Sections; else plain.
   const labels = labelsShown();
+  let spotLit: ReturnType<typeof drawBlock> = undefined;
   /** Labelled by the quilter (a proposal's patches show faded). */
   const own = (id: string) => fpp.labels.value.has(id);
   if (props.mode === 'color') {
     ctx.save();
     ctx.globalAlpha = pr.view.patchOpacity;
     const coloring = b.colorings.find((x) => x.id === props.coloringId);
-    drawBlock(ctx, b, coloring, colorLookup(props.doc, [], { ctx, devicePerUnit: k }), {
-      outlines: false,
-      lineWidth: onePx,
-      dark,
-    });
+    const lit: ReturnType<typeof drawBlock> = drawBlock(
+      ctx,
+      b,
+      coloring,
+      colorLookup(props.doc, [], { ctx, devicePerUnit: k }),
+      {
+        outlines: false,
+        lineWidth: onePx,
+        dark,
+        spot: spotKeys(editor.spotPaints),
+      },
+    );
     ctx.restore();
+    spotLit = lit;
   } else if (step.value !== 'picture') {
     const paths = new Map(blockPaths(b).map((x) => [x.id, x.path]));
     for (const p of fpp.patches.value) {
@@ -678,6 +765,21 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
     }
   }
   if (!pr.view.below && step.value !== 'picture') drawPicture();
+  // A color pointed at (a chip, the palette): its patches glow, as in the block editor.
+  // Over the picture, so it shows whichever is on top.
+  const spot = spotLit;
+  if (spot) {
+    const at: M = [k, 0, 0, k, dpr * view.tx, dpr * view.ty];
+    const rest = blockPaths(b).flatMap((p) => (spot.includes(p) ? [] : [{ path: p.path, m: at }]));
+    glowGroup(
+      ctx,
+      spot.map((p) => ({ path: p.path, m: at })),
+      [...rest, { path: outline, m: at }],
+      dpr,
+      spotGlow(complement(OVERLAY_TINT, 120)),
+    );
+    ctx.setTransform(k, 0, 0, k, dpr * view.tx, dpr * view.ty);
+  }
 
   // Grid points while drawing (Carve, Detail), inside the block, as the block editor's: only
   // when they'd be at least 6 px apart.
@@ -726,7 +828,18 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
     ctx.stroke();
     ctx.setLineDash([]);
   };
-  if (g) for (const l of g.lines) line(g.nodes.get(l.a)!, g.nodes.get(l.b)!, ink, 2);
+  // Carve and Detail: carve lines in their own color, detail lines in ink.
+  const inks = fpp.inks.value;
+  const tinted = props.mode === 'draw' && (step.value === 'carve' || step.value === 'detail');
+  const carved = fpp.carveLines.value;
+  if (g)
+    for (const l of g.lines)
+      line(
+        g.nodes.get(l.a)!,
+        g.nodes.get(l.b)!,
+        tinted ? (carved.has(l.id) ? inks.carve : inks.detail) : ink,
+        2,
+      );
   // Almost-straight lines: the two lines at each slight bend, and a ring at the bend.
   if (g && props.mode === 'draw' && step.value !== 'picture')
     for (const bnd of fpp.bends.value) {
@@ -738,6 +851,10 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
       ctx.lineWidth = 2.5 * onePx;
       ctx.stroke();
     }
+  // The lines keeping a line from switching carve / detail.
+  if (g)
+    for (const l of g.lines.filter((x) => blockers.value.includes(x.id)))
+      line(g.nodes.get(l.a)!, g.nodes.get(l.b)!, '#e53935', 6);
   // Straighten: the first line tapped, waiting for the other.
   const sf = editor.fppTool === 'straighten' && g?.lines.find((l) => l.id === straightFirst.value);
   if (sf && g) line(g.nodes.get(sf.a)!, g.nodes.get(sf.b)!, '#1976d2', 5);
@@ -892,11 +1009,26 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
     }
 
   // The picture's handles: a move handle in the middle, resize handles at the corners.
+  if (step.value === 'picture' && fr && !props.readonly && editor.fppPictureTool === 'rotate') {
+    // The turned outline, and the angle at the middle.
+    ctx.lineWidth = 1.5 * onePx;
+    ctx.setLineDash([5 * onePx, 4 * onePx]);
+    ctx.strokeStyle = '#1976d2';
+    ctx.beginPath();
+    corners(fr).forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
+    ctx.closePath();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    text(ctx, [fr.x + fr.w / 2, fr.y + fr.h / 2], `${fr.rot ?? 0}°`, 18 * onePx, '#1976d2');
+  }
   if (step.value === 'picture' && fr && !props.readonly && editor.fppPictureTool === 'move') {
     ctx.lineWidth = 1.5 * onePx;
     ctx.setLineDash([5 * onePx, 4 * onePx]);
     ctx.strokeStyle = '#1976d2';
-    ctx.strokeRect(fr.x, fr.y, fr.w, fr.h);
+    ctx.beginPath();
+    corners(fr).forEach((q, i) => (i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])));
+    ctx.closePath();
+    ctx.stroke();
     ctx.setLineDash([]);
     for (const q of corners(fr)) {
       ctx.fillStyle = '#fff';
@@ -935,7 +1067,7 @@ function draw(ctx: CanvasRenderingContext2D, view: View, dpr: number) {
   }
   // The mask brush's ring.
   const ba = brushAt.value;
-  if (step.value === 'picture' && editor.fppPictureTool !== 'move' && ba) {
+  if (step.value === 'picture' && brushTool() && ba) {
     ctx.beginPath();
     ctx.arc(ba[0], ba[1], (pr.view.brush / 2) * onePx, 0, Math.PI * 2);
     ctx.lineWidth = 1.5 * onePx;
@@ -950,14 +1082,11 @@ function labelsShown() {
   const own = fpp.labels.value;
   const sug = fpp.suggestion.value.list;
   const ghost = step.value === 'sections' && !!sug && editor.fppPick.peek;
-  // A proposal: the quilter's own labels, and the proposed sections after them.
+  // A proposal: the quilter's own labels, and the proposed sections after them (or in place of the
+  // picked one).
+  const pk = editor.fppPick;
   const map = ghost
-    ? labelsOf({
-        sections: [
-          ...(fpp.foundation.value?.sections ?? []),
-          ...sug.map((patches, i) => ({ id: `p${i}`, patches })),
-        ],
-      })
+    ? labelsOf(withProposal(fpp.foundation.value, sug, pk.scope === 'one' ? pk.s : undefined))
     : own;
   const bad = new Set<string>();
   if (!ghost && step.value === 'sections') {
@@ -994,15 +1123,22 @@ function text(
   italic = false,
   halo = '#fff',
 ) {
-  ctx.font = `${italic ? 'italic ' : ''}700 ${sizePx}px sans-serif`;
+  // In device pixels: a font a fraction of a unit tall (block units) is placed off its middle.
+  const m = ctx.getTransform();
+  const at = m.transformPoint({ x: p[0], y: p[1] });
+  const px = sizePx * Math.hypot(m.a, m.b);
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.font = `${italic ? 'italic ' : ''}700 ${px}px sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.lineWidth = sizePx / 6;
+  ctx.lineWidth = px / 6;
   ctx.strokeStyle = halo;
   ctx.lineJoin = 'round';
-  ctx.strokeText(t, p[0], p[1]);
+  ctx.strokeText(t, at.x, at.y);
   ctx.fillStyle = color;
-  ctx.fillText(t, p[0], p[1]);
+  ctx.fillText(t, at.x, at.y);
+  ctx.restore();
 }
 function outlinePatch(ctx: CanvasRenderingContext2D, poly: Pt[], color: string, width: number) {
   ctx.beginPath();

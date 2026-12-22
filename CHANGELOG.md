@@ -2,6 +2,26 @@
 
 What changed in each version of RRQuilts, newest first.
 
+## 0.11.0 (2026-12-09)
+
+### New features
+
+- [major] Foundation paper piecing blocks, drawn over a reference picture.
+  - Background removal for reference pictures.
+  - Suggested cuts and picture-edge lines for drawing them.
+  - Sections and sewing numbers, suggested and checked for sewing.
+  - Printouts with section templates, an assembly map and yardage.
+  - [major] Foundation paper piecing data blocks.
+  - Copies in another shape.
+- [major] Templates bigger than a page, printed across several sheets.
+- Divisions as the snap grid for new blocks.
+- Older projects, libraries and block files open and are upgraded. Files saved with this version
+  need 0.11.0 or later to open.
+
+### Fixes
+
+- Crash recovery drafts kept again after making a new block.
+
 ## 0.10.0 (2026-11-28)
 
 ### New features

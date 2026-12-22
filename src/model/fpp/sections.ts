@@ -2,7 +2,7 @@
 // Section i is letter i; a numbered patch's number is its place in `patches` + 1; `painted` patches
 // are in the section without a number yet. Pure: each returns a new foundation.
 import type { Foundation } from '../schema/block';
-import { findOrder, index, Timeout, type FppShape } from './sew';
+import { findOrder, index, leaves, tidy, Timeout, type FppShape, type JoinTree } from './sew';
 import { newId } from '../ids';
 
 type Section = Foundation['sections'][number];
@@ -98,11 +98,13 @@ export function numberPainted(
   f: Foundation,
   block: FppShape,
   deadline = Date.now() + 2000,
+  /** Only this section (default: every one). */
+  only?: number,
 ): { foundation: Foundation; failed: number[] } {
   const ix = index(block);
   const failed: number[] = [];
   const secs = clone(f).map((sec, s) => {
-    if (!sec.painted?.length) return sec;
+    if (!sec.painted?.length || (only !== undefined && s !== only)) return sec;
     let order: string[] | null = null;
     try {
       order = findOrder(ix, [...sec.patches, ...sec.painted], deadline);
@@ -182,4 +184,60 @@ export function forChecking(
     out.push({ s, order: order ?? ids, painted: sec.painted.length, sews: slow ? null : !!order });
   });
   return out;
+}
+
+/** Section s's numbers taken off (every section's without s): it keeps its patches, all painted
+ *  (to number again). */
+export function unnumber(f: Foundation | undefined, s?: number): Foundation {
+  return done(
+    clone(f).map((sec, i) => {
+      if (s !== undefined && i !== s) return sec;
+      const painted = [...sec.patches, ...(sec.painted ?? [])];
+      return { ...sec, patches: [], ...(painted.length ? { painted } : {}) };
+    }),
+  );
+}
+
+/** Section s taken out: its patches go back to having no label (later letters move down one). */
+export function dropSection(f: Foundation | undefined, s: number): Foundation {
+  return done(clone(f).filter((_, i) => i !== s));
+}
+/** Every patch of section s, numbered and painted. */
+export const sectionPatches = (f: Foundation | undefined, s: number): string[] => {
+  const sec = f?.sections[s];
+  return sec ? [...sec.patches, ...(sec.painted ?? [])] : [];
+};
+/** A proposal's sections (each in sewing order) put in: in place of section `s`, or after the
+ *  quilter's own. */
+export function withProposal(f: Foundation | undefined, list: string[][], s?: number): Foundation {
+  const secs = clone(f);
+  const add = fromSections(list).sections;
+  if (s === undefined || !secs[s]) secs.push(...add);
+  else secs.splice(s, 1, ...add);
+  return done(secs);
+}
+
+/**
+ * The sections in the order they join (as the status reads it: "Join A + D, then AD + B"), or null
+ * when they're in it already. `tree` leaves are indices into `checked` (forChecking's sections).
+ */
+export function inJoinOrder(
+  f: Foundation | undefined,
+  tree: JoinTree | null,
+  checked: readonly { s: number }[],
+): Foundation | null {
+  if (!f || !Array.isArray(tree)) return null;
+  // Letters as they first come up in the joins read in turn (as joinText walks the tree).
+  const seen: number[] = [];
+  (function walk(t: JoinTree) {
+    if (!Array.isArray(t)) return;
+    walk(t[0]);
+    walk(t[1]);
+    for (const i of [...leaves(t[0]), ...leaves(t[1])]) if (!seen.includes(i)) seen.push(i);
+  })(tidy(tree));
+  const order = seen.map((i) => checked[i]!.s);
+  if (order.every((s, i) => i === 0 || order[i - 1]! < s)) return null;
+  const secs = clone(f);
+  const rest = secs.filter((_, s) => !order.includes(s));
+  return done([...order.map((s) => secs[s]!), ...rest]);
 }

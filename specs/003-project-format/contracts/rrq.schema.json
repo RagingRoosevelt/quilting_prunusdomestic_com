@@ -14,7 +14,7 @@
     },
     "version": {
       "type": "number",
-      "const": 15
+      "const": 16
     },
     "app": {
       "type": "string"
@@ -1705,6 +1705,11 @@
                               }
                             }
                           },
+                          "rotate": {
+                            "type": "number",
+                            "minimum": -360,
+                            "maximum": 360
+                          },
                           "crop": {
                             "type": "object",
                             "required": [
@@ -1800,6 +1805,11 @@
                                 "exclusiveMinimum": 0
                               }
                             }
+                          },
+                          "rotate": {
+                            "type": "number",
+                            "minimum": -360,
+                            "maximum": 360
                           }
                         }
                       },
@@ -1810,6 +1820,13 @@
                           "pattern": "^[a-z0-9][a-z0-9-]{0,63}(\\.[a-z0-9-]{1,64})?$"
                         },
                         "maxItems": 64
+                      },
+                      "carve": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9]{1,32}$"
+                        }
                       }
                     }
                   },
@@ -1892,8 +1909,81 @@
                           }
                         },
                         "maxProperties": 2000
+                      },
+                      "turns": {
+                        "type": "object",
+                        "patternProperties": {
+                          "^.*$": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 360
+                          }
+                        },
+                        "maxProperties": 2000
                       }
                     }
+                  },
+                  "printSizes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "size"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9]{1,32}$"
+                        },
+                        "size": {
+                          "type": "array",
+                          "additionalItems": false,
+                          "items": [
+                            {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            }
+                          ],
+                          "minItems": 2
+                        },
+                        "offsets": {
+                          "type": "object",
+                          "patternProperties": {
+                            "^.*$": {
+                              "type": "array",
+                              "additionalItems": false,
+                              "items": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ],
+                              "minItems": 2
+                            }
+                          },
+                          "maxProperties": 2000
+                        },
+                        "turns": {
+                          "type": "object",
+                          "patternProperties": {
+                            "^.*$": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 360
+                            }
+                          },
+                          "maxProperties": 2000
+                        }
+                      }
+                    },
+                    "maxItems": 50
                   },
                   "rosette": {
                     "type": "string",
@@ -3144,6 +3234,11 @@
                               }
                             }
                           },
+                          "rotate": {
+                            "type": "number",
+                            "minimum": -360,
+                            "maximum": 360
+                          },
                           "crop": {
                             "type": "object",
                             "required": [
@@ -3239,6 +3334,11 @@
                                 "exclusiveMinimum": 0
                               }
                             }
+                          },
+                          "rotate": {
+                            "type": "number",
+                            "minimum": -360,
+                            "maximum": 360
                           }
                         }
                       },
@@ -3249,6 +3349,13 @@
                           "pattern": "^[a-z0-9][a-z0-9-]{0,63}(\\.[a-z0-9-]{1,64})?$"
                         },
                         "maxItems": 64
+                      },
+                      "carve": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9]{1,32}$"
+                        }
                       }
                     }
                   },
@@ -3331,8 +3438,81 @@
                           }
                         },
                         "maxProperties": 2000
+                      },
+                      "turns": {
+                        "type": "object",
+                        "patternProperties": {
+                          "^.*$": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 360
+                          }
+                        },
+                        "maxProperties": 2000
                       }
                     }
+                  },
+                  "printSizes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "size"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9]{1,32}$"
+                        },
+                        "size": {
+                          "type": "array",
+                          "additionalItems": false,
+                          "items": [
+                            {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            }
+                          ],
+                          "minItems": 2
+                        },
+                        "offsets": {
+                          "type": "object",
+                          "patternProperties": {
+                            "^.*$": {
+                              "type": "array",
+                              "additionalItems": false,
+                              "items": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ],
+                              "minItems": 2
+                            }
+                          },
+                          "maxProperties": 2000
+                        },
+                        "turns": {
+                          "type": "object",
+                          "patternProperties": {
+                            "^.*$": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 360
+                            }
+                          },
+                          "maxProperties": 2000
+                        }
+                      }
+                    },
+                    "maxItems": 50
                   },
                   "rosette": {
                     "type": "string",
@@ -4445,6 +4625,11 @@
                               }
                             }
                           },
+                          "rotate": {
+                            "type": "number",
+                            "minimum": -360,
+                            "maximum": 360
+                          },
                           "crop": {
                             "type": "object",
                             "required": [
@@ -4540,6 +4725,11 @@
                                 "exclusiveMinimum": 0
                               }
                             }
+                          },
+                          "rotate": {
+                            "type": "number",
+                            "minimum": -360,
+                            "maximum": 360
                           }
                         }
                       },
@@ -4550,6 +4740,13 @@
                           "pattern": "^[a-z0-9][a-z0-9-]{0,63}(\\.[a-z0-9-]{1,64})?$"
                         },
                         "maxItems": 64
+                      },
+                      "carve": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9]{1,32}$"
+                        }
                       }
                     }
                   },
@@ -4632,8 +4829,81 @@
                           }
                         },
                         "maxProperties": 2000
+                      },
+                      "turns": {
+                        "type": "object",
+                        "patternProperties": {
+                          "^.*$": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 360
+                          }
+                        },
+                        "maxProperties": 2000
                       }
                     }
+                  },
+                  "printSizes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "size"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9]{1,32}$"
+                        },
+                        "size": {
+                          "type": "array",
+                          "additionalItems": false,
+                          "items": [
+                            {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            }
+                          ],
+                          "minItems": 2
+                        },
+                        "offsets": {
+                          "type": "object",
+                          "patternProperties": {
+                            "^.*$": {
+                              "type": "array",
+                              "additionalItems": false,
+                              "items": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ],
+                              "minItems": 2
+                            }
+                          },
+                          "maxProperties": 2000
+                        },
+                        "turns": {
+                          "type": "object",
+                          "patternProperties": {
+                            "^.*$": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 360
+                            }
+                          },
+                          "maxProperties": 2000
+                        }
+                      }
+                    },
+                    "maxItems": 50
                   },
                   "rosette": {
                     "type": "string",
@@ -5949,6 +6219,11 @@
                               }
                             }
                           },
+                          "rotate": {
+                            "type": "number",
+                            "minimum": -360,
+                            "maximum": 360
+                          },
                           "crop": {
                             "type": "object",
                             "required": [
@@ -6044,6 +6319,11 @@
                                 "exclusiveMinimum": 0
                               }
                             }
+                          },
+                          "rotate": {
+                            "type": "number",
+                            "minimum": -360,
+                            "maximum": 360
                           }
                         }
                       },
@@ -6054,6 +6334,13 @@
                           "pattern": "^[a-z0-9][a-z0-9-]{0,63}(\\.[a-z0-9-]{1,64})?$"
                         },
                         "maxItems": 64
+                      },
+                      "carve": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9]{1,32}$"
+                        }
                       }
                     }
                   },
@@ -6136,8 +6423,81 @@
                           }
                         },
                         "maxProperties": 2000
+                      },
+                      "turns": {
+                        "type": "object",
+                        "patternProperties": {
+                          "^.*$": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 360
+                          }
+                        },
+                        "maxProperties": 2000
                       }
                     }
+                  },
+                  "printSizes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "size"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9]{1,32}$"
+                        },
+                        "size": {
+                          "type": "array",
+                          "additionalItems": false,
+                          "items": [
+                            {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            }
+                          ],
+                          "minItems": 2
+                        },
+                        "offsets": {
+                          "type": "object",
+                          "patternProperties": {
+                            "^.*$": {
+                              "type": "array",
+                              "additionalItems": false,
+                              "items": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ],
+                              "minItems": 2
+                            }
+                          },
+                          "maxProperties": 2000
+                        },
+                        "turns": {
+                          "type": "object",
+                          "patternProperties": {
+                            "^.*$": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 360
+                            }
+                          },
+                          "maxProperties": 2000
+                        }
+                      }
+                    },
+                    "maxItems": 50
                   },
                   "rosette": {
                     "type": "string",
@@ -7339,6 +7699,11 @@
                               }
                             }
                           },
+                          "rotate": {
+                            "type": "number",
+                            "minimum": -360,
+                            "maximum": 360
+                          },
                           "crop": {
                             "type": "object",
                             "required": [
@@ -7434,6 +7799,11 @@
                                 "exclusiveMinimum": 0
                               }
                             }
+                          },
+                          "rotate": {
+                            "type": "number",
+                            "minimum": -360,
+                            "maximum": 360
                           }
                         }
                       },
@@ -7444,6 +7814,13 @@
                           "pattern": "^[a-z0-9][a-z0-9-]{0,63}(\\.[a-z0-9-]{1,64})?$"
                         },
                         "maxItems": 64
+                      },
+                      "carve": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9]{1,32}$"
+                        }
                       }
                     }
                   },
@@ -7526,8 +7903,81 @@
                           }
                         },
                         "maxProperties": 2000
+                      },
+                      "turns": {
+                        "type": "object",
+                        "patternProperties": {
+                          "^.*$": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 360
+                          }
+                        },
+                        "maxProperties": 2000
                       }
                     }
+                  },
+                  "printSizes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "id",
+                        "size"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9]{1,32}$"
+                        },
+                        "size": {
+                          "type": "array",
+                          "additionalItems": false,
+                          "items": [
+                            {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            },
+                            {
+                              "type": "number",
+                              "exclusiveMinimum": 0
+                            }
+                          ],
+                          "minItems": 2
+                        },
+                        "offsets": {
+                          "type": "object",
+                          "patternProperties": {
+                            "^.*$": {
+                              "type": "array",
+                              "additionalItems": false,
+                              "items": [
+                                {
+                                  "type": "number"
+                                },
+                                {
+                                  "type": "number"
+                                }
+                              ],
+                              "minItems": 2
+                            }
+                          },
+                          "maxProperties": 2000
+                        },
+                        "turns": {
+                          "type": "object",
+                          "patternProperties": {
+                            "^.*$": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 360
+                            }
+                          },
+                          "maxProperties": 2000
+                        }
+                      }
+                    },
+                    "maxItems": 50
                   },
                   "rosette": {
                     "type": "string",
@@ -10864,6 +11314,17 @@
                       }
                     },
                     "maxProperties": 2000
+                  },
+                  "turns": {
+                    "type": "object",
+                    "patternProperties": {
+                      "^.*$": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 360
+                      }
+                    },
+                    "maxProperties": 2000
                   }
                 }
               },
@@ -13454,6 +13915,6 @@
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://ragingroosevelt.github.io/RRQuilts/schemas/rrq.v15.json",
-  "title": "RRQuilts project (.rrq) v15"
+  "$id": "https://ragingroosevelt.github.io/RRQuilts/schemas/rrq.v16.json",
+  "title": "RRQuilts project (.rrq) v16"
 }
