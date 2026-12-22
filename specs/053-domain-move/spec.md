@@ -4,8 +4,22 @@
 
 **Created**: 2026-10-29
 
-**Status**: Draft (spec only). Mostly hosting and repository work, with a few app changes. Open
-decision: the address (see Decision).
+**Status**: Draft (spec only). Mostly hosting and repository work, with a few app changes.
+
+**Decided (owner, 2026-12-22)**, these override the options below where they differ:
+
+- **Address**: `https://quilting.prunusdomestic.com/` (option B with the subdomain `quilting`, final).
+  DNS is in place: `quilting.prunusdomestic.com` CNAME → `ragingroosevelt.github.io` (checked
+  2026-12-22).
+- **No organization change for now**: the `RRQuilts` organization isn't renamed and nothing moves to
+  it. User Story 4 is deferred; library repository URLs don't change.
+- **Two repositories under the personal account**: the app continues in a new repository, cloned to
+  `~/Code/prunus_domestic_quilts`, published by Pages with the custom domain
+  `quilting.prunusdomestic.com` and base path `/`. This repository (`RagingRoosevelt/RRQuilts`,
+  `~/Code/Kits Quilts`) becomes the moving build (User Story 2) and stays at
+  `theodorelindsey.io/RRQuilts/`.
+- **Not in 0.11.1**: 0.11.1 ships first at the old address as planned; the move is its own release
+  after it.
 
 **Input**: Owner, 2026-10-29: "if I move RRQuilts to a org repo, can I keep the deployment attached
 to my github pages custom domain?" Then: "can we put this domain/repo ownership switch into a spec?
