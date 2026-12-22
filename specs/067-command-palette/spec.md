@@ -1,6 +1,6 @@
 # Feature Specification: Search (command palette)
 
-**Feature Branch**: `TBD` (target 0.12.0, owner 2026-12-10)
+**Feature Branch**: `command-palette` (target 0.11.1; was 0.12.0, owner 2026-12-22: the branch ships as 0.11.1)
 
 **Created**: 2026-12-10
 
