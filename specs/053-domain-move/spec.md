@@ -4,8 +4,37 @@
 
 **Created**: 2026-10-29
 
-**Status**: Draft (spec only). Mostly hosting and repository work, with a few app changes. Open
-decision: the address (see Decision).
+**Status**: Draft (spec only). Mostly hosting and repository work, with a few app changes.
+
+**Decided (owner, 2026-12-22)**, these override the options below where they differ:
+
+- **Address**: `https://quilting.prunusdomestic.com/` (option B with the subdomain `quilting`, final).
+  DNS is in place: `quilting.prunusdomestic.com` CNAME → `ragingroosevelt.github.io` (checked
+  2026-12-22).
+- **No organization change for now**: the `RRQuilts` organization isn't renamed and nothing moves to
+  it. User Story 4 is deferred; library repository URLs don't change.
+- **Two repositories under the personal account**: the app continues in a new repository, cloned to
+  `~/Code/prunus_domestic_quilts`, published by Pages with the custom domain
+  `quilting.prunusdomestic.com` and base path `/`. This repository (`RagingRoosevelt/RRQuilts`,
+  `~/Code/Kits Quilts`) becomes the moving build (User Story 2) and stays at
+  `theodorelindsey.io/RRQuilts/`.
+- **Not in 0.11.1**: 0.11.1 ships first at the old address as planned; the move is its own release
+  after it.
+- **New repository, not a fork or a rename** (owner, 2026-12-22): `RagingRoosevelt/prunus_domestic_quilts`
+  is created empty and the local clone pushed to it (full git history and tags; issues, stars and
+  releases stay on `RRQuilts`). The new site goes live and its DNS and HTTPS are checked **before**
+  `theodorelindsey.io/RRQuilts/` is switched to the moving build, so the old address never points
+  at a site that isn't working.
+- **SHA-256, attribution trailers dropped** (owner, 2026-12-22): the new repository is created with
+  SHA-256 object format; the history is converted with
+  `git fast-export --all --signed-tags=strip | python3 ~/Code/strip_trailers.py | git fast-import` (a
+  local script, not in git) into a
+  bare `git init --object-format=sha256` repo, which removes the `Co-Authored-By: Claude …` (and
+  `Claude-Session:`) trailers from commit messages (795 commits, 2026-10-11 to 2026-11-15). Only
+  messages change: authors, dates, files and tags stay. Dry run 2026-12-22: 1505 commits and 19
+  tags kept, no trailers left, `command-palette`, `v0.11.0` and `v0.4.0` give identical files.
+  Every commit gets a new id, so old short hashes (in messages, specs, checklist build labels) no
+  longer resolve there. Check GitHub's checkout action on SHA-256 before relying on CI.
 
 **Input**: Owner, 2026-10-29: "if I move RRQuilts to a org repo, can I keep the deployment attached
 to my github pages custom domain?" Then: "can we put this domain/repo ownership switch into a spec?
