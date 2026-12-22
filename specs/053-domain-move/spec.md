@@ -20,6 +20,11 @@
   `theodorelindsey.io/RRQuilts/`.
 - **Not in 0.11.1**: 0.11.1 ships first at the old address as planned; the move is its own release
   after it.
+- **New repository, not a fork or a rename** (owner, 2026-12-22): `RagingRoosevelt/prunus_domestic_quilts`
+  is created empty and the local clone pushed to it (full git history and tags; issues, stars and
+  releases stay on `RRQuilts`). The new site goes live and its DNS and HTTPS are checked **before**
+  `theodorelindsey.io/RRQuilts/` is switched to the moving build, so the old address never points
+  at a site that isn't working.
 
 **Input**: Owner, 2026-10-29: "if I move RRQuilts to a org repo, can I keep the deployment attached
 to my github pages custom domain?" Then: "can we put this domain/repo ownership switch into a spec?
