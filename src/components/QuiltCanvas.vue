@@ -47,6 +47,8 @@ const props = defineProps<{
   soft?: Set<string> | undefined;
   /** A fill key whose patches are lit, the others paled. */
   spot?: ReadonlySet<string> | undefined;
+  /** A block whose spaces glow (pointed at in the tray). */
+  spotBlock?: string | null;
   panOnly: boolean;
   /** Data quilt marks and order lines (spec 025, Data tab). */
   dataMarks?: readonly DataMark[] | null;
@@ -60,7 +62,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{
   /** `p`: where, in quilt units. */
-  tap: [hit: Hit, p: Pt];
+  tap: [hit: Hit, p: Pt, e?: PointerEvent];
   /** A middle click: pick up what's there. */
   pick: [hit: Hit];
   hover: [hit: Hit | null];
@@ -102,6 +104,7 @@ const vp = useViewport({
       ...(props.selected ? { selected: props.selected } : {}),
       ...(props.soft ? { soft: props.soft } : {}),
       spot: props.spot,
+      spotBlock: props.spotBlock,
       hover: props.hover,
       dark: $q.dark.isActive,
       cutFade: !!props.overlay,
@@ -138,9 +141,9 @@ const vp = useViewport({
       });
     }
   },
-  onTap: (p) => {
+  onTap: (p, e) => {
     const hit = hitAt(p);
-    if (hit) emit('tap', hit, p);
+    if (hit) emit('tap', hit, p, e);
   },
   onMiddle: (p) => {
     const hit = hitAt(p);
@@ -169,6 +172,7 @@ watch(
     props.selected,
     props.soft,
     props.spot,
+    props.spotBlock,
     props.dataMarks,
     props.dayPaths,
     props.overlay,

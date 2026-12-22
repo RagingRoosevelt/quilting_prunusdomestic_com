@@ -20,6 +20,8 @@ export interface FppPrefs {
     maskOpacity: number;
     /** Mark lines that meet at a slight bend (almost straight). */
     bends: boolean;
+    /** The Rotate tool's step, in degrees. */
+    rotStep: number;
   };
   /** Gravity `g` in screen pixels (degrees for `angle`). */
   snap: Record<SnapKind, { on: boolean; g: number }> & {
@@ -50,6 +52,7 @@ export const FPP_DEFAULTS: FppPrefs = {
     maskColor: '#e53935',
     maskOpacity: 0.5,
     bends: false,
+    rotStep: 15,
   },
   snap: {
     nodes: { on: true, g: 14 },
@@ -134,6 +137,7 @@ export function fppPrefs(raw: unknown): FppPrefs {
           : D.view.maskColor,
       maskOpacity: num(v.maskOpacity, D.view.maskOpacity, [0, 1]),
       bends: bool(v.bends, D.view.bends),
+      rotStep: num(v.rotStep, D.view.rotStep, [1, 90]),
     },
     snap,
     runOn: bool(r.runOn, D.runOn),

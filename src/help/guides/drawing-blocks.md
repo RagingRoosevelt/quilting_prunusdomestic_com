@@ -30,13 +30,18 @@ A shaped block keeps its proportions. Choose **Leg** (the length of a side), **W
 Pick a tool on the left rail and drag on the block:
 
 1. **Line** draws a straight seam. Drag from one point to another.
-2. **Arc** works the same way, but the seam curves. **Flip arc direction** (or Space while drawing) bends
-   it the other way. After drawing, select the arc and drag its handle to change the curve.
+2. **Arc** takes three clicks: where the arc starts, where it ends, then move the pointer to bend
+   it and click to place it. A hollow control point follows the pointer and snaps like a node: it's
+   the corner where the arc's two tangents meet, so the dashed box from the circle's centre to the
+   start, the control point and the end touches the circle along both legs (a quarter circle's box
+   is a square). Arcs drawn this way turn at most 170 degrees. Esc cancels. Later, the **Edit
+   nodes** tool shows each arc's control point and box: drag the point to change the curve.
 3. **Grid** divides a rectangle you drag into **Columns** × **Rows** cells in one move.
 4. Seams that don't join at both ends are shown in red. Join them so the shapes close.
 
 Points snap to guides so seams stay tidy. Open **Snapping & graph paper** in the sidebar to choose
-**Divisions** (**Across** / **Down**, the start for a new block) or **Step** (**Snap every**). Turn **Snap to nodes**, **Snap to seams**,
+**Divisions** (**Across** / **Down**, the start for a new block) or **Step** (**Snap every**). The two follow each other: setting Across to 4 on a 12 in block
+makes the step 3 in, so switching keeps the same grid. Turn **Snap to nodes**, **Snap to seams**,
 **Aligned to nearest neighbors** and **Snap to grid points** on or off, and show **Graph paper**. The grid
 belongs to each block. The snap toggles are yours, the same in every block and every project. With **Snap to
 seams** off, points still snap to the block's edges, just not to the seams inside it. With **Snap to

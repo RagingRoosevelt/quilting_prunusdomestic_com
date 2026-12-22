@@ -9,6 +9,9 @@ import type { Social } from './socials';
 import { validSortPrefs, type SortPref } from '@/model/palette-sort';
 import type { Gravity, SnapTarget } from '@/editor/snap';
 
+export const SEARCH_KEYS = ['/', 'mod+k', 'ctrl+space', 'shift+space', 'off'] as const;
+export type SearchKey = (typeof SEARCH_KEYS)[number];
+
 export interface EppPrefs {
   vertexGrid: 'free' | 'square' | 'triangle';
   angleStep: number;
@@ -40,6 +43,12 @@ export interface Settings {
   /** The Data Quilts nav tab (spec 041): hidden until a data quilt is opened or made ('auto'),
    *  then shown ('on'); 'off' when the quilter hid it (nothing turns it back on by itself). */
   dataTab: 'auto' | 'on' | 'off';
+  /** Opens search (spec 067); '/' only while not typing in a field. */
+  searchKey: SearchKey;
+  /** After renaming an own item or changing its author: offer it an id from its new name. */
+  offerIdChange: boolean;
+  /** Editors' toolbars show each tool's name beside its icon (tab bar's text button). */
+  toolLabels: boolean;
   /** Quilt editor block sidebar: only blocks the quilt's layout takes. */
   compatibleBlocks: boolean;
   /** Project (sketchbook) page: last tab. */
@@ -132,6 +141,9 @@ export const defaults = (): Settings => ({
   libraryGroupBy: 'none',
   showTraces: false,
   dataTab: 'auto',
+  searchKey: '/',
+  offerIdChange: true,
+  toolLabels: false,
   libraryType: 'block',
   epp: { vertexGrid: 'square', angleStep: 15, mode: 'free', ungrouped: false, syncGrid: true },
   epp3dSplit: 'vertical',
@@ -194,6 +206,9 @@ const validators: Partial<Record<string, (v: unknown) => boolean>> = {
   trayTab: (v) => v === 'blocks' || v === 'colors',
   showTraces: (v) => typeof v === 'boolean',
   dataTab: (v) => v === 'auto' || v === 'on' || v === 'off',
+  searchKey: (v) => SEARCH_KEYS.includes(v as SearchKey),
+  offerIdChange: (v) => typeof v === 'boolean',
+  toolLabels: (v) => typeof v === 'boolean',
   // 'styles' (before spec 029) falls back to the default.
   libraryGroupBy: (v) =>
     v === 'none' || v === 'category' || v === 'tags' || v === 'techniques' || v === 'shape',
@@ -295,12 +310,11 @@ export function saveSettings(
   }
 }
 
-/** Opening project `id`: the same one again keeps the tab it was left on; another starts on its
- *  quilts, or its blocks if it has none. */
-export function openedProject(s: Settings, id: string, hasQuilts: boolean) {
-  if (s.lastProject === id) return;
+/** Opening project `id`: it starts on `tab`, the first with its own items (owner, 2026-12-16:
+ *  from a file, a gist or a draft alike). */
+export function openedProject(s: Settings, id: string, tab: Settings['projectTab']) {
   s.lastProject = id;
-  s.projectTab = hasQuilts ? 'quilts' : 'blocks';
+  s.projectTab = tab;
 }
 
 export const toConf = (settings: Settings, app: string): ConfDoc => ({

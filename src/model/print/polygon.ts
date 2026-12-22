@@ -206,10 +206,11 @@ export function roomiest(poly: Pt[]): { p: Pt; r: number } {
  * Where a label `k` times as wide as tall fits biggest inside a polygon: upright, or turned along
  * the polygon's length (snugRotation), whichever fits a bigger one. Its middle `p`, height `size`
  * and turn `deg` (reading left to right or bottom to top). The box's corners stay inside, so a
- * label never runs into a neighbour (convex polygons; FPP patches are).
+ * label never runs into a neighbour (convex polygons; FPP patches are). With `at` (inside the
+ * polygon), the label stays centred there and only its size and turn are chosen.
  */
-export function labelBox(poly: Pt[], k: number): { p: Pt; size: number; deg: number } {
-  let best = { p: roomiest(poly).p, size: 0, deg: 0 };
+export function labelBox(poly: Pt[], k: number, at?: Pt): { p: Pt; size: number; deg: number } {
+  let best = { p: at && inside(at, poly) ? at : roomiest(poly).p, size: 0, deg: 0 };
   let along = snugRotation(poly);
   // Read left to right, or bottom to top: turn by at most a quarter.
   while (along > Math.PI / 2) along -= Math.PI;
@@ -226,19 +227,24 @@ export function labelBox(poly: Pt[], k: number): { p: Pt; size: number; deg: num
     const [x0, y0, x1, y1] = bounds(q);
     const most = Math.min(y1 - y0, (x1 - x0) / k);
     const n = 12;
-    for (let i = 1; i < n; i++)
-      for (let j = 1; j < n; j++) {
-        const c: Pt = [x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * j) / n];
-        if (!fits(c, best.size * 1.0001 || 1e-9)) continue;
-        let [lo, hi] = [best.size, most];
-        for (let it = 0; it < 18; it++) {
-          const mid = (lo + hi) / 2;
-          if (fits(c, mid)) lo = mid;
-          else hi = mid;
-        }
-        if (lo > best.size)
-          best = { p: rotate([c], -rad)[0]!, size: lo, deg: (-rad * 180) / Math.PI };
+    const spots: Pt[] =
+      at && inside(at, poly)
+        ? rotate([at], rad)
+        : Array.from({ length: (n - 1) ** 2 }, (_, m): Pt => [
+            x0 + ((x1 - x0) * ((m % (n - 1)) + 1)) / n,
+            y0 + ((y1 - y0) * (Math.floor(m / (n - 1)) + 1)) / n,
+          ]);
+    for (const c of spots) {
+      if (!fits(c, best.size * 1.0001 || 1e-9)) continue;
+      let [lo, hi] = [best.size, most];
+      for (let it = 0; it < 18; it++) {
+        const mid = (lo + hi) / 2;
+        if (fits(c, mid)) lo = mid;
+        else hi = mid;
       }
+      if (lo > best.size)
+        best = { p: rotate([c], -rad)[0]!, size: lo, deg: (-rad * 180) / Math.PI };
+    }
   }
   return best;
 }

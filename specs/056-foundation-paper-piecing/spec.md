@@ -477,7 +477,8 @@ no buttons.
   its shape.
 - **FR-006**: An FPP block MUST support a reference image, chosen in the Draw tab's Picture step
   and sized and positioned on the canvas with resize handles and a drag handle (2026-12-04; was the
-  Layout tab): shown or hidden, its own transparency
+  Layout tab), and turned with a Rotate tool (between Move and Mask), in steps of 15° by default,
+  stored as `reference.rotate` (owner, 2026-12-16; rrq v16, rrqbl v7, rrqlib v11): shown or hidden, its own transparency
   and the patch colors' own transparency, drawn above or below the design; drawing only (all
   interaction goes to the design), saved with the block in the project, never printed or shown in
   quilts. A `.rrqbl` export and adding to My library MUST ask whether to include it; packs leave it

@@ -12,6 +12,9 @@ export type Mode = 'layout' | 'borders' | 'design' | 'assembly' | 'print' | 'pri
  *  on a day's piece opens that day's entry (spec 025). */
 export type Tool =
   | 'set'
+  | 'select'
+  | 'move'
+  | 'coloring'
   | 'rotate'
   | 'flip'
   | 'erase'
@@ -33,7 +36,7 @@ export type LayoutTool = 'swap-strips' | 'strip-style';
 
 /** FPP blocks (spec 056): the Draw tab's steps and tools. */
 export type FppStep = 'picture' | 'carve' | 'detail' | 'sections';
-export type FppTool = 'line' | 'vertex' | 'split' | 'straighten' | 'delete' | 'pan';
+export type FppTool = 'line' | 'vertex' | 'split' | 'straighten' | 'carve' | 'delete' | 'pan';
 export type FppApproach = 'hyper' | 'cuts' | 'grow';
 export interface FppPick {
   s: number;
@@ -45,6 +48,8 @@ export interface FppPick {
   peek: boolean;
   hotSection: number | null;
   hotNumber: number | null;
+  /** What the Sections buttons act on: every section, or the picked one (`s`, the default). */
+  scope: 'all' | 'one';
   /** What a status message's Show button marks on the block (`key`: that message), or null. */
   lit: FppLit | null;
 }
@@ -56,7 +61,17 @@ export interface FppLit {
   segs?: [[number, number], [number, number]][];
 }
 
-export const BLOCK_TOOLS: Tool[] = ['set', 'rotate', 'flip', 'erase', 'split', 'find'];
+export const BLOCK_TOOLS: Tool[] = [
+  'set',
+  'select',
+  'move',
+  'coloring',
+  'rotate',
+  'flip',
+  'erase',
+  'split',
+  'find',
+];
 export const COLOR_TOOLS: Tool[] = ['paint', 'spray', 'swap', 'eyedropper'];
 
 export const useEditorStore = defineStore('editor', () => {
@@ -74,6 +89,12 @@ export const useEditorStore = defineStore('editor', () => {
   const sidebar = ref(true);
   /** Print preview scale (1 = true size); null = fit the page width. `printFit` is that fit. */
   const printZoom = ref<number | null>(null);
+  /** A multi-page template map is on screen (spec 059): the rail shows its Rotate tool. */
+  const posterInView = ref(false);
+  /** The page map's tool: drag templates, or tap one to turn it 15°. */
+  const posterTool = ref<'move' | 'rotate'>('move');
+  /** Rotate's step in degrees (pressing Rotate again goes to the next of 5, 10, 15, 45, 90). */
+  const posterStep = ref(15);
   const printFit = ref(1);
   const printScale = computed(() => printZoom.value ?? printFit.value);
   const zoomPrint = (k: number) =>
@@ -93,8 +114,6 @@ export const useEditorStore = defineStore('editor', () => {
   // Block editor
   const blockMode = ref<BlockMode>('draw');
   const blockTool = ref<BlockTool>('line');
-  /** Arc direction for the next arc (Space flips it). */
-  const arcSign = ref<1 | -1>(-1);
   const grid = ref<[number, number]>([3, 3]);
   /** Current coloring per block (block editor + which coloring "Set" uses in quilts). */
   const coloringOf = reactive(new Map<string, string>());
@@ -122,10 +141,11 @@ export const useEditorStore = defineStore('editor', () => {
     peek: false,
     hotSection: null,
     hotNumber: null,
+    scope: 'one',
     lit: null,
   });
   /** Picture step: move the picture (handles), or paint its mask (keep / remove). */
-  const fppPictureTool = ref<'move' | 'keep' | 'remove'>('move');
+  const fppPictureTool = ref<'move' | 'rotate' | 'keep' | 'remove'>('move');
   /** The month data block variant shown in the block editor (days; null: its own, the 31). */
   const blockVariant = ref<number | null>(null);
   /** A data quilt's next number to place (1-based, spec 025). */
@@ -137,6 +157,10 @@ export const useEditorStore = defineStore('editor', () => {
   /** Colors (paint ids) whose patches are lit on the quilt (none: nothing lit): a colorway map's
    *  row hovered or tapped, a swatch pointed at or held. */
   const spotPaints = ref<readonly string[]>([]);
+  /** A block pointed at in the tray: the quilt lights the spaces holding it. */
+  const spotBlock = ref<string | null>(null);
+  /** Block spaces picked with Select (a Straight Set quilt), for Move and Rotate. */
+  const spaceSel = ref<string[]>([]);
   /** The data block picked to place (spec 046), with the kind of number it was picked for (a
    *  week block's 1-day variant is picked as a day block), and the quilt value each of its own
    *  values reads (by its letter). */
@@ -194,6 +218,9 @@ export const useEditorStore = defineStore('editor', () => {
     labels,
     sidebar,
     printZoom,
+    posterInView,
+    posterTool,
+    posterStep,
     printFit,
     printScale,
     zoomPrint,
@@ -205,7 +232,6 @@ export const useEditorStore = defineStore('editor', () => {
     swapFirst,
     blockMode,
     blockTool,
-    arcSign,
     grid,
     coloringOf,
     data,
@@ -218,6 +244,8 @@ export const useEditorStore = defineStore('editor', () => {
     dataHot,
     dataSel,
     spotPaints,
+    spotBlock,
+    spaceSel,
     dataPick,
     dataSeries,
     dataOther,

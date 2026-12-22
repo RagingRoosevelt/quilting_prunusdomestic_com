@@ -15,8 +15,18 @@ project's quilts.
 2. Click a project palette, then the **+** at the start of its swatches (or **Add color**, the **+**
    button, in the quilt editor's **Colors** tray, which adds to the first palette). **New palette**
    makes another palette.
-3. In the dialog, type a **Name**, then pick the color with the **Picker** tab, the **RGB** tab, or by typing a **Hex** value.
+3. In the dialog, type a **Name**, then pick the color on the spectrum. The field below shows it as
+   **RGB**, **HSV** or **Hex** (pick a tab) and follows as you drag. Type or paste a color there in
+   any of those forms, or any web color such as `rgb(25, 118, 210)`, `hsl(…)` or `teal`, and press
+   Enter. Every color swatch chooser in the app works the same way.
 4. Click **Add**.
+
+To add several colors at once, pick **From a gradient** at the top of the dialog. Choose how many
+**Stops** the gradient has and click each stop's square to choose its color (pick one, or paste any
+web color such as `#336699`, `rgb(…)` or `teal`). Then choose how many **Colors** to take from it with the
+slider. Drag each dot along the gradient to the color you want; the squares below show what will be
+added. A **Name** is numbered (Sky 1, Sky 2…); without one each color is named by its hex value.
+**Add** puts them all in the palette in one step.
 
 To change a project color later, right-click (or long-press) it in the tray and choose **Edit…**, or
 click it in its palette and use **Change color**. To rename a color or fabric there, click its name,
@@ -73,6 +83,12 @@ their average color.
 2. In the tray, open the **Colors** tab and click a color or fabric.
 3. Pick the **Paint** tool and tap a patch. **Spray (same color)**, **Swap color everywhere** and **Eyedropper** are in the same toolbar.
 4. Set the scope first. **This** paints one block, **All** paints every identical block, and **Alternate** paints every other one.
+
+## This block's colors
+
+In the block, FPP and rosette editors the **Colors** section starts with **This block**: every color
+and fabric the shown coloring uses. They are the same colors as in the palettes below, so picking,
+editing or pointing at one works the same there.
 
 ## Save colors as a palette
 

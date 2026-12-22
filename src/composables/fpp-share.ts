@@ -12,7 +12,12 @@ export function withoutReference<B extends Block>(b: B): B {
     ...b,
     fpp: {
       ...fpp,
-      placed: { width: r.source.width, height: r.source.height, frame: r.frame },
+      placed: {
+        width: r.source.width,
+        height: r.source.height,
+        frame: r.frame,
+        ...(r.rotate ? { rotate: r.rotate } : {}),
+      },
     },
   };
 }

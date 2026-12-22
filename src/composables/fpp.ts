@@ -1,6 +1,15 @@
 // An FPP block's editor state (spec 056), shared by its canvas and sidebar: the outline and patches
 // in block units, the reference picture and its work image, suggestions (carving, picture edges,
 // sections), checks and status. Everything derived is cached per block object (edits make a new one).
+import { Dark } from 'quasar';
+import {
+  carveOnly,
+  carveSet,
+  contrastInks,
+  LINE_INKS,
+  mergeCarve,
+  nextCarve,
+} from '@/model/fpp/carve-lines';
 import { computed, type ComputedRef } from 'vue';
 import type { Drawing, SeamBlock } from '@/model/schema/block';
 import { lattice, SHAPE_OUTLINE } from '@/model/blocks/shape';
@@ -12,6 +21,7 @@ import {
   fromDrawing,
   lineCrossings,
   looseEnds,
+  nearMisses,
   slightBends,
   segs as graphSegs,
   toDrawing,
@@ -24,7 +34,7 @@ import { analyze } from '@/model/fpp/hyper';
 import { carveSuggestions, type Cut } from '@/model/fpp/carve';
 import { edgeLines, houghSegments, type EdgeLine } from '@/model/fpp/detail';
 import type { Mapping, Work } from '@/model/fpp/picture';
-import { forChecking, labelsOf } from '@/model/fpp/sections';
+import { forChecking, labelsOf, sectionPatches } from '@/model/fpp/sections';
 import { newId } from '@/model/ids';
 import { useSettingsStore } from '@/stores/settings';
 import { useEditorStore } from '@/stores/editor';
@@ -39,7 +49,7 @@ export interface FppPatch {
 export function useFpp(o: {
   block: () => SeamBlock | undefined;
   /** A drawing change (patches re-derived, one undo step). */
-  apply: (d: Drawing) => void;
+  apply: (d: Drawing, carve?: string[]) => void;
 }) {
   const app = useSettingsStore();
   const editor = useEditorStore();
@@ -48,6 +58,16 @@ export function useFpp(o: {
   function setPrefs<K extends keyof FppPrefs>(k: K, v: FppPrefs[K]) {
     app.settings.fpp = { ...prefs.value, [k]: v };
   }
+  // What the costly helpers read, each kept the same until it changes: an opacity slider dragged
+  // (view prefs) doesn't redo the picture's work image, mask or suggestions.
+  const maskOn = computed(() => prefs.value.view.mask);
+  const perSide = computed(() => prefs.value.snap.perSide);
+  const bendsOn = computed(() => prefs.value.view.bends);
+  const detailMode = computed(() => prefs.value.detail.mode);
+  const carvePrefs = computed<FppPrefs['carve']>((old) => {
+    const n = prefs.value.carve;
+    return old && JSON.stringify(old) === JSON.stringify(n) ? old : n;
+  });
 
   const size = computed<[number, number]>(() => o.block()?.size ?? [1, 1]);
   /** The block's outline, block units. */
@@ -64,12 +84,32 @@ export function useFpp(o: {
           [0, h],
         ];
   });
-  /** A working copy of the drawing to edit (commit it with `commit`). */
-  function graph(): Graph {
+  /** Every line of the drawing, to edit. */
+  function fullGraph(): Graph {
     const b = o.block()!;
     return fromDrawing(b.drawing, b.size, outline.value, () => newId());
   }
-  const commit = (g: Graph) => o.apply(toDrawing(g, size.value));
+  const carveIds = computed(() => o.block()?.fpp?.carve);
+  const inCarve = () => editor.blockMode === 'draw' && editor.fppStep === 'carve';
+  /** A working copy of the drawing to edit (commit it with `commit`): in Carve, its carve lines. */
+  function graph(): Graph {
+    const g = fullGraph();
+    return inCarve() ? carveOnly(g, carveSet(g, carveIds.value)) : g;
+  }
+  /** Carve lines (ids) of the drawing as it is. */
+  const carveLines = computed(() => {
+    const b = o.block();
+    return b ? carveSet(fullGraph(), carveIds.value) : new Set<string>();
+  });
+  const tol = () => 1e-4 * Math.max(...size.value);
+  /** A node this many `tol` off a line counts as meant to be on it (0.01 in on a 4 in block). */
+  const NEAR = 25;
+  function commit(g: Graph, carve?: string[]) {
+    const full = fullGraph();
+    const c = inCarve();
+    const next = c ? mergeCarve(full, g, carveSet(full, carveIds.value), tol()) : g;
+    o.apply(toDrawing(next, size.value), carve ?? nextCarve(full, carveIds.value, next, c, tol()));
+  }
   /** The drawing as it is (read-only view). */
   const current = computed(() => (o.block() ? graph() : null));
 
@@ -86,7 +126,7 @@ export function useFpp(o: {
   /** A shaped block's triangle grid (as the block editor's), `perSide` steps per side. */
   const lat = computed(() => {
     const b = o.block();
-    return b?.shape ? lattice(b.shape, b.size, prefs.value.snap.perSide) : undefined;
+    return b?.shape ? lattice(b.shape, b.size, perSide.value) : undefined;
   });
 
   // --- The reference picture ---
@@ -112,7 +152,7 @@ export function useFpp(o: {
     const bm = picture.value?.bitmap,
       r = reference.value;
     if (!bm || !r) return undefined;
-    if (!prefs.value.view.mask || !r.mask || !mask.value) return bm;
+    if (!maskOn.value || !r.mask || !mask.value) return bm;
     return applyMask(bm, mask.value, `${r.image.sha256}:${r.mask.sha256}`);
   });
   const work = computed<Work | undefined>(() => {
@@ -120,14 +160,26 @@ export function useFpp(o: {
     const r = reference.value;
     if (!r || !picture.value?.bitmap) return undefined;
     // What the helpers read follows what shows: hidden background left out.
-    return prefs.value.view.mask && r.mask ? workOf(r.image, r.mask) : workOf(r.image);
+    return maskOn.value && r.mask ? workOf(r.image, r.mask) : workOf(r.image);
+  });
+  /** Carve and detail line colors, picked to stand out on the picture. */
+  const inks = computed(() => {
+    const w = work.value;
+    if (w) return contrastInks(w.rgb, w.keep);
+    return Dark.isActive ? { carve: '#ce93d8', detail: '#80cbc4' } : LINE_INKS;
   });
   /** The picture's frame in block units. */
   const frame = computed(() => {
     const r = reference.value;
     if (!r) return null;
     const [w, h] = size.value;
-    return { x: r.frame.x * w, y: r.frame.y * h, w: r.frame.w * w, h: r.frame.h * h };
+    return {
+      x: r.frame.x * w,
+      y: r.frame.y * h,
+      w: r.frame.w * w,
+      h: r.frame.h * h,
+      rot: r.rotate ?? 0,
+    };
   });
   const mapping = computed<Mapping | null>(() =>
     frame.value && work.value ? { frame: frame.value, W: work.value.W, H: work.value.H } : null,
@@ -147,6 +199,7 @@ export function useFpp(o: {
       lines: g.lines.length,
       loose: looseEnds(g).length,
       crossings: lineCrossings(g).length,
+      near: nearMisses(g, NEAR * tol()),
       analysis: a,
     };
   });
@@ -155,7 +208,7 @@ export function useFpp(o: {
   const carve = computed<{ list: Cut[]; done: Set<string> }>(() => {
     const w = work.value,
       m = mapping.value;
-    if (editor.fppStep !== 'carve' || !prefs.value.carve.on || !w || !m)
+    if (editor.fppStep !== 'carve' || !carvePrefs.value.on || !w || !m)
       return { list: [], done: new Set() };
     return carveSuggestions(
       patches.value.map((p) => ({ key: p.id, poly: p.poly })),
@@ -163,13 +216,13 @@ export function useFpp(o: {
       w,
       m,
       size.value,
-      prefs.value.carve,
+      carvePrefs.value,
     );
   });
   const edges = computed(() => (work.value ? houghSegments(work.value) : []));
   const detail = computed<EdgeLine[]>(() => {
     const m = mapping.value;
-    if (editor.fppStep !== 'detail' || prefs.value.detail.mode !== 'hough' || !m) return [];
+    if (editor.fppStep !== 'detail' || detailMode.value !== 'hough' || !m) return [];
     return edgeLines(edges.value, drawn.value, outline.value, m, size.value);
   });
   /** What a tap on the canvas can add in this step: cuts or picture-edge lines. */
@@ -193,9 +246,13 @@ export function useFpp(o: {
    */
   type S = { list: string[][] | null; gaveUp: boolean; stuck?: string[]; at?: Pt[] };
   const suggestion = computed<S>(() => {
-    const { approach, alt, peek } = editor.fppPick;
+    const { approach, alt, peek, scope, s } = editor.fppPick;
     if (editor.fppStep !== 'sections' || !peek) return { list: null, gaveUp: false };
-    const free = unlabelled.value;
+    // The picked section's patches (its sections proposed afresh), or those without a label (also
+    // when the picked section has none yet).
+    const own = scope === 'one' ? sectionPatches(foundation.value, s) : [];
+    const mineIds = own.length ? new Set(own) : null;
+    const free = mineIds ? patches.value.filter((p) => mineIds.has(p.id)) : unlabelled.value;
     const ids = free.map((p) => p.id);
     if (ids.length < 2) return { list: ids.length ? [ids] : null, gaveUp: false };
     const part: FppShape = { size: size.value, patches: free };
@@ -207,7 +264,7 @@ export function useFpp(o: {
       if (ys.length)
         return { stuck: [...new Set(ys.flatMap((y) => y.ids))], at: ys.map((y) => y.p) };
       // None inside: with labels, it's the area's shape; without, the parts no cut or order reaches.
-      return labels.value.size ? {} : { stuck };
+      return labels.value.size && !mineIds ? {} : { stuck };
     };
     if (approach === 'grow') return { list: growAll(part, alt), gaveUp: false };
     const deadline = Date.now() + 1500;
@@ -227,7 +284,7 @@ export function useFpp(o: {
   });
   /** Slight bends in the drawing (almost-straight lines), when they're asked to show. */
   const bends = computed(() =>
-    prefs.value.view.bends && current.value
+    bendsOn.value && current.value
       ? slightBends(current.value, 1e-4 * Math.max(...size.value))
       : [],
   );
@@ -255,6 +312,9 @@ export function useFpp(o: {
     outline,
     graph,
     commit,
+    carveLines,
+    inks,
+    tol,
     current,
     patches,
     shape,

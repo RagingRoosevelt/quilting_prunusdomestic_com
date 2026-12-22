@@ -33,3 +33,74 @@ export function fromHsl([h, s, l]: RGB): RGB {
 
 // Perceived distance and nearest color: in the model (spec 024 auto mapping picks by the same rule).
 export { colorDistance, nearestColor } from '@/model/color-distance';
+
+/** Hue (0–360), saturation and value (0–100), rounded. */
+export function toHsv([r, g, b]: RGB): RGB {
+  const max = Math.max(r, g, b),
+    min = Math.min(r, g, b),
+    d = max - min;
+  let h = 0;
+  if (d) {
+    if (max === r) h = ((g - b) / d) % 6;
+    else if (max === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+  }
+  return [
+    Math.round((h * 60 + 360) % 360),
+    Math.round(max ? (d / max) * 100 : 0),
+    Math.round((max / 255) * 100),
+  ];
+}
+
+/** Any CSS color the browser knows (hex, rgb(), hsl(), names like "teal") → RGB; null if not one. */
+export function parseCssColor(text: string): RGB | null {
+  const t = text.trim();
+  if (!t) return null;
+  const hex = fromHex(t);
+  if (hex) return hex;
+  if (typeof document === 'undefined') return null;
+  const g = document.createElement('canvas').getContext('2d');
+  if (!g) return null;
+  // The browser parses it: an unknown color leaves fillStyle as it was, so try two starting values.
+  const read = (start: string) => {
+    g.fillStyle = start;
+    g.fillStyle = t;
+    return g.fillStyle;
+  };
+  const a = read('#000000'),
+    b = read('#ffffff');
+  if (a !== b) return null;
+  if (/^#[0-9a-f]{6}$/i.test(a)) return fromHex(a);
+  const r = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(a);
+  return r ? [Number(r[1]), Number(r[2]), Number(r[3])] : null;
+}
+
+/** Hue (degrees), saturation and value (0–100) → RGB. */
+export function fromHsv([h, s, v]: RGB): RGB {
+  const c = (v / 100) * (s / 100),
+    x = c * (1 - Math.abs((((((h % 360) + 360) % 360) / 60) % 2) - 1)),
+    m = v / 100 - c;
+  const k = Math.floor((((h % 360) + 360) % 360) / 60);
+  const [r, g, b] = [
+    [c, x, 0],
+    [x, c, 0],
+    [0, c, x],
+    [0, x, c],
+    [x, 0, c],
+    [c, 0, x],
+  ][k]!;
+  return [r!, g!, b!].map((n) => Math.round((n + m) * 255)) as RGB;
+}
+
+/** A typed color: `hsv(h, s, v)` (s and v in %, signs optional), or any CSS color. */
+export function parseColorText(text: string): RGB | null {
+  const m =
+    /^\s*hsv\(\s*([\d.]+)\s*(?:deg|°)?\s*[, ]\s*([\d.]+)\s*%?\s*[, ]\s*([\d.]+)\s*%?\s*\)\s*$/i.exec(
+      text,
+    );
+  if (m) {
+    const [h, s, v] = [Number(m[1]), Number(m[2]), Number(m[3])];
+    return s <= 100 && v <= 100 ? fromHsv([h, s, v]) : null;
+  }
+  return parseCssColor(text);
+}

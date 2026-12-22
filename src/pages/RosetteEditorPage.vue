@@ -1,6 +1,7 @@
 <template>
   <q-page v-if="project.doc && rosette" class="editor column no-wrap" :style-fn="fill">
     <div class="row items-center no-wrap q-px-sm bar" :class="{ reverse: swapped }">
+      <ToolLabelsToggle />
       <q-tabs v-model="tab" dense no-caps inline-label class="col">
         <q-tab name="details" icon="info" label="Details" />
         <q-tab name="design" icon="hive" label="Design" />
@@ -214,7 +215,7 @@
               label="Colors and fabrics"
               header-class="text-subtitle2"
             >
-              <PaletteTray colors-only sidebar />
+              <PaletteTray colors-only sidebar :block-fills="shownFills" />
             </q-expansion-item>
           </template>
           <template v-else>
@@ -273,11 +274,14 @@
 <script setup lang="ts">
 // The rosette editor (spec 050, spec 027 FR-003b): place shapes and rosettes in Free, Grow or Grid
 // mode, snap them edge to edge, close gaps, color them like a block.
+import ToolLabelsToggle from '@/components/ToolLabelsToggle.vue';
+import { projectAction } from '@/composables/search';
+import { useSearchItems } from '@/composables/search';
 import { useQuasar } from 'quasar';
 import HelpLink from '@/components/HelpLink.vue';
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
 import { castDraft } from 'immer';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import DetailsPanel from '@/components/DetailsPanel.vue';
 import EppCanvas, { type CanvasPoly, type Decor, type Grid } from '@/components/EppCanvas.vue';
 import EppPicker, { type PickerGroup } from '@/components/EppPicker.vue';
@@ -357,6 +361,7 @@ const app = useSettingsStore();
 const epp = useEppEditorStore();
 const editor = useEditorStore();
 const route = useRoute();
+const router = useRouter();
 const $q = useQuasar();
 const fill = (offset: number) => ({ height: `calc(100vh - ${offset}px)` });
 
@@ -368,6 +373,46 @@ const rosette = computed<Rosette | undefined>(
 const ro = computed(() => project.readOnly || !own.value || isLibraryItem(own.value));
 
 const tab = ref<'details' | 'design' | 'print' | 'print3d'>(route.query.print ? 'print' : 'design');
+// Search (spec 067): this rosette's tabs, named for it.
+useSearchItems(() => {
+  const it = rosette.value;
+  if (!it) return [];
+  const tabs = [
+    ['details', 'Details', 'info'],
+    ['design', 'Design', 'hive'],
+    ['print', 'Print', 'print'],
+    ['print3d', '3D Print', 'view_in_ar'],
+  ] as const;
+  const card = (a: string) => () => projectAction(router, 'rosette', it.id, a);
+  const act = (label: string, icon: string, run: () => unknown) => ({
+    kind: 'action' as const,
+    label,
+    detail: it.notecard.name,
+    icon,
+    run,
+  });
+  // Mine: in the project and not a library item (as its card in the EPP tab).
+  const mine = !!own.value && !isLibraryItem(own.value);
+  const edit = !project.readOnly;
+  return [
+    ...tabs.map(([name, label, icon]) => ({
+      kind: 'app' as const,
+      label: `${label} › ${it.notecard.name}`,
+      detail: 'Open rosette',
+      icon,
+      run: () => (tab.value = name),
+    })),
+    // The rosette card's menu (spec 067: actions from within an editor).
+    ...(own.value ? [act('Export (.rrqepp)', 'ios_share', card('export'))] : []),
+    ...(edit && mine ? [act('Duplicate', 'content_copy', card('duplicate'))] : []),
+    ...(edit && !mine ? [act('Edit a copy', 'content_copy', card('copy'))] : []),
+    ...(edit && mine && !own.value?.source?.derived
+      ? [act('Add to my library', 'library_add', card('library'))]
+      : []),
+    ...(edit && mine ? [act('Delete rosette', 'delete', card('delete'))] : []),
+    act(sidebarLabel.value, 'menu', () => (sidebar.value = !sidebar.value)),
+  ];
+});
 /** The Help topic for each tab. */
 const help = computed(() =>
   tab.value === 'print'
@@ -462,6 +507,10 @@ const canvasRef = ref<InstanceType<typeof EppCanvas>>();
 const px = (n: number) => n * (canvasRef.value?.worldPerPx() ?? 0.02);
 
 const coloringId = ref<string | undefined>();
+/** The shown coloring's fills (the tray's "This block" colors). */
+const shownFills = computed(
+  () => rosette.value?.colorings.find((c) => c.id === coloringId.value)?.fills ?? {},
+);
 watch(
   rosette,
   (r) => {

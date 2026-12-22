@@ -10,6 +10,9 @@ export type World = [number, number];
 
 /** Something drawn over the quilt that takes its own drags (an EPP cut being sized). Points and
  *  lengths in quilt units. */
+/** How far in a canvas zooms: this many times its content fitted to it. */
+const ZOOM_IN = 50;
+
 export interface CanvasOverlay {
   /** `px`: one CSS pixel in quilt units. */
   decorate: (ctx: CanvasRenderingContext2D, px: number) => void;
@@ -100,7 +103,10 @@ export function useViewport(o: ViewportOptions) {
   };
 
   function zoomAt(factor: number, at: P, from = view()) {
-    const scale = Math.min(400, Math.max(0.02, from.scale * factor));
+    // In as far as ZOOM_IN times the whole content fitted (its size alone, not the units).
+    const most = ZOOM_IN * fitView(o.bounds(), size.value.w, size.value.h).scale;
+    // (Already past it, say after the window shrank: zooming in stays put, never jumps out.)
+    const scale = Math.min(Math.max(most, from.scale), Math.max(0.02, from.scale * factor));
     const k = scale / from.scale;
     o.setView({ scale, tx: at.x - (at.x - from.tx) * k, ty: at.y - (at.y - from.ty) * k });
   }

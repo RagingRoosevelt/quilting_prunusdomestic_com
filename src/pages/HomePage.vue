@@ -239,6 +239,7 @@
 </template>
 
 <script setup lang="ts">
+import { useSearchItems } from '@/composables/search';
 import { updateBeforeLink } from '@/session/update';
 import DialogClose from '@/components/DialogClose.vue';
 import HelpLink from '@/components/HelpLink.vue';
@@ -247,7 +248,7 @@ import { computed, onMounted, ref, shallowRef } from 'vue';
 import { lockedProjects } from '@/session/tab-lock';
 import { unsavedDrafts, type Draft } from '@/storage/drafts';
 import { useRoute, useRouter } from 'vue-router';
-import { pickProject, supportsFileAccess } from '@/storage/files';
+import { supportsFileAccess } from '@/storage/files';
 import { recentProjects, type RecentEntry } from '@/storage/recent';
 import { gistId, gistProjects, gistText, type GistFile } from '@/storage/gist';
 import { demoName } from '@/storage/demo';
@@ -270,7 +271,7 @@ const $q = useQuasar();
 const route = useRoute();
 const router = useRouter();
 const project = useProjectStore();
-const { openWith } = useOpenProject();
+const { openWith, confirmLeave, newProject, openPicked } = useOpenProject();
 const recent = ref<RecentEntry[]>([]);
 const settings = useSettingsStore();
 const wizard = ref<InstanceType<typeof QuiltWizard>>();
@@ -309,30 +310,6 @@ onMounted(async () => {
     recent.value = (await recentProjects().catch(() => [])).filter((r) => r.handle);
   await loadDrafts(); // every browser: unsaved work is listed (Firefox has no recent files)
 });
-
-/** Starting something new closes the open project; unsaved work stays in its draft. */
-function confirmLeave(go: () => unknown) {
-  if (!project.dirty || project.readOnly) return void go();
-  $q.dialog({
-    title: `Close "${project.doc!.project.name}"?`,
-    message: 'It has unsaved changes. They are kept in a draft you can restore later.',
-    cancel: true,
-    ok: { label: 'Continue', flat: true },
-  }).onOk(go);
-}
-
-async function newProject() {
-  await project.newProject();
-  await router.push('/project');
-}
-
-async function openPicked() {
-  const picked = await pickProject().catch((e: Error) => {
-    $q.notify({ type: 'negative', message: e.message });
-    return null;
-  });
-  if (picked) await openWith(() => project.openFile(picked));
-}
 
 /** A project file from a GitHub gist (link or id); several in the gist: pick one. */
 function openGist() {
@@ -394,6 +371,16 @@ async function openGistFile() {
 /** Demo projects (public/demo): from a link, or picked in Open a demo. */
 const openDemo = useOpenDemo();
 const demoPick = ref(false);
+
+// Search (spec 067): each recent project, opened as from its card.
+useSearchItems(() =>
+  recent.value.map((r) => ({
+    kind: 'action' as const,
+    label: `Open recent: ${r.name}`,
+    icon: 'history',
+    run: () => openRecent(r),
+  })),
+);
 
 function openRecent(r: RecentEntry) {
   const d = draftOf(r.id);

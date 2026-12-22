@@ -330,6 +330,45 @@ export function sweepFromHandle(a: Pt, b: Pt, handle: Pt): number {
   return (4 * Math.atan((2 * s) / c) * 180) / Math.PI;
 }
 
+/** The most an arc drawn by its control point turns: the tangents meet ever farther out. */
+export const APEX_MAX_SWEEP = 170;
+
+/**
+ * Sweep of the arc from a to b whose tangents at a and b meet at `apex` (its control point):
+ * the tangent leaves the chord at half the sweep, so sweep = 2·atan(2s / chord). Within
+ * ±APEX_MAX_SWEEP.
+ */
+export function sweepFromApex(a: Pt, b: Pt, apex: Pt): number {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const c = Math.hypot(dx, dy);
+  const m: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const s = ((apex[0] - m[0]) * -dy + (apex[1] - m[1]) * dx) / c;
+  const sweep = (2 * Math.atan((2 * s) / c) * 180) / Math.PI;
+  return Math.sign(sweep || 1) * Math.min(APEX_MAX_SWEEP, Math.max(1, Math.abs(sweep)));
+}
+
+/**
+ * An arc's control box: its circle's centre, a, the control point (where the tangents at a and b
+ * meet, on the line from the centre through the arc's middle), b. The legs a–apex and apex–b touch
+ * the circle; a quarter circle's box is a square. Arcs past APEX_MAX_SWEEP show it at that sweep.
+ */
+export function arcBox(a: Pt, b: Pt, sweep: number): { center: Pt; apex: Pt } {
+  const c = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  const m: Pt = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const mid = arcMidpoint(a, b, sweep);
+  const h = Math.hypot(mid[0] - m[0], mid[1] - m[1]) || 1e-9;
+  const n: Pt = [(mid[0] - m[0]) / h, (mid[1] - m[1]) / h];
+  const half = (Math.min(Math.abs(sweep), APEX_MAX_SWEEP) * Math.PI) / 360;
+  const d = (c / 2) * Math.tan(half);
+  const r = c / 2 / Math.sin((Math.abs(sweep) * Math.PI) / 360);
+  const back = r * Math.cos((Math.abs(sweep) * Math.PI) / 360);
+  return {
+    apex: [m[0] + n[0] * d, m[1] + n[1] * d],
+    center: [m[0] - n[0] * back, m[1] - n[1] * back],
+  };
+}
+
 /** Point at the middle of an arc (where its bulge handle sits), design space. */
 export const arcMidpoint = (a: Pt, b: Pt, sweep: number): Pt =>
   pointAt({ kind: 'arc', a, b, sweep }, 0.5);

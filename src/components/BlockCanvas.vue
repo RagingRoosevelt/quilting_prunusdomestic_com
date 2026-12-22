@@ -21,20 +21,23 @@
 </template>
 
 <script setup lang="ts">
+import { drawFramed } from '@/render/fpp-picture';
 import { imagesTick } from '@/render/fabric-images';
 import { useQuasar } from 'quasar';
-import { computed, ref, shallowRef, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import type { BlockEditorSettings } from '@/editor/block-ops';
 import {
   addArc,
   addGrid,
   addLine,
+  arcBox,
   arcMidpoint,
   deleteSegments,
   moveNode,
   withoutNode,
   segGeom,
   splitSegments,
+  sweepFromApex,
   sweepFromHandle,
   transformSegments,
   transforms,
@@ -62,7 +65,7 @@ const props = defineProps<{
   /** An FPP data block's reference picture over its patches (spec 056): frame in block units. */
   picture?: {
     bitmap: CanvasImageSource;
-    frame: { x: number; y: number; w: number; h: number };
+    frame: { x: number; y: number; w: number; h: number; rot?: number };
     opacity: number;
   } | null;
   settings: BlockEditorSettings;
@@ -102,7 +105,7 @@ let gesture:
   | { kind: 'marquee'; start: Pt }
   | { kind: 'move'; grab: Snapped; ids: Set<string> }
   | { kind: 'node'; id: string }
-  | { kind: 'bulge'; seg: string }
+  | { kind: 'bulge'; seg: string; ghost?: boolean }
   | null = null;
 
 const cursor = computed(() =>
@@ -142,6 +145,50 @@ const bulge = computed<Pt | null>(() => {
   return arcMidpoint(g.a, g.b, s.sweep);
 });
 
+/** Node tool: every arc's curve handle (a ghost node at its middle), dragged to bend it. */
+const ghosts = computed<{ seg: string; a: Pt; p: Pt; b: Pt; center: Pt }[]>(() => {
+  if (editor.blockTool !== 'node' || editor.blockMode !== 'draw' || props.readonly) return [];
+  const d = drawing.value;
+  return d.segments.flatMap((s) => {
+    if (s.kind !== 'arc') return [];
+    const g = segGeom(d, s, size.value);
+    const box = arcBox(g.a, g.b, s.sweep);
+    return [{ seg: s.id, a: g.a, p: box.apex, b: g.b, center: box.center }];
+  });
+});
+const ghostAt = (p: Pt) => ghosts.value.find((x) => dist(x.p, p) <= radius())?.seg ?? null;
+
+/** The arc tool, a click at a time: the start, the end, then the curve follows the pointer until
+ *  the third click. */
+const arcDraft = ref<{ a: Snapped; b?: Snapped } | null>(null);
+/** The unfinished (or dragged) arc's ghost point, with its start and end, for its guide box. */
+const arcGhost = shallowRef<{ a: Pt; p: Pt; b: Pt; center: Pt } | null>(null);
+const arcSweep = (a: Pt, b: Pt, p: Pt) => sweepFromApex(a, b, p);
+/** The control box drawn while an arc is placed or bent: the control point snapped to `p`. */
+const ghostFor = (a: Pt, b: Pt, p: Pt) => ({
+  a,
+  b,
+  p,
+  center: arcBox(a, b, arcSweep(a, b, p)).center,
+});
+watch(
+  () => [editor.blockTool, editor.blockMode],
+  () => {
+    arcDraft.value = null;
+    arcGhost.value = null;
+    preview.value = null;
+  },
+);
+function onEscape(e: KeyboardEvent) {
+  if (e.key === 'Escape' && arcDraft.value) {
+    arcDraft.value = null;
+    arcGhost.value = null;
+    preview.value = null;
+  }
+}
+onMounted(() => window.addEventListener('keydown', onEscape));
+onBeforeUnmount(() => window.removeEventListener('keydown', onEscape));
+
 function seamAt(p: Pt): string | null {
   let best: { id: string; d: number } | null = null;
   for (const s of drawing.value.segments) {
@@ -177,12 +224,6 @@ function patchAt(p: Pt): string | null {
   let hit: string | null = null;
   for (const x of blockPolygons(props.block)) if (pointInPolygon(n, x.poly)) hit = x.id;
   return hit;
-}
-
-function previewSeg(a: Pt, b: Pt): Seg {
-  return editor.blockTool === 'arc'
-    ? { kind: 'arc', a, b, sweep: 90 * editor.arcSign }
-    : { kind: 'line', a, b };
 }
 
 let lastTap: { at: number; seam: string | null } = { at: 0, seam: null };
@@ -224,6 +265,10 @@ const vp = useViewport({
       snapPoint: snapPoint.value,
       lineGuide: lineGuide.value,
       bulge: liveDrawing.value ? null : bulge.value,
+      ghosts: [
+        ...(liveDrawing.value ? [] : ghosts.value),
+        ...(arcGhost.value ? [arcGhost.value] : []),
+      ],
       liveDrawing: liveDrawing.value,
       dataOverlay: editor.data.numbers ? { line: editor.data.line } : null,
       hoverPatch: hoverPatch.value,
@@ -245,7 +290,7 @@ const vp = useViewport({
       else clip.rect(0, 0, w, h);
       ctx.clip(clip);
       ctx.globalAlpha = pic.opacity;
-      ctx.drawImage(pic.bitmap, pic.frame.x, pic.frame.y, pic.frame.w, pic.frame.h);
+      drawFramed(ctx, pic.bitmap, pic.frame);
       ctx.restore();
     }
   },
@@ -262,6 +307,23 @@ const vp = useViewport({
     const drawingTool =
       ['line', 'arc', 'grid', 'node'].includes(editor.blockTool) && editor.blockMode === 'draw';
     if (gesture) return;
+    const ad = arcDraft.value;
+    if (ad && editor.blockTool === 'arc') {
+      if (ad.b) {
+        // Third step: the curve passes through the ghost point, which follows the pointer (snapped).
+        const h = snapAt(p, e);
+        mark(h);
+        arcGhost.value = ghostFor(ad.a.p, ad.b.p, h.p);
+        preview.value = { kind: 'arc', a: ad.a.p, b: ad.b.p, sweep: arcSweep(ad.a.p, ad.b.p, h.p) };
+        emit('pointer', { p: h.p, length: null });
+      } else {
+        const s = snapAt(p, e, drawing.value, ad.a.p);
+        mark(s);
+        preview.value = { kind: 'line', a: ad.a.p, b: s.p };
+        emit('pointer', { p: s.p, length: dist(ad.a.p, s.p) });
+      }
+      return;
+    }
     const s = drawingTool ? snapAt(p, e) : null;
     mark(s);
     emit('pointer', { p: s?.p ?? p, length: null });
@@ -272,6 +334,26 @@ const vp = useViewport({
     if (editor.blockMode === 'color') {
       const patch = patchAt(p);
       if (patch) emit('patch', patch);
+      return;
+    }
+    if (editor.blockTool === 'arc' && !props.readonly) {
+      const ad = arcDraft.value;
+      if (!ad) arcDraft.value = { a: snapAt(p, e) };
+      else if (!ad.b) {
+        const b = snapAt(p, e, drawing.value, ad.a.p);
+        if (dist(ad.a.p, b.p) > radius() / 2) arcDraft.value = { a: ad.a, b };
+      } else {
+        const h = snapAt(p, e).p;
+        emit(
+          'drawing',
+          addArc(drawing.value, ad.a.endpoint, ad.b.endpoint, arcSweep(ad.a.p, ad.b.p, h)),
+        );
+        arcDraft.value = null;
+        arcGhost.value = null;
+        preview.value = null;
+        mark(null);
+      }
+      vp.schedule();
       return;
     }
     if (editor.blockTool === 'delete') {
@@ -305,12 +387,14 @@ const vp = useViewport({
   onDragStart(p, e) {
     if (props.readonly || editor.blockMode !== 'draw') return false;
     const t = editor.blockTool;
-    if (t === 'line' || t === 'arc') gesture = { kind: 'seam', start: snapAt(p, e) };
+    if (t === 'line') gesture = { kind: 'seam', start: snapAt(p, e) };
     else if (t === 'grid') gesture = { kind: 'grid', start: snapAt(p, e) };
     else if (t === 'node') {
-      const id = nodeAt(p);
-      if (!id) return false;
-      gesture = { kind: 'node', id };
+      const arc = ghostAt(p);
+      const id = arc ? null : nodeAt(p);
+      if (arc) gesture = { kind: 'bulge', seg: arc, ghost: true };
+      else if (id) gesture = { kind: 'node', id };
+      else return false;
     } else if (t === 'select') {
       const seam = seamAt(p);
       if (bulge.value && dist(p, bulge.value) <= radius())
@@ -328,7 +412,7 @@ const vp = useViewport({
     if (g.kind === 'seam') {
       const s = snapAt(p, e, drawing.value, g.start.p);
       mark(s);
-      preview.value = previewSeg(g.start.p, s.p);
+      preview.value = { kind: 'line', a: g.start.p, b: s.p };
       emit('pointer', { p: s.p, length: dist(g.start.p, s.p) });
     } else if (g.kind === 'grid') {
       const s = snapAt(p, e, drawing.value, g.start.p);
@@ -359,7 +443,13 @@ const vp = useViewport({
       const seg = drawing.value.segments.find((x) => x.id === g.seg);
       if (seg?.kind !== 'arc') return;
       const geo = segGeom(drawing.value, seg, size.value);
-      const sweep = clampSweep(sweepFromHandle(geo.a, geo.b, p));
+      const h = snapAt(p, e);
+      mark(h, true);
+      const node = g.ghost;
+      arcGhost.value = node ? ghostFor(geo.a, geo.b, h.p) : null;
+      const sweep = node
+        ? arcSweep(geo.a, geo.b, h.p)
+        : clampSweep(sweepFromHandle(geo.a, geo.b, h.p));
       liveDrawing.value = {
         ...drawing.value,
         segments: drawing.value.segments.map((x) => (x.id === g.seg ? { ...seg, sweep } : x)),
@@ -372,19 +462,14 @@ const vp = useViewport({
     const g = gesture;
     gesture = null;
     preview.value = previewRect.value = marquee.value = liveDrawing.value = null;
+    arcGhost.value = null;
     mark(null);
     if (!g) return;
     const d = drawing.value;
     if (g.kind === 'seam') {
       const end = snapAt(p, e, d, g.start.p);
-      if (dist(g.start.p, end.p) > radius() / 2) {
-        emit(
-          'drawing',
-          editor.blockTool === 'arc'
-            ? addArc(d, g.start.endpoint, end.endpoint, 90 * editor.arcSign)
-            : addLine(d, g.start.endpoint, end.endpoint),
-        );
-      }
+      if (dist(g.start.p, end.p) > radius() / 2)
+        emit('drawing', addLine(d, g.start.endpoint, end.endpoint));
     } else if (g.kind === 'grid') {
       const end = snapAt(p, e, d, g.start.p).p;
       const a = norm(g.start.p) as { x: number; y: number };
@@ -412,7 +497,10 @@ const vp = useViewport({
       const seg = d.segments.find((x) => x.id === g.seg);
       if (seg?.kind !== 'arc') return;
       const geo = segGeom(d, seg, size.value);
-      const sweep = clampSweep(sweepFromHandle(geo.a, geo.b, p));
+      const h = snapAt(p, e).p;
+      const sweep = g.ghost
+        ? arcSweep(geo.a, geo.b, h)
+        : clampSweep(sweepFromHandle(geo.a, geo.b, h));
       emit('drawing', {
         ...d,
         segments: d.segments.map((s) => (s.id === g.seg ? { ...seg, sweep } : s)),
@@ -444,7 +532,18 @@ watch(
   vp.schedule,
 );
 watch(
-  [preview, previewRect, marquee, snapPoint, lineGuide, liveDrawing, hoverPatch, hoverSeam],
+  [
+    preview,
+    previewRect,
+    marquee,
+    snapPoint,
+    lineGuide,
+    liveDrawing,
+    hoverPatch,
+    hoverSeam,
+    ghosts,
+    arcGhost,
+  ],
   vp.schedule,
 );
 defineExpose({ fit: vp.fit });

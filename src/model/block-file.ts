@@ -20,7 +20,7 @@ import { Socials } from './schema/shared';
 
 export const BLOCK_FORMAT = 'rrqbl';
 /** v4: data blocks (spec 025). v5: week blocks may add a 2-day variant (spec 046). */
-export const BLOCK_VERSION = 6;
+export const BLOCK_VERSION = 7; // v7: a turned FPP reference picture (`rotate`)
 
 export const BlockFile = Type.Object({
   format: Type.Literal(BLOCK_FORMAT),

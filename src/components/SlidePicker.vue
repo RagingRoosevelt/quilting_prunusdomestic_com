@@ -16,6 +16,7 @@
       :style="{
         width: `calc((100% - 6px) / ${options.length})`,
         transform: `translateX(${index * 100}%)`,
+        ...(colors?.[modelValue] ? { background: colors[modelValue] } : {}),
       }"
     />
     <button
@@ -39,6 +40,8 @@ import { computed } from 'vue';
 
 const props = defineProps<{
   modelValue: string;
+  /** The thumb's color for some choices (else the primary color). */
+  colors?: Record<string, string> | undefined;
   options: { label: string; value: string }[];
   label?: string;
 }>();

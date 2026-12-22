@@ -4,6 +4,36 @@
        filling every patch from the picture (`part` picture, shown above the palette); else the view
        settings and color areas for fabric. -->
   <div v-if="part === 'picture'" class="column q-pb-md" style="gap: 10px">
+    <template v-if="!readonly">
+      <div>
+        <q-btn
+          dense
+          outline
+          no-caps
+          label="Pick colors from the picture"
+          :disable="!fpp.mapping.value"
+          @click="pickFromPicture"
+        />
+      </div>
+      <label class="row items-center no-wrap" style="gap: 8px">
+        <span class="text-caption">Colors to pick</span>
+        <q-slider
+          :model-value="kLive ?? prefs.colours.k"
+          :min="2"
+          :max="16"
+          dense
+          class="col"
+          @update:model-value="(v) => (kLive = v)"
+          @change="
+            (v) => {
+              fpp.setPrefs('colours', { ...prefs.colours, k: v });
+              kLive = null;
+            }
+          "
+        />
+        <span class="text-caption">{{ kLive ?? prefs.colours.k }}</span>
+      </label>
+    </template>
     <div v-if="chips.length" class="palette">
       <span
         v-for="c in chips"
@@ -13,8 +43,17 @@
         @mouseenter="editor.spotPaints = [c.id]"
         @mouseleave="editor.spotPaints = []"
       >
-        <button class="cpick" :title="`Paint with ${c.hex}`" @click="editor.useColor(c.id)">
+        <button
+          v-if="!readonly"
+          class="cedit"
+          :title="`Edit ${c.hex}`"
+          :aria-label="`Edit ${c.hex}`"
+          @click="edit(c.id)"
+        >
           <span class="dot" :style="{ background: c.hex }" />
+        </button>
+        <button class="cpick" :title="`Paint with ${c.hex}`" @click="editor.useColor(c.id)">
+          <span v-if="readonly" class="dot" :style="{ background: c.hex }" />
           <span class="ctext">
             <span>{{ c.hex }}</span>
             <span class="ccount">{{ c.count }} patch{{ c.count === 1 ? '' : 'es' }}</span>
@@ -32,27 +71,7 @@
       </span>
     </div>
     <template v-if="!readonly">
-      <label class="row items-center no-wrap" style="gap: 8px">
-        <span class="text-caption">Colors to pick</span>
-        <q-slider
-          :model-value="prefs.colours.k"
-          :min="2"
-          :max="16"
-          dense
-          class="col"
-          @change="(v) => fpp.setPrefs('colours', { ...prefs.colours, k: v })"
-        />
-        <span class="text-caption">{{ prefs.colours.k }}</span>
-      </label>
-      <div class="row" style="gap: 6px">
-        <q-btn
-          dense
-          outline
-          no-caps
-          label="Pick colors from the picture"
-          :disable="!fpp.mapping.value"
-          @click="pickFromPicture"
-        />
+      <div>
         <q-btn
           dense
           outline
@@ -66,6 +85,7 @@
         Add a picture in the Draw tab’s Picture step to pick colors from it.
       </div>
     </template>
+    <ColorEditor ref="colorDialog" @done="saveColor" />
   </div>
   <div v-else class="column" style="gap: 10px">
     <q-toggle
@@ -114,7 +134,10 @@
 </template>
 
 <script setup lang="ts">
-import { computed, type StyleValue } from 'vue';
+import { computed, nextTick, ref, type StyleValue } from 'vue';
+import ColorEditor from '@/components/ColorEditor.vue';
+import { useProjectStore } from '@/stores/project';
+import type { RGB } from '@/editor/color';
 import type { Fpp } from '@/composables/fpp';
 import { useEditorStore } from '@/stores/editor';
 import type { RrqDoc } from '@/model/schema/project';
@@ -141,7 +164,29 @@ const emit = defineEmits<{
   remove: [colorId: string];
 }>();
 const editor = useEditorStore();
+const project = useProjectStore();
+/** A chip's color, edited in place (the dot): every patch painted with it follows. */
+const colorDialog = ref<InstanceType<typeof ColorEditor>>();
+let editing: string | null = null;
+function edit(id: string) {
+  const c = props.doc.project.palette.colors.find((x) => x.id === id);
+  if (!c) return;
+  editing = id;
+  colorDialog.value?.show({ name: c.notecard.name, rgb: [...c.rgb] as RGB });
+}
+function saveColor({ name, rgb }: { name: string; rgb: RGB }) {
+  const id = editing;
+  editing = null;
+  project.change((d) => {
+    const c = d.project.palette.colors.find((x) => x.id === id);
+    if (!c) return;
+    c.notecard.name = name;
+    c.rgb = rgb;
+  });
+}
 const prefs = computed(() => props.fpp.prefs.value);
+/** Colors to pick while the slider is dragged (saved on release). */
+const kLive = ref<number | null>(null);
 
 const fills = computed(
   () => props.block.colorings.find((c) => c.id === props.coloringId)?.fills ?? {},
@@ -197,13 +242,21 @@ function pickFromPicture() {
   );
   if (cs.length) emit('add', cs, true);
 }
-function fillFromPicture() {
+async function fillFromPicture() {
   const w = props.fpp.work.value,
     m = props.fpp.mapping.value;
   if (!w || !m) return;
-  const colors = new Map(props.doc.project.palette.colors.map((c) => [c.id, c]));
-  const ids = (props.block.fpp?.palette ?? []).filter((id) => colors.has(id));
-  if (!ids.length) return pickFromPicture(); // picks first; fill again then
+  const ready = () => {
+    const colors = new Map(props.doc.project.palette.colors.map((c) => [c.id, c]));
+    return { colors, ids: (props.block.fpp?.palette ?? []).filter((id) => colors.has(id)) };
+  };
+  // No picture colors yet: pick them, then fill with them (one press).
+  if (!ready().ids.length) {
+    pickFromPicture();
+    await nextTick();
+  }
+  const { colors, ids } = ready();
+  if (!ids.length) return;
   const pal = ids.map((id) => colors.get(id)!.rgb);
   const out: Record<string, string> = {};
   const big = Math.max(...props.fpp.size.value);
@@ -245,6 +298,11 @@ function fillFromPicture() {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+.cedit {
+  padding: 2px 0 2px 4px;
+  display: inline-flex;
+  cursor: pointer;
 }
 .cx {
   padding: 0 6px;

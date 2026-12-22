@@ -69,3 +69,30 @@ body.card-dragging * {
     0 8px 16px color-mix(in srgb, var(--q-primary) 85%, transparent)
   );
 }
+
+/* Dialogs whose message has line breaks (useIdOffer). */
+.rrq-pre-line .q-dialog__message {
+  white-space: pre-line;
+}
+
+/* Tool names beside the toolbar's icons (setting toolLabels, composables/tool-labels.ts). */
+.tool-labels .rail {
+  min-width: 104px;
+}
+.tool-labels .rail .q-btn__content[data-label] {
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+  width: 100%;
+}
+.tool-labels .rail .q-btn:has(.q-btn__content[data-label]) {
+  width: 100%;
+}
+.tool-labels .rail .q-btn__content[data-label]::after {
+  content: attr(data-label);
+  white-space: pre;
+  margin-left: 6px;
+  font-size: 11px;
+  line-height: 1.1;
+  text-align: left;
+  text-transform: none;
+}

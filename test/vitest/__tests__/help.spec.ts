@@ -12,8 +12,11 @@ describe('help', () => {
   it('places only known calculators, and in-app links lead to real topics', () => {
     for (const t of TOPICS) {
       for (const seg of t.segments) {
-        if (seg.kind === 'calc') expect(CALCULATORS[seg.name], `${t.id}: ${seg.name}`).toBeTruthy();
-        else
+        if (seg.kind === 'calc') {
+          // The file size profiler is a widget, not a calculator.
+          if (seg.name !== 'file-profiler')
+            expect(CALCULATORS[seg.name], `${t.id}: ${seg.name}`).toBeTruthy();
+        } else
           for (const [, sec, id] of seg.html.matchAll(/href="\/help\/([^/"]+)\/([^/"#]+)/g))
             expect(findTopic(sec!, id!), `${t.section}/${t.id} → ${sec}/${id}`).toBeTruthy();
       }

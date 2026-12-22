@@ -126,28 +126,49 @@
             <q-menu>
               <q-list dense style="min-width: 180px">
                 <q-item v-close-popup clickable @click="openQuilt(q.id)"
+                  ><q-item-section avatar class="menu-icon"><q-icon name="edit" /></q-item-section
                   ><q-item-section>Open</q-item-section></q-item
                 >
                 <q-item v-close-popup clickable @click="saveQuiltImage(project.doc!, q)"
+                  ><q-item-section avatar class="menu-icon"><q-icon name="image" /></q-item-section
                   ><q-item-section>Save image</q-item-section></q-item
                 >
+                <q-item
+                  v-if="q.target"
+                  v-close-popup
+                  clickable
+                  @click="saveQuiltOverlayImage(project.doc!, q)"
+                  ><q-item-section avatar class="menu-icon"
+                    ><q-icon name="checkroom" /></q-item-section
+                  ><q-item-section>Save image w/ overlay</q-item-section></q-item
+                >
                 <q-item v-close-popup clickable @click="printQuilt(q.id)"
+                  ><q-item-section avatar class="menu-icon"><q-icon name="print" /></q-item-section
                   ><q-item-section>Print</q-item-section></q-item
                 >
                 <template v-if="!project.readOnly">
                   <q-item v-close-popup clickable @click="duplicate(q.id)"
+                    ><q-item-section avatar class="menu-icon"
+                      ><q-icon name="content_copy" /></q-item-section
                     ><q-item-section>Create copy</q-item-section></q-item
                   >
                   <q-item v-close-popup clickable @click="project.exportQuilt(q.id)"
+                    ><q-item-section avatar class="menu-icon"
+                      ><q-icon name="file_download" /></q-item-section
                     ><q-item-section>Export quilt…</q-item-section></q-item
                   >
                   <q-item v-close-popup clickable @click="startSwapColorway(q)"
+                    ><q-item-section avatar class="menu-icon"
+                      ><q-icon name="palette" /></q-item-section
                     ><q-item-section>New colorway from palette…</q-item-section></q-item
                   >
                   <q-item v-close-popup clickable @click="quiltDetails(q.id)"
+                    ><q-item-section avatar class="menu-icon"><q-icon name="info" /></q-item-section
                     ><q-item-section>Details</q-item-section></q-item
                   >
                   <q-item v-close-popup clickable @click="deleteQuilt(q.id)"
+                    ><q-item-section avatar class="menu-icon"
+                      ><q-icon name="delete" color="negative" /></q-item-section
                     ><q-item-section class="text-negative">Delete</q-item-section></q-item
                   >
                 </template>
@@ -383,6 +404,16 @@
                             <q-item-section avatar class="menu-icon"
                               ><q-icon name="change_history" /></q-item-section
                             ><q-item-section>Copy in another shape…</q-item-section>
+                          </q-item>
+                          <q-item
+                            v-if="b.kind === 'seam' && b.fpp?.reference && !project.readOnly"
+                            v-close-popup
+                            clickable
+                            @click="removePicture(b.id)"
+                          >
+                            <q-item-section avatar class="menu-icon"
+                              ><q-icon name="hide_image" /></q-item-section
+                            ><q-item-section>Remove picture</q-item-section>
                           </q-item>
                           <q-item v-close-popup clickable @click="startSwapColoring(b)">
                             <q-item-section avatar class="menu-icon"
@@ -639,7 +670,7 @@
 
     <DetailsPanel v-else-if="tab === 'details'" kind="project" />
 
-    <EppItems v-else-if="tab === 'epp'" />
+    <EppItems v-else-if="tab === 'epp'" ref="eppItems" />
 
     <template v-else-if="tab === 'colors'">
       <div class="row no-wrap-md" style="gap: 16px">
@@ -862,7 +893,12 @@
               No palettes of your own yet. Click New palette.
             </div>
           </div>
-          <ColorEditor ref="colorEditor" @done="addProjectColor" />
+          <ColorEditor
+            ref="colorEditor"
+            multi
+            @done="addProjectColor"
+            @done-many="addProjectColors"
+          />
           <FabricImportDialog
             ref="fabricImport"
             :units="project.doc!.units"
@@ -1462,6 +1498,8 @@
 </template>
 
 <script setup lang="ts">
+import { useIdOffer } from '@/composables/id-offer';
+import { useSearchItems } from '@/composables/search';
 import { prettyJson } from '@/model/json';
 import DialogClose from '@/components/DialogClose.vue';
 import QuiltColorways from '@/components/QuiltColorways.vue';
@@ -1475,6 +1513,7 @@ import { applySeamEdit } from '@/model/blocks/edit';
 import {
   cutToOutline,
   outlineOf,
+  placeFrame,
   placePath,
   placePoint,
   shapedSize,
@@ -1505,7 +1544,7 @@ import PaletteTitle from '@/components/PaletteTitle.vue';
 import type { ColorCollection } from '@/model/schema/library';
 import { swatchStyle } from '@/render/fabric-images';
 import { useQuasar } from 'quasar';
-import { computed, nextTick, reactive, ref, toRaw, watch } from 'vue';
+import { computed, nextTick, onMounted, reactive, ref, toRaw, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import DetailsPanel from '@/components/DetailsPanel.vue';
 import QuiltWizard from '@/components/QuiltWizard.vue';
@@ -1520,7 +1559,7 @@ import { newId } from '@/model/ids';
 import { variationName } from '@/model/new-quilt';
 import { describeSlot } from '@/model/plain';
 import type { Block, DataKind, SeamBlock } from '@/model/schema/block';
-import { saveBlockImage, saveQuiltImage } from '@/render/save-image';
+import { saveBlockImage, saveQuiltImage, saveQuiltOverlayImage } from '@/render/save-image';
 import { blockThumbnail, quiltThumbnail } from '@/render/thumbnail';
 import { is3d, isEpp } from '@/model/epp/quilt-ops';
 import { useQuiltPicture } from '@/composables/quilt-picture';
@@ -2064,6 +2103,7 @@ function newProjectPalette() {
     project.change((d) => void addPalette(d, id, name.trim()));
   });
 }
+const offerId = useIdOffer();
 function renameProjectPalette(id: string) {
   const pp = ownPalettes.value.find((x) => x.palette.id === id);
   $q.dialog({
@@ -2074,7 +2114,10 @@ function renameProjectPalette(id: string) {
       isValid: (v: string) => !!v.trim(),
     },
     cancel: true,
-  }).onOk((name: string) => project.change((d) => renamePalette(d, id, name.trim())));
+  }).onOk((name: string) => {
+    project.change((d) => renamePalette(d, id, name.trim()));
+    offerId(id);
+  });
 }
 /** Delete a palette with its colors and fabrics; any in use are swapped first (the swap dialog). */
 function deleteProjectPalette(pp: (typeof ownPalettes.value)[number]) {
@@ -2139,6 +2182,7 @@ function renameShown(i: number, name: string) {
       doc.project.palette.fabrics.find((y) => y.id === id);
     if (x) x.notecard.name = name;
   });
+  if (id) offerId(id);
 }
 /** Remove the shown palette's color or fabric `i` (colors first), swapping any uses first. */
 function removeFromShown(i: number) {
@@ -2232,6 +2276,7 @@ function addProjectColor({ name, rgb }: { name: string; rgb: [number, number, nu
   project.change((d) => {
     const c = id && d.project.palette.colors.find((x) => x.id === id);
     if (c) {
+      if (c.notecard.name !== name) queueMicrotask(() => offerId(id));
       c.notecard.name = name;
       c.rgb = rgb;
     } else {
@@ -2239,6 +2284,18 @@ function addProjectColor({ name, rgb }: { name: string; rgb: [number, number, nu
       d.project.palette.colors.push({ id: nid, notecard: { name }, rgb });
       if (colorTarget.value) fileInto(d, colorTarget.value, [nid]);
     }
+  });
+}
+/** Colors picked off a gradient: all added (and filed) in one step. */
+function addProjectColors(list: { name: string; rgb: [number, number, number] }[]) {
+  editingColor.value = null;
+  project.change((d) => {
+    const ids = list.map(({ name, rgb }) => {
+      const nid = itemId(settings.settings.author);
+      d.project.palette.colors.push({ id: nid, notecard: { name }, rgb });
+      return nid;
+    });
+    if (colorTarget.value) fileInto(d, colorTarget.value, ids);
   });
 }
 function finishUnpick() {
@@ -2522,6 +2579,13 @@ async function editCopy(id: string) {
  * An FPP block copied in another shape (spec 056 FR-007): the copy's seams stretched to it and cut
  * to its outline; its sections kept where their patches survive, marked for review.
  */
+/** An FPP block's reference picture removed (where it sat is kept for adding it again). */
+function removePicture(id: string) {
+  project.change((d) => {
+    const i = d.project.blocks.findIndex((x) => x.id === id);
+    if (i >= 0) d.project.blocks[i] = withoutReference(d.project.blocks[i]!);
+  });
+}
 function copyInShape(id: string) {
   const b = blocks.value.find((x) => x.id === id);
   if (b?.kind !== 'seam') return;
@@ -2553,9 +2617,10 @@ async function copyAs(b: SeamBlock, shape: BlockShape | undefined, place: Placem
       for (const p of c.patches) p.path = castDraft(placePath(p.path, at1));
       const r = c.fpp?.reference;
       if (r) {
-        const [x, y] = at1([r.frame.x, r.frame.y]);
-        const [x2, y2] = at1([r.frame.x + r.frame.w, r.frame.y + r.frame.h]);
-        r.frame = { x, y, w: x2 - x, h: y2 - y };
+        const f = placeFrame(r.frame, r.rotate, from, size, place);
+        r.frame = f.frame;
+        if (f.rotate) r.rotate = f.rotate;
+        else delete r.rotate;
       }
     },
   );
@@ -2571,6 +2636,51 @@ async function copyAs(b: SeamBlock, shape: BlockShape | undefined, place: Placem
 }
 
 const newBlockDlg = ref<InstanceType<typeof NewBlockDialog>>();
+const eppItems = ref<InstanceType<typeof EppItems>>();
+
+// Search (spec 067): the project's New and Import actions, each on its own tab.
+useSearchItems(() => {
+  if (project.readOnly) return [];
+  const on = (t: typeof tab.value, go: () => unknown) => async () => {
+    tab.value = t;
+    await nextTick();
+    return go();
+  };
+  const act = (label: string, icon: string, run: () => unknown) => ({
+    kind: 'action' as const,
+    label,
+    icon,
+    run,
+  });
+  return [
+    act(
+      'New quilt',
+      'add',
+      on('quilts', () => wizard.value?.show()),
+    ),
+    act('New block', 'add', on('blocks', newBlockDialog)),
+    act('New FPP block', 'add', on('fpp', newBlockDialog)),
+    act(
+      'New EPP shape',
+      'add',
+      on('epp', () => eppItems.value?.newShapeItem()),
+    ),
+    act(
+      'New rosette',
+      'add',
+      on('epp', () => eppItems.value?.newRosetteItem()),
+    ),
+    act('New palette', 'add', on('colors', newProjectPalette)),
+    act('Import quilts', 'upload_file', on('quilts', importQuiltsFile)),
+    act('Import blocks', 'upload_file', on('blocks', importBlocksFile)),
+    act(
+      'Import EPP shapes and rosettes',
+      'upload_file',
+      on('epp', () => eppItems.value?.importFile()),
+    ),
+    act('Import palette', 'upload_file', on('colors', importCollectionFile)),
+  ];
+});
 const askReference = useReferenceChoice();
 function newBlockDialog() {
   const fpp = tab.value === 'fpp';
@@ -3263,6 +3373,40 @@ watch(
   },
   { immediate: true },
 );
+
+// Search (spec 067): an editor's card-menu action for its item, run here where the dialogs are.
+async function runAction(a: unknown) {
+  const { kind, id } = route.query;
+  if (typeof a !== 'string' || typeof id !== 'string' || !project.doc) return;
+  await router.replace({ query: {} });
+  const p = project.doc.project;
+  if (kind === 'quilt') {
+    const q = p.quilts.find((x) => x.id === id);
+    if (!q) return;
+    tab.value = 'quilts';
+    if (a === 'copy') duplicate(id);
+    else if (a === 'colorway') startSwapColorway(q);
+    else if (a === 'delete') deleteQuilt(id);
+  } else if (kind === 'block') {
+    const b = p.blocks.find((x) => x.id === id);
+    if (!b) return;
+    tab.value = isFpp(b) ? 'fpp' : 'blocks';
+    await nextTick();
+    if (a === 'export') await exportBlock(b);
+    else if (a === 'copy') await editCopy(id);
+    else if (a === 'shape') copyInShape(id);
+    else if (a === 'swap') startSwapColoring(b);
+    else if (a === 'library') await (linkOf(b) === 'changed' ? syncToMine(b) : addToMine(b));
+    else if (a === 'tags') tagBlock(b);
+    else if (a === 'delete') deleteBlock(id);
+  } else if (kind === 'shape' || kind === 'rosette') {
+    tab.value = 'epp';
+    await nextTick();
+    eppItems.value?.act(id, a);
+  }
+}
+// After mounting: the dialogs it opens must be there.
+onMounted(() => watch(() => route.query.do, runAction, { immediate: true }));
 </script>
 
 <style scoped>

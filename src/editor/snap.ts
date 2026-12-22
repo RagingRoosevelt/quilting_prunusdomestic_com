@@ -262,3 +262,22 @@ export function lineUp(
     }
   return { q: best?.c ?? q, to: [f.a] };
 }
+
+/**
+ * Step and divisions kept in step (owner, 2026-12-13: "changing one, when switching to the other,
+ * means the other is also changed"). Divisions from a step: how many fit across and down, rounded.
+ * A step from divisions: the width over Across, rounded to 1/16 in or 1 mm.
+ */
+export function syncedGrid(
+  size: readonly [number, number],
+  units: 'in' | 'cm',
+  set: { step: number } | { divisions: [number, number] },
+  max = 96,
+): { step: number; divisions: [number, number] } {
+  const fit = (n: number) => Math.max(1, Math.min(max, Math.round(n)));
+  if ('step' in set)
+    return { step: set.step, divisions: [fit(size[0] / set.step), fit(size[1] / set.step)] };
+  const grain = units === 'cm' ? 0.1 : 0.0625;
+  const step = Math.max(grain, Math.round(size[0] / set.divisions[0] / grain) * grain);
+  return { step, divisions: set.divisions };
+}

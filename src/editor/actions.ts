@@ -175,9 +175,17 @@ export function applyTool(
             // Follows the block's coloring; recoloring in the quilt adds overrides.
             q.colorings[coloring] = src ? { base: src.id, fills: {} } : { fills: {} };
             for (const t of targets) {
-              // A spanning block keeps its size (spec 057).
-              const span = q.layers[0].slots[t]?.span;
-              q.layers[0].slots[t] = { block: block.id, coloring, rotation: 0, flip: false };
+              // A spanning block keeps its size (spec 057); a block replacing another keeps its
+              // turn and flip (owner, 2026-12-17).
+              const prev = q.layers[0].slots[t];
+              const span = prev?.span;
+              const keep = prev?.block ? { rotation: prev.rotation, flip: prev.flip } : null;
+              q.layers[0].slots[t] = {
+                block: block.id,
+                coloring,
+                rotation: keep?.rotation ?? 0,
+                flip: keep?.flip ?? false,
+              };
               if (span) q.layers[0].slots[t].span = span;
             }
             pruneColorings(q);
@@ -369,8 +377,39 @@ export function dataSpan(
   return { doc: withQuilt(doc, next), replaced };
 }
 
-function pruneColorings(q: { layers: Quilt['layers']; colorings: Quilt['colorings'] }) {
+export function pruneColorings(q: { layers: Quilt['layers']; colorings: Quilt['colorings'] }) {
   const used = new Set(Object.values(q.layers[0].slots).map((s) => s.coloring));
   for (const item of q.layers.flatMap((l) => l.items)) if (item.coloring) used.add(item.coloring);
   for (const id of Object.keys(q.colorings)) if (!used.has(id)) delete q.colorings[id];
+}
+
+/**
+ * The Switch coloring tool: the block in `slotId` (and, by `scope`, the same block elsewhere) shows
+ * the block's coloring `coloringId`, its turn and flip kept. Undefined when the space is empty.
+ */
+export function setColoring(
+  doc: RrqDoc,
+  quiltId: string,
+  spaces: readonly Space[],
+  slotId: string,
+  scope: Scope,
+  coloringId: string,
+): RrqDoc | undefined {
+  const quilt = doc.project.quilts.find((q) => q.id === quiltId);
+  if (!quilt?.layers[0].slots[slotId]) return undefined;
+  const targets = placementTargets(quilt, spaces, slotId, scope);
+  return withQuilt(
+    doc,
+    produce(quilt, (q) => {
+      let coloring: string;
+      do coloring = newId();
+      while (coloring in q.colorings);
+      q.colorings[coloring] = { base: coloringId, fills: {} };
+      for (const t of targets) {
+        const c = q.layers[0].slots[t];
+        if (c) c.coloring = coloring;
+      }
+      pruneColorings(q);
+    }),
+  );
 }

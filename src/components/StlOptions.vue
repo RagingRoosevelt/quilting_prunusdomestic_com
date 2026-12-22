@@ -44,19 +44,33 @@
         @update:model-value="stl.setUnit"
       />
       <template v-if="stl.kind === 'block'">
-        <q-select
-          :model-value="stl.blockSize.sizeSource"
-          :options="stl.blockSize.sizeOptions"
-          emit-value
-          map-options
-          dense
-          outlined
-          label="Block size"
-          @update:model-value="stl.setBlockSize"
-        />
-        <div v-if="stl.blockSize.sizeSource === 'custom'" class="row no-wrap" style="gap: 8px">
+        <div class="row no-wrap items-center" style="gap: 4px">
+          <q-select
+            :model-value="stl.blockSize.sizeSource"
+            :options="stl.blockSize.sizeOptions"
+            emit-value
+            map-options
+            dense
+            outlined
+            label="Block size"
+            class="col"
+            @update:model-value="stl.setBlockSize"
+          />
+          <q-btn
+            flat
+            dense
+            round
+            icon="delete"
+            aria-label="Delete this size"
+            :disable="!stl.blockSize.own"
+            @click="stl.blockSize.remove()"
+          >
+            <q-tooltip>Delete this print size</q-tooltip>
+          </q-btn>
+        </div>
+        <div v-if="stl.blockSize.own" class="row no-wrap" style="gap: 8px">
           <LengthInput
-            :model-value="stl.blockSize.custom[0]"
+            :model-value="stl.blockSize.size[0]"
             class="col"
             label="Width"
             :units="stl.units"
@@ -64,7 +78,7 @@
             @update:model-value="(v: number) => stl.setCustom(0, v)"
           />
           <LengthInput
-            :model-value="stl.blockSize.custom[1]"
+            :model-value="stl.blockSize.size[1]"
             class="col"
             label="Height"
             :units="stl.units"

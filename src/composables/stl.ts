@@ -284,10 +284,7 @@ export function useStl(target: () => StlTarget | null) {
     setNU: (n: number) => void (nU.value = n),
     blockSize,
     setBlockSize: (v: string) => void (blockSize.sizeSource.value = v),
-    setCustom: (k: 0 | 1, v: number) => {
-      const c = blockSize.custom.value;
-      blockSize.custom.value = k ? [c[0], v] : [v, c[1]];
-    },
+    setCustom: (k: 0 | 1, v: number) => blockSize.setDim(k, v),
     result,
     canTrim,
     save,

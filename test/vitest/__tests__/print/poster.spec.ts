@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { centredOffset, fewestSheets, joinMarks, posterGrid } from '@/model/print/poster';
+import {
+  centredOffset,
+  defaultOffset,
+  fewestSheets,
+  joinMarks,
+  posterGrid,
+} from '@/model/print/poster';
 import type { Pt } from '@/model/geometry/path';
 
 const rect = (w: number, h: number): Pt[] => [
@@ -44,6 +50,27 @@ describe('poster printing (spec 059)', () => {
     expect(off[1]).toBeCloseTo(1);
     expect(posterGrid(rect(12, 8), 12, 8, [7.5, 10], 'overlap', 0.5, off).sheets).toHaveLength(2);
   });
+  it('starts centred, or on the fewest sheets when that takes fewer', () => {
+    const n = (poly: Pt[], w: number, h: number, off: [number, number]) =>
+      posterGrid(poly, w, h, [7.5, 10], 'trim', 0, off).sheets.length;
+    // A rectangle: centred takes no more sheets, so it stays centred.
+    const r = rect(12, 8);
+    expect(defaultOffset(r, 12, 8, [7.5, 10], 'trim', 0)).toEqual(
+      centredOffset(r, 12, 8, [7.5, 10], 'trim', 0),
+    );
+    // A thin diagonal strip leaves sheets empty; the default takes the fewer of the two.
+    const strip: Pt[] = [
+      [0, 0],
+      [1, 0],
+      [20, 25],
+      [19, 25],
+    ];
+    const mid = n(strip, 20, 25, centredOffset(strip, 20, 25, [7.5, 10], 'trim', 0));
+    const few = n(strip, 20, 25, fewestSheets(strip, 20, 25, [7.5, 10], 'trim', 0));
+    expect(n(strip, 20, 25, defaultOffset(strip, 20, 25, [7.5, 10], 'trim', 0))).toBe(
+      Math.min(mid, few),
+    );
+  });
   it('puts registration marks on the joins, off the template’s lines', () => {
     const poly = rect(12, 8);
     const g = posterGrid(poly, 12, 8, [7.5, 10], 'overlap', 0.5);
@@ -66,5 +93,58 @@ describe('poster printing (spec 059)', () => {
       expect(x).toBeCloseTo(7.25); // the middle of the overlap
       expect(Math.abs(y - 2.5)).toBeGreaterThan(0.2);
     }
+  });
+});
+
+describe('multi-page groups', () => {
+  it('puts smaller templates on the sheets a bigger one uses, never adding sheets to it', async () => {
+    const { groupLayout, groupGrid } = await import('@/model/print/poster');
+    const page: [number, number] = [7.5, 10];
+    const tri: Pt[] = [
+      [0, 0],
+      [14, 0],
+      [0, 19],
+    ];
+    const big = { key: 'A', poly: tri, w: 14, h: 19 };
+    const small = { key: 'B', poly: rect(4, 3), w: 4, h: 3 };
+    const alone = groupGrid(
+      [big],
+      groupLayout([big], page, 'trim', 0, 0.25, () => undefined),
+      page,
+      'trim',
+      0,
+    );
+    const at = groupLayout([small, big], page, 'trim', 0, 0.25, () => undefined);
+    const g = groupGrid([small, big], at, page, 'trim', 0);
+    expect(g.sheets).toHaveLength(alone.sheets.length);
+  });
+  it('gives a template sheets of its own when it doesn’t fit', async () => {
+    const { groupLayout, groupGrid } = await import('@/model/print/poster');
+    const page: [number, number] = [7.5, 10];
+    const a = { key: 'A', poly: rect(14, 19), w: 14, h: 19 };
+    const b = { key: 'B', poly: rect(9, 4), w: 9, h: 4 };
+    const at = groupLayout([a, b], page, 'trim', 0, 0.25, () => undefined);
+    const g = groupGrid([a, b], at, page, 'trim', 0);
+    expect(g.sheets).toHaveLength(4 + 2);
+    // Under A's two rows of sheets, no gap, within A's two columns.
+    expect(at.get('B')![1]).toBeGreaterThan(19);
+    expect(at.get('B')![1]).toBeLessThan(20 + 10);
+    expect(at.get('B')![0] + 9).toBeLessThanOrEqual(15);
+  });
+  it('keeps saved places, overlapping or not, and says when they overlap', async () => {
+    const { groupLayout, overlaps } = await import('@/model/print/poster');
+    const page: [number, number] = [7.5, 10];
+    const a = { key: 'A', poly: rect(9, 4), w: 9, h: 4 };
+    const b = { key: 'B', poly: rect(9, 4), w: 9, h: 4 };
+    const at = groupLayout([a, b], page, 'trim', 0, 0.25, () => [1, 1]);
+    expect(at.get('A')).toEqual([1, 1]);
+    expect(at.get('B')).toEqual([1, 1]);
+    expect(overlaps([a, b], at)).toBe(true);
+    expect(
+      overlaps(
+        [a, b],
+        groupLayout([a, b], page, 'trim', 0, 0.25, () => undefined),
+      ),
+    ).toBe(false);
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { produce } from 'immer';
-import { fromHex, fromHsl, nearestColor, toHex, toHsl } from '@/editor/color';
+import { fromHex, fromHsl, nearestColor, parseCssColor, toHex, toHsl, toHsv } from '@/editor/color';
 import { colorsPainted, colorsUsed, paintsUsed, quiltColors, replaceColors } from '@/editor/colors';
 import { addStarterContent } from '@/content/starter';
 import { createProject } from '@/model/new-project';
@@ -103,5 +103,18 @@ describe('swapping colors when a palette is unpicked', () => {
     expect(next.project.blocks.find((b) => b.id === star.id)).toEqual(star);
     expect(Object.keys(next.project.quilts[0]!.colorings.c!.fills).length).toBeGreaterThan(0);
     expect(q0.colorings.c!.fills).toEqual({});
+  });
+});
+
+describe('toHsv and parseCssColor', () => {
+  it('reads hue, saturation and value', () => {
+    expect(toHsv([25, 118, 210])).toEqual([210, 88, 82]);
+    expect(toHsv([0, 0, 0])).toEqual([0, 0, 0]);
+    expect(toHsv([255, 0, 0])).toEqual([0, 100, 100]);
+  });
+  it('takes hex with or without #', () => {
+    expect(parseCssColor('#1976d2')).toEqual([25, 118, 210]);
+    expect(parseCssColor('fff')).toEqual([255, 255, 255]);
+    expect(parseCssColor('')).toBeNull();
   });
 });

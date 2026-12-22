@@ -116,6 +116,29 @@ export const isJoined = (g: Graph, n: string) =>
 export const looseEnds = (g: Graph) =>
   [...g.nodes.keys()].filter((n) => attached(g, n).length === 1 && !isJoined(g, n));
 
+/**
+ * Nodes a hair off a line or the block's edge (within `near`, not on it, not near its ends), each
+ * with the point on it: they read as touching but aren't, so seams look bent or crossed.
+ */
+export function nearMisses(g: Graph, near: number): { id: string; to: Pt }[] {
+  const out: { id: string; to: Pt }[] = [];
+  const cands: { s: Seg; ends: string[] }[] = [
+    ...sides(g.outline).map((s) => ({ s, ends: [] })),
+    ...g.lines.map((l) => ({ s: segOf(g, l), ends: [l.a, l.b] })),
+  ];
+  for (const [id, p] of g.nodes) {
+    if (isJoined(g, id)) continue;
+    for (const { s, ends } of cands) {
+      if (ends.includes(id) || dist(p, s[0]) <= near || dist(p, s[1]) <= near) continue;
+      const q = nearestOn([s], p, near);
+      if (!q || dist(q, p) <= 1e-6 || dist(q, s[0]) <= near || dist(q, s[1]) <= near) continue;
+      out.push({ id, to: q });
+      break;
+    }
+  }
+  return out;
+}
+
 /** A node at p: the one there, or a new one. Nothing is split: a node on a line just sits on it. */
 export function place(g: Graph, p: Pt): string {
   return nodeNear(g, p, 1e-6) ?? newNode(g, p);

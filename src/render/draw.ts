@@ -14,7 +14,7 @@ import { mul, type M } from './affine';
 import { blockPaths, toPath2D } from './paths';
 import { placementMatrix } from './placement';
 import { fabricFill } from './fabric-images';
-import { glowGroup, glowPath, patchGlow, type GlowShape } from './glow';
+import { glowGroup, glowPath, spotGlow, type GlowShape } from './glow';
 import { PLAIN_BLOCK, PLAIN_PATCH } from '@/model/plain';
 import { expandAll, lookupEpp } from '@/model/epp/expand';
 
@@ -37,6 +37,8 @@ export interface DrawOptions {
   /** Fill keys (before the colorway's swaps): their patches glow, the others pale (a colorway's
    *  map, its row hovered or its color tapped). */
   spot?: ReadonlySet<string> | undefined;
+  /** A block id: the spaces holding it glow, the others pale (pointed at in the tray). */
+  spotBlock?: string | null | undefined;
   /** Visual theme: patch outline and empty-space colors. */
   dark: boolean;
   /** Draw the quilt's reference overlay when it's switched on (the editor, a Details download);
@@ -233,9 +235,18 @@ export function drawQuilt(
         });
     }
     ctx.restore();
+    if (o.spotBlock && o.spot === undefined) {
+      const on = content.block === o.spotBlock;
+      (on ? lit : rest).push({ path: outline, m: base });
+      if (!on) {
+        ctx.setTransform(...base);
+        ctx.fillStyle = paled(o.dark);
+        ctx.fill(outline);
+      }
+    }
   }
   ctx.globalAlpha = 1;
-  glowGroup(ctx, lit, rest, o.dpr, patchGlow(complement(OVERLAY_TINT, 120)));
+  glowGroup(ctx, lit, rest, o.dpr, spotGlow(complement(OVERLAY_TINT, 120)));
 
   ctx.setTransform(...base);
   if (quilt.layout.style === 'epp') drawEppPieces(ctx, doc, quilt, fillOf, px, o);

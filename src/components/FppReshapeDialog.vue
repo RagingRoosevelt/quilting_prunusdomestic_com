@@ -36,9 +36,26 @@
           >
           <q-btn dense flat no-caps label="Center" @click="centre" />
         </label>
+        <label class="row items-center no-wrap" style="gap: 8px">
+          <span class="text-caption">Turn</span>
+          <q-slider
+            :model-value="place.r ?? 0"
+            :min="-180"
+            :max="180"
+            :step="1"
+            dense
+            class="col"
+            @update:model-value="(v) => (place = { ...place, r: v ?? 0 })"
+          />
+          <span class="text-caption" style="min-width: 3em; text-align: right"
+            >{{ place.r ?? 0 }}°</span
+          >
+          <q-btn dense flat no-caps label="Straighten" @click="place = { ...place, r: 0 }" />
+        </label>
         <div class="text-caption text-grey-7">
-          Drag the block, or nudge it with the arrow keys (Ctrl for bigger steps), to move it.
-          Center puts it in the middle at its scale. What falls outside the new shape is trimmed.
+          Drag the block, or nudge it with the arrow keys (Ctrl for bigger steps), to move it. Turn
+          spins it about its middle. Center puts it in the middle at its scale and turn. What falls
+          outside the new shape is trimmed.
         </div>
       </q-card-section>
       <q-card-actions align="right">
@@ -55,9 +72,16 @@ import { computed, ref, watch, watchEffect } from 'vue';
 import DialogClose from './DialogClose.vue';
 import { SHAPE_NAME, type BlockShape } from '@/model/blocks/shape';
 import type { SeamBlock } from '@/model/schema/block';
-import { centred, outlineOf, placePoint, shapedSize, type Placement } from '@/model/fpp/reshape';
+import {
+  centred,
+  outlineOf,
+  placeFrame,
+  placePoint,
+  shapedSize,
+  type Placement,
+} from '@/model/fpp/reshape';
 import type { Pt } from '@/model/fpp/sew';
-import { fppPictureTick, pictureOf } from '@/render/fpp-picture';
+import { drawFramed, fppPictureTick, pictureOf } from '@/render/fpp-picture';
 
 const emit = defineEmits<{ ok: [shape: BlockShape | undefined, place: Placement] }>();
 const PX = 360;
@@ -80,10 +104,9 @@ const items = computed(() =>
 );
 const from = computed<[number, number]>(() => block.value?.size ?? [1, 1]);
 const to = computed(() => shapedSize(shapeOf(shape.value), from.value));
-/** Design units → canvas pixels: the new shape in the middle with room round it. */
+/** Design units → canvas pixels: the new shape in the middle, filling about 90% of the preview. */
 const view = computed(() => {
-  const span = Math.max(...to.value, ...from.value) * 1.5;
-  const k = PX / span;
+  const k = (PX * 0.9) / Math.max(...to.value);
   return { k, o: [(PX - to.value[0] * k) / 2, (PX - to.value[1] * k) / 2] as Pt };
 });
 const px = (p: Pt): Pt => [
@@ -121,7 +144,10 @@ function centre() {
     cy += (y0 + y1) * k;
   });
   const c: Pt = A ? [cx / (3 * A), cy / (3 * A)] : [to.value[0] / 2, to.value[1] / 2];
-  place.value = { s, t: [c[0] - (from.value[0] * s) / 2, c[1] - (from.value[1] * s) / 2] };
+  place.value = {
+    ...place.value,
+    t: [c[0] - (from.value[0] * s) / 2, c[1] - (from.value[1] * s) / 2],
+  };
 }
 /** Centered at its own size. */
 function reset() {
@@ -131,7 +157,11 @@ function reset() {
 function scaleTo(s: number) {
   const { s: s0, t } = place.value;
   const c: Pt = [t[0] + (from.value[0] * s0) / 2, t[1] + (from.value[1] * s0) / 2];
-  place.value = { s, t: [c[0] - (from.value[0] * s) / 2, c[1] - (from.value[1] * s) / 2] };
+  place.value = {
+    ...place.value,
+    s,
+    t: [c[0] - (from.value[0] * s) / 2, c[1] - (from.value[1] * s) / 2],
+  };
 }
 function wheel(e: WheelEvent) {
   scaleTo(Math.min(3, Math.max(0.2, place.value.s * (e.deltaY < 0 ? 1.05 : 1 / 1.05))));
@@ -147,7 +177,7 @@ function move(e: PointerEvent) {
   const r = cv.value!.getBoundingClientRect();
   const k = view.value.k * (r.width / PX);
   place.value = {
-    s: place.value.s,
+    ...place.value,
     t: [drag.t[0] + (e.clientX - drag.x) / k, drag.t[1] + (e.clientY - drag.y) / k],
   };
 }
@@ -164,8 +194,8 @@ function key(e: KeyboardEvent) {
   if (!d) return;
   e.preventDefault();
   const step = (Math.max(...from.value) * place.value.s * (e.ctrlKey || e.metaKey ? 10 : 1)) / 100;
-  const { s, t } = place.value;
-  place.value = { s, t: [t[0] + d[0] * step, t[1] + d[1] * step] };
+  const { t } = place.value;
+  place.value = { ...place.value, t: [t[0] + d[0] * step, t[1] + d[1] * step] };
 }
 function ok() {
   emit('ok', shapeOf(shape.value), place.value);
@@ -185,10 +215,17 @@ watchEffect(() => {
   const r = b.fpp?.reference;
   const bm = r && pictureOf(r.image).bitmap;
   if (r && bm) {
-    const a = oldPx([r.frame.x, r.frame.y]),
-      z = oldPx([r.frame.x + r.frame.w, r.frame.y + r.frame.h]);
+    const f = placeFrame(r.frame, r.rotate, from.value, to.value, place.value);
+    const a = px([f.frame.x * to.value[0], f.frame.y * to.value[1]]);
+    const k = view.value.k;
     ctx.globalAlpha = 0.5;
-    ctx.drawImage(bm, a[0], a[1], z[0] - a[0], z[1] - a[1]);
+    drawFramed(ctx, bm, {
+      x: a[0],
+      y: a[1],
+      w: f.frame.w * to.value[0] * k,
+      h: f.frame.h * to.value[1] * k,
+      rot: f.rotate,
+    });
     ctx.globalAlpha = 1;
   }
   // The block's seams and outline.

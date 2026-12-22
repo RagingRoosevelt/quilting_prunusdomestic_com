@@ -19,6 +19,7 @@
 </template>
 
 <script setup lang="ts">
+import { useSearchItems } from '@/composables/search';
 import { useQuasar } from 'quasar';
 import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
@@ -61,6 +62,16 @@ async function save(as: boolean) {
     $q.notify({ type: 'negative', message: `Couldn't save: ${(e as Error).message}` });
   }
 }
+
+// Search (spec 067): Save and Save as, while there's an open project to save.
+useSearchItems(() =>
+  project.isOpen && !project.readOnly
+    ? [
+        { kind: 'action', label: 'Save', icon: 'save', run: () => save(false) },
+        { kind: 'action', label: 'Save as…', icon: 'save_as', run: () => save(true) },
+      ]
+    : [],
+);
 
 function onKey(e: KeyboardEvent) {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {

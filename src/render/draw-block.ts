@@ -6,7 +6,7 @@ import type { Pt, Seg } from '@/model/geometry/path';
 import type { Block, Drawing } from '@/model/schema/block';
 import type { ColoringBody } from '@/model/schema/coloring';
 import { colorLookup, complement, drawBlock, type View } from './draw';
-import { glowGroup, glowPath, patchGlow } from './glow';
+import { glowGroup, glowPath, patchGlow, spotGlow } from './glow';
 import type { M } from './affine';
 import { blockPaths } from './paths';
 import { OVERLAY_TINT } from '@/model/targets';
@@ -36,6 +36,9 @@ export interface BlockDrawOptions {
   /** Lined up (spec 031): dashed guides from the point to the corners it lines up with. */
   lineGuide?: { p: Pt; to: Pt[] } | null;
   bulge?: Pt | null;
+  /** Node tool: each arc's control point (where its tangents meet; drag to bend it), drawn hollow,
+   *  with its dashed control box: the circle's centre, the start, the control point, the end. */
+  ghosts?: readonly { a: Pt; p: Pt; b: Pt; center: Pt }[];
   /** While dragging: the drawing as it will be on release (seams follow live). */
   liveDrawing?: Drawing | null;
   /** Color mode: data paints' numbers, and their order line (spec 025). */
@@ -94,7 +97,7 @@ export function drawBlockEditor(
         lit.map((p) => ({ path: p.path, m: at })),
         [...rest, { path: outline, m: at }],
         o.dpr,
-        patchGlow(complement(OVERLAY_TINT, 120)),
+        spotGlow(complement(OVERLAY_TINT, 120)),
       );
     }
   } else {
@@ -244,6 +247,28 @@ export function drawBlockEditor(
     ctx.arc(pt[0], pt[1], 5 * px, 0, Math.PI * 2);
     ctx.fillStyle = color;
     ctx.fill();
+  }
+
+  for (const { a, p: pt, b, center } of o.ghosts ?? []) {
+    ctx.beginPath();
+    ctx.moveTo(center[0], center[1]);
+    ctx.lineTo(a[0], a[1]);
+    ctx.lineTo(pt[0], pt[1]);
+    ctx.lineTo(b[0], b[1]);
+    ctx.closePath();
+    ctx.setLineDash([4 * px, 3 * px]);
+    ctx.lineWidth = 1 * px;
+    ctx.strokeStyle = 'rgba(25,118,210,0.6)';
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(pt[0], pt[1], 5 * px, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255,255,255,0.7)';
+    ctx.fill();
+    ctx.setLineDash([2 * px, 2 * px]);
+    ctx.lineWidth = 1.5 * px;
+    ctx.strokeStyle = '#1976d2';
+    ctx.stroke();
+    ctx.setLineDash([]);
   }
 
   if (o.mode === 'color' && o.dataOverlay && o.coloring) {

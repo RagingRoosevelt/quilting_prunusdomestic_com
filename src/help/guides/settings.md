@@ -20,6 +20,7 @@ sizes, and help.
 - **Use the system accent color** applies where the browser shares it, and the app is blue otherwise.
 - **Units for new projects** can be **Inches** or **Centimeters**. An open project's units are in its **Details** tab.
 - **Show help buttons** shows the **?** buttons that open help about a screen or section.
+- **Search shortcut** is the key that opens search: **/ (slash)**, **Ctrl+K (⌘K on a Mac)**, **Ctrl+Space**, **Shift+Space** or **None**. Slash and Shift+Space only work while you're not typing in a field. The magnifying glass at the top always opens search.
 - **Editor layout** puts the panels either as **Toolbar left, sidebar right** or as **Sidebar left, toolbar right**.
 - **3D EPP** sets how a 3D design's **3D assembly** tab shows the flat design and the folded object, with **Vertical split (2D above 3D)** or **Horizontal split (2D beside 3D)**.
 
@@ -28,6 +29,11 @@ sizes, and help.
 - **Hide library blocks from projects** and **Hide library palettes from projects** leave the libraries' lists out of the project's **Blocks** and **Palettes** tabs. Blocks and palettes already in use stay available.
 - **Hide "My Library" blocks and palettes when they are synced with the project's** tidies the
   project's **Blocks** and **Palettes** tabs ([Libraries](/help/guides/libraries)).
+- **Offer a new ID after renaming an item or changing its author**: after you rename one of your
+  blocks, shapes, rosettes, palettes or colors, or change its author, the app offers it an ID made
+  from the author and the name (for example `jane-doe.ohio-star`), showing the current one and the
+  new one. Everything in the project that uses the item follows the new ID. Turn this off to keep
+  IDs as they are without being asked.
 
 ## Quilt and block design
 

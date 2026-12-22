@@ -39,18 +39,46 @@
       />
     </template>
     <template v-if="kind === 'block'">
-      <q-select
-        v-model="sizeSource"
-        :options="sizeOptions"
-        emit-value
-        map-options
-        dense
-        outlined
-        label="Size"
-      />
-      <div v-if="sizeSource === 'custom'" class="row no-wrap" style="gap: 8px">
-        <LengthInput v-model="custom[0]" class="col" label="Width" :units="units" :min="0.5" />
-        <LengthInput v-model="custom[1]" class="col" label="Height" :units="units" :min="0.5" />
+      <div class="row no-wrap items-center" style="gap: 4px">
+        <q-select
+          v-model="sizeSource"
+          :options="sizeOptions"
+          emit-value
+          map-options
+          dense
+          outlined
+          label="Size"
+          class="col"
+        />
+        <q-btn
+          flat
+          dense
+          round
+          icon="delete"
+          aria-label="Delete this size"
+          :disable="!ownSize"
+          @click="removeSize"
+        >
+          <q-tooltip>Delete this print size</q-tooltip>
+        </q-btn>
+      </div>
+      <div v-if="ownSize" class="row no-wrap" style="gap: 8px">
+        <LengthInput
+          :model-value="printSize[0]"
+          class="col"
+          label="Width"
+          :units="units"
+          :min="0.5"
+          @update:model-value="(v: number) => setDim(0, v)"
+        />
+        <LengthInput
+          :model-value="printSize[1]"
+          class="col"
+          label="Height"
+          :units="units"
+          :min="0.5"
+          @update:model-value="(v: number) => setDim(1, v)"
+        />
       </div>
     </template>
 
@@ -65,7 +93,7 @@
       <div class="column q-pa-sm" style="gap: 8px">
         <q-select
           :model-value="paper.id"
-          :options="PAPERS"
+          :options="papersFor(fppBlock)"
           option-value="id"
           emit-value
           map-options
@@ -520,10 +548,10 @@ import { useBlockPrintSize } from '@/composables/block-print-size';
 import { generateFor } from '@/model/layout/slots';
 import {
   FABRIC_STEPS,
-  PAPERS,
+  paperFor,
+  papersFor,
   type PaperId,
   ROUNDINGS,
-  pick,
   printPrefs,
   type PrintTarget,
   type PrintPrefs,
@@ -586,7 +614,7 @@ function setTint(tint: string) {
 const app = useSettingsStore();
 const units = computed(() => (props.doc ?? project.doc)!.units);
 const prefs = computed(() => printPrefs(app.settings.print));
-const paper = computed(() => pick(PAPERS, prefs.value.paper[units.value]));
+const paper = computed(() => paperFor(fppBlock.value, prefs.value.paper[units.value], units.value));
 
 function set<K extends keyof PrintPrefs>(key: K, value: PrintPrefs[K]) {
   app.settings.print = { ...app.settings.print, [key]: value };
@@ -689,9 +717,17 @@ const setSections = (v: string[]) =>
           ? set('blockSections', v as PrintPrefs['blockSections'])
           : set('quiltSections', v as PrintPrefs['quiltSections']);
 
-// Block size: its own, as used in a quilt (counts from that quilt), or custom. Blocks only: the
-// steps printout may come from a project that isn't open.
-const { block, sizeOptions, sizeSource, custom, fromQuilt } = useBlockPrintSize(
+// Block size: its own or one of its print sizes. Blocks only: the steps printout may come from a
+// project that isn't open.
+const {
+  sizeOptions,
+  sizeSource,
+  size: printSize,
+  own: ownSize,
+  setDim,
+  remove: removeSize,
+  sizeId,
+} = useBlockPrintSize(
   () => props.id,
   () => props.kind === 'block',
   () => props.doc ?? project.doc,
@@ -707,9 +743,8 @@ const LABELS = [
 // What the preview prints (sent up whenever it changes).
 const target = computed<PrintTarget>(() => {
   if (props.kind !== 'block') return {};
-  if (fromQuilt.value) return { quilt: fromQuilt.value.quilt.id };
-  const size = sizeSource.value === 'custom' ? custom.value : block.value!.size;
-  return { size: [size[0], size[1]], coloring: props.coloringId };
+  const s = printSize.value;
+  return { size: [s[0], s[1]], coloring: props.coloringId, sizeId: sizeId.value };
 });
 watch(target, (t) => emit('target', t), { immediate: true, deep: true });
 

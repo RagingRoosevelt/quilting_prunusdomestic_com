@@ -8,6 +8,7 @@
       :class="{ reverse: app.settings.sidesSwapped }"
       style="gap: 8px"
     >
+      <ToolLabelsToggle />
       <q-btn flat dense round icon="arrow_back" to="/data" aria-label="Back to Data Quilts">
         <q-tooltip>Back to Data Quilts</q-tooltip>
       </q-btn>
@@ -181,6 +182,7 @@
 </template>
 
 <script setup lang="ts">
+import ToolLabelsToggle from '@/components/ToolLabelsToggle.vue';
 import { useQuasar } from 'quasar';
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';

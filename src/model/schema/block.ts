@@ -74,6 +74,8 @@ export const FppReference = Type.Object({
     height: Type.Integer({ minimum: 1 }),
   }),
   frame: FppFrame,
+  /** Turned about the frame's middle, in degrees clockwise on screen (rrq v16); absent = 0. */
+  rotate: Type.Optional(Type.Number({ minimum: -360, maximum: 360 })),
   /** The part of the original used, in its pixels; absent = all of it. */
   crop: Type.Optional(FppFrame),
   /**
@@ -110,13 +112,35 @@ export const PosterPrint = Type.Object({
   labels: Type.Boolean(),
   /** A scale-check square on each sheet. */
   scale: Type.Boolean(),
-  /** Each template's place on its page grid (by template: an FPP section's id, else its letter
-   *  and fabrics): its corner's offset into the first sheet. */
-  offsets: Type.Optional(
-    Type.Record(Type.String({ maxLength: 200 }), Type.Tuple([Type.Number(), Type.Number()]), {
-      maxProperties: 2000,
-    }),
-  ),
+  ...posterPlaces(),
+});
+
+/**
+ * Templates' places and turns on their group's page grid (by template: an FPP section's id, else
+ * its letter and fabrics). Places: each corner, from the grid's first sheet's corner; turns:
+ * degrees clockwise.
+ */
+function posterPlaces() {
+  return {
+    offsets: Type.Optional(
+      Type.Record(Type.String({ maxLength: 200 }), Type.Tuple([Type.Number(), Type.Number()]), {
+        maxProperties: 2000,
+      }),
+    ),
+    turns: Type.Optional(
+      Type.Record(Type.String({ maxLength: 200 }), Type.Number({ minimum: 0, maximum: 360 }), {
+        maxProperties: 2000,
+      }),
+    ),
+  };
+}
+
+/** A size the block is printed at, besides its own (owner, 2026-12-18), with its own places and
+ *  turns of templates across sheets. */
+export const PrintSize = Type.Object({
+  id: Id,
+  size: Size,
+  ...posterPlaces(),
 });
 
 export const FppInfo = Type.Object({
@@ -130,10 +154,13 @@ export const FppInfo = Type.Object({
       width: Type.Integer({ minimum: 1 }),
       height: Type.Integer({ minimum: 1 }),
       frame: FppFrame,
+      rotate: Type.Optional(Type.Number({ minimum: -360, maximum: 360 })),
     }),
   ),
   /** The block's color chips: project color ids, in order. */
   palette: Type.Optional(Type.Array(ItemId, { maxItems: 64 })),
+  /** Lines drawn in the Carve step (segment ids); absent = every line (blocks drawn before). */
+  carve: Type.Optional(Type.Array(Id)),
 });
 
 export const GridType = Type.Union([
@@ -198,6 +225,8 @@ const blockBase = {
   fpp: Type.Optional(FppInfo),
   /** Printing its templates bigger than a page across sheets (spec 059). */
   poster: Type.Optional(PosterPrint),
+  /** Sizes it's printed at besides its own, each with its own template places. */
+  printSizes: Type.Optional(Type.Array(PrintSize, { maxItems: 50 })),
   /** The rosette this hidden block is made from (spec 027 FR-015): rebuilt on every change. */
   rosette: Type.Optional(ItemId),
 };
@@ -253,4 +282,5 @@ export type FppInfo = Type.Static<typeof FppInfo>;
 export type FppReference = Type.Static<typeof FppReference>;
 export type FppFrame = Type.Static<typeof FppFrame>;
 export type PosterPrint = Type.Static<typeof PosterPrint>;
+export type PrintSize = Type.Static<typeof PrintSize>;
 export type PosterMark = Type.Static<typeof PosterMark>;

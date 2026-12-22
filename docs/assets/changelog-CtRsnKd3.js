@@ -1,0 +1,10 @@
+var e=/^\[major\]\s*/;function t(t){let n=[],r,i;for(let a of t.split(`
+`)){let t=/^## (\S+)(?: \((.*)\))?/.exec(a),o=/^### (.+)/.exec(a);if(t)n.push({version:t[1],date:t[2]??``,sections:[]}),r=i=void 0;else if(o&&n.length)r={title:o[1].trim(),changes:[]},n.at(-1).sections.push(r),i=void 0;else if(a.startsWith(`- `)&&r){let t=a.slice(2).trim();i={text:t.replace(e,``),major:e.test(t)},r.changes.push(i)}else if(/^\s+- /.test(a)&&i&&r){let t=a.trim().slice(2).trim();i={text:t.replace(e,``),major:e.test(t),sub:!0},r.changes.push(i)}else i&&/^\s+\S/.test(a)?i.text+=` `+a.trim():i=void 0}return n}function n(e){let t=[];for(let n of e)n.sub&&t.length?t.at(-1).subs.push(n):t.push({c:n,subs:[]});let n=(e,t)=>[...e.filter(t),...e.filter(e=>!t(e))];return n(t,e=>e.c.major).flatMap(e=>[`- ${e.c.text}`,...n(e.subs,e=>e.major).map(e=>`  - ${e.text}`)])}function r(e){return[e.split(/^## /m)[0].trimEnd(),...t(e).map(e=>[`## ${e.version}${e.date?` (${e.date})`:``}`,...e.sections.map(e=>[`### ${e.title}`,n(e.changes).join(`
+`)].join(`
+
+`))].join(`
+
+`))].filter(Boolean).join(`
+
+`)+`
+`}function i(e){let t=e;if(!t||typeof t.version!=`string`||!Array.isArray(t.versions))return null;let n=t.versions.filter(e=>!!e&&typeof e.version==`string`&&Array.isArray(e.sections)&&e.sections.every(e=>typeof e?.title==`string`&&Array.isArray(e.changes)&&e.changes.every(e=>typeof e?.text==`string`&&typeof e.major==`boolean`)));return{version:t.version,versions:n}}function a(e,t){let[n,r]=[e.split(`.`).map(Number),t.split(`.`).map(Number)];for(let e=0;e<Math.max(n.length,r.length);e++){let t=(n[e]||0)-(r[e]||0);if(t)return Math.sign(t)}return 0}function o(e,t){return e.versions.filter(e=>a(e.version,t)>0).map(e=>{let t=e.sections.flatMap(e=>e.changes);return{version:e.version,date:e.date,major:t.filter(e=>e.major).map(e=>e.text),minor:t.filter(e=>!e.major).length}})}export{i,o as n,a as r,r as t};

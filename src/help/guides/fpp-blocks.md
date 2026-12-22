@@ -19,12 +19,17 @@ The **Draw** tab works in four steps, picked at the top of the sidebar.
 
 **Picture** (optional). Add a picture of the design to draw over: a photo of a quilt, or a pattern.
 Choose how large a copy to keep, with a preview. Drag the round handle in its middle to move it and
-a corner to size it. **Show picture**, **Picture below the patches**, and the picture's opacity are
+a corner to size it. To turn it, pick **Rotate** (between Move and Mask): drag around the picture,
+or use the turn buttons, in steps of 15 degrees or a step you choose; **Straighten** turns it back. With **Move**, **H-center** and **V-center**
+center the picture across or up and down the block. **Remove the picture**, under the file field,
+takes it off the block (also **Remove picture** in the block's card menu on the Project page); its
+place and turn are kept, so adding the same picture again puts it back where it was.
+**Show picture**, **Picture below the patches**, and the picture's opacity are
 your own view settings. The picture is kept with the block in the project but never prints or shows
 in quilts. Adding the same file again later at another size puts it back in the same place.
 
-To hide a busy background, use **Remove the background**, or paint it yourself with the **Remove**
-and **Keep** brushes (switch back with **Move**). In the Picture step the hidden part shows in a
+To hide a busy background, use **Remove the background**, or paint it yourself with the **Mask**
+and **Reveal** brushes (switch back with **Move**). In the Picture step the hidden part shows in a
 color you choose, at an opacity you choose, so you can still see what is under it. In the other
 steps it is left clear. **Clear the mask**
 shows the whole picture again, and **Hide the background** switches the mask on and off.
@@ -39,6 +44,13 @@ color, working in from the outside. Tap a dashed cut on the block (or its button
 how much of each strip along a cut must be that color. Patches already one color get a tick.
 Start from the outside and remove big chunks of solid color first, ideally with lines that run
 from one edge of the block to the other.
+
+Lines drawn in Carve are **carve lines** and lines drawn in Detail are **detail lines**. Each kind
+has its own color, picked to stand out on the picture; the Line tool and the step's name take the
+color of the lines it draws. The Carve step shows only the carve lines. In Detail, **Make a
+carve line** (C) turns a detail line into a carve line, as long as both its ends sit on carve lines or
+the edge of the block (other detail lines meeting there don't matter). In Carve the same tool, **Make a detail line**, turns a carve line back into a
+detail line, as long as no other carve line ends on it. Blocks drawn before count every line as a carve line.
 
 **Detail**. Here you refine the actual shapes of the design. Check the **Sections** step now and
 then to see that the design can still be pieced. Pick a helper for the finer lines:
@@ -75,17 +87,25 @@ be sewn or joined straight across. **Straighten** (T) makes such a run one strai
 picking it turns the marks on. Deleting a node between two lines joins them into one straight
 line.
 
+When a node sits a hair off a line (close enough to look joined, but not on it), the status says so:
+the seams there read as bent or crossed, and sewing checks can report a set-in seam that isn't
+really there. **Show** marks the spots and **Put on the line** moves each node exactly onto its line.
+
 **Snapping** (in the sidebar) pulls the pointer to nodes and crossings, grid points, lines, the
 lines' extensions, the nearest node level or plumb, set angles, and edges in the picture. Each has
 its own switch and pull, measured in screen pixels. Grid points show as dots in Carve and Detail,
 as in the block editor: **Divisions** (at first) cuts the block into **Across** × **Down** parts, and
-**Step** puts a point every so far. A triangle, diamond or hexagon block has a triangle grid
+**Step** puts a point every so far. Each follows the other, so switching keeps the same grid. A triangle, diamond or hexagon block has a triangle grid
 instead, as in the block editor: **Grid steps per side** cuts each side into that many steps.
 
 The status under the sidebar says how many patches and lines there are, whether there are loose
 ends or crossings (seams must end in a T), and whether the block sews as one section.
 
 ## Sections and sewing numbers
+
+When the block has detail lines, **Sections from carve areas** makes one section for each area the
+carve lines enclose, with its patches painted on, ready for **Number painted sections**. It asks
+before replacing sections you already have.
 
 In the **Sections** step, two buttons propose sections for the patches that have no label yet:
 
@@ -101,8 +121,18 @@ outlines the patches round it. Running one of those seams on as a line usually f
 
 To label by hand, pick a section letter, then tap patches in sewing order. Each tap places the
 picked number and moves on to the next. A number shows only once the one before it is placed. To
-put patches in a section without numbering them, turn on **Paint** (or pick ⛔) and drag over them,
-then use **Number painted sections**. **Erase labels** takes labels off by tapping or dragging.
+put patches in a section without numbering them, turn on **Paint** (or pick ⛔) and drag over them
+(it stays on as you pick other sections),
+then use **Number painted sections**. **Clear numbers** takes the numbers off but keeps the patches
+in their sections, painted, so you can number them again. **Erase labels** takes labels off by
+tapping or dragging.
+
+The switch beside **Suggest sections** picks what the buttons act on: only the section picked under
+**Section** (for example **Section A**, the default), or **All sections**. While the picked section
+is still empty, **Seam hypergraph** and **Grow sections** suggest sections for the patches without
+a label. On one section, **Seam hypergraph**
+and **Grow sections** suggest a fresh split of that section's patches, which takes its place, and
+**Clear labels**, **Clear numbers** and **Number painted sections** leave the other sections alone. After **Clear labels** the next tap numbers from 1 again (A1, or the cleared section's 1).
 Hover a section or a number (or press and hold it) to light its patches.
 
 Each message in the status has a **Show** button that marks the problem on the block. Where a
@@ -118,7 +148,9 @@ the letters after it move up. Take one, and it looks again. After Z the letters 
 so on.
 
 Each section is checked as you label it. A patch that cannot be sewn on next is outlined in red,
-and the status says how the sections join, such as "Join A + B, then AB + C".
+and the status says how the sections join, such as "Join A + B, then AB + C". When the
+joins don't come in letter order (say "Join A + D, then AD + B"), **Letter sections in join order**
+renames the sections so they do: "Join A + B, then AB + C".
 
 ## Colors
 
@@ -133,7 +165,8 @@ allowances.
 
 **Copy in another shape** (the block's menu in the sketchbook) makes a copy in a triangle, diamond,
 hexagon, or square. Pick the shape, then drag the block to move it on the new shape and scale it
-with the slider or the mouse wheel. The picture moves with it. What falls outside the new shape is
+with the slider or the mouse wheel. **Turn** spins it about its middle (**Straighten** puts it
+back). The picture moves and turns with it. What falls outside the new shape is
 trimmed, and the old block's edge becomes a seam wherever it falls inside.
 
 ## Printing
@@ -150,10 +183,14 @@ A section bigger than a page prints across several sheets. Under **Multi-page te
 print options, choose how the sheets join (**Overlap**, with its width, or **Trim and butt**) and
 which aids print: shading on the overlap, trim lines, registration marks (crosshairs, diamonds,
 circles, any of them), join labels (the page number each edge joins), and a scale square on each
-sheet. These choices are kept with the block. In the preview, a panel above each such
-section's sheets (not printed) shows them: drag the section on its sheets, nudge it with the arrows, or choose **Center**, **Corner**,
-or **Fewest sheets**. Sheets with none of the section on them are left out, and the place you
-choose is kept with the block.
+sheet. These choices are kept with the block. Sections bigger than a page share sheets when they
+fit, without adding sheets to the biggest. In the preview, a panel above their sheets (not
+printed) shows them: drag any section on the sheets, nudge the last one touched with the arrows,
+or choose **Auto-place**. **Rotate** on the toolbar turns the section you tap by the step on its badge
+(press it again for 5, 10, 15, 45 or 90 degrees; **Move** goes back to dragging). Moving
+one leaves the others where they are, and the panel turns orange
+if sections overlap. Sheets with nothing on them are left out, and the places you choose are
+kept with the block.
 
 ## Sharing
 

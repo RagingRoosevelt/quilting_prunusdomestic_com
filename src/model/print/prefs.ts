@@ -19,6 +19,8 @@ export interface PrintTarget {
   quilt?: string | undefined;
   size?: [number, number] | undefined;
   coloring?: string | undefined;
+  /** A block's saved print size (`block.printSizes`): its templates' places are its own. */
+  sizeId?: string | undefined;
 }
 
 export const PRINT_DEFAULTS = {
@@ -123,8 +125,16 @@ export const PAPERS = [
   { id: 'letter', label: 'Letter (8½ × 11 in)', mm: [215.9, 279.4] },
   { id: 'legal', label: 'Legal (8½ × 14 in)', mm: [215.9, 355.6] },
   { id: 'a4', label: 'A4 (21 × 29.7 cm)', mm: [210, 297] },
+  { id: 'a0', label: 'A0 (84.1 × 118.9 cm)', mm: [841, 1189] },
 ] as const;
 export type PaperId = (typeof PAPERS)[number]['id'];
+/** The papers offered: A0 only for an FPP block's own printout (owner, 2026-12-16). */
+export const papersFor = (fpp: boolean) => (fpp ? PAPERS : PAPERS.filter((p) => p.id !== 'a0'));
+/** The paper picked, or the units' default when it isn't offered here. */
+export function paperFor(fpp: boolean, id: string, units: 'in' | 'cm') {
+  const list = papersFor(fpp);
+  return list.find((p) => p.id === id) ?? pick(list, PRINT_DEFAULTS.paper[units]);
+}
 
 export interface WidthOption {
   id: string;
