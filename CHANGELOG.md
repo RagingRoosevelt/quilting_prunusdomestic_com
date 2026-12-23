@@ -1,6 +1,19 @@
 # Changelog
 
-What changed in each version of RRQuilts, newest first.
+What changed in each version of Prunus Quilts (RRQuilts until 0.11.1), newest first.
+
+## 0.11.2 (2026-12-23)
+
+### New features
+
+- [major] Prunus Quilts: the app's new name, at quilting.prunusdomestic.com.
+- [major] Your data moved from the old address, or brought in from its download in Settings.
+- [major] Files saved as .pdq, .pdqbl, .pdqplt, .pdqepp, .pdqlib and .pdqconf (.rrq files open as before).
+
+### Fixes
+
+- Changes made just before opening another project kept in its draft.
+- Reload after accepting an update in a newly opened tab.
 
 ## 0.11.1 (2026-12-23)
 
