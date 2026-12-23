@@ -3,7 +3,9 @@ import { IDBFactory } from 'fake-indexeddb';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { resetIdb } from '@/storage/idb';
 import {
+  DEFAULT_CHOICES,
   destination,
+  hasConflicts,
   inventory,
   hasData,
   receiver,
@@ -11,7 +13,7 @@ import {
   type MoveRecord,
 } from '@/storage/move';
 import { putMine, putPack, loadLibraries } from '@/storage/libraries';
-import { putDraft, getDraft } from '@/storage/drafts';
+import { putDraft, getDraft, unsavedDrafts } from '@/storage/drafts';
 import { putImage, imageIds } from '@/storage/images';
 import { emptyPersonal } from '@/model/library';
 import { createProject } from '@/model/new-project';
@@ -53,8 +55,8 @@ describe('moving to the new address', () => {
     expect(hasData(await inventory())).toBe(false);
   });
 
-  it('hands everything over and merges it, never deleting', async () => {
-    // The old address.
+  /** The old address's data as records, then a new address that already has some of it. */
+  async function scene() {
     localStorage.setItem(STORAGE_KEY, '{"author":"old"}');
     localStorage.setItem('rrq.other', 'from-old');
     await putMine(
@@ -83,7 +85,7 @@ describe('moving to the new address', () => {
     for await (const r of records()) sent.push(structuredClone(r));
     expect(sent.at(-1)?.kind).toBe('image'); // pictures last
 
-    // The new address, already used: its settings, a library item, a newer draft of the project.
+    // The new address, already used: its settings, a library item, its own draft of the project.
     fresh();
     localStorage.setItem(STORAGE_KEY, '{"author":"new"}');
     await putMine(
@@ -92,26 +94,86 @@ describe('moving to the new address', () => {
         ['c', 1],
       ]),
     );
-    await putDraft({ ...old, project: { ...old.project, name: 'Newer here' } }, true, 200);
+    await putDraft({ ...old, project: { ...old.project, name: 'Changed here' } }, true, 200);
     const r = receiver();
     for (const s of sent) await r.take(s);
-    const got = await r.finish();
+    return { r, old, pic };
+  }
 
-    expect(localStorage.getItem(STORAGE_KEY)).toBe('{"author":"new"}');
+  const mineItems = async () =>
+    (await loadLibraries()).mine!.items.map((i) => [i.data.id, i.data.revision]).sort();
+
+  it('asks about what is at both addresses, and by default keeps both drafts', async () => {
+    const { r, old, pic } = await scene();
+    // Only at the old address: arrives at once.
     expect(localStorage.getItem('rrq.other')).toBe('from-old');
-    expect(got.settings).toBe('kept');
-    const libs = await loadLibraries();
-    const items = libs.mine!.items.map((i) => [i.data.id, i.data.revision]);
-    // b: the higher revision wins (the old address's 2); c stays; a arrives.
-    expect(items.sort()).toEqual([
+    expect(await imageIds()).toEqual([pic]);
+    expect(await r.finish()).toEqual({
+      settings: true,
+      drafts: ['Old quilt'],
+      libraryItems: ['b'],
+      packs: [],
+    });
+    const got = await r.apply(DEFAULT_CHOICES);
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('{"author":"old"}');
+    // b: the higher revision (the old address's 2); c stays; a arrives.
+    expect(await mineItems()).toEqual([
       ['a', 1],
       ['b', 2],
       ['c', 1],
     ]);
-    expect(libs.packs.map((p) => p.id)).toEqual(['pack.one']);
-    expect((await getDraft(old.project.id))?.name).toBe('Newer here');
-    expect(await imageIds()).toEqual([pic]);
-    expect(got).toMatchObject({ libraryItems: 1, packs: 1, drafts: 0, images: 1, skipped: 0 });
+    expect((await loadLibraries()).packs.map((p) => p.id)).toEqual(['pack.one']);
+    expect((await getDraft(old.project.id))?.name).toBe('Changed here');
+    const names = (await unsavedDrafts()).map((d) => d.name).sort();
+    expect(names).toEqual(['Changed here', 'Old quilt (from the old address)']);
+    expect(got).toMatchObject({
+      settings: 'taken',
+      libraryItems: 2,
+      packs: 1,
+      drafts: 1,
+      images: 1,
+    });
+  });
+
+  it("keeps this address's when asked", async () => {
+    const { r, old } = await scene();
+    await r.finish();
+    const got = await r.apply({ settings: 'here', drafts: 'here', library: 'here', packs: 'here' });
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('{"author":"new"}');
+    expect(await mineItems()).toEqual([
+      ['a', 1],
+      ['b', 1],
+      ['c', 1],
+    ]);
+    expect((await unsavedDrafts()).map((d) => d.name)).toEqual(['Changed here']);
+    expect((await getDraft(old.project.id))?.name).toBe('Changed here');
+    expect(got.settings).toBe('kept');
+  });
+
+  it("takes the old address's when asked", async () => {
+    const { r, old } = await scene();
+    await r.finish();
+    await r.apply({ settings: 'old', drafts: 'old', library: 'old', packs: 'old' });
+    expect((await getDraft(old.project.id))?.name).toBe('Old quilt');
+    expect(await mineItems()).toEqual([
+      ['a', 1],
+      ['b', 2],
+      ['c', 1],
+    ]);
+  });
+
+  it('asks nothing when the new address is new', async () => {
+    localStorage.setItem(STORAGE_KEY, '{"author":"old"}');
+    await putMine(lib([['a', 1]]));
+    const sent: MoveRecord[] = [];
+    for await (const r of records()) sent.push(structuredClone(r));
+    fresh();
+    const r = receiver();
+    for (const s of sent) await r.take(s);
+    expect(hasConflicts(await r.finish())).toBe(false);
+    const got = await r.apply();
+    expect(localStorage.getItem(STORAGE_KEY)).toBe('{"author":"old"}');
+    expect(got).toMatchObject({ settings: 'taken', libraryItems: 1 });
   });
 
   it('leaves damaged pieces behind', async () => {
@@ -140,7 +202,7 @@ describe('receiving a move', () => {
     const opener = { postMessage: vi.fn() };
     Object.defineProperty(window, 'opener', { value: opener, configurable: true });
     const failed = vi.fn();
-    const stop = receive({ progress: vi.fn(), done: vi.fn(), failed });
+    const stop = receive({ progress: vi.fn(), done: vi.fn(), failed, ask: vi.fn() });
     expect(opener.postMessage).toHaveBeenCalled(); // said ready
     vi.advanceTimersByTime(59_000);
     expect(failed).not.toHaveBeenCalled();

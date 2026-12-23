@@ -97,9 +97,11 @@ like sketchbook/worktable are fine).
 - Move my data opens `/move-in` (`pages/MoveInPage.vue`, not in search: only reached from the old
   address) and hands every stored record over by `postMessage` (`storage/move.ts`: `records`,
   `handOff`, `receive`; each side checks the other's exact origin, `MOVE_FROM` / `MOVE_TO` from
-  `RRQ_MOVE_FROM` / `RRQ_MOVE_TO`). The receiver merges, never deletes: My library as a restore
-  merges, packs and pictures (checked against their hash) if absent, drafts unless a newer one is
-  here, settings only if none here.
+  `RRQ_MOVE_FROM` / `RRQ_MOVE_TO`). The receiver never deletes: what's only at the old address
+  is stored as it arrives (pictures checked against their hash); what's at both and differs
+  (settings, drafts, My library items, packs) waits for the quilter's choice per topic in
+  `MoveInPage`'s dialog (`finish` → `Conflicts`, `apply(Choices)`; defaults: old settings, both
+  drafts, newer library items and packs). The old side's timeout stops while the new one asks.
 - Test locally: `make build RRQ_DIST=dist/new-test RRQ_MOVE_FROM=http://localhost:8081 RRQ_DOMAIN=`
   and `make moving RRQ_MOVE_TO=http://localhost:8080/`, each served by the `rrquilts-serve` image
   (8080 at `/`, 8081 at `/RRQuilts/`).

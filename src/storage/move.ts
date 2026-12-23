@@ -2,7 +2,7 @@
 // reads the quilter's stored data there and hands it, record by record, to the new address over
 // postMessage (User Stories 2 and 3). Both sides run this file: the moving build sends, the app at
 // the new address receives and merges. Nothing here deletes data on the receiving side.
-import { restore } from '@/model/library-file';
+import { newId } from '@/model/ids';
 import type { LibraryDoc } from '@/model/schema/library';
 import { parseProject } from '@/model/io';
 import { upgradeNotecards } from '@/model/tags';
@@ -131,7 +131,40 @@ export interface Received {
   skipped: number;
 }
 
+/** What's at both addresses and differs, by name: the quilter picks what happens, per topic. */
+export interface Conflicts {
+  settings: boolean;
+  drafts: string[];
+  libraryItems: string[];
+  packs: string[];
+}
+
+export interface Choices {
+  settings: 'old' | 'here';
+  /** `both`: the old address's arrives as a copy, named "(from the old address)". */
+  drafts: 'both' | 'old' | 'here';
+  /** `newer`: the higher revision of each, as Libraries › Restore merges (spec 011). */
+  library: 'newer' | 'old' | 'here';
+  packs: 'newer' | 'old' | 'here';
+}
+
+export const DEFAULT_CHOICES: Choices = {
+  settings: 'old',
+  drafts: 'both',
+  library: 'newer',
+  packs: 'newer',
+};
+
+export const hasConflicts = (c: Conflicts) =>
+  c.settings || !!(c.drafts.length || c.libraryItems.length || c.packs.length);
+
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const nameOf = (data: unknown) => {
+  const d = data as { id?: string; notecard?: { name?: string }; name?: string };
+  return d.notecard?.name ?? d.name ?? d.id ?? '';
+};
+type Item = LibraryDoc['items'][number];
 
 async function sha256(bytes: ArrayBuffer) {
   const h = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
@@ -140,8 +173,9 @@ async function sha256(bytes: ArrayBuffer) {
 
 /**
  * The receiving side. Records come only from the moving build's own origin (checked by the page),
- * but are still checked before they're stored. Merges, never deletes: what this address already
- * has wins, except a newer draft of the same project.
+ * but are still checked before they're stored. What's only at the old address is stored as it
+ * arrives; what's at both and differs waits for the quilter's choices (`finish`, then `apply`).
+ * Nothing here is deleted.
  */
 export function receiver() {
   const got: Received = {
@@ -155,18 +189,38 @@ export function receiver() {
     skipped: 0,
   };
   const libraries: { id: string; doc: LibraryDoc }[] = [];
+  /** Old values of settings keys this address also has, with a different value. */
+  const settings: Record<string, string> = {};
+  const drafts: { draft: Draft; file: boolean }[] = [];
+  let plan: {
+    mine: LibraryDoc | undefined;
+    current: LibraryDoc | undefined;
+    items: { old: Item; here: Item }[];
+    added: Item[];
+    packs: { old: LibraryDoc; here: LibraryDoc | undefined }[];
+  } = { mine: undefined, current: undefined, items: [], added: [], packs: [] };
+
+  async function draft(d: Draft, file: boolean) {
+    const have = await getDraft(d.id);
+    if (have && same(have.doc, d.doc)) return;
+    if (have) return void drafts.push({ draft: d, file });
+    await idb.put<Draft>('drafts', d);
+    if (file) got.files++;
+    else got.drafts++;
+  }
 
   async function take(r: MoveRecord) {
     switch (r.kind) {
       case 'settings': {
         const here = storedSettings();
         for (const [k, v] of Object.entries(isObj(r.value) ? r.value : {})) {
-          if (!ownKey(k) || typeof v !== 'string' || k in here) continue;
-          localStorage.setItem(k, v);
-          if (k === STORAGE_KEY) got.settings = 'taken';
+          if (!ownKey(k) || typeof v !== 'string' || here[k] === v) continue;
+          if (k in here) settings[k] = v;
+          else {
+            localStorage.setItem(k, v);
+            if (k === STORAGE_KEY) got.settings = 'taken';
+          }
         }
-        if (got.settings === 'none' && STORAGE_KEY in r.value && STORAGE_KEY in here)
-          got.settings = 'kept';
         return;
       }
       case 'library':
@@ -177,11 +231,7 @@ export function receiver() {
       case 'draft': {
         const d = r.value;
         if (!isObj(d) || typeof d.id !== 'string' || !isObj(d.doc)) return void got.skipped++;
-        const have = await getDraft(d.id);
-        if (have && have.savedAt >= d.savedAt) return;
-        await idb.put<Draft>('drafts', d);
-        got.drafts++;
-        return;
+        return draft(d, false);
       }
       case 'pending': {
         const p = r.value;
@@ -206,38 +256,97 @@ export function receiver() {
         const p = await parseProject(r.text);
         if (!p.ok) return void got.skipped++;
         const doc = await absorbImages(p.doc);
-        const have = await getDraft(doc.project.id);
-        if (have) return;
-        await putDraft(doc, true);
-        got.files++;
-        return;
+        const d = {
+          id: doc.project.id,
+          name: doc.project.name,
+          savedAt: Date.now(),
+          dirty: true,
+          doc,
+        };
+        return draft(d, true);
       }
     }
   }
 
-  /** After the last record: My library merged as a restore merges (spec 011), new packs added. */
-  async function finish(): Promise<Received> {
+  /** After the last record: what's at both addresses and differs. */
+  async function finish(): Promise<Conflicts> {
     const mine = libraries.find((l) => l.id === 'mine')?.doc;
-    const packs = libraries.filter((l) => l.id.startsWith('pack:')).map((l) => l.doc);
     const current = await loadLibraries();
-    if (mine) {
-      got.libraryItems = current.mine
-        ? mine.items.filter((i) => !current.mine!.items.some((h) => h.data.id === i.data.id)).length
-        : mine.items.length;
-      const merged = current.mine
-        ? restore({ mine: current.mine, packs: [] }, mine, { mine: 'merge', packs: {} }).mine
-        : mine;
-      await putMine(merged);
+    plan = { mine, current: current.mine, items: [], added: [], packs: [] };
+    if (mine)
+      for (const old of mine.items) {
+        const here = current.mine?.items.find((h) => h.data.id === old.data.id);
+        if (!here) plan.added.push(old);
+        else if (!same(here, old)) plan.items.push({ old, here });
+      }
+    for (const l of libraries)
+      if (l.id.startsWith('pack:')) {
+        const here = current.packs.find((c) => c.id === l.doc.id);
+        if (!here || !same(here, l.doc)) plan.packs.push({ old: l.doc, here });
+      }
+    return {
+      settings: Object.keys(settings).length > 0,
+      drafts: drafts.map((d) => d.draft.name),
+      libraryItems: plan.items.map((i) => nameOf(i.old.data)),
+      packs: plan.packs.filter((p) => p.here).map((p) => p.old.name),
+    };
+  }
+
+  /** Store the rest as chosen. */
+  async function apply(c: Choices = DEFAULT_CHOICES): Promise<Received> {
+    if (Object.keys(settings).length) {
+      if (c.settings === 'old') {
+        for (const [k, v] of Object.entries(settings)) localStorage.setItem(k, v);
+        got.settings = 'taken';
+      } else if (got.settings === 'none') got.settings = 'kept';
     }
-    for (const p of packs)
-      if (!current.packs.some((c) => c.id === p.id)) {
-        await putPack(p);
+    for (const { draft: d, file } of drafts) {
+      if (c.drafts === 'here') continue;
+      const doc =
+        c.drafts === 'old'
+          ? d.doc
+          : {
+              ...d.doc,
+              project: {
+                ...d.doc.project,
+                id: newId(),
+                name: `${d.doc.project.name} (from the old address)`,
+              },
+            };
+      await putDraft(doc, true, d.savedAt);
+      if (file) got.files++;
+      else got.drafts++;
+    }
+    const pick = (
+      old: { revision?: number },
+      here: { revision?: number },
+      how: Choices['library'],
+    ) => how === 'old' || (how === 'newer' && (old.revision ?? 1) > (here.revision ?? 1));
+    if (plan.mine) {
+      const swap = new Map(
+        plan.items
+          .filter((i) => pick(i.old.data, i.here.data, c.library))
+          .map((i) => [i.old.data.id, i.old]),
+      );
+      const base = plan.current ?? { ...plan.mine, items: [], categories: [] };
+      const cats = new Map(base.categories.map((x) => [x.id, x]));
+      for (const x of plan.mine.categories) if (!cats.has(x.id)) cats.set(x.id, x);
+      await putMine({
+        ...base,
+        items: [...base.items.map((i) => swap.get(i.data.id) ?? i), ...plan.added],
+        categories: [...cats.values()],
+      });
+      got.libraryItems = plan.added.length + swap.size;
+    }
+    for (const p of plan.packs)
+      if (!p.here || pick(p.old, p.here, c.packs)) {
+        await putPack(p.old);
         got.packs++;
       }
     return got;
   }
 
-  return { take, finish, got };
+  return { take, finish, apply, got };
 }
 
 /** Messages between the two windows. */
@@ -246,6 +355,8 @@ export type MoveMessage =
   | { rrqMove: 'record'; n: number; record: MoveRecord }
   | { rrqMove: 'done'; n: number; then: string }
   | { rrqMove: 'ack'; n: number }
+  /** All arrived; the quilter is choosing what to do with what's at both addresses. */
+  | { rrqMove: 'asking' }
   | { rrqMove: 'stored'; received: Received }
   | { rrqMove: 'failed'; error: string };
 
@@ -263,6 +374,7 @@ export function handOff(
   then: string,
   progress: (sent: number) => void = () => {},
   timeoutMs = 60_000,
+  asking: () => void = () => {},
 ): Promise<Received> {
   return new Promise((resolve, reject) => {
     let waiting: ((m: MoveMessage) => void) | null = null;
@@ -273,6 +385,10 @@ export function handOff(
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== origin || e.source !== w || !isMove(e.data)) return;
       if (e.data.rrqMove === 'failed') return stop(new Error(e.data.error));
+      if (e.data.rrqMove === 'asking') {
+        clearTimeout(timer); // the quilter takes the time they need; a closed window still ends it
+        return asking();
+      }
       waiting?.(e.data);
     };
     function stop(err?: Error, got?: Received) {
@@ -307,7 +423,7 @@ export function handOff(
           await acked;
           progress(n);
         }
-        const stored = next('stored');
+        const stored = next('stored'); // timed only until the new address asks or answers
         w.postMessage({ rrqMove: 'done', n, then } satisfies MoveMessage, origin);
         const m = await stored;
         if (m.rrqMove === 'stored') stop(undefined, m.received);
@@ -328,6 +444,8 @@ export function receive(
     progress: (n: number) => void;
     done: (got: Received, then: string) => void;
     failed: (error: string) => void;
+    /** What's at both addresses: resolves with the quilter's choices. */
+    ask: (c: Conflicts) => Promise<Choices>;
   },
   timeoutMs = 60_000,
 ) {
@@ -366,7 +484,13 @@ export function receive(
           reply({ rrqMove: 'ack', n: m.n });
           arm();
         } else if (m.rrqMove === 'done') {
-          const got = await r.finish();
+          const clash = await r.finish();
+          let choices = DEFAULT_CHOICES;
+          if (hasConflicts(clash)) {
+            reply({ rrqMove: 'asking' });
+            choices = await on.ask(clash);
+          }
+          const got = await r.apply(choices);
           const then = new URL(m.then, location.href);
           reply({ rrqMove: 'stored', received: got });
           end();

@@ -59,7 +59,10 @@
           <q-btn flat label="Continue without moving" @click="leave" />
         </div>
         <p v-if="phase === 'moving'" class="text-caption">
-          Sending… {{ sent }} of {{ total }}. Keep both windows open.
+          <template v-if="choosing">
+            Some of it is at the new address already: choose what to keep in the new window.
+          </template>
+          <template v-else>Sending… {{ sent }} of {{ total }}. Keep both windows open.</template>
         </p>
         <q-banner v-if="error" rounded class="bg-negative text-white q-mb-md">
           {{ error }}
@@ -133,6 +136,7 @@ const inv = ref<Inventory | null>(null);
 const phase = ref<'idle' | 'moving' | 'moved'>('idle');
 const error = ref('');
 const sent = ref(0);
+const choosing = ref(false);
 const moved = ref<Received | null>(null);
 const host = new URL(MOVE_TO).host;
 const dest = destination(location);
@@ -251,9 +255,16 @@ async function move() {
     read.has(r.id) ? [{ name: r.name, text: read.get(r.id)! }] : [],
   );
   try {
-    moved.value = await handOff(w, new URL(MOVE_TO).origin, records(files), dest, (n) => {
-      sent.value = n;
-    });
+    choosing.value = false;
+    moved.value = await handOff(
+      w,
+      new URL(MOVE_TO).origin,
+      records(files),
+      dest,
+      (n) => (sent.value = n),
+      undefined,
+      () => (choosing.value = true),
+    );
     phase.value = 'moved';
   } catch (e) {
     phase.value = 'idle';
