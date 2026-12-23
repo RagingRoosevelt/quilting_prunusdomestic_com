@@ -41,6 +41,7 @@
         </q-banner>
         <div class="row q-gutter-sm q-mb-lg">
           <q-btn color="primary" :href="dest" label="Continue to the new address" />
+          <q-btn outline icon="download" label="Download my data" @click="downloadAll" />
           <q-btn outline label="Clear the data here" @click="clearHere" />
         </div>
       </template>
