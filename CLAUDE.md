@@ -100,7 +100,7 @@ like sketchbook/worktable are fine).
   `RRQ_MOVE_FROM` / `RRQ_MOVE_TO`). The receiver never deletes: what's only at the old address
   is stored as it arrives (pictures checked against their hash); what's at both and differs
   (settings, drafts, My library items, packs) waits for the quilter's choice per topic in
-  `MoveInPage`'s dialog (`finish` → `Conflicts`, `apply(Choices)`; defaults: old settings, both
+  `MoveInPage`'s dialog (asked before the pictures, which come last: `finish` → `Conflicts`, `apply(Choices)`; defaults: old settings, both
   drafts, newer library items and packs). The old side's timeout stops while the new one asks.
 - Test locally: `make build RRQ_DIST=dist/new-test RRQ_MOVE_FROM=http://localhost:8081 RRQ_DOMAIN=`
   and `make moving RRQ_MOVE_TO=http://localhost:8080/`, each served by the `rrquilts-serve` image

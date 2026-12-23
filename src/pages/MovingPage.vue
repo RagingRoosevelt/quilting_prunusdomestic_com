@@ -261,7 +261,10 @@ async function move() {
       new URL(MOVE_TO).origin,
       records(files),
       dest,
-      (n) => (sent.value = n),
+      (n) => {
+        sent.value = n;
+        choosing.value = false;
+      },
       undefined,
       () => (choosing.value = true),
     );

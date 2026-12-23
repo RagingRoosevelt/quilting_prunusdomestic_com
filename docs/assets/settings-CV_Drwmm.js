@@ -1,0 +1,1 @@
+import{v as e,y as t}from"./project-BklfO4sp.js";import{r as n}from"./index-BMRREM-p.js";var r=n(async()=>{t().applyTheme(),await e().loaded});export{r as default};

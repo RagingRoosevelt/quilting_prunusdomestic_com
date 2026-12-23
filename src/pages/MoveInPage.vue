@@ -38,8 +38,8 @@
         <q-card-section>
           <div class="text-h6">At both addresses</div>
           <p class="q-mb-none">
-            Some of what's arriving is here already, different. Choose what to keep. Everything else
-            arrives either way, and nothing here is deleted.
+            Some of what you're migrating already exists at the new site. Choose what you'd like to
+            overwrite or save. Non-conflicting items will move either way.
           </p>
         </q-card-section>
         <q-card-section v-if="clash?.settings">

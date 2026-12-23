@@ -454,6 +454,7 @@ export function receive(
   const r = receiver();
   let chain = Promise.resolve();
   let over = false;
+  let decided = false;
   let timer = 0;
   // Waiting time only: the clock stops while a piece is being stored.
   const arm = () => {
@@ -478,19 +479,28 @@ export function receive(
     chain = chain.then(async () => {
       if (over) return;
       try {
-        if (m.rrqMove === 'record') {
-          await r.take(m.record);
-          on.progress(m.n);
-          reply({ rrqMove: 'ack', n: m.n });
-          arm();
-        } else if (m.rrqMove === 'done') {
+        // Pictures come last and are most of the move: ask before them, so the quilter
+        // chooses at the start rather than after the long part.
+        if (
+          !decided &&
+          (m.rrqMove === 'done' || (m.rrqMove === 'record' && m.record.kind === 'image'))
+        ) {
+          decided = true;
           const clash = await r.finish();
           let choices = DEFAULT_CHOICES;
           if (hasConflicts(clash)) {
             reply({ rrqMove: 'asking' });
             choices = await on.ask(clash);
           }
-          const got = await r.apply(choices);
+          await r.apply(choices);
+        }
+        if (m.rrqMove === 'record') {
+          await r.take(m.record);
+          on.progress(m.n);
+          reply({ rrqMove: 'ack', n: m.n });
+          arm();
+        } else if (m.rrqMove === 'done') {
+          const got = r.got;
           const then = new URL(m.then, location.href);
           reply({ rrqMove: 'stored', received: got });
           end();
