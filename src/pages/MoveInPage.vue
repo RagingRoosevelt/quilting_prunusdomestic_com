@@ -47,7 +47,7 @@
           <q-option-group
             v-model="choices.settings"
             :options="[
-              { label: 'Use the old address\'s settings', value: 'old' },
+              { label: 'Use the old site\'s settings', value: 'old' },
               { label: 'Keep the settings here', value: 'here' },
             ]"
           />
@@ -57,8 +57,8 @@
           <q-option-group
             v-model="choices.drafts"
             :options="[
-              { label: 'Keep both (the old address\'s as a copy)', value: 'both' },
-              { label: 'Use the old address\'s', value: 'old' },
+              { label: 'Keep both (the old site\'s as a copy)', value: 'both' },
+              { label: 'Use the old site\'s', value: 'old' },
               { label: 'Keep the ones here', value: 'here' },
             ]"
           />
@@ -69,7 +69,7 @@
             v-model="choices.library"
             :options="[
               { label: 'The newer of each', value: 'newer' },
-              { label: 'Use the old address\'s', value: 'old' },
+              { label: 'Use the old site\'s', value: 'old' },
               { label: 'Keep the ones here', value: 'here' },
             ]"
           />
@@ -80,7 +80,7 @@
             v-model="choices.packs"
             :options="[
               { label: 'The newer of each', value: 'newer' },
-              { label: 'Use the old address\'s', value: 'old' },
+              { label: 'Use the old site\'s', value: 'old' },
               { label: 'Keep the ones here', value: 'here' },
             ]"
           />
