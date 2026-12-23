@@ -614,7 +614,7 @@ useSearchItems(() => {
     act('Save image', 'image', () =>
       saveBlockImage(project.doc!, b, coloringId.value, library.items.colors),
     ),
-    act('Export (.rrqbl)', 'ios_share', card('export')),
+    act('Export (.pdqbl)', 'ios_share', card('export')),
     ...(own
       ? [
           act('Edit a copy', 'content_copy', card('copy')),

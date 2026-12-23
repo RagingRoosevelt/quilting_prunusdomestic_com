@@ -296,7 +296,7 @@ useSearchItems(() => {
       run: () => (tab.value = name),
     })),
     // The shape card's menu (spec 067: actions from within an editor).
-    ...(own.value ? [act('Export (.rrqepp)', 'ios_share', card('export'))] : []),
+    ...(own.value ? [act('Export (.pdqepp)', 'ios_share', card('export'))] : []),
     ...(edit && mine ? [act('Duplicate', 'content_copy', card('duplicate'))] : []),
     ...(edit && !mine ? [act('Edit a copy', 'content_copy', card('copy'))] : []),
     ...(edit && mine && !own.value?.source?.derived

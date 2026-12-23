@@ -1,8 +1,9 @@
 # Prunus Quilts
 
 Named RRQuilts until the domain move (2026-12). Quilters see **Prunus Quilts** (home button and
-install short name **PD Quilts**); identifiers keep the old name: `.rrq*` extensions and `format`
-names, `rrquilts.<name>` built-in ids, the `rrquilts` IndexedDB and `rrq.*` localStorage keys.
+install short name **PD Quilts**); files are saved as `.pdq*` (`storage/files.ts` `saveExt`; `.rrq*` still
+open everywhere: pickers, drop, gists, `isProjectFile`); identifiers keep the old name: the `format`
+names inside files (`rrq`, `rrqlib`…), demo file names, `rrquilts.<name>` built-in ids, the `rrquilts` IndexedDB and `rrq.*` localStorage keys.
 Past changelog entries say RRQuilts.
 
 Web-based quilt design tool. Static, offline-capable PWA — no backend. Free, no sign-up, MIT

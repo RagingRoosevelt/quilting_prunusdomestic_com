@@ -1,6 +1,6 @@
 <template>
   <!-- File size profiler (Help › About): a treemap of which parts of a project file take its
-       bytes. The open project as it would be saved, or a .rrq file chosen here (read only, in this
+       bytes. The open project as it would be saved, or a .pdq file chosen here (read only, in this
        browser). -->
   <q-card flat bordered class="q-pa-md column profiler" style="gap: 10px">
     <div class="row items-center wrap" style="gap: 8px">
@@ -19,10 +19,16 @@
         color="primary"
         no-caps
         icon="upload_file"
-        label="Profile a .rrq file…"
+        label="Profile a .pdq file…"
         @click="pick?.click()"
       />
-      <input ref="pick" type="file" accept=".rrq,application/json" hidden @change="profileFile" />
+      <input
+        ref="pick"
+        type="file"
+        accept=".pdq,.rrq,application/json"
+        hidden
+        @change="profileFile"
+      />
       <q-space />
       <span v-if="root" class="text-subtitle2">{{ title }} · {{ sizeText(root.bytes) }}</span>
     </div>
@@ -34,7 +40,7 @@
       {{
         project.isOpen
           ? 'Measuring the open project…'
-          : 'No project is open: choose a .rrq file to profile.'
+          : 'No project is open: choose a .pdq file to profile.'
       }}
     </div>
     <template v-else>

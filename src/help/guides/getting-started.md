@@ -5,7 +5,7 @@ summary: Start a quilt, save it to a file, open it again, recover unsaved work, 
 ---
 
 Prunus Quilts runs entirely in your browser. There is no account, and nothing is sent to a server. Your
-work lives in a **project**, one file (ending in `.rrq`) that holds your quilts, blocks, and colors.
+work lives in a **project**, one file (ending in `.pdq`) that holds your quilts, blocks, and colors.
 
 ## Start a quilt
 
@@ -54,11 +54,11 @@ The round save button in the header has a small colored dot:
 1. Press the save button, or **Ctrl+S**. Use **Ctrl+Shift+S** for Save as, to choose a new file.
 2. In Chrome and Edge, the app writes straight to the file you choose, and later saves update it.
 3. Other browsers can't write to files from a web page, so each save **downloads** a new copy of
-   your `.rrq` file (the app tells you the first time). Keep the newest one.
+   your `.pdq` file (the app tells you the first time). Keep the newest one.
 
 ## Open a project
 
-- On the home page choose **Open a project file** and pick a `.rrq` file, or drag a `.rrq` file
+- On the home page choose **Open a project file** and pick a `.pdq` file, or drag a `.pdq` file
   onto the window.
 - **Open a demo** opens one of the demo projects that come with the app: block and patch quilts,
   [traditional English paper piecing](/?open_demo=traditional-epp.rrq), temperature quilts and 3D
@@ -66,7 +66,7 @@ The round save button in the header has a small colored dot:
   welcome steps on your first visit list them too.
 - **Open from a gist** opens a project someone shared as a GitHub gist. Paste the gist's link. The
   app shows the gist's name and the GitHub account that shared it, and the project opens when you
-  choose **Open**. If the gist has more than one `.rrq` file, pick the one to open. This needs an internet connection, and
+  choose **Open**. If the gist has more than one `.pdq` file, pick the one to open. This needs an internet connection, and
   saving makes a file of your own (nothing is sent back to the gist).
 - To share a project as a link, put it in a GitHub gist and add the gist's link after
   `?open_gist=` on the app's address, for example

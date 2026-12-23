@@ -99,4 +99,4 @@ After you change a saved color, a **Sync to my library** button appears. It upda
 
 ## Share a palette
 
-A single palette travels as a `.rrqplt` file. Use **Import palette (.rrqplt)** in the **Palettes** tab to bring one in, or **Export (.rrqplt)** from a palette's **Actions** menu on the Libraries page.
+A single palette travels as a `.pdqplt` file. Use **Import palette (.pdqplt)** in the **Palettes** tab to bring one in, or **Export (.pdqplt)** from a palette's **Actions** menu on the Libraries page.

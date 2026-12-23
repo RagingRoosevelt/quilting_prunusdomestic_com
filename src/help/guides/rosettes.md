@@ -40,4 +40,4 @@ The **Print** tab can print a **Rosette sheet** (a picture of the rosette), **Pa
 
 ## Share a rosette
 
-**Export (.rrqepp)** in a rosette's card menu saves it as a file, with the shapes and colors it uses. **Import** in the EPP tab brings one in. **Add to My library** keeps it for every project (see [Libraries](/help/guides/libraries)).
+**Export (.pdqepp)** in a rosette's card menu saves it as a file, with the shapes and colors it uses. **Import** in the EPP tab brings one in. **Add to My library** keeps it for every project (see [Libraries](/help/guides/libraries)).

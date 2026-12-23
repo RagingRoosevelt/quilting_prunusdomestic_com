@@ -12,7 +12,7 @@ inside it, and use the trail above the chart to go back out. The table under the
 same parts with their sizes.
 
 The chart starts with the open project, measured as it would be saved. To look at another
-project, choose **Profile a .rrq file** and pick the file. It is read in this browser only and
+project, choose **Profile a .pdq file** and pick the file. It is read in this browser only and
 isn't opened as your project.
 
 ::calc file-profiler

@@ -9,8 +9,8 @@ afterEach(() => {
 
 describe('file saving', () => {
   it('makes safe file names', () => {
-    expect(fileNameFor('Mom: "Star" quilt')).toBe('Mom Star quilt.rrq');
-    expect(fileNameFor('  ')).toBe('Untitled.rrq');
+    expect(fileNameFor('Mom: "Star" quilt')).toBe('Mom Star quilt.pdq');
+    expect(fileNameFor('  ')).toBe('Untitled.pdq');
     expect(fileNameFor('Spring / Summer - Neon?', 'png')).toBe('Spring Summer - Neon.png');
     expect(fileNameFor('Tab\there\u0000 ok...  ', 'png')).toBe('Tab here ok.png');
     expect(fileNameFor('con', 'png')).toBe('con_.png');
@@ -20,7 +20,7 @@ describe('file saving', () => {
     expect(long).toBe(`${'🧵'.repeat(50)}.png`);
   });
 
-  it('falls back to downloading <name>.rrq', () => {
+  it('falls back to downloading <name>.pdq', () => {
     expect(supportsFileAccess()).toBe(false);
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
     let blob: Blob | undefined;
@@ -31,7 +31,7 @@ describe('file saving', () => {
     download('Sampler', '{"format":"rrq"}');
     expect(click).toHaveBeenCalledOnce();
     const anchor = click.mock.contexts[0] as HTMLAnchorElement;
-    expect(anchor.download).toBe('Sampler.rrq');
+    expect(anchor.download).toBe('Sampler.pdq');
     expect(blob?.size).toBe(16);
   });
 
@@ -41,9 +41,12 @@ describe('file saving', () => {
     expect(await pickSaveHandle('Sampler')).toBe(handle);
     expect(window.showSaveFilePicker).toHaveBeenCalledWith(
       expect.objectContaining({
-        suggestedName: 'Sampler.rrq',
+        suggestedName: 'Sampler.pdq',
         types: [
-          { description: 'Prunus Quilts project file', accept: { 'application/json': ['.rrq'] } },
+          {
+            description: 'Prunus Quilts project file',
+            accept: { 'application/json': ['.pdq', '.rrq'] },
+          },
         ],
       }),
     );
@@ -52,5 +55,21 @@ describe('file saving', () => {
       Promise.reject(new DOMException('cancel', 'AbortError')),
     );
     expect(await pickSaveHandle('Sampler')).toBeNull();
+  });
+});
+
+describe('file endings since the rename', () => {
+  it('saves as .pdq…, and knows .rrq… files too', async () => {
+    const { saveExt, isProjectFile, fileNameFor } = await import('@/storage/files');
+    expect(
+      ['rrq', 'rrqbl', 'rrqplt', 'rrqepp', 'rrqlib', 'rrqconf', 'png', 'zip'].map(saveExt),
+    ).toEqual(['pdq', 'pdqbl', 'pdqplt', 'pdqepp', 'pdqlib', 'pdqconf', 'png', 'zip']);
+    expect(fileNameFor('Quilt', 'rrqlib')).toBe('Quilt.pdqlib');
+    expect(['a.pdq', 'B.RRQ', 'c.rrqbl', 'd.json'].map(isProjectFile)).toEqual([
+      true,
+      true,
+      false,
+      false,
+    ]);
   });
 });

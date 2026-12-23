@@ -252,7 +252,7 @@ const LISTS: Partial<Record<View, readonly DevVariation[]>> = {
 /** Opens the quilt's test project (unsaved work stays in its draft), at that quilt. */
 function openInEditor(entry: Built) {
   const go = async () => {
-    const file = new File([serializeProject(entry.doc)], `${entry.doc.project.name}.rrq`);
+    const file = new File([serializeProject(entry.doc)], `${entry.doc.project.name}.pdq`);
     await project.openFile({ file });
     await router.push(`/project/quilt/${entry.quiltId}`);
   };

@@ -215,11 +215,11 @@ async function downloadAll() {
   if (libs.mine || libs.packs.length) {
     const doc = backupDoc(libs.mine ?? emptyPersonal(''), libs.packs, { mine: true, packs: true });
     const zip = await writeLibraryZip(doc, (d) => serializeLibrary(d, APP));
-    entries.push({ name: 'My library.rrqlib', bytes: zip ?? enc(serializeLibrary(doc, APP)) });
+    entries.push({ name: 'My library.pdqlib', bytes: zip ?? enc(serializeLibrary(doc, APP)) });
   }
   if (inv.value?.settings)
     entries.push({
-      name: 'Settings.rrqconf',
+      name: 'Settings.pdqconf',
       bytes: enc(JSON.stringify(toConf(loadSettings(), APP), null, 2)),
     });
   const size = loadSettings().saveSize;

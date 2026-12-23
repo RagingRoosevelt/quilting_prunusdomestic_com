@@ -29,7 +29,7 @@
               </button>
               <button class="card add" @click="importFile">
                 <q-icon name="upload_file" size="md" />
-                <div>Import <span class="text-caption">.rrqepp</span></div>
+                <div>Import <span class="text-caption">.pdqepp</span></div>
               </button>
             </div>
           </template>
@@ -99,7 +99,7 @@
                         <q-item-section avatar class="menu-icon"
                           ><q-icon name="file_download"
                         /></q-item-section>
-                        <q-item-section>Export (.rrqepp)</q-item-section>
+                        <q-item-section>Export (.pdqepp)</q-item-section>
                       </q-item>
                       <q-item v-if="c.mine && !c.linked && !ro" clickable @click="toLibrary(c)">
                         <q-item-section avatar class="menu-icon"

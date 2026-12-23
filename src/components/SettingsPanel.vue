@@ -355,7 +355,7 @@
       </q-list>
 
       <div class="q-gutter-sm">
-        <div class="text-subtitle1">Settings file (.rrqconf)</div>
+        <div class="text-subtitle1">Settings file (.pdqconf)</div>
         <q-btn outline no-caps icon="download" label="Export" @click="exportConf" />
         <q-btn outline no-caps icon="upload" label="Import" @click="importConf" />
       </div>
