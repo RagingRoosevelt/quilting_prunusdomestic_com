@@ -14,13 +14,14 @@
 - **No organization change for now**: the `RRQuilts` organization isn't renamed and nothing moves to
   it. User Story 4 is deferred; library repository URLs don't change.
 - **Two repositories under the personal account**: the app continues in a new repository, cloned to
-  `~/Code/prunus_domestic_quilts`, published by Pages with the custom domain
+  `~/Code/prunusdomestic_quilts`, published by Pages with the custom domain
   `quilting.prunusdomestic.com` and base path `/`. This repository (`RagingRoosevelt/RRQuilts`,
   `~/Code/Kits Quilts`) becomes the moving build (User Story 2) and stays at
   `theodorelindsey.io/RRQuilts/`.
 - **Not in 0.11.1**: 0.11.1 ships first at the old address as planned; the move is its own release
   after it.
-- **New repository, not a fork or a rename** (owner, 2026-12-22): `RagingRoosevelt/prunus_domestic_quilts`
+- **New repository, not a fork or a rename** (owner, 2026-12-22; named 2026-12-23):
+  `RagingRoosevelt/quilting_prunusdomestic_com`, local clone `~/Code/prunusdomestic_quilts`,
   is created empty and the local clone pushed to it (full git history and tags; issues, stars and
   releases stay on `RRQuilts`). The new site goes live and its DNS and HTTPS are checked **before**
   `theodorelindsey.io/RRQuilts/` is switched to the moving build, so the old address never points
