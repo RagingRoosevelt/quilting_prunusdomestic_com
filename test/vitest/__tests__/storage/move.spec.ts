@@ -131,3 +131,23 @@ describe('moving to the new address', () => {
     expect(await imageIds()).toEqual([]);
   });
 });
+
+describe('receiving a move', () => {
+  it('stops after a minute with nothing from the old address', async () => {
+    const { vi } = await import('vitest');
+    const { receive } = await import('@/storage/move');
+    vi.useFakeTimers();
+    const opener = { postMessage: vi.fn() };
+    Object.defineProperty(window, 'opener', { value: opener, configurable: true });
+    const failed = vi.fn();
+    const stop = receive({ progress: vi.fn(), done: vi.fn(), failed });
+    expect(opener.postMessage).toHaveBeenCalled(); // said ready
+    vi.advanceTimersByTime(59_000);
+    expect(failed).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1_000);
+    expect(failed).toHaveBeenCalledWith(expect.stringContaining('stopped sending'));
+    stop();
+    vi.useRealTimers();
+    Object.defineProperty(window, 'opener', { value: null, configurable: true });
+  });
+});

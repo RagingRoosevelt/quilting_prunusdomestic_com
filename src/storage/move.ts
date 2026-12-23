@@ -320,43 +320,68 @@ export function handOff(
 
 /**
  * The new address's side: tell the opener (if it's the moving build) we're ready, take each record,
- * and report back. `then` is where the quilter was going, checked to be on this site.
+ * and report back. `then` is where the quilter was going, checked to be on this site. If the old
+ * address goes quiet for `timeoutMs` (its tab closed, say), the move stops; what arrived stays.
  */
-export function receive(on: {
-  progress: (n: number) => void;
-  done: (got: Received, then: string) => void;
-  failed: (error: string) => void;
-}) {
+export function receive(
+  on: {
+    progress: (n: number) => void;
+    done: (got: Received, then: string) => void;
+    failed: (error: string) => void;
+  },
+  timeoutMs = 60_000,
+) {
   const opener = window.opener as Window | null;
   if (!opener) return () => {};
   const r = receiver();
   let chain = Promise.resolve();
+  let over = false;
+  let timer = 0;
+  // Waiting time only: the clock stops while a piece is being stored.
+  const arm = () => {
+    clearTimeout(timer);
+    timer = window.setTimeout(
+      () => end('The old address stopped sending. Its tab may have been closed.'),
+      timeoutMs,
+    );
+  };
+  const end = (error?: string) => {
+    over = true;
+    clearTimeout(timer);
+    removeEventListener('message', onMessage);
+    if (error) on.failed(error);
+  };
   const onMessage = (e: MessageEvent) => {
-    if (!MOVE_FROM.includes(e.origin) || e.source !== opener || !isMove(e.data)) return;
+    if (over || !MOVE_FROM.includes(e.origin) || e.source !== opener || !isMove(e.data)) return;
     const m = e.data;
     const reply = (msg: MoveMessage) => opener.postMessage(msg, e.origin);
+    clearTimeout(timer);
     // One at a time, in order: each is stored before the next is taken.
     chain = chain.then(async () => {
+      if (over) return;
       try {
         if (m.rrqMove === 'record') {
           await r.take(m.record);
           on.progress(m.n);
           reply({ rrqMove: 'ack', n: m.n });
+          arm();
         } else if (m.rrqMove === 'done') {
           const got = await r.finish();
           const then = new URL(m.then, location.href);
           reply({ rrqMove: 'stored', received: got });
+          end();
           on.done(got, then.origin === location.origin ? then.href : location.origin + '/');
         }
       } catch (err) {
         const error = err instanceof Error ? err.message : String(err);
         reply({ rrqMove: 'failed', error });
-        on.failed(error);
+        end(error);
       }
     });
   };
   addEventListener('message', onMessage);
   // The opener's origin isn't readable: say ready to each accepted one (others drop it).
   for (const o of MOVE_FROM) opener.postMessage({ rrqMove: 'ready' } satisfies MoveMessage, o);
-  return () => removeEventListener('message', onMessage);
+  arm();
+  return () => end();
 }
