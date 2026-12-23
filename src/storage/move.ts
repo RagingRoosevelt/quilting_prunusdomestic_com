@@ -7,7 +7,10 @@ import type { LibraryDoc } from '@/model/schema/library';
 import { parseProject } from '@/model/io';
 import { upgradeNotecards } from '@/model/tags';
 import type { PendingData } from '@/model/data-pending';
-import { STORAGE_KEY } from '@/settings/settings';
+import { STORAGE_KEY, parseConf } from '@/settings/settings';
+import { readZip } from '@/model/zip';
+import { parseLibrary } from '@/model/library-file';
+import { isZip, readLibraryZip } from './library-zip';
 import { idb } from './idb';
 import { getDraft, putDraft, type Draft } from './drafts';
 import { absorbImages } from './fabric-files';
@@ -553,4 +556,46 @@ export function linkOf(dest: string, demos: readonly { file: string; title: stri
   if (u.pathname.replace(/\/+$/, '') === new URL(MOVE_TO).pathname.replace(/\/+$/, '') && !q.size)
     return null;
   return 'It opens a page of the app.';
+}
+
+/**
+ * Bring data (spec 053 User Story 3): the moving page's "Download my data" zip as move records, for
+ * the same receiver. My library (a backup, with its packs; its pictures are stored as it's read),
+ * the settings file and every project in it (drafts and recent files) are taken; anything that
+ * can't be read is counted in `skipped`. Untrusted: each piece is parsed and checked as when opened.
+ */
+export async function zipRecords(bytes: Uint8Array<ArrayBuffer>) {
+  const out: MoveRecord[] = [];
+  let skipped = 0;
+  const text = (b: Uint8Array) => new TextDecoder().decode(b);
+  for (const e of await readZip(bytes)) {
+    const name = e.name.toLowerCase();
+    try {
+      if (/\.(pdq|rrq)lib$/.test(name)) {
+        const lib = isZip(e.bytes)
+          ? (await readLibraryZip(e.bytes)).backup
+          : (() => {
+              const r = parseLibrary(text(e.bytes));
+              return r.ok ? r.doc : undefined;
+            })();
+        if (!lib || lib.kind !== 'personal') {
+          skipped++;
+          continue;
+        }
+        const { packs = [], ...mine } = lib;
+        out.push({ kind: 'library', value: { id: 'mine', doc: mine } });
+        for (const doc of packs)
+          out.push({ kind: 'library', value: { id: `pack:${doc.id}`, doc } });
+      } else if (/\.(pdq|rrq)conf$/.test(name)) {
+        const r = parseConf(text(e.bytes));
+        if (!r.ok) skipped++;
+        else out.push({ kind: 'settings', value: { [STORAGE_KEY]: JSON.stringify(r.settings) } });
+      } else if (/\.(pdq|rrq)$/.test(name)) {
+        out.push({ kind: 'file', name: e.name.replace(/^.*\//, ''), text: text(e.bytes) });
+      }
+    } catch {
+      skipped++;
+    }
+  }
+  return { records: out, skipped };
 }

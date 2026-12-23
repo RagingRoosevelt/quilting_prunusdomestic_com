@@ -109,6 +109,9 @@ like sketchbook/worktable are fine).
   (settings, drafts, My library items, packs) waits for the quilter's choice per topic in
   `MoveInPage`'s dialog (asked before the pictures, which come last: `finish` → `Conflicts`, `apply(Choices)`; defaults: old settings, both
   drafts, newer library items and packs). The old side's timeout stops while the new one asks.
+  **Bring data** (Settings, and search): the moving page's Download my data zip read by
+  `zipRecords` into the same records and receiver (`MoveChoicesDialog`, `MoveSummary` shared with
+  `MoveInPage`); the library store `reload()`s after.
 - Test locally: `make build RRQ_DIST=dist/new-test RRQ_MOVE_FROM=http://localhost:8081 RRQ_DOMAIN=`
   and `make moving RRQ_MOVE_TO=http://localhost:8080/`, each served by the `rrquilts-serve` image
   (8080 at `/`, 8081 at `/RRQuilts/`).

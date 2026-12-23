@@ -230,3 +230,40 @@ describe('links through the old address', () => {
     expect(linkOf(at('help/guides/getting-started'))).toBe('It opens a page of the app.');
   });
 });
+
+describe('bringing data from the download zip', () => {
+  it('reads library, settings and projects from it, and leaves the unreadable out', async () => {
+    const { zipRecords, receiver: recv, DEFAULT_CHOICES: D } = await import('@/storage/move');
+    const { writeZip } = await import('@/model/zip');
+    const { serializeLibrary } = await import('@/model/library-file');
+    const { serializeProject } = await import('@/model/io');
+    const { toConf, defaults } = await import('@/settings/settings');
+    const { builtinLibrary, builtinDoc } = await import('@/content/starter');
+    const enc = (s: string) => new TextEncoder().encode(s);
+    const built = builtinDoc(await builtinLibrary());
+    const items = built.items
+      .slice(0, 2)
+      .map((i) => ({ type: i.type, data: i.data }) as LibraryDoc['items'][number]);
+    const mine = { ...emptyPersonal('me'), id: 'me.lib', items };
+    const settings = { ...defaults(), author: 'Old Me' };
+    const zip = writeZip([
+      { name: 'My library.pdqlib', bytes: enc(serializeLibrary(mine, 'test')) },
+      { name: 'Settings.rrqconf', bytes: enc(JSON.stringify(toConf(settings, 'test'))) },
+      { name: 'Drafts/One.pdq', bytes: enc(serializeProject(createProject('One'))) },
+      { name: 'Recent files/Two.rrq', bytes: enc(serializeProject(createProject('Two'))) },
+      { name: 'Broken.pdqconf', bytes: enc('{') },
+      { name: 'notes.txt', bytes: enc('ignored') },
+    ]);
+    const { records: recs, skipped } = await zipRecords(zip);
+    expect(recs.map((r) => r.kind).sort()).toEqual(['file', 'file', 'library', 'settings']);
+    expect(skipped).toBe(1);
+    const r = recv();
+    for (const x of recs) await r.take(x);
+    await r.finish();
+    const got = await r.apply(D);
+    expect((await loadLibraries()).mine?.items.length).toBe(2);
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).author).toBe('Old Me');
+    expect((await unsavedDrafts()).map((d) => d.name).sort()).toEqual(['One', 'Two']);
+    expect(got).toMatchObject({ libraryItems: 2, files: 2, settings: 'taken' });
+  });
+});

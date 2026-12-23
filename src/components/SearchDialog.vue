@@ -83,6 +83,7 @@
 </template>
 
 <script setup lang="ts">
+import { settingsOpen } from '@/composables/settings-open';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { isSearchKey, pageItems, searchOpen, type SearchItem } from '@/composables/search';
@@ -214,6 +215,8 @@ function actions(): SearchItem[] {
       ? [act('Update Prunus Quilts', 'system_update', () => (update.open = true))]
       : []),
     act('Report a problem or suggest an idea', 'bug_report', go('/help/about/got-an-idea')),
+    // Its button is in Settings: search opens Settings there.
+    act('Bring data from RRQuilts', 'move_to_inbox', () => void (settingsOpen.value = true)),
   ];
 }
 
