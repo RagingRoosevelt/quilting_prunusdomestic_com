@@ -8,7 +8,7 @@ where a step says so. Use the project's Makefile targets (see CLAUDE.md).
    `main` with `git checkout main && git merge --no-ff <branch>` (ask the user which branch if it's
    unclear).
    **Then bring in the specs backlog**, so every release carries the drafted specs: in the
-   `../Kits Quilts specs` worktree, `git merge main` (a spec on both, drafted on the backlog and then
+   `.claude/worktrees/specs` worktree, `git merge main` (a spec on both, drafted on the backlog and then
    built and marked done in this release, keeps `main`'s version) and `git push origin specs/backlog`;
    back here, `git merge --no-ff specs/backlog -m "Merge specs/backlog"`. Check:
    `git rev-list --count main..specs/backlog` prints 0.
