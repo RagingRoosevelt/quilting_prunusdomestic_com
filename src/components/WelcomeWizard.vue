@@ -4,7 +4,7 @@
   <q-dialog v-model="open" persistent>
     <q-card class="welcome">
       <DialogClose @click="finish" />
-      <q-card-section class="text-h6">Welcome to RRQuilts</q-card-section>
+      <q-card-section class="text-h6">Welcome to Prunus Quilts</q-card-section>
       <q-stepper
         v-model="step"
         flat
@@ -20,8 +20,8 @@
             <img v-for="(src, i) in cards" :key="i" :src="src" alt="" :class="`card c${i}`" />
           </div>
           <p class="text-body1 q-mb-lg">
-            RRQuilts is a free quilt designer that runs in your browser, even offline. Lay out a
-            quilt (straight sets, on point, strips, one-patch shapes, tumbling blocks, and pieced
+            Prunus Quilts is a free quilt designer that runs in your browser, even offline. Lay out
+            a quilt (straight sets, on point, strips, one-patch shapes, tumbling blocks, and pieced
             borders), draw your own blocks, color them with your colors and fabric photos, and print
             templates, cutting charts, and yardage. Your work stays on your device, in files you
             save.
@@ -94,7 +94,7 @@
 
         <!-- Demo projects shipped with the app (owner, 2026-11-23). -->
         <q-step name="demos" title="Demos" icon="auto_stories">
-          <p>Demo projects to look around in, made with RRQuilts:</p>
+          <p>Demo projects to look around in, made with Prunus Quilts:</p>
           <DemoList @open="openDemo" />
           <div class="text-caption text-grey-7 q-mt-sm">
             A demo opens like a project file. Save keeps your own copy. They are also under Open a

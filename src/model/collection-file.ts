@@ -39,11 +39,11 @@ export function parseCollectionFile(
   }
   const r = raw as Record<string, unknown> | null;
   if (!r || r.format !== COLLECTION_FORMAT)
-    return { ok: false, error: 'Not an RRQuilts palette file.' };
+    return { ok: false, error: 'Not an Prunus Quilts palette file.' };
   if (typeof r.version === 'number' && r.version > COLLECTION_VERSION)
     return {
       ok: false,
-      error: 'This palette is from a newer RRQuilts. Update the app to open it.',
+      error: 'This palette is from a newer Prunus Quilts. Update the app to open it.',
     };
   if (!Value.Check(CollectionFile, raw)) {
     const e = [...Value.Errors(CollectionFile, raw)][0];

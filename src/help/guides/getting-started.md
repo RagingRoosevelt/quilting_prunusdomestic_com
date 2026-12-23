@@ -4,12 +4,12 @@ order: 10
 summary: Start a quilt, save it to a file, open it again, recover unsaved work, and use the app offline.
 ---
 
-RRQuilts runs entirely in your browser. There is no account, and nothing is sent to a server. Your
+Prunus Quilts runs entirely in your browser. There is no account, and nothing is sent to a server. Your
 work lives in a **project**, one file (ending in `.rrq`) that holds your quilts, blocks, and colors.
 
 ## Start a quilt
 
-1. On the home page (the **RRQuilts** button in the header), choose **Start a quilt**. With a
+1. On the home page (the **PD Quilts** button in the header), choose **Start a quilt**. With a
    project open, the new quilt is added to it. Otherwise the quilt starts a new project.
 2. The wizard has five steps. Use **Next** to move on, or click a step's title. A picture of the
    quilt beside the steps (under them on a phone) changes as you choose.

@@ -8,7 +8,7 @@ export const FPP_BLOCK_ID = 'demo.fpp-geese';
 
 /** Two flying geese, one above the other, each a section: goose, then its two sky triangles. */
 export function fppGeese(colors: string[], units: 'in' | 'cm'): Block {
-  const made = newBlock('FPP Flying Geese', [6, 6], units, 'RRQuilts contributors');
+  const made = newBlock('FPP Flying Geese', [6, 6], units, 'Prunus Quilts contributors');
   const n = (id: string, x: number, y: number) => ({ id, x, y });
   const drawing: Drawing = {
     nodes: [

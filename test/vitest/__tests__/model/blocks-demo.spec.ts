@@ -22,7 +22,7 @@ import type { Border, Layout, Quilt, Strip } from '@/model/schema/quilt';
 import { resolveTarget, startChoice, type TargetInput } from '@/model/targets';
 
 const out = process.env.BLOCKS_DEMO;
-const AUTHOR = 'RRQuilts contributors';
+const AUTHOR = 'Prunus Quilts contributors';
 
 const items = builtinItems();
 const block = (name: string) => items.blocks.find((b) => b.notecard.name === name)!.id;

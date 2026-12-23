@@ -171,7 +171,7 @@ export default defineConfig(() => ({
     },
     extendPWAManifestJson(json) {
       json.id = base;
-      json.short_name = 'RRQuilts';
+      json.short_name = 'PD Quilts';
       json.start_url = base;
       json.scope = base;
     },

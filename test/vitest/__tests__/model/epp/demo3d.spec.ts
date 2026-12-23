@@ -42,7 +42,7 @@ import {
 } from './designs3d';
 
 const out = process.env.EPP3D_DEMO;
-const AUTHOR = 'RRQuilts contributors';
+const AUTHOR = 'Prunus Quilts contributors';
 
 /** Name, design, whether it closes by folding or only once stuffed. */
 const DESIGNS: [string, () => Design, 'fold' | 'stuff'][] = [

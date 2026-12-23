@@ -1,11 +1,11 @@
 ---
 title: File formats
 order: 30
-summary: The files RRQuilts reads and writes, and their published schemas.
+summary: The files Prunus Quilts reads and writes, and their published schemas.
 ---
 
-Every RRQuilts file is plain JSON (text) or a zip holding JSON and images. Each starts with a
-`format` name and a `version` number. A newer RRQuilts opens files made by an older one, and
+Every Prunus Quilts file is plain JSON (text) or a zip holding JSON and images. Each starts with a
+`format` name and a `version` number. A newer Prunus Quilts opens files made by an older one, and
 upgrades them when you save.
 
 ## The files

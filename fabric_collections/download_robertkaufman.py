@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run
 """Download Robert Kaufman collections as zips of their fabric images, named
 "YY-MM | <collection name> | <designer>.zip" (images 1000 px, "<SKU> <Color>.jpg"). The Kona solids
-lines become RRQuilts palettes instead, "<line> | Robert Kaufman.rrqplt", one named color per solid.
+lines become Prunus Quilts palettes instead, "<line> | Robert Kaufman.rrqplt", one named color per solid.
 
     uv run download_robertkaufman.py                  # every collection
     uv run download_robertkaufman.py --only kona      # collections whose name contains this

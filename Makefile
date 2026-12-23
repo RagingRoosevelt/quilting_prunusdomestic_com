@@ -1,4 +1,4 @@
-# RRQuilts developer commands. Host needs only Docker, make, and git.
+# Prunus Quilts developer commands. Host needs only Docker, make, and git.
 # Container targets run in the `build` image as the host user with the repo mounted at /app.
 
 .DEFAULT_GOAL := help

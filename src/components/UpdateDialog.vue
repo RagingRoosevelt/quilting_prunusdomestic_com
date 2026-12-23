@@ -11,10 +11,10 @@
       <q-card-section class="text-h6 q-pb-none">{{ title }}</q-card-section>
       <q-card-section class="q-pt-sm text-body2">
         <template v-if="update.phase === 'elsewhere'">
-          RRQuilts was updated in another tab. Reload to finish updating this one.
+          Prunus Quilts was updated in another tab. Reload to finish updating this one.
         </template>
         <template v-else-if="update.phase === 'failed'">
-          The update couldn't be downloaded. RRQuilts tries again the next time it opens.
+          The update couldn't be downloaded. Prunus Quilts tries again the next time it opens.
         </template>
         <template v-else-if="update.phase === 'downloading'">
           <q-spinner size="16px" color="primary" class="q-mr-xs" /> Downloading the update…

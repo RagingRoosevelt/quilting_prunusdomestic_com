@@ -2796,7 +2796,7 @@ async function backUp() {
   });
   // With fabric images (spec 014), the backup is a zip of the document and its images.
   const zip = await writeLibraryZip(doc, (d) => serializeLibrary(d, APP));
-  await exportFile('RRQuilts library backup', zip ?? serializeLibrary(doc, APP), 'rrqlib');
+  await exportFile('Prunus Quilts library backup', zip ?? serializeLibrary(doc, APP), 'rrqlib');
 }
 
 // --- Fabric images into My library (spec 014) ---

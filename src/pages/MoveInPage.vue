@@ -4,8 +4,8 @@
     <h1 class="text-h5 q-mt-none">Bringing your data</h1>
     <template v-if="!fromOld">
       <p>
-        This page takes your data from RRQuilts' old address. Open the old address and press Move my
-        data there.
+        This page takes your data from the old RRQuilts address. Open the old address and press Move
+        my data there.
       </p>
       <q-btn color="primary" to="/" label="Go home" />
     </template>

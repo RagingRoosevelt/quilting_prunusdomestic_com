@@ -1,4 +1,4 @@
-// Built-in medallions: a center framed by borders (traditional designs, drawn for RRQuilts).
+// Built-in medallions: a center framed by borders (traditional designs, drawn for Prunus Quilts).
 import { gridBlocks, goose, hst, qst, rect, sq, sqInSq, type GridDef, type Piece } from './grid';
 
 /** A one-unit border around ring k of an n × n grid, with cornerstones. */

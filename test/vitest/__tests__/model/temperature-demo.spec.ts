@@ -15,7 +15,7 @@ describe('temperature quilts demo', () => {
     if (!back.ok) throw new Error(back.error);
     expect(back.report).toEqual([]);
     const { project } = back.doc;
-    expect(project.author).toBe('RRQuilts contributors');
+    expect(project.author).toBe('Prunus Quilts contributors');
     // Built-in items only: opening it never asks for a library the device lacks.
     expect(project.libraries?.map((l) => l.id)).toEqual(['rrquilts-starter']);
     expect(project.quilts.map((q) => q.notecard.name)).toEqual([

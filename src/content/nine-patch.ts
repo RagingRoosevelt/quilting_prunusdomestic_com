@@ -1,4 +1,4 @@
-// Built-in nine-patch family blocks (traditional designs, drawn for RRQuilts) as grid pieces.
+// Built-in nine-patch family blocks (traditional designs, drawn for Prunus Quilts) as grid pieces.
 import { cells, gridBlocks, hst, qst, rect, sq, sqInSq, type GridDef } from './grid';
 
 export const NINE_PATCH_DEFS: GridDef[] = [

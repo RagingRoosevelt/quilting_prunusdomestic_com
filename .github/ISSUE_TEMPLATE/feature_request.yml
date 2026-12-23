@@ -1,5 +1,5 @@
 name: Suggest a feature
-description: Something RRQuilts could do, or do better.
+description: Something Prunus Quilts could do, or do better.
 title: '[Idea]: '
 labels: [enhancement]
 body:
@@ -14,7 +14,7 @@ body:
     id: now
     attributes:
       label: How do you do it today?
-      description: In RRQuilts, other software, or by hand.
+      description: In Prunus Quilts, other software, or by hand.
   - type: dropdown
     id: area
     attributes:

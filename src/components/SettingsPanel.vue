@@ -360,7 +360,7 @@
         <q-btn outline no-caps icon="upload" label="Import" @click="importConf" />
       </div>
 
-      <div class="text-caption text-grey-7">RRQuilts {{ version }} · build {{ build }}</div>
+      <div class="text-caption text-grey-7">Prunus Quilts {{ version }} · build {{ build }}</div>
     </div>
   </div>
 </template>

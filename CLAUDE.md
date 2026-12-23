@@ -1,4 +1,9 @@
-# RRQuilts
+# Prunus Quilts
+
+Named RRQuilts until the domain move (2026-12). Quilters see **Prunus Quilts** (home button and
+install short name **PD Quilts**); identifiers keep the old name: `.rrq*` extensions and `format`
+names, `rrquilts.<name>` built-in ids, the `rrquilts` IndexedDB and `rrq.*` localStorage keys.
+Past changelog entries say RRQuilts.
 
 Web-based quilt design tool. Static, offline-capable PWA — no backend. Free, no sign-up, MIT
 licensed (`LICENSE`).
@@ -46,7 +51,8 @@ like sketchbook/worktable are fine).
   `test/fixtures/moravian-star.rrq`), `traditional-epp.rrq` by
   `__tests__/model/epp/traditional-demo.spec.ts` (`EPP_DEMO=<file>`). `temperature.rrq` was finished by the
   owner in the app, so the file is the source (`__tests__/model/temperature-demo.spec.ts` only checks
-  it). Project author on all: `RRQuilts contributors`.
+  it). Project author on all: `Prunus Quilts contributors` (author and credits are
+  left out of the content hash, so changing them never changes a version).
 - **Resource repositories**: git repos of extra library content, fetched on user request (the only
   network use). Cached for offline. Untrusted: validate, never execute. Projects embed used items.
 - **Library files**: `.rrqlib` (JSON) — one format for personal-library backup and shareable

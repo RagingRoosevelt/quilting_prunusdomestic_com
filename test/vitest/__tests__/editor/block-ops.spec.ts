@@ -156,23 +156,23 @@ describe('block operations', () => {
     expect(c.license).toBe('CC-BY-SA-4.0'); // its own from now on, not linked to the project
     expect(c.credits).toEqual([
       {
-        author: 'RRQuilts contributors',
+        author: 'Prunus Quilts contributors',
         name: 'Ohio Star',
         license: 'PDM-1.0',
         library: 'Built-In',
       },
     ]);
     expect(attribution(star)).toMatch(
-      /^From Ohio Star by RRQuilts contributors \(.*Public domain\)/,
+      /^From Ohio Star by Prunus Quilts contributors \(.*Public domain\)/,
     );
     // Sam edits Jane's copy: Jane joins the chain; Sam's own copies don't repeat him.
     const sam = markDerived(c, 'Sam', 'CC-BY-SA-4.0');
     expect(sam.author).toBe('Sam');
     expect(sam.credits?.map((x) => [x.author, x.license])).toEqual([
-      ['RRQuilts contributors', 'PDM-1.0'],
+      ['Prunus Quilts contributors', 'PDM-1.0'],
       ['Jane', 'CC-BY-SA-4.0'],
     ]);
-    expect(attribution(sam)).toBe('Based on Ohio Star by RRQuilts contributors, Jane');
+    expect(attribution(sam)).toBe('Based on Ohio Star by Prunus Quilts contributors, Jane');
     expect(markDerived(sam, 'Sam')).toBe(sam);
     expect(copyBlock(sam, [], 'Sam').credits).toHaveLength(2);
   });

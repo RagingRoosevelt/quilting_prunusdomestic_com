@@ -1,7 +1,7 @@
 <template>
   <q-page padding>
     <div class="q-gutter-md column" style="max-width: 460px">
-      <h1 class="text-h4">RRQuilts</h1>
+      <h1 class="text-h4">Prunus Quilts</h1>
       <div class="row items-center no-wrap" style="gap: 4px">
         <q-btn
           color="primary"
@@ -315,7 +315,7 @@ onMounted(async () => {
 function openGist() {
   $q.dialog({
     title: 'Open from a gist',
-    message: 'Paste the link to a GitHub gist that has an RRQuilts project file (.rrq).',
+    message: 'Paste the link to a GitHub gist that has an Prunus Quilts project file (.rrq).',
     prompt: {
       model: '',
       type: 'text',
@@ -339,7 +339,7 @@ async function fetchGist(id: string) {
   });
   try {
     const g = await gistProjects(id);
-    if (!g.files.length) throw new Error('That gist has no RRQuilts project files (.rrq).');
+    if (!g.files.length) throw new Error('That gist has no Prunus Quilts project files (.rrq).');
     // Who shared it (GitHub's account name, not the link's) and what, before anything opens.
     gistAsk.value = { ...g, pick: 0 };
   } catch (e) {

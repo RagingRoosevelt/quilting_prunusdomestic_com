@@ -1,4 +1,4 @@
-# Release a new version of RRQuilts
+# Release a new version of Prunus Quilts
 
 You are releasing a new version. Work through these steps in order, and stop to ask the user
 where a step says so. Use the project's Makefile targets (see CLAUDE.md).
@@ -82,7 +82,7 @@ where a step says so. Use the project's Makefile targets (see CLAUDE.md).
 9. **Tag the release. Every release needs its tag**: the next release finds what changed since the
    newest `v*` tag (step 2), so a missing tag makes it repeat everything. Tag the release commit on
    `main` and push the tag:
-   `git tag -a vX.Y.Z -m "RRQuilts X.Y.Z"` then `git push origin vX.Y.Z`.
+   `git tag -a vX.Y.Z -m "Prunus Quilts X.Y.Z"` then `git push origin vX.Y.Z`.
    Check it reached GitHub: `git ls-remote --tags origin vX.Y.Z` must print it.
 10. **Check it's live**: `https://quilting.prunusdomestic.com/` serves the new build within a minute
     or two (Help › About shows the version).

@@ -4,7 +4,7 @@ order: 36
 summary: Shapes, rosettes and EPP quilts, measured in units, with the EPP tab, the Design and Layout tabs, edges, borders and printing.
 ---
 
-English paper piecing (EPP) has three kinds of item in RRQuilts. A **shape** is one template, such as a hexagon or a 60° diamond (see [EPP shapes](/help/guides/epp-shapes)). A **rosette** is a group of shapes sewn edge to edge, such as a hexagon flower (see [Rosettes](/help/guides/rosettes)). An **EPP quilt** is a layout of shapes and rosettes. The [traditional EPP demo](/?open_demo=traditional-epp.rrq) has a Grandmother's Flower Garden, a Lone Star and cube corners to look at and try. Objects sewn from flat pieces, such as balls and dice, are in [3D EPP](/help/guides/epp-3d).
+English paper piecing (EPP) has three kinds of item in Prunus Quilts. A **shape** is one template, such as a hexagon or a 60° diamond (see [EPP shapes](/help/guides/epp-shapes)). A **rosette** is a group of shapes sewn edge to edge, such as a hexagon flower (see [Rosettes](/help/guides/rosettes)). An **EPP quilt** is a layout of shapes and rosettes. The [traditional EPP demo](/?open_demo=traditional-epp.rrq) has a Grandmother's Flower Garden, a Lone Star and cube corners to look at and try. Objects sewn from flat pieces, such as balls and dice, are in [3D EPP](/help/guides/epp-3d).
 
 ## Units
 

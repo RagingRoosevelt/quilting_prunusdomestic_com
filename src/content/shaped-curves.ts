@@ -1,4 +1,4 @@
-// Curved shaped blocks (traditional designs, drawn for RRQuilts): seams and color points.
+// Curved shaped blocks (traditional designs, drawn for Prunus Quilts): seams and color points.
 import { corners, lerp, type CurvedDef, type P } from './shaped-kit';
 
 const O: P = [0, 0];

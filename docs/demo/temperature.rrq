@@ -19,7 +19,7 @@
             "revision": 1,
             "name": "Cream",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1
@@ -34,7 +34,7 @@
             "revision": 1,
             "name": "Black",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1
@@ -49,7 +49,7 @@
             "revision": 1,
             "name": "Navy",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1
@@ -64,7 +64,7 @@
             "revision": 1,
             "name": "Blue",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1
@@ -79,7 +79,7 @@
             "revision": 1,
             "name": "Sky",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1
@@ -94,7 +94,7 @@
             "revision": 1,
             "name": "Aqua",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1
@@ -109,7 +109,7 @@
             "revision": 1,
             "name": "Mint",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1
@@ -124,7 +124,7 @@
             "revision": 1,
             "name": "Green",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1
@@ -139,7 +139,7 @@
             "revision": 1,
             "name": "Chartreuse",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1
@@ -154,7 +154,7 @@
             "revision": 1,
             "name": "Yellow",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1
@@ -169,7 +169,7 @@
             "revision": 1,
             "name": "Orange",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1
@@ -184,7 +184,7 @@
             "revision": 1,
             "name": "Red",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1
@@ -199,7 +199,7 @@
             "revision": 1,
             "name": "Barn Red",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1
@@ -214,7 +214,7 @@
             "revision": 1,
             "name": "White",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -231,7 +231,7 @@
             "revision": 1,
             "name": "Denim",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           }
         },
@@ -245,7 +245,7 @@
             "revision": 1,
             "name": "Powder Blue",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -261,7 +261,7 @@
             "revision": 1,
             "name": "Blush",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -277,7 +277,7 @@
             "revision": 1,
             "name": "Lilac",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -293,7 +293,7 @@
             "revision": 1,
             "name": "Lemon Chiffon",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -309,7 +309,7 @@
             "revision": 1,
             "name": "Deep Teal",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -325,7 +325,7 @@
             "revision": 1,
             "name": "Oxblood",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -341,7 +341,7 @@
             "revision": 1,
             "name": "Graphite",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -357,7 +357,7 @@
             "revision": 1,
             "name": "Slate",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -373,7 +373,7 @@
             "revision": 1,
             "name": "Aquamarine",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -389,7 +389,7 @@
             "revision": 1,
             "name": "Ruby",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -405,7 +405,7 @@
             "revision": 1,
             "name": "Amethyst",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -421,7 +421,7 @@
             "revision": 1,
             "name": "Citrine",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -437,7 +437,7 @@
             "revision": 1,
             "name": "Electric Cyan",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -453,7 +453,7 @@
             "revision": 1,
             "name": "Hot Coral",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -469,7 +469,7 @@
             "revision": 1,
             "name": "Neon Blue",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -485,7 +485,7 @@
             "revision": 1,
             "name": "Neon Yellow",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -501,7 +501,7 @@
             "revision": 1,
             "name": "Shirting",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -517,7 +517,7 @@
             "revision": 1,
             "name": "Turkey Red",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -533,7 +533,7 @@
             "revision": 1,
             "name": "Madder Brown",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -549,7 +549,7 @@
             "revision": 1,
             "name": "Muslin",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -565,7 +565,7 @@
             "revision": 1,
             "name": "Pale Gray",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -581,7 +581,7 @@
             "revision": 1,
             "name": "Gray",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -597,7 +597,7 @@
             "revision": 1,
             "name": "Charcoal",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -613,7 +613,7 @@
             "revision": 1,
             "name": "Tan",
             "library": "Built-In",
-            "author": "RRQuilts contributors",
+            "author": "Prunus Quilts contributors",
             "license": "PDM-1.0"
           },
           "revision": 1,
@@ -634,7 +634,7 @@
           "revision": 1,
           "name": "Day Square",
           "library": "Built-In",
-          "author": "RRQuilts contributors",
+          "author": "Prunus Quilts contributors",
           "license": "PDM-1.0"
         },
         "revision": 1,
@@ -672,7 +672,7 @@
           "revision": 1,
           "name": "Month Strip",
           "library": "Built-In",
-          "author": "RRQuilts contributors",
+          "author": "Prunus Quilts contributors",
           "license": "PDM-1.0"
         },
         "revision": 1,
@@ -3040,7 +3040,7 @@
           "revision": 1,
           "name": "Week Strip",
           "library": "Built-In",
-          "author": "RRQuilts contributors",
+          "author": "Prunus Quilts contributors",
           "license": "PDM-1.0"
         },
         "revision": 1,
@@ -4335,7 +4335,7 @@
           "revision": 1,
           "name": "Quartered Month Pinwheel",
           "library": "Built-In",
-          "author": "RRQuilts contributors",
+          "author": "Prunus Quilts contributors",
           "license": "PDM-1.0"
         },
         "revision": 1,
@@ -23787,7 +23787,7 @@
           "revision": 1,
           "name": "Cobweb",
           "library": "Built-In",
-          "author": "RRQuilts contributors",
+          "author": "Prunus Quilts contributors",
           "license": "PDM-1.0"
         },
         "revision": 1,
@@ -27975,7 +27975,7 @@
           {"visible": true, "items": []},
           {"visible": true, "items": []}
         ],
-        "author": "RRQuilts contributors",
+        "author": "Prunus Quilts contributors",
         "license": "CC-BY-SA-4.0",
         "data": {
           "on": true,
@@ -29345,7 +29345,7 @@
           {"visible": true, "items": []},
           {"visible": true, "items": []}
         ],
-        "author": "RRQuilts contributors",
+        "author": "Prunus Quilts contributors",
         "license": "CC-BY-SA-4.0",
         "data": {
           "on": true,
@@ -30678,7 +30678,7 @@
           {"visible": true, "items": []},
           {"visible": true, "items": []}
         ],
-        "author": "RRQuilts contributors",
+        "author": "Prunus Quilts contributors",
         "license": "CC-BY-SA-4.0",
         "data": {
           "on": true,
@@ -33602,12 +33602,12 @@
       "rrquilts.hexagon-week-swirl",
       "rrquilts.day-square"
     ],
-    "author": "RRQuilts contributors",
+    "author": "Prunus Quilts contributors",
     "libraries": [
       {
         "id": "rrquilts-starter",
         "name": "Built-In",
-        "author": "RRQuilts contributors",
+        "author": "Prunus Quilts contributors",
         "packs": ["rrquilts-starter"]
       }
     ]

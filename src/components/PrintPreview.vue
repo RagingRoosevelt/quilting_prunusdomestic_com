@@ -66,7 +66,7 @@
             </div>
             <div class="text-grey-8 text-right">
               {{ doc.project.name }}
-              <div v-if="s.kind === 'picture'" class="byline">Designed in RRQuilts</div>
+              <div v-if="s.kind === 'picture'" class="byline">Designed in Prunus Quilts</div>
             </div>
           </header>
 
@@ -887,7 +887,7 @@
                     By {{ view.author ?? 'anonymous' }}
                   </h2>
                   <div v-if="!fppTitle && !prefs.picture.header" class="byline">
-                    Designed in RRQuilts
+                    Designed in Prunus Quilts
                   </div>
                 </div>
                 <div v-if="sizeLine(s)" class="text-caption">{{ sizeLine(s) }}</div>

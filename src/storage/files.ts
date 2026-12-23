@@ -23,12 +23,12 @@ declare global {
 
 /** Names shown for our file types in the browser's file dialogs. */
 export const FILE_TYPES = {
-  rrq: 'RRQuilts project file',
-  rrqbl: 'RRQuilts block file',
-  rrqplt: 'RRQuilts palette file',
-  rrqepp: 'RRQuilts EPP shape or rosette file',
-  rrqlib: 'RRQuilts library file',
-  rrqconf: 'RRQuilts settings file',
+  rrq: 'Prunus Quilts project file',
+  rrqbl: 'Prunus Quilts block file',
+  rrqplt: 'Prunus Quilts palette file',
+  rrqepp: 'Prunus Quilts EPP shape or rosette file',
+  rrqlib: 'Prunus Quilts library file',
+  rrqconf: 'Prunus Quilts settings file',
   png: 'PNG image',
 } as const;
 export type FileExt = keyof typeof FILE_TYPES;
@@ -43,7 +43,7 @@ const pickerTypes = (exts: FileExt[]): PickerType[] => [
   ...(exts.length > 1
     ? [
         {
-          description: 'All RRQuilts files here',
+          description: 'All Prunus Quilts files here',
           accept: { 'application/json': exts.map((e) => `.${e}`) },
         },
       ]

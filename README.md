@@ -1,4 +1,4 @@
-# RRQuilts
+# Prunus Quilts
 
 Free, offline-capable quilt design in the browser. No sign-up, no accounts — your projects are
 files on your device (`.rrq`). Installable as an app (PWA) and works without a connection after the

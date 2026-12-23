@@ -1,4 +1,4 @@
-// Shaped blocks, batch A: hexagon designs (traditional designs, drawn for RRQuilts).
+// Shaped blocks, batch A: hexagon designs (traditional designs, drawn for Prunus Quilts).
 import { H, hexV, lerp, type P, type ShapedDef } from './shaped-kit';
 
 const O: [number, number] = [0, 0];

@@ -13,7 +13,7 @@ describe('demo projects', () => {
       const r = await parseProject(readFileSync(`public/demo/${f}`, 'utf8'));
       if (!r.ok) throw new Error(`${f}: ${r.error}`);
       expect(r.report, f).toEqual([]);
-      expect(r.doc.project.author, f).toBe('RRQuilts contributors');
+      expect(r.doc.project.author, f).toBe('Prunus Quilts contributors');
     }
   });
 });

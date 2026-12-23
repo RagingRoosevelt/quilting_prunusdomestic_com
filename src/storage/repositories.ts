@@ -79,9 +79,9 @@ export async function fetchIndex(base: string): Promise<LibraryIndex> {
   try {
     const raw = (await fetchJson(base + 'library.json')) as Partial<LibraryIndex>;
     if (raw.format !== 'rrqlib-index' || typeof raw.id !== 'string' || !Array.isArray(raw.packs))
-      throw new Error('This library’s library.json isn’t an RRQuilts library index.');
+      throw new Error('This library’s library.json isn’t an Prunus Quilts library index.');
     if ((raw.version ?? 1) > 1)
-      throw new Error('This library is from a newer RRQuilts. Update the app.');
+      throw new Error('This library is from a newer Prunus Quilts. Update the app.');
     return raw as LibraryIndex;
   } catch (e) {
     if ((e as { status?: number }).status !== 404) throw e;
@@ -92,7 +92,7 @@ export async function fetchIndex(base: string): Promise<LibraryIndex> {
   } catch (e) {
     if ((e as { status?: number }).status !== 404) throw e;
     throw new Error(
-      'No RRQuilts library at that address (no library.json). Check that the repository is ' +
+      'No Prunus Quilts library at that address (no library.json). Check that the repository is ' +
         'public, its files are pushed, and the branch is right.',
       { cause: e },
     );

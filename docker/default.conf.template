@@ -1,4 +1,4 @@
-# RRQuilts static host. ${RRQ_BASE} is substituted at container start (nginx templates).
+# Prunus Quilts static host. ${RRQ_BASE} is substituted at container start (nginx templates).
 server {
     listen 80;
     server_name _;

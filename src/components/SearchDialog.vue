@@ -211,7 +211,7 @@ function actions(): SearchItem[] {
     ...(project.canUndo && !project.readOnly ? [act('Undo', 'undo', () => project.undo())] : []),
     ...(project.canRedo && !project.readOnly ? [act('Redo', 'redo', () => project.redo())] : []),
     ...(update.phase !== 'none'
-      ? [act('Update RRQuilts', 'system_update', () => (update.open = true))]
+      ? [act('Update Prunus Quilts', 'system_update', () => (update.open = true))]
       : []),
     act('Report a problem or suggest an idea', 'bug_report', go('/help/about/got-an-idea')),
   ];

@@ -1,4 +1,4 @@
-// Built-in seven-patch family blocks (traditional designs, drawn for RRQuilts) as grid pieces.
+// Built-in seven-patch family blocks (traditional designs, drawn for Prunus Quilts) as grid pieces.
 import { cells, gridBlocks, qst, rect, sqInSq, type GridDef } from './grid';
 
 export const SEVEN_PATCH_DEFS: GridDef[] = [

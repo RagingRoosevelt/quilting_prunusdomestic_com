@@ -332,7 +332,7 @@ export function parseConf(text: string): ParseResult {
     return { ok: false, error: 'Not a valid settings file (not JSON).' };
   }
   if (!isObject(doc) || doc.format !== FORMAT) {
-    return { ok: false, error: 'Not an RRQuilts settings file.' };
+    return { ok: false, error: 'Not an Prunus Quilts settings file.' };
   }
   if (typeof doc.version !== 'number' || !Number.isInteger(doc.version) || doc.version < 1) {
     return { ok: false, error: 'Settings file has an invalid version.' };
@@ -340,7 +340,7 @@ export function parseConf(text: string): ParseResult {
   if (doc.version > VERSION) {
     return {
       ok: false,
-      error: 'This settings file is from a newer RRQuilts. Update the app first.',
+      error: 'This settings file is from a newer Prunus Quilts. Update the app first.',
     };
   }
   if (!isObject(doc.settings)) {

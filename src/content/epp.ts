@@ -83,7 +83,7 @@ for (const s of STARTER_SHAPES) {
   if (m.length) s.marked = m;
 }
 
-const AUTHOR = 'RRQuilts contributors';
+const AUTHOR = 'Prunus Quilts contributors';
 const LICENSE = 'PDM-1.0';
 const slug = (name: string) =>
   name

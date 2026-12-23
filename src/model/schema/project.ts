@@ -70,7 +70,7 @@ export const RrqDoc = Type.Object(
   {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
     $id: `https://quilting.prunusdomestic.com/schemas/rrq.v${VERSION}.json`,
-    title: `RRQuilts project (.rrq) v${VERSION}`,
+    title: `Prunus Quilts project (.rrq) v${VERSION}`,
   },
 );
 

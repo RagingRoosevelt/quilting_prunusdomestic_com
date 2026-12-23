@@ -1,4 +1,4 @@
-// Shaped blocks, batch B: log cabin style blocks (traditional designs, drawn for RRQuilts).
+// Shaped blocks, batch B: log cabin style blocks (traditional designs, drawn for Prunus Quilts).
 import { corners, lerp, type P, type ShapedDef, type ShapedPiece } from './shaped-kit';
 import type { BlockShape } from '@/model/blocks/shape';
 

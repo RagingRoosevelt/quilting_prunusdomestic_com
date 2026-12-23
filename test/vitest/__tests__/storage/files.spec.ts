@@ -42,7 +42,9 @@ describe('file saving', () => {
     expect(window.showSaveFilePicker).toHaveBeenCalledWith(
       expect.objectContaining({
         suggestedName: 'Sampler.rrq',
-        types: [{ description: 'RRQuilts project file', accept: { 'application/json': ['.rrq'] } }],
+        types: [
+          { description: 'Prunus Quilts project file', accept: { 'application/json': ['.rrq'] } },
+        ],
       }),
     );
 

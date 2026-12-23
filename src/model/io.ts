@@ -280,7 +280,7 @@ export async function parseProject(
     return { ok: false, error: 'Not a project file (not valid JSON).' };
   }
   if (!isObject(raw) || raw.format !== FORMAT) {
-    return { ok: false, error: 'Not an RRQuilts project file.' };
+    return { ok: false, error: 'Not an Prunus Quilts project file.' };
   }
   const target = options.target ?? VERSION;
   if (typeof raw.version !== 'number' || !Number.isInteger(raw.version) || raw.version < 1) {
@@ -289,7 +289,7 @@ export async function parseProject(
   if (raw.version > target) {
     return {
       ok: false,
-      error: 'This project is from a newer RRQuilts. Update the app to open it.',
+      error: 'This project is from a newer Prunus Quilts. Update the app to open it.',
     };
   }
   try {

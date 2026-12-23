@@ -33,7 +33,7 @@
             label="Show"
             @click.stop="show(c)"
           >
-            <q-tooltip>Asks the browser to let RRQuilts read the project file</q-tooltip>
+            <q-tooltip>Asks the browser to let Prunus Quilts read the project file</q-tooltip>
           </q-btn>
         </div>
         <q-card-section class="q-pt-sm col">

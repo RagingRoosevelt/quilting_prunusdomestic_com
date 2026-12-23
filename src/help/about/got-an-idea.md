@@ -8,7 +8,7 @@ Ideas and reports are welcome on GitHub. You need a free GitHub account to post.
 short form.
 
 - [Suggest a feature](https://github.com/RagingRoosevelt/quilting_prunusdomestic_com/issues/new?template=feature_request.yml)
-  for something RRQuilts could do, or do better.
+  for something Prunus Quilts could do, or do better.
 - [Ask for a fabric collection](https://github.com/RagingRoosevelt/quilting_prunusdomestic_com/issues/new?template=fabric_collection.yml)
   to be added to one of the fabric libraries.
 - [Report a problem](https://github.com/RagingRoosevelt/quilting_prunusdomestic_com/issues/new?template=bug_report.yml)

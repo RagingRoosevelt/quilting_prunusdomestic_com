@@ -1,13 +1,13 @@
 <template>
   <!-- The moving build's only screen (spec 053 User Story 2): shown at the old address when this
-       browser still keeps RRQuilts data there; otherwise the quilter goes straight on. -->
+       browser still keeps its data there; otherwise the quilter goes straight on. -->
   <div class="moving q-pa-lg">
     <div v-if="!inv" class="text-center q-mt-xl"><q-spinner size="32px" /></div>
     <template v-else>
-      <h1 class="text-h5 q-mt-none">RRQuilts has moved</h1>
+      <h1 class="text-h5 q-mt-none">RRQuilts is now Prunus Quilts</h1>
       <p>
         <strong
-          >RRQuilts is now at <a :href="MOVE_TO">{{ host }}</a
+          >Prunus Quilts is at <a :href="MOVE_TO">{{ host }}</a
           >.</strong
         >
         Your work saved in files is fine where it is. What this browser keeps for RRQuilts at this
@@ -205,7 +205,7 @@ async function downloadRecent() {
     const text = await readFile(r);
     if (text !== null) entries.push({ name: fileNameFor(r.name, 'rrq'), bytes: enc(text) });
   }
-  if (entries.length) download('RRQuilts recent files', writeZip(entries), 'zip');
+  if (entries.length) download('Prunus Quilts recent files', writeZip(entries), 'zip');
 }
 
 /** Everything as files: library backup, settings, drafts (and recent files read so far). */
@@ -238,7 +238,7 @@ async function downloadAll() {
         name: `Recent files/${fileNameFor(r.name, 'rrq')}`,
         bytes: enc(read.get(r.id)!),
       });
-  download('RRQuilts data', writeZip(entries), 'zip');
+  download('Prunus Quilts data', writeZip(entries), 'zip');
 }
 
 async function move() {
