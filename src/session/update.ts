@@ -85,10 +85,14 @@ function activate() {
 }
 
 if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-  // A page with no worker at load gets one on first install (clients.claim): not an update.
-  const hadController = !!navigator.serviceWorker.controller;
+  // A page with no worker at load gets one on first install (clients.claim): not an update. Only
+  // that first change is skipped: a later one in the same tab is a real update.
+  let claimed = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!hadController) return;
+    if (!claimed) {
+      claimed = true;
+      return;
+    }
     // This tab asked for the new version: reload into it. Another tab did: this one is now served
     // by the new version but runs the old code, so it asks to reload.
     if (reloadingHere) window.location.reload();
