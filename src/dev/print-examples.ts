@@ -43,4 +43,14 @@ export const PRINT_EXAMPLES: { id: string; quilt: string; check: string[] }[] = 
       'Dragging, nudging, Center, Corner and Fewest sheets in a panel move that template on its sheets, and the sheets after it follow (kept until the app closes: Tests tab quilts aren’t saved). The aids are the defaults: overlap ½″ shaded, crosshairs, join labels, scale square.',
     ],
   },
+  {
+    id: 'P6',
+    quilt: 'G039',
+    check: [
+      'The FPP block’s page shows section letters (A, B), not patch letters, and its foundations follow right after it, then the next block’s pages (each block’s pages kept together).',
+      'The big 2 × 2 geese’s sections are bigger than a page: they share one page map, the biggest placed first, without adding sheets to it; the map turns orange where two overlap.',
+      'Join aids (shading, trim lines, marks, join labels) only where a section crosses from one sheet to the next.',
+      'Yardage counts the FPP fabrics; the rotary cutting chart leaves the FPP blocks out.',
+    ],
+  },
 ];

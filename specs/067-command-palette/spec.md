@@ -52,3 +52,14 @@ small amount of background dimming) and search results would come in under it as
   2026-12-10: "for sure not ctrl+k at least by default since that's address bar. I like `/`"). A
   setting picks it from a short list: `/`, Ctrl/⌘+K, Ctrl+Space, Shift+Space, or none. No
   record-any-key field. The magnifying-glass button (FR-001) always works, whatever the setting.
+- **FR-012 Tools** (owner, 2026-12-23, TC-441: "any added tools should be assessed for inclusion
+  in this interface. any removed tools should be assessed for removal"): every editor rail tool
+  (quilt Design, block Draw and Color, FPP Draw and Picture, shape, rosette, EPP quilt) is an
+  action named "<tool> tool", with where it is beside it. In context only (owner, 2026-12-23:
+  "these should show up in context, rather than opening the context needed for them"): a tool is
+  offered while its rail is shown, and picking it only selects it. Panel actions too (View
+  grayscale, Save as new colorway/coloring, Add color, Add fabric images, Undo/Redo, FPP Clear
+  lines, Remove the picture/background, Pick colors / Fill every patch from the picture, Suggest
+  sections), each while its panel is shown. Listed from the array each rail draws, so rails and
+  search stay in step. Not offered where the item is read-only. Any other new tab, action, menu item or toggle gets an entry (or a stated
+  reason not to) in the same change.

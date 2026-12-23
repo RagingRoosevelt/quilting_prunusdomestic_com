@@ -402,7 +402,7 @@ import ToolLabelsToggle from '@/components/ToolLabelsToggle.vue';
 import { movingId, useIdOffer } from '@/composables/id-offer';
 import { projectAction } from '@/composables/search';
 import { saveBlockImage } from '@/render/save-image';
-import { useSearchItems } from '@/composables/search';
+import { toolItems, useSearchItems } from '@/composables/search';
 import { mdiRulerSquare } from '@quasar/extras/mdi-v7';
 import { castDraft, produce } from 'immer';
 import HelpLink from '@/components/HelpLink.vue';
@@ -633,6 +633,41 @@ useSearchItems(() => {
         ]
       : []),
     act(sidebarLabel.value, 'menu', () => (editor.sidebar = !editor.sidebar)),
+    // In context only (owner, 2026-12-23): the tools on the rail shown now, and the panel's
+    // actions; picking one doesn't change tabs.
+    act('Undo', 'undo', () => project.undo()),
+    act('Redo', 'redo', () => project.redo()),
+    ...(ro.value
+      ? []
+      : editor.blockMode === 'draw' && isFpp.value
+        ? [
+            ...toolItems(fppTools.value, `Draw › ${name}`, (id) => (editor.fppTool = id)),
+            ...(editor.fppStep === 'picture'
+              ? toolItems(
+                  FPP_PICTURE_TOOLS,
+                  `Picture › ${name}`,
+                  (id) => (editor.fppPictureTool = id),
+                )
+              : []),
+            act('Clear lines', 'layers_clear', clearFpp),
+          ]
+        : editor.blockMode === 'draw'
+          ? toolItems(DRAW_TOOLS, `Draw › ${name}`, (id) => (editor.blockTool = id))
+          : editor.blockMode === 'color'
+            ? [
+                ...toolItems(COLOR_TOOLS, `Color › ${name}`, (id) => (editor.blockTool = id)),
+                act('Save as new coloring', 'add', saveAsNew),
+              ]
+            : []),
+    ...(editor.blockMode === 'color'
+      ? [
+          act(
+            gray.value ? 'View in color' : 'View grayscale',
+            'filter_b_and_w',
+            () => (gray.value = !gray.value),
+          ),
+        ]
+      : []),
     tab('details', 'Details', 'info'),
     ...(!b.colorVariant && !libraryView.value
       ? isFpp.value
@@ -657,9 +692,17 @@ const fpp = useFpp({
   block: () => (isFpp.value ? block.value : undefined),
   apply: (d, carve) => applyDrawing(d, undefined, carve),
 });
+/** The Picture step's tools (FppDrawPanel's toggle), for search. */
+const FPP_PICTURE_TOOLS = [
+  { id: 'move', icon: 'open_with', label: 'Move picture' },
+  { id: 'rotate', icon: 'rotate_right', label: 'Rotate picture' },
+  { id: 'remove', icon: 'visibility_off', label: 'Mask picture' },
+  { id: 'keep', icon: 'visibility', label: 'Reveal picture' },
+] as const;
 const FPP_TOOLS: { id: FppTool; icon: string; label: string }[] = [
   { id: 'line', icon: 'horizontal_rule', label: 'Line (L)' },
   { id: 'vertex', icon: 'scatter_plot', label: 'Vertex (V)' },
+  { id: 'move', icon: 'open_with', label: 'Move line (M)' },
   { id: 'split', icon: 'content_cut', label: 'Split (S)' },
   { id: 'straighten', icon: mdiRulerSquare, label: 'Straighten: tap one line, then another (T)' },
   { id: 'carve', icon: 'repartition', label: '' },
@@ -1183,6 +1226,7 @@ function onKey(e: KeyboardEvent) {
     const map: Record<string, FppTool> = {
       l: 'line',
       v: 'vertex',
+      m: 'move',
       s: 'split',
       t: 'straighten',
       d: 'delete',

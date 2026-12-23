@@ -135,6 +135,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, ref, type StyleValue } from 'vue';
+import { useSearchItems } from '@/composables/search';
 import ColorEditor from '@/components/ColorEditor.vue';
 import { useProjectStore } from '@/stores/project';
 import type { RGB } from '@/editor/color';
@@ -163,6 +164,25 @@ const emit = defineEmits<{
   fill: [fills: Record<string, string>];
   remove: [colorId: string];
 }>();
+// Search (spec 067, owner 2026-12-23): the picture's color actions, while this part is shown.
+useSearchItems(() =>
+  props.part === 'picture' && !props.readonly && props.fpp.mapping.value
+    ? [
+        {
+          kind: 'action' as const,
+          label: 'Pick colors from the picture',
+          icon: 'colorize',
+          run: pickFromPicture,
+        },
+        {
+          kind: 'action' as const,
+          label: 'Fill every patch from the picture',
+          icon: 'format_color_fill',
+          run: fillFromPicture,
+        },
+      ]
+    : [],
+);
 const editor = useEditorStore();
 const project = useProjectStore();
 /** A chip's color, edited in place (the dot): every patch painted with it follows. */

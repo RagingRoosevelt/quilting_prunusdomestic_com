@@ -6,6 +6,7 @@
 // picks every space; with Move, the arrow keys shift by one space.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { CanvasOverlay, World } from '@/composables/viewport';
+import type { SessionRestore } from '@/editor/undo';
 import { cellOf, moveBy, moveSpaces, snapStep, stepToward, type Space } from '@/editor/move';
 import { pathPolygon } from '@/model/geometry/path';
 import type { Generated, Slot } from '@/model/layout/slots';
@@ -22,7 +23,7 @@ export function useSpaceSelect(o: {
   generated: () => Generated;
   /** Select or Move is usable here (a Straight Set quilt that can be edited). */
   active: () => boolean;
-  change: (quilt: Quilt) => void;
+  change: (quilt: Quilt, session?: SessionRestore) => void;
 }) {
   const editor = useEditorStore();
   const picked = computed(() => new Set(editor.spaceSel));
@@ -42,6 +43,11 @@ export function useSpaceSelect(o: {
   const blockSpaces = computed(() =>
     o.generated().slots.filter((s) => s.kind === 'block' && (!rows.value || cellOf(s.id))),
   );
+  /** Block spaces holding a block (a painted space too): what Select picks, empty ones never. */
+  const filled = computed(() => {
+    const slots = o.quilt()?.layers[0]?.slots ?? {};
+    return blockSpaces.value.filter((s) => slots[s.id]?.block);
+  });
   /** Every block space where a block may land, by where it sits (layouts other than Straight Set). */
   const spaces = computed<Space[]>(() =>
     (o.generated().unspanned ?? o.generated().slots)
@@ -71,7 +77,7 @@ export function useSpaceSelect(o: {
   const clear = () => set([]);
   /** A tap on a space: pick or unpick it. */
   function tap(id: string) {
-    if (!blockSpaces.value.some((s) => s.id === id)) return clear();
+    if (!filled.value.some((s) => s.id === id)) return clear();
     const s = new Set(picked.value);
     if (s.has(id)) s.delete(id);
     else s.add(id);
@@ -92,7 +98,7 @@ export function useSpaceSelect(o: {
   function boxPick(d: Extract<Drag, { kind: 'box' }>) {
     const [x0, x1] = [Math.min(d.a[0], d.b[0]), Math.max(d.a[0], d.b[0])];
     const [y0, y1] = [Math.min(d.a[1], d.b[1]), Math.max(d.a[1], d.b[1])];
-    const inside = blockSpaces.value.filter((s) => {
+    const inside = filled.value.filter((s) => {
       const [x, y] = middle(s);
       return x >= x0 && x <= x1 && y >= y0 && y <= y1;
     });
@@ -101,17 +107,19 @@ export function useSpaceSelect(o: {
   function apply(by: [number, number]) {
     const q = o.quilt();
     if (!q || (!by[0] && !by[1]) || !editor.spaceSel.length) return;
-    const r = moveSpaces(q, editor.spaceSel, by, grid.value);
-    o.change(r.quilt);
-    set(r.ids);
+    commit(moveSpaces(q, editor.spaceSel, by, grid.value));
   }
   /** Any other layout: move by `v` in quilt units. */
   function applyBy(v: World) {
     const q = o.quilt();
     if (!q || (!v[0] && !v[1]) || !editor.spaceSel.length) return;
-    const r = moveBy(q, editor.spaceSel, v, spaces.value);
-    o.change(r.quilt);
-    set(r.ids);
+    commit(moveBy(q, editor.spaceSel, v, spaces.value));
+  }
+  /** Store a move; undo and redo put the selection back as it was before and after. */
+  function commit(r: { quilt: Quilt; ids: string[] }) {
+    const [before, after] = [[...editor.spaceSel], r.ids];
+    o.change(r.quilt, { undo: () => set(before), redo: () => set(after) });
+    set(after);
   }
   /** The picked block nearest `p`: the one a drag moves space by space. */
   function anchorAt(p: World): string {
@@ -218,7 +226,7 @@ export function useSpaceSelect(o: {
     arrowdown: [1, 0],
   };
   function onKey(e: KeyboardEvent) {
-    if (!o.active() || !['select', 'move', 'rotate'].includes(editor.tool)) return;
+    if (!o.active() || !['select', 'move', 'rotate', 'flip'].includes(editor.tool)) return;
     if ((e.target as HTMLElement | null)?.closest('input, textarea, select, [contenteditable]'))
       return;
     const k = e.key.toLowerCase();
@@ -226,9 +234,9 @@ export function useSpaceSelect(o: {
       drag.value = null;
       return clear();
     }
-    if ((e.ctrlKey || e.metaKey) && k === 'a' && editor.tool !== 'rotate') {
+    if ((e.ctrlKey || e.metaKey) && k === 'a' && !['rotate', 'flip'].includes(editor.tool)) {
       e.preventDefault();
-      return set(blockSpaces.value.map((s) => s.id));
+      return set(filled.value.map((s) => s.id));
     }
     const a = ARROWS[k];
     if (a && editor.tool === 'move' && editor.spaceSel.length) {

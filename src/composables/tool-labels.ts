@@ -25,6 +25,7 @@ const NAMES: [RegExp, (m: RegExpExecArray) => string][] = [
   [/^(Show|Hide) block names/, () => 'Block\nlabels'],
   [/^(Show|Hide) seam lines/, (m) => `${m[1]}\nseams`],
   [/^Set block\b/, () => 'Place\nblock'],
+  [/^Eyedropper\b/, () => 'Pick\ncolor'],
 ];
 
 /** "Move selected blocks (M)" → "Move\nblocks". */

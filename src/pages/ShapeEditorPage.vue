@@ -203,7 +203,7 @@
 // markers, lock corners; Multi-shape splits an outline into the shapes of a new rosette.
 import ToolLabelsToggle from '@/components/ToolLabelsToggle.vue';
 import { projectAction } from '@/composables/search';
-import { useSearchItems } from '@/composables/search';
+import { toolItems, useSearchItems } from '@/composables/search';
 import { useQuasar } from 'quasar';
 import HelpLink from '@/components/HelpLink.vue';
 import { computed, ref, watch } from 'vue';
@@ -304,6 +304,12 @@ useSearchItems(() => {
       : []),
     ...(edit && mine ? [act('Delete shape', 'delete', card('delete'))] : []),
     act(sidebarLabel.value, 'menu', () => (sidebar.value = !sidebar.value)),
+    // The Draw tab's tools (owner, 2026-12-23: every tool is searchable).
+    ...(edit && tab.value === 'draw'
+      ? toolItems(tools.value, `Draw › ${it.notecard.name}`, (id) => {
+          tool.value = id;
+        })
+      : []),
   ];
 });
 /** The Help topic for each tab. */

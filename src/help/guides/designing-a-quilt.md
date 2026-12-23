@@ -269,8 +269,9 @@ land. They replace the blocks they land on, and blocks moved off the quilt are r
 on a picked block turns the selection in place: a quarter turn when the picked blocks fill a square
 (and the blocks are square), otherwise a half turn, so the group keeps its shape. Each is one undo
 step. Outside Straight Set, blocks move only onto spaces of the same shape facing the same way (the
-arrow keys go to the nearest such space that way), and shaped blocks (triangles, diamonds, hexagons)
-turn one at a time. In a data quilt each moved block keeps its day, week or month.
+arrow keys go to the nearest such space that way), and a selection of shaped blocks (triangles,
+diamonds, hexagons) turns a half turn as a group. **Flip** on a picked block mirrors the whole selection across its middle, each block flipped where it lands. Select picks only spaces holding a block. In a data
+quilt each moved block keeps its day, week or month.
 
 A middle-button click picks up what is under the pointer, whatever tool is on. On a block, it
 picks the block and the clicked patch's color or fabric, and switches to **Set block** (a

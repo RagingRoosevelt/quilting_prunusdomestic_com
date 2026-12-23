@@ -2,6 +2,52 @@
 
 What changed in each version of RRQuilts, newest first.
 
+## 0.11.1 (2026-12-23)
+
+### New features
+
+- [major] Search for any part of the app, the open project's items, actions and help topics.
+- Foundation paper piecing:
+  - [major] Separate carve and detail lines, and sections made from the carve areas.
+  - [major] Turning, centering and removing the reference picture.
+  - Section tools for one section or all of them, and lettering sections in join order.
+  - Colors picked and painted from the picture in one step, and picked colors that can be edited.
+  - Copies of foundation paper piecing blocks in other block shapes.
+  - A Move line tool.
+- Printing:
+  - [major] Multi-page templates that share sheets, placed and turned on a page map.
+  - [major] Saved print sizes for a block, each with its own template layout.
+  - A0 paper for foundation paper piecing printouts.
+- Quilt editor:
+  - Selecting and moving blocks, in every layout and in data quilts.
+  - Rotating and flipping a selection of blocks as a group, in every layout.
+  - A tool for switching a block's coloring.
+  - Spaces highlighted when pointing at a block in the block list.
+  - [major] An option for labels on the toolbar's icon-only tools.
+- An Arc tool in the block editor.
+- Improved color pickers.
+- Several colors added at once from a gradient.
+- The colors in use in a block, shown above the project palettes in the block editors.
+- Block IDs renamed when a block's author or title changes.
+- Quilt images cut to the reference overlay, and saved images that open at their real size.
+- A file size profiler in Help.
+- Projects opening on the first Sketchbook tab with items of their own.
+- Older projects, libraries and block files open and are upgraded. Files saved with this version
+  need 0.11.1 or later to open.
+
+### Fixes
+
+- Identifying and correcting nearly-but-not-quite-connected vertices in foundation paper piecing
+  blocks.
+- Foundation paper piecing: quicker opacity sliders and color highlights, the block redrawn at
+  once when switching colorings, and sections starting over at A in each block.
+- Patch labels in foundation paper piecing printouts centred on their patch.
+- Zooming in as far on centimetre projects as on inch projects.
+- Step and Divisions snap grids kept in step when switching between them.
+- Undo bringing back the selection after moving, turning or flipping blocks.
+- Select picking only spaces that hold a block.
+- Alignment marks and shading only between sheets a template crosses.
+
 ## 0.11.0 (2026-12-09)
 
 ### New features

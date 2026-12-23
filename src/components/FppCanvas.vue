@@ -37,7 +37,7 @@ import type { RrqDoc } from '@/model/schema/project';
 import type { Foundation, FppFrame, SeamBlock } from '@/model/schema/block';
 import type { Pt } from '@/model/fpp/sew';
 import { LETTERS } from '@/model/fpp/sew';
-import { dist, inPoly, lerp, nearestOn, sub, dot } from '@/model/fpp/geom';
+import { add, dist, inPoly, lerp, nearestOn, sub, dot } from '@/model/fpp/geom';
 import {
   addSeam,
   deleteLine,
@@ -55,6 +55,8 @@ import {
   startDrag,
   attached,
   joinLines,
+  P,
+  segOf,
   type Graph,
   type NodeDrag,
 } from '@/model/fpp/graph';
@@ -119,6 +121,10 @@ const drawing = computed(
 // --- Transient state (never in the document) ---
 const live = shallowRef<Graph | null>(null);
 let nodeDrag: NodeDrag | null = null;
+/** Move line: its two ends' drags (each slides along a line it sits on), where they and the pointer
+ *  started, and what snapping leaves out. */
+let lineMove: { da: NodeDrag; db: NodeDrag; a0: Pt; b0: Pt; grab: Pt; skip: Set<string> } | null =
+  null;
 const lineDrag = shallowRef<{ a: Pt; b: Pt; aSnap: Snapped; snap: Snapped; raw: Pt } | null>(null);
 const snapShown = shallowRef<{ s: Snapped; raw: Pt } | null>(null);
 const framePreview = shallowRef<PicFrame | null>(null);
@@ -456,6 +462,22 @@ function onDragStart(w: World): boolean {
     live.value = g;
     return true;
   }
+  if (tool === 'move') {
+    const l = lineNear(g, p, px(TAP));
+    if (!l) return false;
+    const [da, db] = [startDrag(g, l.a), startDrag(g, l.b)];
+    const grab = nearestOn([segOf(g, l)], p, Infinity) ?? p;
+    lineMove = {
+      da,
+      db,
+      a0: P(g, l.a),
+      b0: P(g, l.b),
+      grab,
+      skip: new Set([...da.skip, ...db.skip]),
+    };
+    live.value = g;
+    return true;
+  }
   return false;
 }
 function onDrag(w: World) {
@@ -474,6 +496,20 @@ function onDrag(w: World) {
     const s = snap(g, p, [lineDrag.value.a]);
     lineDrag.value = { ...lineDrag.value, b: s.p, snap: s, raw: p };
     snapShown.value = { s, raw: p };
+  } else if (lineMove) {
+    // The grabbed point snaps; both ends move by as much, each sliding along a line it sits on.
+    const m = lineMove;
+    const s = snap(g, p, [], m.skip);
+    const d = sub(s.p, m.grab);
+    for (const [nd, o] of [
+      [m.da, m.a0],
+      [m.db, m.b0],
+    ] as const) {
+      const q = add(o, d);
+      dragTo(g, nd, q, q, Infinity);
+    }
+    snapShown.value = { s, raw: p };
+    live.value = { ...g };
   } else if (nodeDrag) {
     const s = snap(g, p, nodeDrag.froms, nodeDrag.skip);
     if (dragTo(g, nodeDrag, s.p, p, px(40))) emit('say', 'Pulled off the line it sat on.');
@@ -516,8 +552,13 @@ function onDragEnd() {
   } else if (g && nodeDrag) {
     dropNode(g, nodeDrag.n);
     F.value.commit(g);
+  } else if (g && lineMove) {
+    // Each end dropped on a node joins it.
+    for (const n of [lineMove.da.n, lineMove.db.n]) if (g.nodes.has(n)) dropNode(g, n);
+    F.value.commit(g);
   }
   nodeDrag = null;
+  lineMove = null;
   vp.schedule();
 }
 function paintOver(p: Pt) {

@@ -4,7 +4,9 @@
 // selection lands are replaced.
 import { produce, type Draft } from 'immer';
 import type { Quilt } from '@/model/schema/quilt';
-import { pruneColorings } from './actions';
+import type { BlockShape } from '@/model/blocks/shape';
+import type { M } from '@/model/geometry/affine';
+import { pruneColorings, quiltMirror } from './actions';
 
 type Cell = [r: number, c: number];
 
@@ -210,29 +212,33 @@ function relocate(
   spaces: readonly Space[],
   to: (s: Space) => Pt2,
   turn: number,
+  /** Flipping: set each block's turn and flip for the space it lands in (any facing). */
+  edit?: (c: Content, from: Space, to: Space) => void,
 ): { quilt: Quilt; ids: string[] } {
   const by = new Map(spaces.map((s) => [s.id, s]));
-  const plan: { from: string; to: string | null }[] = ids.flatMap((id) => {
+  const plan: { from: string; to: string | null; turn: number }[] = ids.flatMap((id) => {
     const s = by.get(id);
     if (!s) return [];
     const p = to(s);
     const t = spaces.find(
       (x) =>
-        (turn ? x.shape === s.shape : alike(s, x)) &&
+        (turn || edit ? x.shape === s.shape : alike(s, x)) &&
         Math.hypot(x.m[0] - p[0], x.m[1] - p[1]) <= reach(s),
     );
-    return [{ from: id, to: t?.id ?? null }];
+    // A space facing another way (a triangle pointing down) already turns the block by as much.
+    return [{ from: id, to: t?.id ?? null, turn: t ? turn - facing(t) + facing(s) : 0 }];
   });
   const landed: string[] = [];
   const next = produce(quilt, (q) => {
     const slots = q.layers[0].slots;
-    const moving = plan.flatMap(({ from, to: t }) => {
+    const moving = plan.flatMap(({ from, to: t, turn: dt }) => {
       const c = slots[from];
       delete slots[from];
-      return c && t ? [{ t, c: { ...c } }] : [];
+      return c && t ? [{ from, t, c: { ...c }, dt }] : [];
     });
-    for (const { t, c } of moving) {
-      if (turn) c.rotation = ((c.rotation + turn) % 360) as Content['rotation'];
+    for (const { from, t, c, dt } of moving) {
+      if (dt) c.rotation = turned(c.rotation, dt);
+      if (edit) edit(c, by.get(from)!, by.get(t)!);
       slots[t] = c;
       landed.push(t);
     }
@@ -245,6 +251,47 @@ function relocate(
   return { quilt: next, ids: landed };
 }
 
+/** Which way a space faces: its first axis's angle on screen, degrees. */
+const facing = (s: Space) => (Math.atan2(s.lin[1], s.lin[0]) * 180) / Math.PI;
+const TURNS = [0, 60, 90, 120, 180, 240, 270, 300] as const;
+/** A block's turn plus `by` degrees, as the nearest turn a block can take. */
+function turned(r: number, by: number): Content['rotation'] {
+  const want = (((r + by) % 360) + 360) % 360;
+  const gap = (t: number) => Math.min(Math.abs(t - want), 360 - Math.abs(t - want));
+  return TURNS.reduce((a, t) => (gap(t) < gap(a) ? t : a));
+}
+
+/**
+ * Flip the selection as a group across its middle (`h`: left↔right, `v`: top↕bottom): each block
+ * lands on the mirrored space of its shape and is mirrored there. `shapeOf` gives a block's shape.
+ */
+export function flipBy(
+  quilt: Quilt,
+  ids: readonly string[],
+  spaces: readonly Space[],
+  axis: 'h' | 'v',
+  shapeOf: (block: string) => BlockShape | undefined,
+): { quilt: Quilt; ids: string[] } | null {
+  const sel = spaces.filter((s) => ids.includes(s.id));
+  if (!sel.length) return null;
+  const xs = sel.map((s) => s.m[0]),
+    ys = sel.map((s) => s.m[1]);
+  const c: Pt2 = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+  const lin = (s: Space): M => [...s.lin, 0, 0];
+  return relocate(
+    quilt,
+    ids,
+    spaces,
+    (s) => (axis === 'h' ? [2 * c[0] - s.m[0], s.m[1]] : [s.m[0], 2 * c[1] - s.m[1]]),
+    0,
+    (content, from, to) => {
+      const o = quiltMirror(content, axis, lin(from), shapeOf(content.block), lin(to));
+      if (o) Object.assign(content, o);
+      else content.flip = !content.flip;
+    },
+  );
+}
+
 /** Move the selected blocks by `v` (quilt units, a step between spaces). */
 export function moveBy(quilt: Quilt, ids: readonly string[], v: Pt2, spaces: readonly Space[]) {
   if (!v[0] && !v[1]) return { quilt, ids: [...ids] };
@@ -253,7 +300,7 @@ export function moveBy(quilt: Quilt, ids: readonly string[], v: Pt2, spaces: rea
 
 /**
  * Turn the selection about its middle: a quarter turn clockwise when every block lands on a space
- * that way (square spaces only), else a half turn. Shaped spaces aren't turned as a group: null.
+ * that way (square spaces only), else a half turn (any shape: diamonds, triangles, hexagons).
  */
 export function turnBy(
   quilt: Quilt,
@@ -261,7 +308,7 @@ export function turnBy(
   spaces: readonly Space[],
 ): { quilt: Quilt; ids: string[]; quarter: boolean } | null {
   const sel = spaces.filter((s) => ids.includes(s.id));
-  if (!sel.length || sel.some((s) => s.shape !== 'square')) return null;
+  if (!sel.length) return null;
   const c: Pt2 = [
     sel.reduce((n, s) => n + s.m[0], 0) / sel.length,
     sel.reduce((n, s) => n + s.m[1], 0) / sel.length,
@@ -280,7 +327,7 @@ export function turnBy(
         (x) => x.shape === s.shape && Math.hypot(x.m[0] - p[0], x.m[1] - p[1]) <= reach(s),
       );
     });
-  const quarter = fits(90);
+  const quarter = sel.every((s) => s.shape === 'square') && fits(90);
   const r = relocate(quilt, ids, spaces, rot(quarter ? 90 : 180), quarter ? 90 : 180);
   return { ...r, quarter };
 }

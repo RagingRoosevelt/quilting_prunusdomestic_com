@@ -1,6 +1,7 @@
 // Setting sweeps (Tests tab, dev server only): one layout with one setting stepped through its
 // range, side by side, with one expectation for the row. Add sweeps at the top with the next id.
 import type { DevVariation } from './build';
+import type { EppGrid } from './kinds';
 
 interface Sweep {
   id: string;
@@ -9,10 +10,42 @@ interface Sweep {
   expect: string;
   base: Omit<DevVariation, 'id' | 'title' | 'group'>;
   /** Each step: its caption and the settings it changes. */
-  steps: { label: string; layout?: Record<string, unknown>; borders?: DevVariation['borders'] }[];
+  steps: ({ label: string; layout?: Record<string, unknown>; epp?: Partial<EppGrid> } & Partial<
+    Pick<DevVariation, 'borders' | 'data' | 'fpp' | 'units'>
+  >)[];
 }
 
 const SWEEPS: Sweep[] = [
+  {
+    id: 'S14',
+    title: 'Data quilt plans on one Straight Set',
+    expect:
+      'The same 6 × 6 Straight Set as a data quilt by months, weeks and days: the first spaces numbered in reading order with the plan’s built-in block (Month Strip, Week Strip in high and low, Day Square), colored from the sample year; months fills 12 spaces and leaves the rest as they were.',
+    base: { style: 'straight-set', layout: { cols: 6, rows: 6, block: [4, 4] }, fill: 'solids' },
+    steps: (['months', 'weeks', 'days'] as const).map((data) => ({ label: data, data })),
+  },
+  {
+    id: 'S13',
+    title: 'EPP quilt edges',
+    expect:
+      'The same 3 × 3 Hexagon Flowers tiled edge to edge in a slanted band, with no edge (the flowers’ own jagged outline), Auto-close (the outside filled in cream to straight sides) and Cut to size (the largest rectangle the flowers fill, the rest cut away).',
+    base: {
+      style: 'epp',
+      epp: { cols: 3, rows: 3 },
+    },
+    steps: (['none', 'close', 'cut'] as const).map((edge) => ({
+      label: { none: 'no edge', close: 'Auto-close', cut: 'Cut to size' }[edge],
+      epp: { edge },
+    })),
+  },
+  {
+    id: 'S12',
+    title: 'FPP block size',
+    expect:
+      'The FPP flying geese in a 3 × 3 Straight Set at 3, 6, 9 and 12 in: the same picture at every size (the quilt grows), every third block turned a quarter, seams as thin at every size.',
+    base: { style: 'straight-set', fill: 'one', fpp: 'geese' },
+    steps: [3, 6, 9, 12].map((b) => ({ label: `${b} in blocks`, layout: { block: [b, b] } })),
+  },
   {
     id: 'S10',
     title: 'Diamond Point blocks across, in halves',
@@ -125,13 +158,14 @@ const SWEEPS: Sweep[] = [
 
 /** One quilt per step; the steps' own changes show as the key settings. */
 export const SWEEP_QUILTS: DevVariation[] = SWEEPS.flatMap((s) =>
-  s.steps.map((step, i) => ({
+  s.steps.map(({ label, epp, ...step }, i) => ({
     ...s.base,
+    ...step,
     id: `${s.id}.${i + 1}`,
-    title: step.label,
+    title: label,
     group: `${s.id} ${s.title}`,
     note: s.expect,
     layout: { ...s.base.layout, ...step.layout },
-    ...(step.borders ? { borders: step.borders } : {}),
+    ...(s.base.epp ? { epp: { ...s.base.epp, ...epp } } : {}),
   })),
 );

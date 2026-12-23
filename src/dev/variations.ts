@@ -22,6 +22,8 @@ export interface Variation {
   gray?: boolean;
   /** Spanning blocks: first space → k (each set over k × k spaces). */
   spans?: Record<string, number>;
+  /** A sample FPP block in the spaces the fill gave a block (spec 056). */
+  fpp?: 'geese' | 'carved';
 }
 
 const strip = (id: string, style: string, width: number, along = 4, across = 1) => ({
@@ -33,6 +35,38 @@ const strip = (id: string, style: string, width: number, along = 4, across = 1) 
 });
 
 export const VARIATIONS: Variation[] = [
+  {
+    id: 'G040',
+    title: 'On-Point FPP blocks with carve lines',
+    added: 'FPP carve and detail lines (0.11.1)',
+    expect:
+      'On-Point 3 × 3: FPP carved geese blocks alternating with solids, set on point. Each block shows two geese, one above the other, points toward the block’s top (the quilt’s upper left or right corner); every third block turned a quarter. No carve or detail line colors show: only seams and fabrics.',
+    style: 'on-point',
+    layout: { cols: 3, rows: 3 },
+    fill: 'mix',
+    fpp: 'carved',
+  },
+  {
+    id: 'G039',
+    title: 'FPP block spanning 2 × 2 spaces',
+    added: 'Foundation paper piecing blocks (spec 056, 0.11.0)',
+    expect:
+      'A 4 × 4 Straight Set of FPP flying geese blocks with sashing. Top left, one geese block covers 2 × 2 spaces and the sashing between them: two big geese, one above the other, points up. The rest are the small geese, every third turned a quarter.',
+    style: 'straight-set',
+    layout: { cols: 4, rows: 4, sash: [1.5, 1.5] },
+    fpp: 'geese',
+    spans: { 'b:r1c1': 2 },
+  },
+  {
+    id: 'G038',
+    title: 'Straight Set of FPP flying geese',
+    added: 'Foundation paper piecing blocks (spec 056, 0.11.0)',
+    expect:
+      'A 3 × 3 Straight Set with a border, every block the FPP flying geese: two geese stacked, the geese in the first color, the sky in the second. Every third block turned a quarter (geese pointing sideways). Seams look like any pieced block’s.',
+    style: 'straight-set',
+    fill: 'one',
+    fpp: 'geese',
+  },
   {
     id: 'G037',
     title: 'Diamonds spanning 2 × 2 and 3 × 3 diamonds',

@@ -232,6 +232,11 @@ Framework-free (lint forbids Vue/Quasar/stores imports) — pure functions over 
   Open recent, and each editor's card-menu actions; those needing the Project page's dialogs go
   there by `/project?do=<action>&kind=&id=` (`projectAction`; `runAction` in SketchbookPage, `act`
   in EppItems). A new tab or New/Import action goes there too.
+- **Rule (owner, 2026-12-23)**: every interaction point is assessed for search when it's added or
+  removed. Editor rail tools are listed with `toolItems` (`composables/search.ts`) from the same
+  array the rail draws, so a tool added to or removed from a rail follows; any other new tab,
+  action, menu item or toggle gets a search entry (or a stated reason not to) in the same change,
+  and a removed one leaves search with it.
 
 ## Libraries (spec 011)
 

@@ -18,6 +18,25 @@ export function useSearchItems(items: () => SearchItem[]) {
   onBeforeUnmount(() => pages.delete(key));
 }
 
+/**
+ * An editor's toolbar tools as search actions ("Arc tool"), each picking its tool (and the tab it's
+ * on). Every editor lists its rail's tools here, so a tool added to a rail is searchable too.
+ */
+export function toolItems<T extends string>(
+  tools: readonly { id: T; icon: string; label: string }[],
+  where: string,
+  pick: (id: T) => void,
+): SearchItem[] {
+  return tools.map((t) => ({
+    kind: 'action' as const,
+    // "Line (L)" → "Line tool"; "Straighten: tap one line…" → "Straighten tool".
+    label: `${t.label.replace(/\s*\(.*?\)|:.*$/g, '').trim()} tool`,
+    detail: where,
+    icon: t.icon,
+    run: () => pick(t.id),
+  }));
+}
+
 export const pageItems = () => [...pages.values()].flatMap((f) => f());
 
 export const searchOpen = ref(false);

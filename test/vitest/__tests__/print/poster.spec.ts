@@ -3,6 +3,8 @@ import {
   centredOffset,
   defaultOffset,
   fewestSheets,
+  groupGrid,
+  joined,
   joinMarks,
   posterGrid,
 } from '@/model/print/poster';
@@ -146,5 +148,34 @@ describe('multi-page groups', () => {
         groupLayout([a, b], page, 'trim', 0, 0.25, () => undefined),
       ),
     ).toBe(false);
+  });
+});
+
+describe('joins only where a template reaches across', () => {
+  it('leaves two templates side by side on their own sheets unjoined', () => {
+    const page: [number, number] = [8, 10];
+    const sq = (w: number, h: number) =>
+      [
+        [0, 0],
+        [w, 0],
+        [w, h],
+        [0, h],
+      ] as [number, number][];
+    // A spans sheets (0,0)-(0,1); B sits alone on (0,2).
+    const pieces = [
+      { key: 'a', poly: sq(12, 4), w: 12, h: 4 },
+      { key: 'b', poly: sq(4, 4), w: 4, h: 4 },
+    ];
+    const at = new Map<string, [number, number]>([
+      ['a', [1, 1]],
+      ['b', [17, 1]],
+    ]);
+    const g = groupGrid(pieces, at, page, 'trim', 0);
+    expect(g.sheets.map((s) => s.col)).toEqual([0, 1, 2]);
+    expect(joined(g, 0, 0, 0, 1)).toBe(true);
+    expect(joined(g, 0, 1, 0, 2)).toBe(false);
+    expect(joined(g, 0, 2, 0, 1)).toBe(false);
+    // Marks only on the joined edge.
+    expect(joinMarks(g, page, [], 0.2).every((p) => p[0] === 8)).toBe(true);
   });
 });

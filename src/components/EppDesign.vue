@@ -170,6 +170,7 @@
 // which are shapes or whole (linked) rosettes, at the quilt's 1U length.
 import { useQuasar } from 'quasar';
 import { computed, ref, shallowRef, watch } from 'vue';
+import { toolItems, useSearchItems } from '@/composables/search';
 import EppCanvas, { type CanvasPoly, type Decor, type Grid } from '@/components/EppCanvas.vue';
 import EppPicker, { type PickerGroup } from '@/components/EppPicker.vue';
 import PaletteTray from '@/components/PaletteTray.vue';
@@ -795,6 +796,12 @@ const sel = useEppSelection({
   duplicated: () => (tool.value = 'place'),
 });
 /** With pieces picked, Turn, the Mirrors, Delete and Break act on them at once. */
+// The tools in search (owner, 2026-12-23: every tool is searchable), as clicking them.
+useSearchItems(() =>
+  ro.value
+    ? []
+    : toolItems(shownTools.value, `Design › ${props.quilt.notecard.name}`, (id) => onToolClick(id)),
+);
 function onToolClick(id: Tool) {
   if (epp.selection.size) {
     if (id === 'turn') return sel.turn();

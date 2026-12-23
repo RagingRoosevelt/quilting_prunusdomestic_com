@@ -86,29 +86,24 @@
             checkDone
               ? changed
                 ? `${changed} of ${total} pictures changed`
-                : `All ${total} pictures match`
+                : `All ${total - fresh} pictures match`
               : `Drawing… ${total}`
           }}
         </q-chip>
-        <q-toggle v-model="onlyChanged" dense label="Show changed only" />
+        <q-chip v-if="checkDone && fresh" dense color="info" text-color="white">
+          {{ fresh }} new, nothing stored yet
+        </q-chip>
+        <q-toggle v-model="onlyChanged" dense label="Show unexpected changes only" />
         <a v-for="s in sections" :key="s.version" :href="`#v${s.version}`">v{{ s.version }}</a>
       </div>
       <p v-if="checkError" class="error">{{ checkError }}</p>
       <section v-for="s in sections" :key="s.version" class="sec">
         <h2 :id="`v${s.version}`" class="text-h6">
           Project format v{{ s.version }}
-          <small
-            >{{ s.items.length }} pictures,
-            {{ s.items.filter((i) => i.state !== 'same').length }} changed</small
-          >
+          <small>{{ s.items.length }} pictures, {{ s.items.filter(odd).length }} changed</small>
         </h2>
         <template v-for="c in s.items" :key="c.ref">
-          <article
-            v-if="!onlyChanged || c.state !== 'same'"
-            :id="c.ref"
-            class="card"
-            :class="c.state"
-          >
+          <article v-if="!onlyChanged || odd(c)" :id="c.ref" class="card" :class="c.state">
             <header>
               <span class="ref">{{ c.ref }}</span>
               <h3>{{ c.name }}</h3>
@@ -149,6 +144,10 @@ import PrintPreview from '@/components/PrintPreview.vue';
 import { BORDERS } from '@/dev/borders';
 import { buildOne, type Built, type DevVariation } from '@/dev/build';
 import { EXTREMES } from '@/dev/extremes';
+import { fppCarved, fppGeese } from '@/dev/fpp-samples';
+import { eppStarters } from '@/content/epp';
+import { rosetteBlock } from '@/model/epp/as-block';
+import { lookupEpp } from '@/model/epp/expand';
 import { pictureCheck, type Comparison, type Section } from '@/dev/picture-check';
 import { PRINT_EXAMPLES } from '@/dev/print-examples';
 import { SWEEP_QUILTS } from '@/dev/sweeps';
@@ -208,7 +207,7 @@ const TABS = [
     label: 'Blocks',
     icon: 'apps',
     about:
-      'Every built-in block with seam lines, by category, with its technique and what the app reads from its drawing (seams, pieces, narrowest piece, difficulty).',
+      'Every built-in block with seam lines, by category (data blocks under Data), plus sample FPP blocks and the built-in rosettes that work as blocks, with its technique and what the app reads from its drawing (seams, pieces, narrowest piece, difficulty).',
   },
   {
     name: 'print',
@@ -328,9 +327,25 @@ const blockList = computed(() => {
   const mine = (library.mine?.items ?? []).flatMap((i) =>
     i.type === 'block' ? [entry(i.data, 'My library')] : [],
   );
+  // Sample FPP blocks (spec 056; also the format samples'), in two built-in colors.
+  const colors = ['Barn Red', 'Cream'].flatMap((n) =>
+    library.items.colors.filter((c) => c.notecard.name === n).map((c) => c.id),
+  );
+  const fpp = [fppGeese, fppCarved].map((f) =>
+    entry(f(colors, 'in'), 'Samples: foundation paper piecing'),
+  );
+  // Built-in rosettes as the block tray offers them in block quilts (spec 050).
+  const { shapes, rosettes } = eppStarters();
+  const eppLookup = lookupEpp({ eppShapes: shapes, rosettes });
+  const epp = rosettes.flatMap((r) => {
+    const b = rosetteBlock(r, eppLookup);
+    return b ? [entry(b, 'Samples: EPP rosettes as blocks')] : [];
+  });
   return [
     ...own,
     ...mine,
+    ...fpp,
+    ...epp,
     ...lib.items.flatMap((i) => (i.type === 'block' ? [entry(i.data, catName(i.category))] : [])),
   ];
 });
@@ -349,8 +364,12 @@ const checkDone = ref(false);
 const checkError = ref('');
 let checkStarted = false;
 const total = computed(() => sections.value.reduce((n, s) => n + s.items.length, 0));
-const changed = computed(() =>
-  sections.value.reduce((n, s) => n + s.items.filter((i) => i.state !== 'same').length, 0),
+/** Unexpected: drawn differently from the release, or no longer drawn. New pictures (nothing
+ *  stored yet) are expected and don't count (owner, 2026-12-23). */
+const odd = (c: Comparison) => c.state === 'changed' || c.state === 'missing';
+const changed = computed(() => sections.value.reduce((n, s) => n + s.items.filter(odd).length, 0));
+const fresh = computed(() =>
+  sections.value.reduce((n, s) => n + s.items.filter((i) => i.state === 'new').length, 0),
 );
 const label = (c: Comparison) =>
   ({
@@ -426,7 +445,6 @@ h2 small {
   gap: 10px;
 }
 .card.changed,
-.card.new,
 .card.missing {
   border-color: var(--q-negative);
 }
@@ -461,9 +479,12 @@ h2 small {
   background: var(--q-positive);
 }
 .chip.changed,
-.chip.new,
 .chip.missing {
   background: var(--q-negative);
+}
+/* New in this release: expected, so not a problem. */
+.chip.new {
+  background: var(--q-info);
 }
 .error {
   color: var(--q-negative);

@@ -36,6 +36,17 @@ export interface PosterGrid {
   cols: number;
   /** The sheets with some of the template on them, in reading order. */
   sheets: PosterSheet[];
+  /** A group's neighbouring sheets that a template reaches across (`r,c|r,c`, the earlier first);
+   *  absent: every neighbour is (one template). */
+  links?: Set<string>;
+}
+
+/** Sheets (r, c) and (r2, c2), side by side, join: a template reaches across from one to the other. */
+export function joined(g: PosterGrid, r: number, c: number, r2: number, c2: number): boolean {
+  if (!g.sheets.some((s) => s.row === r2 && s.col === c2)) return false;
+  if (!g.links) return true;
+  const [a, b] = [cellKey(r, c), cellKey(r2, c2)];
+  return g.links.has(r < r2 || (r === r2 && c < c2) ? `${a}|${b}` : `${b}|${a}`);
 }
 
 const rowName = (i: number): string =>
@@ -196,7 +207,6 @@ export function joinMarks(
       );
       return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy) < clear;
     });
-  const has = (r: number, c: number) => g.sheets.some((s) => s.row === r && s.col === c);
   const out: Pt[] = [];
   const place = (cands: Pt[]) => {
     const ok = cands.find((p) => !near(p));
@@ -204,13 +214,13 @@ export function joinMarks(
   };
   for (const s of g.sheets) {
     // The join to the right: a vertical line.
-    if (has(s.row, s.col + 1)) {
+    if (joined(g, s.row, s.col, s.row, s.col + 1)) {
       const x = s.x + page[0] - g.overlap / 2;
       for (const f of [0.25, 0.75])
         place([0, 0.08, -0.08, 0.16, -0.16].map((d): Pt => [x, s.y + page[1] * (f + d)]));
     }
     // The join below: a level line.
-    if (has(s.row + 1, s.col)) {
+    if (joined(g, s.row, s.col, s.row + 1, s.col)) {
       const y = s.y + page[1] - g.overlap / 2;
       for (const f of [0.25, 0.75])
         place([0, 0.08, -0.08, 0.16, -0.16].map((d): Pt => [s.x + page[0] * (f + d), y]));
@@ -390,9 +400,17 @@ export function groupGrid(
   const base = posterGrid([], 0, 0, page, join, overlapWidth);
   const { step } = base;
   const used: string[] = [];
-  for (const p of pieces)
-    for (const c of cellsAt(moved(p.poly, at.get(p.key) ?? [0, 0]), page, step))
+  const links = new Set<string>();
+  for (const p of pieces) {
+    const cells = cellsAt(moved(p.poly, at.get(p.key) ?? [0, 0]), page, step);
+    for (const c of cells) {
       if (!used.includes(c)) used.push(c);
+      // This template's own sheets join where they sit side by side.
+      const [r, k] = c.split(',').map(Number) as [number, number];
+      for (const n of [cellKey(r, k + 1), cellKey(r + 1, k)])
+        if (cells.has(n)) links.add(`${c}|${n}`);
+    }
+  }
   const set = new Set(used);
   const seen = new Set<string>();
   const sheets: PosterSheet[] = [];
@@ -430,5 +448,5 @@ export function groupGrid(
   }
   const rows = Math.max(0, ...sheets.map((s) => s.row + 1));
   const cols = Math.max(0, ...sheets.map((s) => s.col + 1));
-  return { step, overlap: base.overlap, rows, cols, sheets };
+  return { step, overlap: base.overlap, rows, cols, sheets, links };
 }

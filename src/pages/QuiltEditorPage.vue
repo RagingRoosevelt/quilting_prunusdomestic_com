@@ -377,7 +377,7 @@
 import ToolLabelsToggle from '@/components/ToolLabelsToggle.vue';
 import { projectAction } from '@/composables/search';
 import { saveQuiltImage } from '@/render/save-image';
-import { useSearchItems } from '@/composables/search';
+import { toolItems, useSearchItems } from '@/composables/search';
 import EppAssembly from '@/components/EppAssembly.vue';
 import EppDesign from '@/components/EppDesign.vue';
 import EppLayoutSection from '@/components/EppLayoutSection.vue';
@@ -430,7 +430,8 @@ import PrintZoom from '@/components/PrintZoom.vue';
 import QuiltCanvas from '@/components/QuiltCanvas.vue';
 import { useEppCut } from '@/composables/epp-cut';
 import { applyTool, dataSpan, setColoring, setSpan } from '@/editor/actions';
-import { turnBy, turnSpaces } from '@/editor/move';
+import { flipBy, turnBy, turnSpaces } from '@/editor/move';
+import type { SessionRestore } from '@/editor/undo';
 import { useSpaceSelect } from '@/composables/space-select';
 import { projectColorings, syncLibraryItems } from '@/model/library-items';
 import { useSpanSet } from '@/composables/span-set';
@@ -534,6 +535,26 @@ useSearchItems(() => {
         ]
       : []),
     act(sidebarLabel.value, 'menu', () => (editor.sidebar = !editor.sidebar)),
+    act('Undo', 'undo', () => project.undo()),
+    act('Redo', 'redo', () => project.redo()),
+    // The Design tab in context only (owner, 2026-12-23): its tools (EPP quilts list theirs in
+    // EppDesign) and grayscale; picking one doesn't change tabs.
+    ...(editor.mode !== 'design'
+      ? []
+      : [
+          act(
+            gray.value ? 'View in color' : 'View grayscale',
+            'filter_b_and_w',
+            () => (gray.value = !gray.value),
+          ),
+          ...(isEpp.value || project.readOnly
+            ? []
+            : toolItems(
+                shownTools.value.map((t) => ({ ...t, label: labelOf(t) })),
+                `Design › ${q.notecard.name}`,
+                (id) => (editor.tool = id),
+              )),
+        ]),
   ];
 });
 watch(
@@ -576,16 +597,19 @@ const spaceSelect = (() => {
   return { ...s, on };
 })();
 /** Replace the open quilt (one undo step). */
-function putQuilt(q: Quilt) {
-  project.change((d) => {
-    const i = d.project.quilts.findIndex((x) => x.id === q.id);
-    if (i >= 0) d.project.quilts[i] = castDraft(q);
-  });
+function putQuilt(q: Quilt, session?: SessionRestore) {
+  project.change(
+    (d) => {
+      const i = d.project.quilts.findIndex((x) => x.id === q.id);
+      if (i >= 0) d.project.quilts[i] = castDraft(q);
+    },
+    session ? { session } : {},
+  );
 }
 // The selection is for Select, Move and Rotate; another tool lets it go.
 watch(
   () => editor.tool,
-  (t) => !['select', 'move', 'rotate'].includes(t) && spaceSelect.clear(),
+  (t) => !['select', 'move', 'rotate', 'flip'].includes(t) && spaceSelect.clear(),
 );
 const spanSet = useSpanSet({
   generated: () => generated.value,
@@ -909,7 +933,7 @@ const flashSoft = computed(() =>
 );
 /** Find's spaces, or the Select tool's picked spaces. */
 const found = computed(() =>
-  ['select', 'move', 'rotate'].includes(editor.tool) && editor.spaceSel.length
+  ['select', 'move', 'rotate', 'flip'].includes(editor.tool) && editor.spaceSel.length
     ? spaceSelect.picked.value
     : findFound.value,
 );
@@ -1061,10 +1085,34 @@ function onTap(hit: Hit, p?: Pt, e?: PointerEvent) {
             l.block[0] === l.block[1],
           )
         : turnBy(quilt.value, editor.spaceSel, spaceSelect.spaces.value);
-    // Shaped spaces aren't turned as a group: the tapped block turns on its own (below).
+    // A selection turns as a group (a half turn outside square spaces).
     if (r) {
-      putQuilt(r.quilt);
-      editor.spaceSel = r.ids;
+      const [before, after] = [[...editor.spaceSel], r.ids];
+      putQuilt(r.quilt, {
+        undo: () => (editor.spaceSel = before),
+        redo: () => (editor.spaceSel = after),
+      });
+      editor.spaceSel = after;
+      return;
+    }
+  }
+  // Flip on a picked block mirrors the whole selection across its middle.
+  if (editor.tool === 'flip' && spaceSelect.picked.value.has(hit.slotId) && !project.readOnly) {
+    const doc = project.doc;
+    const r = flipBy(
+      quilt.value,
+      editor.spaceSel,
+      spaceSelect.spaces.value,
+      editor.flipAxis,
+      (id) => doc.project.blocks.find((b) => b.id === id)?.shape,
+    );
+    if (r) {
+      const [before, after] = [[...editor.spaceSel], r.ids];
+      putQuilt(r.quilt, {
+        undo: () => (editor.spaceSel = before),
+        redo: () => (editor.spaceSel = after),
+      });
+      editor.spaceSel = after;
       return;
     }
   }
