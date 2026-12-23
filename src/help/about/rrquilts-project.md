@@ -36,7 +36,7 @@ to whoever you choose.
 ## How it's made
 
 RRQuilts is built in the open by volunteers. The source code is MIT licensed and is on
-[GitHub](https://github.com/RagingRoosevelt/RRQuilts). The built-in blocks
+[GitHub](https://github.com/RagingRoosevelt/quilting_prunusdomestic_com). The built-in blocks
 are reproductions of traditional quilt blocks found in historical quilts. The background remover for FPP
 pictures is the U²-Net model by Xuebin Qin and others (Apache 2.0), in the form made for rembg by
 Daniel Gatis (MIT) ([licenses](../../models/u2netp-LICENSE.txt)). Ideas, problem reports and requests for fabric collections

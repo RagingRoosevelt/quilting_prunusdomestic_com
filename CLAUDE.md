@@ -3,7 +3,8 @@
 Web-based quilt design tool. Static, offline-capable PWA — no backend. Free, no sign-up, MIT
 licensed (`LICENSE`).
 
-Repo: https://github.com/RagingRoosevelt/RRQuilts · Live: https://ragingroosevelt.github.io/RRQuilts/
+Repo: https://github.com/RagingRoosevelt/quilting_prunusdomestic_com · Live: https://quilting.prunusdomestic.com/ (the old address,
+https://ragingroosevelt.github.io/RRQuilts/, is the moving build in `RagingRoosevelt/RRQuilts`, spec 053)
 
 Business requirements / UX: not yet specified (see `specs/` once `/speckit-specify` runs).
 `reference/` (git-ignored) holds the reference quilt software's manuals as domain reference —
@@ -20,8 +21,8 @@ like sketchbook/worktable are fine).
   segfaulted intermittently; changing it reinstalls `node_modules`) and `serve`
   target (nginx, hosts the built site)
 - Hosting: GitHub Pages from `main` → `/docs`. Build output goes to `docs/` (committed;
-  never hand-edit, never put documentation there). Base path configurable, default
-  `/RRQuilts/`; `docs/.nojekyll` emitted.
+  never hand-edit, never put documentation there). Base path configurable (`RRQ_BASE`), default
+  `/`; `docs/.nojekyll` and `docs/CNAME` (`RRQ_DOMAIN`, default `quilting.prunusdomestic.com`) emitted.
 
 ## Data
 
@@ -81,7 +82,7 @@ like sketchbook/worktable are fine).
   `BORDER_STYLE_NAMES` in `model/layout/borders.ts`), **Sweeps** (`dev/sweeps.ts`: one setting
   stepped through its range), **Extremes** (`dev/extremes.ts`, with build/draw times), **Blocks**
   (every built-in block, named), **Print** (`dev/print-examples.ts`: PrintPreview with a `doc` prop
-  for gallery quilts). Each quilt builds as its own project when its card scrolls into view (`dev/build.ts` `buildOne`, `DevQuiltCards.vue` with `q-intersection once`, as the project block list); blocks draw the same way. Point the owner to them (localhost:9000/RRQuilts/dev/…)
+  for gallery quilts). Each quilt builds as its own project when its card scrolls into view (`dev/build.ts` `buildOne`, `DevQuiltCards.vue` with `q-intersection once`, as the project block list); blocks draw the same way. Point the owner to them (localhost:9000/dev/…)
   before releases and after format/layout/drawing changes; never publish them.
 
 ## Rules
@@ -107,11 +108,11 @@ Every release starts by merging `main` into `specs/backlog`, pushing it, then me
 
 Host needs only Docker, make, git (no Node). Run `make` for the list.
 
-- `make dev` — dev server at `localhost:9000/RRQuilts/` (`POLL=1` if edits aren't picked up)
+- `make dev` — dev server at `localhost:9000/` (`POLL=1` if edits aren't picked up)
 - `make test` / `make lint` (ESLint + vue-tsc + Prettier check) / `make format`
 - `make build` — production build → `docs/` (reproducible; CI fails if committed `docs/` is stale)
 - `make check` — lint → test → build
-- `make serve` — nginx at `localhost:8080/RRQuilts/` serving `docs/`
+- `make serve` — nginx at `localhost:8080/` serving `docs/`
 - `make commit MSG="…"` — check + rebuild `docs/` + commit all; `make push` — refuses if dirty/stale
 - `make release` — pick major/minor/hotfix, then Claude follows `scripts/release.md`: writes the
   `CHANGELOG.md` entry (shown at Help › About › Changelog; features for quilters, not commits; the

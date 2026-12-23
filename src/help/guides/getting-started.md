@@ -70,7 +70,7 @@ The round save button in the header has a small colored dot:
   saving makes a file of your own (nothing is sent back to the gist).
 - To share a project as a link, put it in a GitHub gist and add the gist's link after
   `?open_gist=` on the app's address, for example
-  `https://ragingroosevelt.github.io/RRQuilts/?open_gist=https://gist.github.com/you/1234abcd…`.
+  `https://quilting.prunusdomestic.com/?open_gist=https://gist.github.com/you/1234abcd…`.
   Opening the link shows the gist's name and owner, and asks before it opens the project.
 - **Recent projects** lists your latest ones. Click one to open it. This needs a browser that can reopen
   files, such as Chrome, Edge, or another Chromium-based browser on a computer ({{yours:file-access}}).

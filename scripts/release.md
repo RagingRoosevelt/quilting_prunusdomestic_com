@@ -84,6 +84,6 @@ where a step says so. Use the project's Makefile targets (see CLAUDE.md).
    `main` and push the tag:
    `git tag -a vX.Y.Z -m "RRQuilts X.Y.Z"` then `git push origin vX.Y.Z`.
    Check it reached GitHub: `git ls-remote --tags origin vX.Y.Z` must print it.
-10. **Check it's live**: `https://theodorelindsey.io/RRQuilts/` serves the new build within a minute
+10. **Check it's live**: `https://quilting.prunusdomestic.com/` serves the new build within a minute
     or two (Help › About shows the version).
 11. Tell the user it's released, with the tag name.

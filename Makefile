@@ -6,7 +6,7 @@ SHELL := /bin/bash
 
 IMAGE      := rrquilts-build
 SERVE_IMG  := rrquilts-serve
-RRQ_BASE  ?= /RRQuilts/
+RRQ_BASE  ?= /
 PORT      ?= 9000
 SERVE_PORT ?= 8080
 # First host address, for opening the servers from other computers on the network (Linux).

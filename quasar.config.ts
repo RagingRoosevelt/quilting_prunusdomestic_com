@@ -5,7 +5,9 @@ import { join } from 'node:path';
 import { parseChangelog } from './src/model/changelog';
 
 // Base path the site is served under (GitHub Pages project site by default).
-const base = process.env.RRQ_BASE || '/RRQuilts/';
+const base = process.env.RRQ_BASE || '/';
+// GitHub Pages custom domain, written to docs/CNAME (empty RRQ_DOMAIN = none, e.g. for a fork).
+const domain = process.env.RRQ_DOMAIN ?? 'quilting.prunusdomestic.com';
 const poll = process.env.RRQ_POLL === '1';
 const distDir = 'docs';
 // Written into saved files as the app version (import.meta.env.APP_VERSION).
@@ -108,6 +110,8 @@ export default defineConfig(() => ({
     afterBuild() {
       copyFileSync(join(distDir, 'index.html'), join(distDir, '404.html'));
       writeFileSync(join(distDir, '.nojekyll'), '');
+      // Without it Pages drops the custom domain on the next deploy.
+      if (domain) writeFileSync(join(distDir, 'CNAME'), `${domain}\n`);
       // What the update dialog shows (spec 054): fetched by the running app, never precached.
       const versions = parseChangelog(readFileSync('CHANGELOG.md', 'utf8'));
       writeFileSync(
