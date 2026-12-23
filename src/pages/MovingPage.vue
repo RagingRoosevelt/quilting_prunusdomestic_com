@@ -6,15 +6,17 @@
     <template v-else>
       <h1 class="text-h5 q-mt-none">RRQuilts has moved</h1>
       <p>
-        RRQuilts is now at
-        <a :href="MOVE_TO">{{ host }}</a
-        >. Your work saved in files is fine where it is. What this browser keeps for RRQuilts at
-        this old address doesn't come along on its own: bring it with you here.
+        <strong
+          >RRQuilts is now at <a :href="MOVE_TO">{{ host }}</a
+          >.</strong
+        >
+        Your work saved in files is fine where it is. What this browser keeps for RRQuilts at this
+        old address doesn't come along on its own: bring it with you here.
       </p>
 
       <q-card flat bordered class="q-mb-md">
         <q-card-section>
-          <div class="text-subtitle1">Kept in this browser here</div>
+          <div class="text-subtitle1">Data stored here</div>
           <ul class="q-my-sm">
             <li v-if="inv.drafts.length">
               {{ plural(inv.drafts.length, 'project draft') }}:
