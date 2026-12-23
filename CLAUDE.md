@@ -85,6 +85,25 @@ like sketchbook/worktable are fine).
   for gallery quilts). Each quilt builds as its own project when its card scrolls into view (`dev/build.ts` `buildOne`, `DevQuiltCards.vue` with `q-intersection once`, as the project block list); blocks draw the same way. Point the owner to them (localhost:9000/dev/…)
   before releases and after format/layout/drawing changes; never publish them.
 
+## Moving from the old address (spec 053)
+
+- The old address (`theodorelindsey.io/RRQuilts/`, repo `RagingRoosevelt/RRQuilts`, local
+  `~/Code/Kits Quilts`) serves the **moving build**: this app built with `make moving` (into
+  `dist/moving`: `RRQ_MOVING=1`, base `/RRQuilts/`, no CNAME), which shows only
+  `pages/MovingPage.vue` (`App.vue`). With no RRQuilts data in the browser there it goes straight
+  to the same path, query and hash here (`destination`); otherwise it lists what's kept and offers
+  Move my data, Download my data (one zip of a library backup, `.rrqconf` and drafts as `.rrq`),
+  recent files to download, Continue, then Clear the data here.
+- Move my data opens `/move-in` (`pages/MoveInPage.vue`, not in search: only reached from the old
+  address) and hands every stored record over by `postMessage` (`storage/move.ts`: `records`,
+  `handOff`, `receive`; each side checks the other's exact origin, `MOVE_FROM` / `MOVE_TO` from
+  `RRQ_MOVE_FROM` / `RRQ_MOVE_TO`). The receiver merges, never deletes: My library as a restore
+  merges, packs and pictures (checked against their hash) if absent, drafts unless a newer one is
+  here, settings only if none here.
+- Test locally: `make build RRQ_DIST=dist/new-test RRQ_MOVE_FROM=http://localhost:8081 RRQ_DOMAIN=`
+  and `make moving RRQ_MOVE_TO=http://localhost:8080/`, each served by the `rrquilts-serve` image
+  (8080 at `/`, 8081 at `/RRQuilts/`).
+
 ## Rules
 
 - No server calls, no runtime CDN/font fetches — everything bundled and precached. Exceptions,

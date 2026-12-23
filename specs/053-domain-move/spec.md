@@ -4,7 +4,12 @@
 
 **Created**: 2026-10-29
 
-**Status**: Draft (spec only). Mostly hosting and repository work, with a few app changes.
+**Status**: In progress (2026-12-23). Done: the new repository and address (User Story 1, User
+Story 5 for the app), the moving build and the hand-off (User Stories 2 and 3), checked end to end
+on local addresses. Not built: the welcome's **Bring data from the old address** (User Story 3
+scenario 3; downloaded files import through Libraries › Restore, Settings › Import and Open), and
+recent files read inside the hand-off itself (they're read by their Download buttons, then go along).
+Not moved: data-quilt projects remembered by file handle (`known`), as handles can't cross origins.
 
 **Decided (owner, 2026-12-22)**, these override the options below where they differ:
 

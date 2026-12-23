@@ -193,7 +193,9 @@ function openHelp(id: string) {
 // Each time it opens (first visit, or Settings › You), it starts at the beginning.
 watch(open, (o) => o && (step.value = 'name'));
 // First visit only: people who already gave a name (before this existed) aren't asked again.
+// Not while data arrives from the old address (spec 053): it brings the quilter's own settings.
 onMounted(() => {
+  if (location.pathname === `${import.meta.env.BASE_URL}move-in`) return;
   if (!settings.welcomeDone && !settings.authorAsked) open.value = true;
 });
 </script>

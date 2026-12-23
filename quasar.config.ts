@@ -9,7 +9,13 @@ const base = process.env.RRQ_BASE || '/';
 // GitHub Pages custom domain, written to docs/CNAME (empty RRQ_DOMAIN = none, e.g. for a fork).
 const domain = process.env.RRQ_DOMAIN ?? 'quilting.prunusdomestic.com';
 const poll = process.env.RRQ_POLL === '1';
-const distDir = 'docs';
+// The moving build (spec 053): this app in moving mode, built for the old address with RRQ_MOVING=1.
+const moving = process.env.RRQ_MOVING === '1';
+// The new address, and the old addresses it takes data from (overridable to test locally).
+const moveTo = process.env.RRQ_MOVE_TO || 'https://quilting.prunusdomestic.com/';
+const moveFrom =
+  process.env.RRQ_MOVE_FROM || 'https://theodorelindsey.io,https://ragingroosevelt.github.io';
+const distDir = process.env.RRQ_DIST || 'docs';
 // Written into saved files as the app version (import.meta.env.APP_VERSION).
 const appVersion = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string })
   .version;
@@ -55,7 +61,12 @@ export default defineConfig(() => ({
     publicPath: base,
     distDir,
     sourcemap: false,
-    defineEnv: { APP_VERSION: appVersion },
+    defineEnv: {
+      APP_VERSION: appVersion,
+      MOVING: moving ? '1' : '',
+      MOVE_TO: moveTo,
+      MOVE_FROM: moveFrom,
+    },
     vitePlugins: [
       [
         'vite-plugin-checker',

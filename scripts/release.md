@@ -86,4 +86,8 @@ where a step says so. Use the project's Makefile targets (see CLAUDE.md).
    Check it reached GitHub: `git ls-remote --tags origin vX.Y.Z` must print it.
 10. **Check it's live**: `https://quilting.prunusdomestic.com/` serves the new build within a minute
     or two (Help › About shows the version).
-11. Tell the user it's released, with the tag name.
+11. **Old address's format list**: if `public/schemas/formats.json` changed in this release, copy it
+    to `docs/schemas/formats.json` in the moving build's repo (`RagingRoosevelt/RRQuilts`,
+    `~/Code/Kits Quilts`), commit and push there: older library tools still read it at
+    `theodorelindsey.io/RRQuilts/schemas/formats.json` (spec 053, User Story 2 scenario 9).
+12. Tell the user it's released, with the tag name.
