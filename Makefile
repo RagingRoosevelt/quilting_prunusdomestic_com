@@ -62,7 +62,9 @@ build: node_modules/.package-lock.json ## Production build into docs/
 		|| { echo "docs/ contains dev-only Tests code (import.meta.env.DEV guard missing?)"; exit 1; }
 
 moving: node_modules/.package-lock.json ## The old address's moving build (spec 053) into dist/moving
-	$(MAKE) --no-print-directory build RRQ_MOVING=1 RRQ_BASE=/RRQuilts/ RRQ_DOMAIN= RRQ_DIST=dist/moving
+	$(MAKE) --no-print-directory build RRQ_MOVING=1 RRQ_BASE=/RRQuilts/ RRQ_DOMAIN= RRQ_DIST=dist/moving-next
+	@# Refilled, not replaced: a server already serving dist/moving keeps seeing it.
+	@mkdir -p dist/moving && find dist/moving -mindepth 1 -delete && cp -a dist/moving-next/. dist/moving/ && rm -r dist/moving-next
 
 test: node_modules/.package-lock.json ## Run unit tests
 	$(RUN) npm run test:unit:ci

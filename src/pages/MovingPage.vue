@@ -113,6 +113,7 @@ import {
   destination,
   handOff,
   hasData,
+  linkOf,
   inventory,
   records,
   type Inventory,
@@ -124,6 +125,7 @@ import { prepareForSave } from '@/storage/fabric-files';
 import { writeLibraryZip } from '@/storage/library-zip';
 import { loadLibraries } from '@/storage/libraries';
 import { download, ensurePermission, fileNameFor } from '@/storage/files';
+import { DEMOS } from '@/storage/demo';
 import { backupDoc, serializeLibrary } from '@/model/library-file';
 import { emptyPersonal } from '@/model/library';
 import { serializeProject } from '@/model/io';
@@ -170,6 +172,15 @@ onMounted(async () => {
   // Nothing kept here: straight on to the same page at the new address.
   if (!hasData(i)) return location.replace(dest);
   inv.value = i;
+  const link = linkOf(dest, DEMOS);
+  if (link)
+    $q.dialog({
+      title: 'This is a link into Prunus Quilts',
+      message: `${link} Follow it now, or move your data first and then follow it? Your data stays here either way until you clear it.`,
+      persistent: true,
+      cancel: { label: 'Move my data first', flat: true },
+      ok: { label: 'Follow the link now', color: 'primary' },
+    }).onOk(() => location.assign(dest));
 });
 
 function fileState(r: RecentEntry) {

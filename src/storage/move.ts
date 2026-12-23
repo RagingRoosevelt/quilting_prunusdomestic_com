@@ -535,3 +535,22 @@ export function receive(
   arm();
   return () => end();
 }
+
+/**
+ * What a link into the app does, when the old address was opened through one (a demo, a gist, a
+ * library to add, or any page but the start): said before following it. Null for the start page.
+ */
+export function linkOf(dest: string, demos: readonly { file: string; title: string }[] = []) {
+  const u = new URL(dest);
+  const q = u.searchParams;
+  const demo = q.get('open_demo');
+  if (demo) {
+    const d = demos.find((x) => x.file === demo);
+    return `It opens the ${d ? `${d.title} demo` : 'demo'}.`;
+  }
+  if (q.get('open_gist')) return 'It opens a project from a GitHub gist.';
+  if (q.get('add')) return `It adds the library at ${q.get('add')}.`;
+  if (u.pathname.replace(/\/+$/, '') === new URL(MOVE_TO).pathname.replace(/\/+$/, '') && !q.size)
+    return null;
+  return 'It opens a page of the app.';
+}

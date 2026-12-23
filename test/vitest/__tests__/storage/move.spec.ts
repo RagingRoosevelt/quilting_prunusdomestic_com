@@ -213,3 +213,20 @@ describe('receiving a move', () => {
     Object.defineProperty(window, 'opener', { value: null, configurable: true });
   });
 });
+
+describe('links through the old address', () => {
+  it('says what a link does, and nothing for the start page', async () => {
+    const { linkOf, MOVE_TO } = await import('@/storage/move');
+    const at = (rest: string) => new URL(rest, MOVE_TO).href;
+    const demos = [{ file: 'traditional-epp.rrq', title: 'Traditional EPP' }];
+    expect(linkOf(at('./'))).toBeNull();
+    expect(linkOf(at('./?open_demo=traditional-epp.rrq'), demos)).toBe(
+      'It opens the Traditional EPP demo.',
+    );
+    expect(linkOf(at('./?open_gist=abc'))).toBe('It opens a project from a GitHub gist.');
+    expect(linkOf(at('libraries?add=https://github.com/a/b'))).toBe(
+      'It adds the library at https://github.com/a/b.',
+    );
+    expect(linkOf(at('help/guides/getting-started'))).toBe('It opens a page of the app.');
+  });
+});
