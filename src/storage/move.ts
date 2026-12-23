@@ -363,14 +363,15 @@ export type MoveMessage =
 const isMove = (d: unknown): d is MoveMessage => isObj(d) && typeof d.rrqMove === 'string';
 
 /**
- * The moving build's side: wait for the new address (opened in `w`) to say it's ready, send every
- * record and wait for each to be stored, then for the whole to be merged. Only messages from `w`
- * at `origin` count.
+ * The old address's side: send every record to the new address window `w`, one at a time, each
+ * waiting for its ack. A "ready" from `w` starts the hand-off over from the first record: the
+ * window was reloaded, and a repeat only fills gaps. It keeps answering after the move too, so a
+ * reload there shows the summary again.
  */
 export function handOff(
   w: Window,
   origin: string,
-  items: AsyncIterable<MoveRecord>,
+  items: () => AsyncIterable<MoveRecord>,
   then: string,
   progress: (sent: number) => void = () => {},
   timeoutMs = 60_000,
@@ -379,13 +380,24 @@ export function handOff(
   return new Promise((resolve, reject) => {
     let waiting: ((m: MoveMessage) => void) | null = null;
     let timer = 0;
+    let run = 0;
+    let finished = false;
+    const wait = () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(
+        () => stop(new Error('The new address stopped answering.')),
+        timeoutMs,
+      );
+    };
     const closed = setInterval(() => {
       if (w.closed) stop(new Error('The new address was closed before the data arrived.'));
     }, 500);
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== origin || e.source !== w || !isMove(e.data)) return;
-      if (e.data.rrqMove === 'failed') return stop(new Error(e.data.error));
+      if (e.data.rrqMove === 'ready') return void send(++run);
+      if (e.data.rrqMove === 'failed') return void (finished || stop(new Error(e.data.error)));
       if (e.data.rrqMove === 'asking') {
+        if (finished) return;
         clearTimeout(timer); // the quilter takes the time they need; a closed window still ends it
         return asking();
       }
@@ -394,43 +406,47 @@ export function handOff(
     function stop(err?: Error, got?: Received) {
       clearInterval(closed);
       clearTimeout(timer);
-      removeEventListener('message', onMessage);
-      if (err) reject(err);
-      else resolve(got!);
+      if (err) {
+        removeEventListener('message', onMessage);
+        reject(err);
+      } else {
+        finished = true;
+        resolve(got!);
+      }
     }
     const next = (want: MoveMessage['rrqMove'], n?: number) =>
       new Promise<MoveMessage>((ok) => {
-        clearTimeout(timer);
-        timer = window.setTimeout(
-          () => stop(new Error('The new address stopped answering.')),
-          timeoutMs,
-        );
+        if (!finished) wait();
         waiting = (m) => {
           if (m.rrqMove !== want || ('n' in m && n !== undefined && m.n !== n)) return;
           waiting = null;
           ok(m);
         };
       });
-    addEventListener('message', onMessage);
-    void (async () => {
+    // A run left behind by a newer one waits forever on an ack that went to the newer one.
+    async function send(me: number) {
       try {
-        await next('ready');
+        if (!finished) progress(0);
         let n = 0;
-        for await (const record of items) {
+        for await (const record of items()) {
+          if (me !== run) return;
           n++;
           const acked = next('ack', n);
           w.postMessage({ rrqMove: 'record', n, record } satisfies MoveMessage, origin);
           await acked;
-          progress(n);
+          if (me === run && !finished) progress(n);
         }
+        if (me !== run) return;
         const stored = next('stored'); // timed only until the new address asks or answers
         w.postMessage({ rrqMove: 'done', n, then } satisfies MoveMessage, origin);
         const m = await stored;
-        if (m.rrqMove === 'stored') stop(undefined, m.received);
+        if (me === run && m.rrqMove === 'stored' && !finished) stop(undefined, m.received);
       } catch (e) {
-        stop(e instanceof Error ? e : new Error(String(e)));
+        if (me === run && !finished) stop(e instanceof Error ? e : new Error(String(e)));
       }
-    })();
+    }
+    addEventListener('message', onMessage);
+    wait(); // for the first "ready"
   });
 }
 

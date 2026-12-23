@@ -259,7 +259,7 @@ async function move() {
     moved.value = await handOff(
       w,
       new URL(MOVE_TO).origin,
-      records(files),
+      () => records(files),
       dest,
       (n) => {
         sent.value = n;
