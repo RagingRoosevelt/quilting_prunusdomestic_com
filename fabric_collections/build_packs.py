@@ -2,7 +2,7 @@
 """Turn downloaded manufacturer collections into the sources of Prunus Quilts fabric libraries (spec 014).
 
 Each manufacturer folder (cloud9/, artgalleryfabrics/, modafabrics/, robertkaufman/) feeds one
-library repository, laid out like the library template (~/Code/rrquilts-library-template):
+library repository, laid out like the library template (libraries/library-template beside the app):
 
     libraries/<maker>/library.config.json         the library's details (written if missing)
     libraries/<maker>/sources/<collection>/       one pack: its swatch images and pack.json

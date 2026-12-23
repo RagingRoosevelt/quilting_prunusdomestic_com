@@ -64,10 +64,10 @@ like sketchbook/worktable are fine).
 - All formats carry `{ "format": ..., "version": N }`. Bump `version` + add a migration
   for any schema change. Treat loaded files as untrusted: validate, never crash.
 - A new `.rrqlib` (or index) version must also go into the library template
-  (`~/Code/rrquilts-library-template`, `tools/common.py` `FORMATS`, plus build/validate for new
+  (`libraries/library-template`, `tools/common.py` `FORMATS`, plus build/validate for new
   fields): library repos' weekly check sees the app's `formats.json` and `tools/upgrade.py` pulls
-  the template's tools. Then upgrade our own library repos (`libraries/<maker>`,
-  `~/Code/rrquilts-fractal-blocks` (RagingRoosevelt's Novelty, RagingRoosevelt/rrquilts-novelty-blocks, offered
+  the template's tools. Then upgrade our own library repos (`fabric_collections/libraries/<maker>`,
+  `libraries/novelty-blocks` (RagingRoosevelt's Novelty, RagingRoosevelt/rrquilts-novelty-blocks, offered
   in `bundled_libraries.json`; the fabric brands wait in `bundled_libraries.json.draft`)).
 - `test/fixtures/formats/`: one sample per released format version (`<format>-v<N>.<ext>`), opened
   by a test; `demo-vN.rrq` = a demo project with a quilt per layout capability each version added
@@ -304,9 +304,9 @@ Framework-free (lint forbids Vue/Quasar/stores imports) — pure functions over 
 - Libraries: palettes hold `fabrics`; zipped `.rrqlib` (`model/zip.ts`, `storage/library-zip.ts`:
   `library.json` index + packs, backups with `images/`); packs switch off via setting `packsOff`
   (`library.views` = on, `allViews` = all). `public/schemas/formats.json` = current format versions
-- Tooling: `fabric_collections/build_packs.py` (manufacturer zips → `libraries/<maker>/sources/`, gitignored);
-  each `libraries/<maker>` is a brand repository in the template layout, built by its own
-  `tools/build.py`. Template: `~/Code/rrquilts-library-template` (RRQuilts/rrquilts-library-template)
+- Tooling: `fabric_collections/build_packs.py` (manufacturer zips → `fabric_collections/libraries/<maker>/sources/`, gitignored);
+  each `fabric_collections/libraries/<maker>` is a brand repository in the template layout, built by its own
+  `tools/build.py`. Template: `libraries/library-template` (RRQuilts/rrquilts-library-template)
 
 ## Printing (spec 010)
 
@@ -384,7 +384,7 @@ Framework-free (lint forbids Vue/Quasar/stores imports) — pure functions over 
 ## Gotchas
 
 - Dev-server file watching must not see big folders: npm cache lives in `~/.cache/rrquilts-npm`
-  (outside the repo); Vite ignores `docs/`, `specs/`, `reference/`, `fabric_collections/`.
+  (outside the repo); Vite ignores `docs/`, `specs/`, `reference/`, `fabric_collections/`, `libraries/`.
 - Workbox `skipWaiting` is forced off — updates apply only via the in-app prompt.
 - `make dev` / `make serve` are plain HTTP. Over the LAN (not localhost) browsers treat that as
   insecure: no service worker, no install, no File System Access — so PWA install/offline can't be

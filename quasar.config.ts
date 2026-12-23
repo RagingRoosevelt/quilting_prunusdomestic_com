@@ -107,6 +107,7 @@ export default defineConfig(() => ({
             '**/docs/**',
             '**/reference/**',
             '**/fabric_collections/**',
+            '**/libraries/**',
             '**/specs/**',
             '**/.specify/**',
             // Claude Code's worktrees (whole checkouts, with build output) and settings.
