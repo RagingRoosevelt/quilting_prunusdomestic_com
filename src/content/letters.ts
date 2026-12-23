@@ -1,4 +1,4 @@
-// Built-in letter and number blocks (traditional 4 × 4 designs, drawn for RRQuilts) as grid pieces.
+// Built-in letter and number blocks (traditional 4 × 4 designs, drawn for Prunus Quilts) as grid pieces.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 import { cells, gridBlocks, halves, hst, rect, sq, type GridDef, type Piece } from './grid';
 

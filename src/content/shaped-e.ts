@@ -1,4 +1,4 @@
-// Shaped blocks, batch E: 60° triangle blocks (designs drawn for RRQuilts). Most sit on a triangle
+// Shaped blocks, batch E: 60° triangle blocks (designs drawn for Prunus Quilts). Most sit on a triangle
 // lattice, so they sew in straight rows of triangles; Three Kites and Triangle Pinwheel are the
 // exceptions (a set-in and a partial seam).
 import { corners, lerp, type P, type ShapedDef, type ShapedPiece } from './shaped-kit';

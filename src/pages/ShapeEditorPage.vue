@@ -203,7 +203,7 @@
 // markers, lock corners; Multi-shape splits an outline into the shapes of a new rosette.
 import ToolLabelsToggle from '@/components/ToolLabelsToggle.vue';
 import { projectAction } from '@/composables/search';
-import { useSearchItems } from '@/composables/search';
+import { toolItems, useSearchItems } from '@/composables/search';
 import { useQuasar } from 'quasar';
 import HelpLink from '@/components/HelpLink.vue';
 import { computed, ref, watch } from 'vue';
@@ -296,7 +296,7 @@ useSearchItems(() => {
       run: () => (tab.value = name),
     })),
     // The shape card's menu (spec 067: actions from within an editor).
-    ...(own.value ? [act('Export (.rrqepp)', 'ios_share', card('export'))] : []),
+    ...(own.value ? [act('Export (.pdqepp)', 'ios_share', card('export'))] : []),
     ...(edit && mine ? [act('Duplicate', 'content_copy', card('duplicate'))] : []),
     ...(edit && !mine ? [act('Edit a copy', 'content_copy', card('copy'))] : []),
     ...(edit && mine && !own.value?.source?.derived
@@ -304,6 +304,12 @@ useSearchItems(() => {
       : []),
     ...(edit && mine ? [act('Delete shape', 'delete', card('delete'))] : []),
     act(sidebarLabel.value, 'menu', () => (sidebar.value = !sidebar.value)),
+    // The Draw tab's tools (owner, 2026-12-23: every tool is searchable).
+    ...(edit && tab.value === 'draw'
+      ? toolItems(tools.value, `Draw › ${it.notecard.name}`, (id) => {
+          tool.value = id;
+        })
+      : []),
   ];
 });
 /** The Help topic for each tab. */

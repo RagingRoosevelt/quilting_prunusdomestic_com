@@ -29,7 +29,7 @@ export const BundledLibraries = Type.Object(
   },
   {
     additionalProperties: false,
-    $id: 'https://ragingroosevelt.github.io/RRQuilts/schemas/bundled_libraries.v1.json',
+    $id: 'https://quilting.prunusdomestic.com/schemas/bundled_libraries.v1.json',
   },
 );
 

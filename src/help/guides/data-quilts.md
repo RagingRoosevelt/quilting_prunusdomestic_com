@@ -239,7 +239,7 @@ Data Quilts tab**.
 The tab lists every data quilt this device knows: the open project, unsaved projects, and saved
 projects opened here before. Each card shows the quilt colored by the days entered so far and the
 date of the last entry. In Chrome and Edge a saved project's picture may wait for **Show**, which
-asks the browser to let RRQuilts read the file. Other browsers list unsaved projects and the open
+asks the browser to let Prunus Quilts read the file. Other browsers list unsaved projects and the open
 one. On the home page, the calendar icon beside a recent project opens the same data entry.
 
 Tap a card to enter data. The picture of the quilt sits beside a calendar of the whole year.

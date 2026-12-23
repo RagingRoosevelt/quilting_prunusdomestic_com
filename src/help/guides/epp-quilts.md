@@ -4,7 +4,7 @@ order: 36
 summary: Shapes, rosettes and EPP quilts, measured in units, with the EPP tab, the Design and Layout tabs, edges, borders and printing.
 ---
 
-English paper piecing (EPP) has three kinds of item in RRQuilts. A **shape** is one template, such as a hexagon or a 60° diamond (see [EPP shapes](/help/guides/epp-shapes)). A **rosette** is a group of shapes sewn edge to edge, such as a hexagon flower (see [Rosettes](/help/guides/rosettes)). An **EPP quilt** is a layout of shapes and rosettes. The [traditional EPP demo](/?open_demo=traditional-epp.rrq) has a Grandmother's Flower Garden, a Lone Star and cube corners to look at and try. Objects sewn from flat pieces, such as balls and dice, are in [3D EPP](/help/guides/epp-3d).
+English paper piecing (EPP) has three kinds of item in Prunus Quilts. A **shape** is one template, such as a hexagon or a 60° diamond (see [EPP shapes](/help/guides/epp-shapes)). A **rosette** is a group of shapes sewn edge to edge, such as a hexagon flower (see [Rosettes](/help/guides/rosettes)). An **EPP quilt** is a layout of shapes and rosettes. The [traditional EPP demo](/?open_demo=traditional-epp.rrq) has a Grandmother's Flower Garden, a Lone Star and cube corners to look at and try. Objects sewn from flat pieces, such as balls and dice, are in [3D EPP](/help/guides/epp-3d).
 
 ## Units
 
@@ -18,9 +18,9 @@ A project's **EPP** tab lists its own shapes and rosettes, then those of the lib
 
 - **New shape** opens the shape editor on a 1U square.
 - **New rosette** opens the rosette editor with nothing placed yet.
-- **Import** brings in a shape or rosette saved as an `.rrqepp` file.
+- **Import** brings in a shape or rosette saved as a `.pdqepp` file.
 
-Each card's menu has **Open** and **Print**. Your own items also have **Duplicate**, **Export (.rrqepp)** to save one as a file to share, **Add to My library** and **Delete**. Library shapes and rosettes open read-only, and **Edit a copy** makes one of your own.
+Each card's menu has **Open** and **Print**. Your own items also have **Duplicate**, **Export (.pdqepp)** to save one as a file to share, **Add to My library** and **Delete**. Library shapes and rosettes open read-only, and **Edit a copy** makes one of your own.
 
 The built-in library has the regular polygons (triangle, square, pentagon, hexagon and octagon), irregular hexagons (half hexagon, honeycomb and elongated hexagon), the half square triangle, diamonds (60°, 45°, the Hexi Kite and the jewel) and a few rosettes.
 

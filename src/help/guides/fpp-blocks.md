@@ -63,8 +63,8 @@ then to see that the design can still be pieced. Pick a helper for the finer lin
 
 ## Drawing tools
 
-The tools down the side of the block are **Line** (L), **Vertex** (V), **Split** (S),
-**Straighten** (T), **Delete** (D), and **Pan** (H), with **Clear lines**.
+The tools down the side of the block are **Line** (L), **Vertex** (V), **Move line** (M),
+**Split** (S), **Straighten** (T), **Delete** (D), and **Pan** (H), with **Clear lines**.
 
 - **Line**: drag from one point to another. Each end that is not on a line carries straight on to
   the next line or the block's edge. Turn off **Run lines on to the next line** to stop that.
@@ -73,6 +73,9 @@ The tools down the side of the block are **Line** (L), **Vertex** (V), **Split**
   moves with the line when the line's ends move.
 - **Vertex**: drag a node to move it (its lines follow), or tap to place one. Drop a node on another
   to join them.
+- **Move line**: drag a line to move it. The point you hold snaps, and both ends move by as much.
+  An end that sits along another line, or on the block's edge, slides along it, so the line stays
+  attached. Nodes sitting along the moved line move with it. An end dropped on a node joins it.
 - **Split**: tap a line to split it there, or tap a blue node to split the line it sits on.
   Dragging that node then bends the line.
 - **Straighten**: tap one line, then another further along it. The lines from the first to the

@@ -1,6 +1,8 @@
 <template>
   <div class="fit" @dragover.prevent @drop.prevent="onDrop">
-    <MainLayout />
+    <!-- The moving build (old address, spec 053) shows only its moving page. -->
+    <MovingPage v-if="MOVING" />
+    <MainLayout v-else />
     <VersionDialog />
     <UpdateDialog />
     <!-- "View grayscale": each color becomes the gray of the same luminance (Rec. 709 weights in
@@ -18,20 +20,24 @@
 </template>
 
 <script setup lang="ts">
+import { defineAsyncComponent } from 'vue';
 import MainLayout from '@/layouts/MainLayout.vue';
+import { MOVING } from '@/storage/move';
+import { isProjectFile } from '@/storage/files';
 import VersionDialog from '@/components/VersionDialog.vue';
 import UpdateDialog from '@/components/UpdateDialog.vue';
 import { useOpenProject } from '@/composables/open-project';
 import { useProjectStore } from '@/stores/project';
 
+const MovingPage = defineAsyncComponent(() => import('@/pages/MovingPage.vue'));
 const project = useProjectStore();
 const { openWith } = useOpenProject();
 
-/** Drop a .rrq file anywhere to open it. */
+/** Drop a .pdq file anywhere to open it. */
 async function onDrop(e: DragEvent) {
   const item = [...(e.dataTransfer?.items ?? [])].find((i) => i.kind === 'file');
   const file = item?.getAsFile();
-  if (!file?.name.toLowerCase().endsWith('.rrq')) return;
+  if (!file || !isProjectFile(file.name)) return;
   // Chrome/Edge give a file handle so saves go back to the same file.
   const handle = (await (
     item as DataTransferItem & { getAsFileSystemHandle?: () => Promise<FileSystemHandle | null> }

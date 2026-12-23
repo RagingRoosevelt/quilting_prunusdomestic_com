@@ -1,11 +1,11 @@
 ---
-title: RRQuilts project
+title: Prunus Quilts project
 order: 10
-summary: What RRQuilts is for, its principles, and where its source code lives.
+summary: What Prunus Quilts is for, its principles, and where its source code lives.
 ---
 
-RRQuilts is a quilt design tool that anyone can use for free, on any device with a web browser. It
-aims to be a good place to plan a quilt: draw blocks, lay out quilts, try colors and real fabric
+Prunus Quilts, called RRQuilts until 2026, is a quilt design tool that anyone can use for free, on
+any device with a web browser. It aims to be a good place to plan a quilt: draw blocks, lay out quilts, try colors and real fabric
 prints, and print what you need to cut and sew. It also aims to treat your work, and other people's
 work, with care.
 
@@ -21,7 +21,7 @@ work, with care.
   and the app has no server to send it to. Unsaved changes are kept on your device until you save
   or discard them.
 - **Open files.** Projects, palettes, blocks and libraries are plain, documented files
-  ([File formats](/help/about/file-formats)). They don't depend on RRQuilts to be read, now or
+  ([File formats](/help/about/file-formats)). They don't depend on Prunus Quilts to be read, now or
   later.
 - **Credit where it's due.** Blocks and fabrics from libraries keep their author and license, and
   copies keep crediting the original. The app follows each license's rules when you share
@@ -29,14 +29,14 @@ work, with care.
 
 ## What it isn't
 
-RRQuilts doesn't open files from other quilt software. It reads and writes only its own formats.
+Prunus Quilts doesn't open files from other quilt software. It reads and writes only its own formats.
 It also has no social features, comments or sharing service. To share a design, you send the file
 to whoever you choose.
 
 ## How it's made
 
-RRQuilts is built in the open by volunteers. The source code is MIT licensed and is on
-[GitHub](https://github.com/RagingRoosevelt/RRQuilts). The built-in blocks
+Prunus Quilts is built in the open by volunteers. The source code is MIT licensed and is on
+[GitHub](https://github.com/RagingRoosevelt/quilting_prunusdomestic_com). The built-in blocks
 are reproductions of traditional quilt blocks found in historical quilts. The background remover for FPP
 pictures is the U²-Net model by Xuebin Qin and others (Apache 2.0), in the form made for rembg by
 Daniel Gatis (MIT) ([licenses](../../models/u2netp-LICENSE.txt)). Ideas, problem reports and requests for fabric collections

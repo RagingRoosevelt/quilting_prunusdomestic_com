@@ -66,7 +66,7 @@
             </div>
             <div class="text-grey-8 text-right">
               {{ doc.project.name }}
-              <div v-if="s.kind === 'picture'" class="byline">Designed in RRQuilts</div>
+              <div v-if="s.kind === 'picture'" class="byline">Designed in Prunus Quilts</div>
             </div>
           </header>
 
@@ -887,7 +887,7 @@
                     By {{ view.author ?? 'anonymous' }}
                   </h2>
                   <div v-if="!fppTitle && !prefs.picture.header" class="byline">
-                    Designed in RRQuilts
+                    Designed in Prunus Quilts
                   </div>
                 </div>
                 <div v-if="sizeLine(s)" class="text-caption">{{ sizeLine(s) }}</div>
@@ -954,6 +954,7 @@ import {
   groupGrid,
   groupLayout,
   overlaps,
+  joined,
   joinMarks,
   posterGrid,
   type PosterAids,
@@ -1831,7 +1832,9 @@ function posterGroup(
 function posterBits(s: Sheet & { kind: 'poster' }) {
   const { sheet: sh, grid: g, page, aids } = s;
   const [pw, ph] = page;
-  const has = (r: number, c: number) => g.sheets.find((x) => x.row === r && x.col === c);
+  // Only neighbours a template reaches across get join aids (shading, trims, marks, labels).
+  const has = (r: number, c: number) =>
+    joined(g, sh.row, sh.col, r, c) ? g.sheets.find((x) => x.row === r && x.col === c) : undefined;
   const left = has(sh.row, sh.col - 1),
     right = has(sh.row, sh.col + 1),
     up = has(sh.row - 1, sh.col),

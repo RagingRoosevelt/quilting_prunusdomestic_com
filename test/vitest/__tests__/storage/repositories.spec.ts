@@ -97,7 +97,7 @@ describe('connected libraries (spec 002, 014)', () => {
 
   it('says so when an address has no library', async () => {
     serve({});
-    await expect(fetchIndex(B)).rejects.toThrow(/No RRQuilts library at that address/);
+    await expect(fetchIndex(B)).rejects.toThrow(/No Prunus Quilts library at that address/);
   });
 
   it('reads a single-pack repository as a one-pack library', async () => {

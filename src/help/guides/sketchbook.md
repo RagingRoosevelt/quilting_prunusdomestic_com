@@ -15,7 +15,7 @@ across the whole project.
 1. Choose **New quilt** to open the wizard (see [Getting started](/help/guides/getting-started)), or
    click a quilt's picture to open it.
 2. With quilts of more than one type, **Show** picks which to list: **All quilts**, or only the **Data**, **Block** (with block spaces), **Patch** or **EPP** quilts (3D ones too). It offers only the types the project has.
-3. **Import quilts** reads another project file (`.rrq`). Tick the quilts to add to this project.
+3. **Import quilts** reads another project file (`.pdq`). Tick the quilts to add to this project.
    The blocks, colors and fabrics they use come with them. Anything already here is shared, and a
    block that differs from your version of it comes in as a copy. Undo removes
    the whole import.
@@ -46,9 +46,9 @@ See [Libraries](/help/guides/libraries) for tags, technique and construction.
 While a filter is on, blocks can't be moved.
 
 1. **New block** asks for a name and opens the block editor ([Drawing blocks](/help/guides/drawing-blocks)). Foundation paper piecing blocks have their own **FPP** tab ([Foundation paper piecing](/help/guides/fpp-blocks)).
-2. **Import blocks** reads blocks from a `.rrqbl` file or from another project. Tick the ones to add.
+2. **Import blocks** reads blocks from a `.pdqbl` file or from another project. Tick the ones to add.
 3. A block's **Actions** menu offers **Edit a copy**, **Preview**, **Open in block editor**, **Print**, **Details**, **Tags…**,
-   **Export (.rrqbl)**, **Delete**, plus **Add to my library…** or **Sync to my library** for the My library
+   **Export (.pdqbl)**, **Delete**, plus **Add to my library…** or **Sync to my library** for the My library
    links. Small icons on a card show that the block is
    placed in a quilt, is in My library, or has changed since it was saved there. Drag My blocks into
    order as you do quilts, or tab to the handle left of a block's name and use the arrow keys.
@@ -77,7 +77,7 @@ palettes](/help/guides/colors-and-palettes)). **New palette** adds one.
   both match and amber when they differ. **Synchronize changes** brings each side's changes to the
   other. A color or fabric changed in both is listed for you to choose. **Break sync link** ends
   the link.
-- **Import palette (.rrqplt)** adds a palette file.
+- **Import palette (.pdqplt)** adds a palette file.
 - **Library palettes** lists palettes you can turn on. Ticked ones appear in the color trays.
 
 ## Details

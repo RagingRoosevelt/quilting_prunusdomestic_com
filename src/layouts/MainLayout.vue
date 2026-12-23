@@ -157,7 +157,7 @@ watch(
   { immediate: true },
 );
 
-const HOME = { to: '/', icon: 'home', label: 'RRQuilts' };
+const HOME = { to: '/', icon: 'home', label: 'PD Quilts' };
 const nav = computed(() => [
   HOME,
   ...(project.isOpen ? [{ to: '/project', icon: 'grid_view', label: 'Project' }] : []),

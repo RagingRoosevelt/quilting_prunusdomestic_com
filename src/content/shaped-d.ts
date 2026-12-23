@@ -1,4 +1,4 @@
-// Shaped blocks, batch D (traditional designs, drawn for RRQuilts).
+// Shaped blocks, batch D (traditional designs, drawn for Prunus Quilts).
 import { H, hexV, type P, type ShapedDef, type ShapedPiece } from './shaped-kit';
 
 /** Lattice point: x in grid sides, r in grid rows (flat-top hexagon of side 1, grid side `s`). */

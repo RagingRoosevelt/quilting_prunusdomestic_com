@@ -1,4 +1,4 @@
-// Built-in four-patch family blocks (traditional designs, drawn for RRQuilts) as grid pieces.
+// Built-in four-patch family blocks (traditional designs, drawn for Prunus Quilts) as grid pieces.
 import { cells, gridBlocks, qst, quads, rect, sq, type GridDef, type Piece } from './grid';
 
 /**

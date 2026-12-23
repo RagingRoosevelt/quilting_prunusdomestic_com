@@ -189,9 +189,9 @@ Rationale: quilters share designs; the app should make honest sharing the easy p
 hand-edited, never used for documentation.
 
 **GitHub Pages**:
-- Repo: https://github.com/RagingRoosevelt/RRQuilts — site served at
-  `https://ragingroosevelt.github.io/RRQuilts/`. Base path (`publicPath`) MUST be
-  configurable (env var), defaulting to `/RRQuilts/`; manifest
+- Repo: https://github.com/RagingRoosevelt/quilting_prunusdomestic_com — site served at
+  `https://quilting.prunusdomestic.com/` (custom domain, `docs/CNAME` written by the build).
+  Base path (`publicPath`) MUST be configurable (env var), defaulting to `/`; manifest
   `start_url`/`scope` and service-worker scope MUST respect it.
 - Emit `docs/.nojekyll` so Pages serves files untouched.
 - Pages has no rewrite rules: the build MUST copy `index.html` to `docs/404.html` so deep

@@ -65,13 +65,15 @@ const mirrorV = (o: Orientation): Orientation => ({
  * (On-Point spaces are turned 45°, so the block's own axes run diagonally there). Null when no
  * turn the block allows does it (then it mirrors across its own axis).
  */
-function quiltMirror(
+export function quiltMirror(
   c: Orientation,
   axis: 'h' | 'v',
   t: M | undefined,
   shape: BlockShape | undefined,
+  /** The space it lands in when that's another one (a flipped selection); default its own. */
+  to: M | undefined = t,
 ): Orientation | null {
-  if (!t) return null;
+  if (!t || !to) return null;
   const o = (r: number, f: boolean) =>
     shape ? shapeOrient(shape, r, f) : orient(r as 0 | 90 | 180 | 270, f);
   const mirror: M = axis === 'h' ? [-1, 0, 0, 1, 0, 0] : [1, 0, 0, -1, 0, 0];
@@ -80,7 +82,7 @@ function quiltMirror(
   const step = shape ? SHAPE_TURN[shape] : 90;
   for (let r = 0; r < 360; r += step)
     for (const f of [false, true]) {
-      const got = mul(t, o(r, f));
+      const got = mul(to, o(r, f));
       if (got.slice(0, 4).every((v, i) => Math.abs(v - want[i]!) < 1e-6 * size))
         return { rotation: r as Rotation, flip: f };
     }

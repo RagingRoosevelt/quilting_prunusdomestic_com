@@ -74,6 +74,7 @@ const ADDED: Record<number, Add[]> = {
   // v14 (0.10.0) added spanning blocks, no layouts: built by v14.ts.
   14: [],
   // v15 (0.11.0) added FPP blocks and poster printing, no layouts: built by v15.ts.
+  // v16 (0.11.1) added FPP carve lines and print sizes and turns, no layouts: built by v16.ts.
   15: [],
   10: [
     {
@@ -127,6 +128,8 @@ it.skipIf(!dir)('write the demo project', async () => {
   if ((VERSION as number) === 14) doc = (await import('./v14')).addV14(doc, kit);
   // v15 (0.11.0): an FPP block (sections, poster settings) in a Straight Set, "FPP Blocks".
   if ((VERSION as number) === 15) doc = (await import('./v15')).addV15(doc, kit);
+  // v16 (0.11.1): FPP carve lines, a turned picture, print sizes, template turns, "FPP Carve Lines".
+  if ((VERSION as number) === 16) doc = (await import('./v16')).addV16(doc, kit);
   writeFileSync(`${dir}/demo-v${VERSION}.rrq`, serializeProject(doc));
 });
 

@@ -1,5 +1,5 @@
 // Built-in starter content: 13 traditional blocks (plus the four-, five-, seven-, and nine-patch families in their own files) drawn originally as seam lines, 36 basic solid
-// colors, and five themed palettes, by RRQuilts contributors. Public Domain Mark.
+// colors, and five themed palettes, by Prunus Quilts contributors. Public Domain Mark.
 // Default colorings are given as sample points: the patch containing (x, y) gets that color.
 import { ASPECT, SHAPE_OUTLINE, shapeSize, type BlockShape } from '@/model/blocks/shape';
 import { EPP_CATEGORIES, eppStarters } from './epp';
@@ -27,7 +27,7 @@ type P = [number, number];
 
 export const STARTER_LIBRARY = {
   name: 'Built-In',
-  author: 'RRQuilts contributors',
+  author: 'Prunus Quilts contributors',
   /** Traditional designs and plain colors (spec 009). */
   license: 'PDM-1.0',
 } as const;

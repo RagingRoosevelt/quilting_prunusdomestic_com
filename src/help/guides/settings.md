@@ -73,7 +73,7 @@ found show as a warning with a count, and their fabrics use average colors. Clic
 
 ## Move settings to another device
 
-1. In Settings, under **Settings file (.rrqconf)**, click **Export**.
+1. In Settings, under **Settings file (.pdqconf)**, click **Export**.
 2. On the other device, open Settings and click **Import**, then pick the file.
 
 Anything in the file that isn't valid is reset to its default, and the message says which. Print options live in the Print tab ([Printing](/help/guides/printing)) but travel in the same file.

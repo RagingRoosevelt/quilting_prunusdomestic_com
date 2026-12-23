@@ -45,14 +45,15 @@ const inInches = (item: LibraryItem, k: number): LibraryItem =>
 
 /** Validate a parsed document: the envelope must hold; bad items are skipped and listed. */
 export function parseLibraryValue(raw: unknown, nested = false): LibraryParse {
-  if (!isObject(raw) || raw.format !== LIBRARY_FORMAT) return fail('Not an RRQuilts library file.');
+  if (!isObject(raw) || raw.format !== LIBRARY_FORMAT)
+    return fail('Not an Prunus Quilts library file.');
   if (typeof raw.version !== 'number' || !Number.isInteger(raw.version) || raw.version < 1)
     return fail('Library file has an invalid version.');
   if (raw.version > LIBRARY_VERSION)
-    return fail('This library is from a newer RRQuilts. Update the app to open it.');
+    return fail('This library is from a newer Prunus Quilts. Update the app to open it.');
   // v4 (spec 029): notecard styles became tags.
   raw = upgradeNotecards(raw);
-  if (!isObject(raw)) return fail('Not an RRQuilts library file.');
+  if (!isObject(raw)) return fail('Not an Prunus Quilts library file.');
   // Bad web page links don't spoil the library: they're dropped and listed.
   const badLinks = 'links' in raw && !Value.Check(Links, raw.links);
   if (badLinks) raw = Object.fromEntries(Object.entries(raw).filter(([k]) => k !== 'links'));

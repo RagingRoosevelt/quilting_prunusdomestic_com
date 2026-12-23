@@ -386,7 +386,9 @@ export const useProjectStore = defineStore('project', () => {
   }
 
   /** Close the open project. Unsaved work stays in its draft for restoring later. */
-  function close(): Promise<void> {
+  async function close(): Promise<void> {
+    // The last changes may still be waiting for the draft timer: write them before leaving.
+    await autosave.flush();
     history.clear();
     syncHistory();
     autosave.dispose();
@@ -395,7 +397,7 @@ export const useProjectStore = defineStore('project', () => {
     doc.value = null;
     handle.value = null;
     mismatches.value = [];
-    return released;
+    await released;
   }
 
   /** Reloading for an update (spec 054): the quilter already chose to save or keep a draft. */
@@ -441,6 +443,8 @@ export const useProjectStore = defineStore('project', () => {
 
   return {
     doc,
+    /** The text a save would write (file size profiler). */
+    fileText,
     handle,
     writing,
     mismatches,

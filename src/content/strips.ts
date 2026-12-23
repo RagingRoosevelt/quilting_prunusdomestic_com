@@ -1,4 +1,4 @@
-// Built-in log cabin and strip blocks (traditional designs, drawn for RRQuilts) as grid pieces.
+// Built-in log cabin and strip blocks (traditional designs, drawn for Prunus Quilts) as grid pieces.
 import { gridBlocks, hst, rect, sq, type GridDef, type P, type Piece } from './grid';
 
 export const LOG_CABIN_DEFS: GridDef[] = [

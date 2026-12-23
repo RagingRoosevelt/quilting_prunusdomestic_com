@@ -5,6 +5,7 @@ import {
   snapStep,
   stepToward,
   turnBy,
+  flipBy,
   turnSpaces,
   type Space,
 } from '@/editor/move';
@@ -123,8 +124,38 @@ describe('moving in any layout (spaces by where they sit)', () => {
     expect(all.quarter).toBe(true);
     expect(names(all.quilt)).toEqual({ b: 'A', d: 'B', a: 'C', c: 'D' });
   });
-  it("doesn't turn shaped spaces as a group", () => {
-    expect(turnBy(quilt({ t: at('T') }), ['t'], spaces)).toBeNull();
+  it('flips a selection as a group, each block mirrored', () => {
+    const row: Space[] = ['l', 'm', 'r'].map((id, i) => ({
+      id,
+      m: [i, 0] as [number, number],
+      lin: [1, 0, 0, 1] as [number, number, number, number],
+      shape: 'square',
+    }));
+    const q = quilt({ l: at('L', 90), m: at('M') });
+    const f = flipBy(q, ['l', 'm', 'r'], row, 'h', () => undefined)!;
+    // Mirrored across the middle space: L goes right, M stays; each is flipped (a turn reversed).
+    expect(names(f.quilt)).toEqual({ r: 'L', m: 'M' });
+    expect(f.quilt.layers[0].slots.r).toMatchObject({ flip: true, rotation: 270 });
+    expect(f.quilt.layers[0].slots.m).toMatchObject({ flip: true, rotation: 0 });
+  });
+  it('turns shaped spaces a half as a group (diamonds keep facing; triangles flip)', () => {
+    // Two diamonds side by side facing the same way: they swap, each turned a half.
+    const dia: Space[] = [
+      { id: 'p', m: [0, 0], lin: [1, 0, 0.5, 0.87], shape: 'diamond60' },
+      { id: 'q', m: [1, 0], lin: [1, 0, 0.5, 0.87], shape: 'diamond60' },
+    ];
+    const d = turnBy(quilt({ p: at('P'), q: at('Q') }), ['p', 'q'], dia)!;
+    expect(d.quarter).toBe(false);
+    expect(names(d.quilt)).toEqual({ q: 'P', p: 'Q' });
+    expect(d.quilt.layers[0].slots.q!.rotation).toBe(180);
+    // An up and a down triangle: the down space already faces a half turn, so no turn is added.
+    const tri: Space[] = [
+      { id: 'u', m: [0, 0], lin: [1, 0, 0, 1], shape: 'triangle' },
+      { id: 'w', m: [1, 0], lin: [-1, 0, 0, -1], shape: 'triangle' },
+    ];
+    const t = turnBy(quilt({ u: at('U') }), ['u', 'w'], tri)!;
+    expect(names(t.quilt)).toEqual({ w: 'U' });
+    expect(t.quilt.layers[0].slots.w!.rotation).toBe(0);
   });
 });
 

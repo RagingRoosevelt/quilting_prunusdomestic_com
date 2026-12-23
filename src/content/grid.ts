@@ -1,4 +1,4 @@
-// Built-in blocks drawn as pieces on an n × n grid (traditional designs, drawn for RRQuilts), turned
+// Built-in blocks drawn as pieces on an n × n grid (traditional designs, drawn for Prunus Quilts), turned
 // into seam lines and sample points for their default coloring. Shared by the block families.
 export type P = [number, number];
 type Seam = [P, P];

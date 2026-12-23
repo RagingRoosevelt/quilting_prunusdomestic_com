@@ -53,7 +53,7 @@ async function save(as: boolean) {
         title: 'Saved as a download',
         message:
           "This browser doesn't let web apps write to files, so each save downloads a new copy of " +
-          'your .rrq file. Chrome or Edge save straight back to the same file.',
+          'your .pdq file. Chrome or Edge save straight back to the same file.',
         cancel: { label: 'Learn more', flat: true },
         ok: { label: 'OK', flat: true },
       }).onCancel(() => void router.push('/help/guides/getting-started'));

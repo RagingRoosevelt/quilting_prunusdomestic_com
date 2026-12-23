@@ -86,6 +86,7 @@
 <script setup lang="ts">
 import { useQuasar } from 'quasar';
 import { computed, nextTick, ref } from 'vue';
+import { useSearchItems } from '@/composables/search';
 import { useCardDrag } from '@/composables/card-drag';
 import { newId } from '@/model/ids';
 import {
@@ -149,6 +150,12 @@ const show = (id: string | undefined) =>
   });
 /** A new colorway: a copy of the one shown. */
 const make = () => edit((q) => addColorway(q, newId(), undefined, shownColorway(q)));
+// Search (spec 067, owner 2026-12-23): the Design panel's Save as new colorway, while shown.
+useSearchItems(() =>
+  props.mode === 'panel' && !props.readonly
+    ? [{ kind: 'action' as const, label: 'Save as new colorway', icon: 'add', run: make }]
+    : [],
+);
 function rename(id: string | undefined, name: string) {
   $q.dialog({
     title: 'Rename the colorway',

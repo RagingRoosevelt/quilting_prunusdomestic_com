@@ -1,4 +1,4 @@
-// Shaped blocks, batch C (traditional designs, drawn for RRQuilts).
+// Shaped blocks, batch C (traditional designs, drawn for Prunus Quilts).
 import { hexV, lerp, type P, type ShapedDef, type ShapedPiece } from './shaped-kit';
 
 const O: P = [0, 0];

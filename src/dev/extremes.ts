@@ -6,6 +6,58 @@ const G = { units: 'Units', size: 'Sizes', count: 'Counts', turn: 'Turned and fl
 
 export const EXTREMES: DevVariation[] = [
   {
+    id: 'X17',
+    title: 'Centimetres: FPP blocks',
+    group: G.units,
+    expect:
+      'A cm Straight Set of FPP flying geese at 25 cm with a 7.5 cm border: the geese the same shape as in inches, every third turned a quarter.',
+    style: 'straight-set',
+    layout: { cols: 3, rows: 3 },
+    fill: 'one',
+    fpp: 'geese',
+    units: 'cm',
+  },
+  {
+    id: 'X16',
+    title: 'A data quilt for every day of the year',
+    group: G.count,
+    expect:
+      'A 19 × 20 Straight Set of 3 in Day Squares numbered 1 to 365 in reading order, colored from the sample year (the last 15 spaces left as filled); check the build and draw times.',
+    style: 'straight-set',
+    layout: { cols: 19, rows: 20, block: [3, 3] },
+    fill: 'solids',
+    data: 'days',
+  },
+  {
+    id: 'X15',
+    title: '20 × 20 Hexagon Flowers, Auto-close',
+    group: G.count,
+    expect:
+      '400 Hexagon Flowers tiled edge to edge in a slanted band, every third in its second coloring, the jagged outside filled in cream to straight sides; check the build and draw times.',
+    style: 'epp',
+    epp: { cols: 20, rows: 20, edge: 'close' },
+  },
+  {
+    id: 'X14',
+    title: '12 × 12 FPP blocks',
+    group: G.count,
+    expect:
+      '144 FPP flying geese blocks at 2 in, every third turned a quarter, with a border; check the build and draw times.',
+    style: 'straight-set',
+    layout: { cols: 12, rows: 12, block: [2, 2] },
+    fill: 'one',
+    fpp: 'geese',
+  },
+  {
+    id: 'X13',
+    title: 'One EPP rosette, tiny unit',
+    group: G.size,
+    expect:
+      'A single Hexagon Flower with ⅛ in sides: the flower whole and in proportion, its seams still visible.',
+    style: 'epp',
+    epp: { cols: 1, rows: 1, unit: 0.125 },
+  },
+  {
     id: 'X12',
     title: 'Shaped blocks turned and flipped',
     group: G.turn,

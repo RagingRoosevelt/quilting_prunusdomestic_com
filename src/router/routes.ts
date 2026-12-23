@@ -67,6 +67,8 @@ const routes: RouteRecordRaw[] = [
         },
       ]
     : []),
+  // Data handed over from the old address's moving build (spec 053).
+  { path: '/move-in', component: () => import('@/pages/MoveInPage.vue') },
   // Settings is a fly-over (MainLayout); old links open it over Home.
   { path: '/settings', redirect: '/' },
   { path: '/:catchAll(.*)*', component: () => import('@/pages/NotFoundPage.vue') },

@@ -23,28 +23,41 @@ declare global {
 
 /** Names shown for our file types in the browser's file dialogs. */
 export const FILE_TYPES = {
-  rrq: 'RRQuilts project file',
-  rrqbl: 'RRQuilts block file',
-  rrqplt: 'RRQuilts palette file',
-  rrqepp: 'RRQuilts EPP shape or rosette file',
-  rrqlib: 'RRQuilts library file',
-  rrqconf: 'RRQuilts settings file',
+  rrq: 'Prunus Quilts project file',
+  rrqbl: 'Prunus Quilts block file',
+  rrqplt: 'Prunus Quilts palette file',
+  rrqepp: 'Prunus Quilts EPP shape or rosette file',
+  rrqlib: 'Prunus Quilts library file',
+  rrqconf: 'Prunus Quilts settings file',
   png: 'PNG image',
 } as const;
 export type FileExt = keyof typeof FILE_TYPES;
 
+/**
+ * The extension a file is saved with: ours are `.pdq…` since the rename to Prunus Quilts (owner,
+ * 2026-12-23); `.rrq…` files still open everywhere. `ext` is the old name (the format's own).
+ */
+export const saveExt = (ext: string) => (ext.startsWith('rrq') ? `pdq${ext.slice(3)}` : ext);
+/** Both endings a file of ours may have, the saved one first. */
+const endings = (ext: string) => {
+  const s = saveExt(ext);
+  return s === ext ? [`.${ext}`] : [`.${s}`, `.${ext}`];
+};
+/** A project file by its name: `.pdq`, or `.rrq` from before the rename. */
+export const isProjectFile = (name: string) => /\.(pdq|rrq)$/i.test(name);
+
 // Names only: dialogs add the extension themselves where they show it.
 const pickerType = (ext: FileExt): PickerType => ({
   description: FILE_TYPES[ext],
-  accept: { [ext === 'png' ? 'image/png' : 'application/json']: [`.${ext}`] },
+  accept: { [ext === 'png' ? 'image/png' : 'application/json']: endings(ext) },
 });
 /** Several types: all of them first (so every file shows), then each on its own, then JSON. */
 const pickerTypes = (exts: FileExt[]): PickerType[] => [
   ...(exts.length > 1
     ? [
         {
-          description: 'All RRQuilts files here',
-          accept: { 'application/json': exts.map((e) => `.${e}`) },
+          description: 'All Prunus Quilts files here',
+          accept: { 'application/json': exts.flatMap(endings) },
         },
       ]
     : []),
@@ -73,7 +86,7 @@ export function fileNameFor(name: string, ext = 'rrq') {
   while (utf8.encode(base).length > 200) base = Array.from(base).slice(0, -1).join('');
   base = base.replace(/[. ]+$/, '');
   if (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(base)) base += '_';
-  return `${base || 'Untitled'}.${ext}`;
+  return `${base || 'Untitled'}.${saveExt(ext)}`;
 }
 
 const isAbort = (e: unknown) => e instanceof DOMException && e.name === 'AbortError';
@@ -97,7 +110,7 @@ export async function pickProject(): Promise<Picked | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.rrq,.json';
+    input.accept = [...endings('rrq'), '.json'].join(',');
     input.onchange = () => resolve(input.files?.[0] ? { file: input.files[0] } : null);
     input.oncancel = () => resolve(null);
     input.click();
@@ -118,7 +131,7 @@ export async function pickFile(exts: FileExt[]): Promise<File | null> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = [...exts.map((e) => `.${e}`), '.json'].join(',');
+    input.accept = [...exts.flatMap(endings), '.json'].join(',');
     input.onchange = () => resolve(input.files?.[0] ?? null);
     input.oncancel = () => resolve(null);
     input.click();

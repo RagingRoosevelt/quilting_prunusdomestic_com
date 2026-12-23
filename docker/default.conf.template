@@ -1,11 +1,15 @@
-# RRQuilts static host. ${RRQ_BASE} is substituted at container start (nginx templates).
+# Prunus Quilts static host. ${RRQ_BASE} is substituted at container start (nginx templates).
 server {
     listen 80;
     server_name _;
     root /usr/share/nginx/html;
 
+    set $rrq_base ${RRQ_BASE};
     location = / {
-        return 302 ${RRQ_BASE};
+        if ($rrq_base != "/") {
+            return 302 $rrq_base;
+        }
+        try_files /index.html =404;
     }
 
     location ${RRQ_BASE} {

@@ -1,6 +1,6 @@
 #!/usr/bin/env -S uv run
 """Download Art Gallery Fabrics collections as zips of their fabric images, named
-"YY-MM | <collection name> | <designer>.zip". The Pure Solids collections instead become one RRQuilts
+"YY-MM | <collection name> | <designer>.zip". The Pure Solids collections instead become one Prunus Quilts
 palette and collection, "Pure Solids" ("Pure Solids | Art Gallery Fabrics.rrqplt"), with one color
 per solid.
 

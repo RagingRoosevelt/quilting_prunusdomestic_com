@@ -355,6 +355,7 @@ import {
   ref,
   watch,
 } from 'vue';
+import { useSearchItems } from '@/composables/search';
 import ColorEditor from '@/components/ColorEditor.vue';
 import FabricImportDialog from '@/components/FabricImportDialog.vue';
 import { fabricPaint } from '@/editor/paint';
@@ -398,6 +399,25 @@ const isFavorite = (b: Block) =>
   ).includes(FAVORITE);
 const editorDialog = ref<InstanceType<typeof ColorEditor>>();
 const importDialog = ref<InstanceType<typeof FabricImportDialog>>();
+// Search (spec 067, owner 2026-12-23): the tray's add buttons, while the tray is shown.
+useSearchItems(() =>
+  project.readOnly
+    ? []
+    : [
+        {
+          kind: 'action' as const,
+          label: 'Add color',
+          icon: 'add',
+          run: () => editorDialog.value?.show(),
+        },
+        {
+          kind: 'action' as const,
+          label: 'Add fabric images',
+          icon: 'add_photo_alternate',
+          run: () => importDialog.value?.show(),
+        },
+      ],
+);
 const editing = ref<string | null>(null);
 
 /**

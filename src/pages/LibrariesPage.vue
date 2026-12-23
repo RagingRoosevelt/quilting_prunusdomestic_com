@@ -311,7 +311,7 @@
                 class="col"
                 @click="importFile"
               >
-                <q-tooltip>A backup, library or pack (.rrqlib), or a palette (.rrqplt)</q-tooltip>
+                <q-tooltip>A backup, library or pack (.pdqlib), or a palette (.pdqplt)</q-tooltip>
               </q-btn>
             </div>
             <div class="row no-wrap">
@@ -595,7 +595,7 @@
                               </q-item>
                             </template>
                             <q-item v-close-popup clickable @click="exportBlock(b)">
-                              <q-item-section>Export (.rrqbl)</q-item-section>
+                              <q-item-section>Export (.pdqbl)</q-item-section>
                             </q-item>
                             <q-item v-if="g.mine" v-close-popup clickable @click="remove(b.id)">
                               <q-item-section class="text-negative">Delete</q-item-section>
@@ -729,7 +729,7 @@
                       </template>
                       <PaletteSortMenu :id="c.id" />
                       <q-item v-close-popup clickable @click="exportCollection(c)">
-                        <q-item-section>Export (.rrqplt)</q-item-section>
+                        <q-item-section>Export (.pdqplt)</q-item-section>
                       </q-item>
                       <q-item v-if="g.mine" v-close-popup clickable @click="remove(c.id)">
                         <q-item-section class="text-negative">Delete</q-item-section>
@@ -931,7 +931,7 @@
             :disable="!library.packs.length"
           />
           <div class="text-caption text-grey-7 q-mt-sm">
-            One .rrqlib file. Import it on any device to get everything back. Packs from libraries
+            One .pdqlib file. Import it on any device to get everything back. Packs from libraries
             added from the web are saved as their address and download again when restored.
           </div>
         </q-card-section>
@@ -2796,7 +2796,7 @@ async function backUp() {
   });
   // With fabric images (spec 014), the backup is a zip of the document and its images.
   const zip = await writeLibraryZip(doc, (d) => serializeLibrary(d, APP));
-  await exportFile('RRQuilts library backup', zip ?? serializeLibrary(doc, APP), 'rrqlib');
+  await exportFile('Prunus Quilts library backup', zip ?? serializeLibrary(doc, APP), 'rrqlib');
 }
 
 // --- Fabric images into My library (spec 014) ---

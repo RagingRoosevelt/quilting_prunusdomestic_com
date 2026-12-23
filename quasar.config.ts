@@ -5,9 +5,17 @@ import { join } from 'node:path';
 import { parseChangelog } from './src/model/changelog';
 
 // Base path the site is served under (GitHub Pages project site by default).
-const base = process.env.RRQ_BASE || '/RRQuilts/';
+const base = process.env.RRQ_BASE || '/';
+// GitHub Pages custom domain, written to docs/CNAME (empty RRQ_DOMAIN = none, e.g. for a fork).
+const domain = process.env.RRQ_DOMAIN ?? 'quilting.prunusdomestic.com';
 const poll = process.env.RRQ_POLL === '1';
-const distDir = 'docs';
+// The moving build (spec 053): this app in moving mode, built for the old address with RRQ_MOVING=1.
+const moving = process.env.RRQ_MOVING === '1';
+// The new address, and the old addresses it takes data from (overridable to test locally).
+const moveTo = process.env.RRQ_MOVE_TO || 'https://quilting.prunusdomestic.com/';
+const moveFrom =
+  process.env.RRQ_MOVE_FROM || 'https://theodorelindsey.io,https://ragingroosevelt.github.io';
+const distDir = process.env.RRQ_DIST || 'docs';
 // Written into saved files as the app version (import.meta.env.APP_VERSION).
 const appVersion = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string })
   .version;
@@ -53,7 +61,12 @@ export default defineConfig(() => ({
     publicPath: base,
     distDir,
     sourcemap: false,
-    defineEnv: { APP_VERSION: appVersion },
+    defineEnv: {
+      APP_VERSION: appVersion,
+      MOVING: moving ? '1' : '',
+      MOVE_TO: moveTo,
+      MOVE_FROM: moveFrom,
+    },
     vitePlugins: [
       [
         'vite-plugin-checker',
@@ -108,6 +121,8 @@ export default defineConfig(() => ({
     afterBuild() {
       copyFileSync(join(distDir, 'index.html'), join(distDir, '404.html'));
       writeFileSync(join(distDir, '.nojekyll'), '');
+      // Without it Pages drops the custom domain on the next deploy.
+      if (domain) writeFileSync(join(distDir, 'CNAME'), `${domain}\n`);
       // What the update dialog shows (spec 054): fetched by the running app, never precached.
       const versions = parseChangelog(readFileSync('CHANGELOG.md', 'utf8'));
       writeFileSync(
@@ -156,7 +171,7 @@ export default defineConfig(() => ({
     },
     extendPWAManifestJson(json) {
       json.id = base;
-      json.short_name = 'RRQuilts';
+      json.short_name = 'PD Quilts';
       json.start_url = base;
       json.scope = base;
     },

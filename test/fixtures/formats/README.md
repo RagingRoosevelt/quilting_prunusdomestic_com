@@ -41,6 +41,9 @@ that release's code, plus a quilt for each layout capability the version added (
   geese in two sections, one section's last pieces painted, shared without its picture; poster
   printing settings on the block and the quilt): `__tests__/formats/v15.ts`, which the project,
   block and library samples use too
+- v16: FPP Carve Lines (a 2 × 2 Straight Set of FPP Carved Geese: the middle line a carve line,
+  its picture's place turned 15°, a 12 in print size, template turns on the block, its print size
+  and the quilt): `__tests__/formats/v16.ts`, which the project, block and library samples use too
 
 `demo-v<N>/` holds a PNG of each of its quilts and blocks, saved with the app's Save image by a
 release that writes that version.
@@ -83,8 +86,10 @@ uv run scripts/format-images.py docs test/fixtures/formats/demo-vN.rrq
 - project v12, library v8, EPP v1: written by release v0.9.0's code.
 - project v13, library v9, EPP v2: written by release v0.9.3's code.
 - project v14: written by release v0.10.0's code.
-- demo v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14: written by releases v0.1.0, v0.3.0,
-  v0.4.0, v0.5.0, v0.6.0, v0.7.0, v0.7.2, v0.8.0, v0.9.0, v0.9.3 and v0.10.0. Pictures: v4 by
-  v0.2.0 (v0.1.0 had no Save image; both write v4), v5 by v0.3.0, v6 by v0.4.0, v7 by v0.5.0, v8 by
-  v0.6.0, v9 by v0.7.0, v10 by v0.7.2, v11 by v0.8.0, v12 by v0.9.0, v13 by v0.9.3, v14 by
-  v0.10.0.
+- project v15, library v10, block v6: written by release v0.11.0's code.
+- project v16, library v11, block v7: written by release v0.11.1's code.
+- demo v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15, v16: written by releases v0.1.0,
+  v0.3.0, v0.4.0, v0.5.0, v0.6.0, v0.7.0, v0.7.2, v0.8.0, v0.9.0, v0.9.3, v0.10.0, v0.11.0 and
+  v0.11.1. Pictures: v4 by v0.2.0 (v0.1.0 had no Save image; both write v4), v5 by v0.3.0, v6 by
+  v0.4.0, v7 by v0.5.0, v8 by v0.6.0, v9 by v0.7.0, v10 by v0.7.2, v11 by v0.8.0, v12 by v0.9.0,
+  v13 by v0.9.3, v14 by v0.10.0, v15 by v0.11.0, v16 by v0.11.1.

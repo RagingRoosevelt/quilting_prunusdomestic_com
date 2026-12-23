@@ -31,7 +31,7 @@ describe('.rrqbl block files', () => {
     const b = doc.project.blocks.find((x) => x.id === blockId)!;
     expect(b.size).toEqual([25.4, 25.4]);
     expect(b.source?.derived).toBe(true); // editable, still credited
-    expect(b.author).toBe('RRQuilts contributors');
+    expect(b.author).toBe('Prunus Quilts contributors');
     expect(doc.project.palette.colors).toHaveLength(used.size);
   });
 

@@ -57,7 +57,7 @@ export async function readLibraryZip(bytes: Uint8Array<ArrayBuffer>): Promise<Zi
       typeof index.id !== 'string' ||
       !Array.isArray(index.packs)
     )
-      throw new Error('This zip’s library.json isn’t an RRQuilts library index.');
+      throw new Error('This zip’s library.json isn’t an Prunus Quilts library index.');
     library = { id: index.id, name: typeof index.name === 'string' ? index.name : index.id };
     paths = index.packs.flatMap((p) => (typeof p.path === 'string' ? [p.path] : []));
   } else if (byName.has('rrqlib.json')) paths = ['rrqlib.json'];

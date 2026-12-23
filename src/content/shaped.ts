@@ -1,5 +1,5 @@
 // Built-in shaped blocks (spec 026): triangles, 60° diamonds and hexagons (traditional designs,
-// drawn for RRQuilts), drawn as pieces (shaped-kit.ts) and turned into seam lines and color sample
+// drawn for Prunus Quilts), drawn as pieces (shaped-kit.ts) and turned into seam lines and color sample
 // points for their default coloring.
 import { shapeSize, type BlockShape } from '@/model/blocks/shape';
 import { COLORS, type P } from './grid';

@@ -718,6 +718,7 @@
 <script setup lang="ts">
 import { syncedGrid } from '@/editor/snap';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { useSearchItems } from '@/composables/search';
 import { useQuasar } from 'quasar';
 import { carveRegions, regionSections } from '@/model/fpp/carve-lines';
 import type { Pt } from '@/model/fpp/sew';
@@ -820,6 +821,41 @@ const APPROACH: { value: 'hyper' | 'grow'; label: string }[] = [
   { value: 'hyper', label: 'Seam hypergraph' },
   { value: 'grow', label: 'Grow sections' },
 ];
+// Search (spec 067, owner 2026-12-23): this step's actions, while it's shown.
+useSearchItems(() => {
+  if (ro.value) return [];
+  const step = editor.fppStep;
+  return [
+    ...(step === 'picture' && props.fpp.reference.value
+      ? [
+          {
+            kind: 'action' as const,
+            label: 'Remove the picture',
+            icon: 'hide_image',
+            run: () => emit('removeReference'),
+          },
+          ...(props.fpp.picture.value?.bitmap
+            ? [
+                {
+                  kind: 'action' as const,
+                  label: 'Remove the background',
+                  icon: 'auto_fix_high',
+                  run: removeBg,
+                },
+              ]
+            : []),
+        ]
+      : []),
+    ...(step === 'sections' && (propOne.value !== undefined || props.fpp.unlabelled.value.length)
+      ? APPROACH.map((a) => ({
+          kind: 'action' as const,
+          label: `Suggest sections: ${a.label}`,
+          icon: 'auto_awesome',
+          run: () => propose(a.value),
+        }))
+      : []),
+  ];
+});
 /** Show a proposal by this approach (the first of its alternatives). */
 function propose(a: 'hyper' | 'grow') {
   pick.approach = a;

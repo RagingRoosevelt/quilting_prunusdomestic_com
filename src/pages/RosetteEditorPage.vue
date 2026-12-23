@@ -276,7 +276,7 @@
 // mode, snap them edge to edge, close gaps, color them like a block.
 import ToolLabelsToggle from '@/components/ToolLabelsToggle.vue';
 import { projectAction } from '@/composables/search';
-import { useSearchItems } from '@/composables/search';
+import { toolItems, useSearchItems } from '@/composables/search';
 import { useQuasar } from 'quasar';
 import HelpLink from '@/components/HelpLink.vue';
 import { computed, nextTick, ref, shallowRef, watch } from 'vue';
@@ -403,7 +403,7 @@ useSearchItems(() => {
       run: () => (tab.value = name),
     })),
     // The rosette card's menu (spec 067: actions from within an editor).
-    ...(own.value ? [act('Export (.rrqepp)', 'ios_share', card('export'))] : []),
+    ...(own.value ? [act('Export (.pdqepp)', 'ios_share', card('export'))] : []),
     ...(edit && mine ? [act('Duplicate', 'content_copy', card('duplicate'))] : []),
     ...(edit && !mine ? [act('Edit a copy', 'content_copy', card('copy'))] : []),
     ...(edit && mine && !own.value?.source?.derived
@@ -411,6 +411,12 @@ useSearchItems(() => {
       : []),
     ...(edit && mine ? [act('Delete rosette', 'delete', card('delete'))] : []),
     act(sidebarLabel.value, 'menu', () => (sidebar.value = !sidebar.value)),
+    // The Design tab's tools (owner, 2026-12-23: every tool is searchable).
+    ...(edit && tab.value === 'design'
+      ? toolItems(TOOLS, `Design › ${it.notecard.name}`, (id) => {
+          epp.rosetteTool = id;
+        })
+      : []),
   ];
 });
 /** The Help topic for each tab. */

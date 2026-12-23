@@ -101,9 +101,13 @@ export function parseBlockFile(
     return { ok: false, error: 'Not a block file (not valid JSON).' };
   }
   const r = raw as Record<string, unknown> | null;
-  if (!r || r.format !== BLOCK_FORMAT) return { ok: false, error: 'Not an RRQuilts block file.' };
+  if (!r || r.format !== BLOCK_FORMAT)
+    return { ok: false, error: 'Not an Prunus Quilts block file.' };
   if (typeof r.version === 'number' && r.version > BLOCK_VERSION) {
-    return { ok: false, error: 'This block is from a newer RRQuilts. Update the app to open it.' };
+    return {
+      ok: false,
+      error: 'This block is from a newer Prunus Quilts. Update the app to open it.',
+    };
   }
   // v2 (spec 029): notecard styles became tags.
   raw = upgradeNotecards(raw);

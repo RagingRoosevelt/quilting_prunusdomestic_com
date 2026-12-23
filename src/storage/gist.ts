@@ -1,6 +1,7 @@
 // Open from a gist (constitution Principle II, second network exception): the project files
 // (.rrq) in a GitHub gist the user names, fetched once on request. What comes back is untrusted
 // text, parsed and validated like any opened file.
+import { isProjectFile } from './files';
 
 /** The gist id in a gist link (gist.github.com/<user>/<id>, a raw link) or a bare id. */
 export function gistId(input: string): string | null {
@@ -57,7 +58,7 @@ export async function gistProjects(
     .filter(
       (f) =>
         typeof f.filename === 'string' &&
-        /\.rrq$/i.test(f.filename) &&
+        isProjectFile(f.filename) &&
         typeof f.raw_url === 'string' &&
         f.raw_url.startsWith('https://gist.githubusercontent.com/'),
     )

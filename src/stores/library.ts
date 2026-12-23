@@ -59,6 +59,13 @@ export const useLibraryStore = defineStore('library', () => {
       .catch(() => void (stored.value = false)),
   ]).then(() => undefined);
 
+  /** Read My library and packs again (after Bring data wrote them to storage). */
+  async function reload() {
+    const r = await loadLibraries();
+    mine.value = r.mine ?? null;
+    packs.value = r.packs;
+  }
+
   /** Every library on the device (the Libraries page lists them all). */
   const allViews = computed<LibraryView[]>(() =>
     [mine.value, ...packs.value, builtin.value]
@@ -430,6 +437,7 @@ export const useLibraryStore = defineStore('library', () => {
   }
 
   return {
+    reload,
     builtin,
     mine,
     packs,

@@ -29,7 +29,7 @@ The **Libraries** screen (header, next to **Project**) holds reusable blocks and
 4. In **Blocks**, use **Group blocks by** to arrange blocks by **Nothing**, **Category**, **Tags**,
    **Technique** or **Shape**. The contents list below takes the same name. In each section, square
    and rectangle blocks come first, then triangles, 60° diamonds and hexagons, each A to Z.
-5. Open an item's **Actions** menu for **Preview**, **Tags…**, **Rename…**, **Category…**, **Copy to my library** or **Export (.rrqbl)**. Palettes use **Export (.rrqplt)** instead, and their files carry their fabric images.
+5. Open an item's **Actions** menu for **Preview**, **Tags…**, **Rename…**, **Category…**, **Copy to my library** or **Export (.pdqbl)**. Palettes use **Export (.pdqplt)** instead, and their files carry their fabric images.
 6. Click a palette, or one of its swatches, to see its colors and fabrics large. In your own
    palettes, **+** adds a color, the picture button adds fabric images, and you can drop image files
    on a palette or on this view. Click a name to rename it, then the check mark to save. **Change
@@ -84,7 +84,7 @@ Tick **Use ... in this project** on a block in the project's **Blocks** tab. A p
 ## Back up and restore
 
 1. Under the **Libraries** list in the side panel, click **Back up…**.
-2. Choose **My library** and/or **Installed packs**, then click **Back up**. You get one `.rrqlib` file.
+2. Choose **My library** and/or **Installed packs**, then click **Back up**. You get one `.pdqlib` file.
    Packs that can still be downloaded from their library on the web are saved as the library's
    address, so the file stays small. Restoring connects to them again and downloads the packs.
    Packs that can't be downloaded (the library is private, gone, or you're offline) are copied in
@@ -95,8 +95,8 @@ Libraries live in browser storage. If the page warns that storage is blocked, ba
 
 ## Install a pack
 
-Under the **Libraries** list, click **Import resource…** and choose a `.rrqlib` pack (or a
-`.rrqplt` palette). A file with several packs
+Under the **Libraries** list, click **Import resource…** and choose a `.pdqlib` pack (or a
+`.pdqplt` palette). A file with several packs
 lists them first: tick the ones to add. If the file says where the library lives on the web, the
 library is added as if from the web, and its other packs can be switched on later. Otherwise,
 import the file again to add more. Packs you already have show as installed, or say how many of
@@ -111,7 +111,7 @@ its palettes' **⋮** menus. **Remove** under an imported library's name removes
 3. Add its web pages if it has any: a **Home page**, a **Gallery**, and **Another link** for each
    of the rest.
 4. Under **What to include**, tick the palettes and blocks to put in it.
-5. Click **Download pack** and send the `.rrqlib` file.
+5. Click **Download pack** and send the `.pdqlib` file.
 
 Packs contain only what you chose. A pack never includes your projects.
 
@@ -119,7 +119,7 @@ Packs contain only what you chose. A pack never includes your projects.
 
 A fabric library is a set of **packs**, usually one palette of fabric images per collection.
 
-1. In **Libraries**, click **Import resource…** and pick the library's `.rrqlib` file, then tick
+1. In **Libraries**, click **Import resource…** and pick the library's `.pdqlib` file, then tick
    the packs you want.
 2. Under **Libraries** in the side panel, open the library's name to see its packs. Each has a
    switch. Packs that are off stay out of your projects' trays.
@@ -127,7 +127,7 @@ A fabric library is a set of **packs**, usually one palette of fabric images per
 
 ### Add a library from the web
 
-Some libraries come listed with RRQuilts and show in the side panel as **Not downloaded yet**. Click
+Some libraries come listed with Prunus Quilts and show in the side panel as **Not downloaded yet**. Click
 **Show packs** to see their packs, then switch on the ones you want. Nothing downloads before that.
 **Disconnect** removes one from this device's list.
 
@@ -165,4 +165,4 @@ The project still names its libraries, so whoever opens it can add them too.
 3. Set the image options as in [adding fabric images](/help/guides/colors-and-palettes) and click
    **Add**.
 
-**Back up…** saves My library with its fabric images, as one `.rrqlib` file.
+**Back up…** saves My library with its fabric images, as one `.pdqlib` file.

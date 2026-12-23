@@ -1,8 +1,8 @@
 {
   "name": "rrquilts",
-  "version": "0.11.0",
+  "version": "0.11.2",
   "description": "Free, offline-capable quilt design tool",
-  "productName": "RRQuilts",
+  "productName": "Prunus Quilts",
   "author": "RagingRoosevelt",
   "type": "module",
   "private": true,

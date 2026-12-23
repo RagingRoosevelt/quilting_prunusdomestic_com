@@ -98,9 +98,12 @@ export function parseEppFile(
     return { ok: false, error: 'Not an EPP file (not valid JSON).' };
   }
   const r = raw as Record<string, unknown> | null;
-  if (!r || r.format !== EPP_FORMAT) return { ok: false, error: 'Not an RRQuilts EPP file.' };
+  if (!r || r.format !== EPP_FORMAT) return { ok: false, error: 'Not an Prunus Quilts EPP file.' };
   if (typeof r.version === 'number' && r.version > EPP_VERSION)
-    return { ok: false, error: 'This file is from a newer RRQuilts. Update the app to open it.' };
+    return {
+      ok: false,
+      error: 'This file is from a newer Prunus Quilts. Update the app to open it.',
+    };
   raw = upgradeNotecards(raw);
   if (!Value.Check(EppFile, raw)) {
     const e = [...Value.Errors(EppFile, raw)][0];

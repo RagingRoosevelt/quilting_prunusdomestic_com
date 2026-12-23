@@ -5,6 +5,6 @@ WORKDIR /app
 
 # Static host for the built site in docs/ (self-hosting or local preview).
 FROM nginx:1.30.5-alpine3.24 AS serve
-ENV RRQ_BASE=/RRQuilts/
+ENV RRQ_BASE=/
 COPY docker/default.conf.template /etc/nginx/templates/default.conf.template
 COPY docs/ /usr/share/nginx/html/

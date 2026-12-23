@@ -145,7 +145,9 @@ export async function* pictureCheck(libraryColors: readonly Color[]): AsyncGener
       items.push(item);
       await pause();
     }
-    items.sort((x, y) => +(y.state !== 'same') - +(x.state !== 'same') || y.share - x.share);
+    // Unexpected first (changed, then not drawn now), then new ones (expected), then the same.
+    const rank = { changed: 0, missing: 1, new: 2, same: 3 };
+    items.sort((x, y) => rank[x.state] - rank[y.state] || y.share - x.share);
     yield { version, items };
   }
 }

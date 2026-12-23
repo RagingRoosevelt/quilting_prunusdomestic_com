@@ -355,12 +355,28 @@
       </q-list>
 
       <div class="q-gutter-sm">
-        <div class="text-subtitle1">Settings file (.rrqconf)</div>
+        <div class="text-subtitle1">Data from RRQuilts</div>
+        <div class="text-caption text-grey-7">
+          The file from the old address's Download my data (RRQuilts data.zip or Prunus Quilts
+          data.zip): its library, settings and projects join what's here.
+        </div>
+        <q-btn
+          outline
+          no-caps
+          icon="move_to_inbox"
+          label="Bring data…"
+          :loading="bringing"
+          @click="bringData"
+        />
+      </div>
+
+      <div class="q-gutter-sm">
+        <div class="text-subtitle1">Settings file (.pdqconf)</div>
         <q-btn outline no-caps icon="download" label="Export" @click="exportConf" />
         <q-btn outline no-caps icon="upload" label="Import" @click="importConf" />
       </div>
 
-      <div class="text-caption text-grey-7">RRQuilts {{ version }} · build {{ build }}</div>
+      <div class="text-caption text-grey-7">Prunus Quilts {{ version }} · build {{ build }}</div>
     </div>
   </div>
 </template>
@@ -374,7 +390,10 @@ import SnapGravity from '@/components/SnapGravity.vue';
 import { welcomeOpen } from '@/composables/settings-open';
 import { computed, reactive, ref } from 'vue';
 import { authorSlug } from '@/model/identity';
-import { parseConf, toConf } from '@/settings/settings';
+import { loadSettings, parseConf, toConf } from '@/settings/settings';
+import MoveChoicesDialog from '@/components/MoveChoicesDialog.vue';
+import MoveSummaryDialog from '@/components/MoveSummaryDialog.vue';
+import { DEFAULT_CHOICES, hasConflicts, receiver, zipRecords, type Choices } from '@/storage/move';
 import { exportFile, pickFile } from '@/storage/files';
 import { SOCIAL_TYPES, socialIcon, socialLink, toHandle } from '@/settings/socials';
 import { useSettingsStore } from '@/stores/settings';
@@ -488,6 +507,47 @@ const SEARCH_KEY_OPTIONS = Object.entries(SEARCH_KEY_LABELS).map(([value, label]
   value,
   label,
 }));
+
+// Bring data (spec 053): the old address's download, merged as a move merges.
+const bringing = ref(false);
+function bringData() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.zip';
+  input.onchange = () => {
+    const file = input.files?.[0];
+    if (file) void bringFile(file);
+  };
+  input.click();
+}
+async function bringFile(file: File) {
+  bringing.value = true;
+  try {
+    const { records, skipped } = await zipRecords(new Uint8Array(await file.arrayBuffer()));
+    if (!records.length) throw new Error('This zip has no library, settings or projects in it.');
+    const r = receiver();
+    for (const rec of records) await r.take(rec);
+    const clash = await r.finish();
+    const choices = hasConflicts(clash)
+      ? await new Promise<Choices | null>((ok) =>
+          $q
+            .dialog({ component: MoveChoicesDialog, componentProps: { clash } })
+            .onOk(ok)
+            .onCancel(() => ok(null)),
+        )
+      : DEFAULT_CHOICES;
+    if (!choices) return;
+    const got = await r.apply(choices);
+    got.skipped += skipped;
+    await useLibraryStore().reload();
+    if (got.settings === 'taken') store.replace(loadSettings());
+    $q.dialog({ component: MoveSummaryDialog, componentProps: { got } });
+  } catch (e) {
+    $q.notify({ type: 'negative', message: e instanceof Error ? e.message : String(e) });
+  } finally {
+    bringing.value = false;
+  }
+}
 </script>
 
 <style scoped>

@@ -1,9 +1,16 @@
-# RRQuilts
+# Prunus Quilts
+
+Named RRQuilts until the domain move (2026-12). Quilters see **Prunus Quilts** (home button and
+install short name **PD Quilts**); files are saved as `.pdq*` (`storage/files.ts` `saveExt`; `.rrq*` still
+open everywhere: pickers, drop, gists, `isProjectFile`); identifiers keep the old name: the `format`
+names inside files (`rrq`, `rrqlib`…), demo file names, `rrquilts.<name>` built-in ids, the `rrquilts` IndexedDB and `rrq.*` localStorage keys.
+Past changelog entries say RRQuilts.
 
 Web-based quilt design tool. Static, offline-capable PWA — no backend. Free, no sign-up, MIT
 licensed (`LICENSE`).
 
-Repo: https://github.com/RagingRoosevelt/RRQuilts · Live: https://ragingroosevelt.github.io/RRQuilts/
+Repo: https://github.com/RagingRoosevelt/quilting_prunusdomestic_com · Live: https://quilting.prunusdomestic.com/ (the old address,
+https://ragingroosevelt.github.io/RRQuilts/, is the moving build in `RagingRoosevelt/RRQuilts`, spec 053)
 
 Business requirements / UX: not yet specified (see `specs/` once `/speckit-specify` runs).
 `reference/` (git-ignored) holds the reference quilt software's manuals as domain reference —
@@ -20,8 +27,8 @@ like sketchbook/worktable are fine).
   segfaulted intermittently; changing it reinstalls `node_modules`) and `serve`
   target (nginx, hosts the built site)
 - Hosting: GitHub Pages from `main` → `/docs`. Build output goes to `docs/` (committed;
-  never hand-edit, never put documentation there). Base path configurable, default
-  `/RRQuilts/`; `docs/.nojekyll` emitted.
+  never hand-edit, never put documentation there). Base path configurable (`RRQ_BASE`), default
+  `/`; `docs/.nojekyll` and `docs/CNAME` (`RRQ_DOMAIN`, default `quilting.prunusdomestic.com`) emitted.
 
 ## Data
 
@@ -45,7 +52,8 @@ like sketchbook/worktable are fine).
   `test/fixtures/moravian-star.rrq`), `traditional-epp.rrq` by
   `__tests__/model/epp/traditional-demo.spec.ts` (`EPP_DEMO=<file>`). `temperature.rrq` was finished by the
   owner in the app, so the file is the source (`__tests__/model/temperature-demo.spec.ts` only checks
-  it). Project author on all: `RRQuilts contributors`.
+  it). Project author on all: `Prunus Quilts contributors` (author and credits are
+  left out of the content hash, so changing them never changes a version).
 - **Resource repositories**: git repos of extra library content, fetched on user request (the only
   network use). Cached for offline. Untrusted: validate, never execute. Projects embed used items.
 - **Library files**: `.rrqlib` (JSON) — one format for personal-library backup and shareable
@@ -81,8 +89,32 @@ like sketchbook/worktable are fine).
   `BORDER_STYLE_NAMES` in `model/layout/borders.ts`), **Sweeps** (`dev/sweeps.ts`: one setting
   stepped through its range), **Extremes** (`dev/extremes.ts`, with build/draw times), **Blocks**
   (every built-in block, named), **Print** (`dev/print-examples.ts`: PrintPreview with a `doc` prop
-  for gallery quilts). Each quilt builds as its own project when its card scrolls into view (`dev/build.ts` `buildOne`, `DevQuiltCards.vue` with `q-intersection once`, as the project block list); blocks draw the same way. Point the owner to them (localhost:9000/RRQuilts/dev/…)
+  for gallery quilts). Each quilt builds as its own project when its card scrolls into view (`dev/build.ts` `buildOne`, `DevQuiltCards.vue` with `q-intersection once`, as the project block list); blocks draw the same way. Point the owner to them (localhost:9000/dev/…)
   before releases and after format/layout/drawing changes; never publish them.
+
+## Moving from the old address (spec 053)
+
+- The old address (`theodorelindsey.io/RRQuilts/`, repo `RagingRoosevelt/RRQuilts`, local
+  `~/Code/Kits Quilts`) serves the **moving build**: this app built with `make moving` (into
+  `dist/moving`: `RRQ_MOVING=1`, base `/RRQuilts/`, no CNAME), which shows only
+  `pages/MovingPage.vue` (`App.vue`). With no RRQuilts data in the browser there it goes straight
+  to the same path, query and hash here (`destination`); otherwise it lists what's kept and offers
+  Move my data, Download my data (one zip of a library backup, `.rrqconf` and drafts as `.rrq`),
+  recent files to download, Continue, then Clear the data here.
+- Move my data opens `/move-in` (`pages/MoveInPage.vue`, not in search: only reached from the old
+  address) and hands every stored record over by `postMessage` (`storage/move.ts`: `records`,
+  `handOff`, `receive`; each side checks the other's exact origin, `MOVE_FROM` / `MOVE_TO` from
+  `RRQ_MOVE_FROM` / `RRQ_MOVE_TO`). The receiver never deletes: what's only at the old address
+  is stored as it arrives (pictures checked against their hash); what's at both and differs
+  (settings, drafts, My library items, packs) waits for the quilter's choice per topic in
+  `MoveInPage`'s dialog (asked before the pictures, which come last: `finish` → `Conflicts`, `apply(Choices)`; defaults: old settings, both
+  drafts, newer library items and packs). The old side's timeout stops while the new one asks.
+  **Bring data** (Settings, and search): the moving page's Download my data zip read by
+  `zipRecords` into the same records and receiver (`MoveChoicesDialog`, `MoveSummary` shared with
+  `MoveInPage`); the library store `reload()`s after.
+- Test locally: `make build RRQ_DIST=dist/new-test RRQ_MOVE_FROM=http://localhost:8081 RRQ_DOMAIN=`
+  and `make moving RRQ_MOVE_TO=http://localhost:8080/`, each served by the `rrquilts-serve` image
+  (8080 at `/`, 8081 at `/RRQuilts/`).
 
 ## Rules
 
@@ -107,11 +139,11 @@ Every release starts by merging `main` into `specs/backlog`, pushing it, then me
 
 Host needs only Docker, make, git (no Node). Run `make` for the list.
 
-- `make dev` — dev server at `localhost:9000/RRQuilts/` (`POLL=1` if edits aren't picked up)
+- `make dev` — dev server at `localhost:9000/` (`POLL=1` if edits aren't picked up)
 - `make test` / `make lint` (ESLint + vue-tsc + Prettier check) / `make format`
 - `make build` — production build → `docs/` (reproducible; CI fails if committed `docs/` is stale)
 - `make check` — lint → test → build
-- `make serve` — nginx at `localhost:8080/RRQuilts/` serving `docs/`
+- `make serve` — nginx at `localhost:8080/` serving `docs/`
 - `make commit MSG="…"` — check + rebuild `docs/` + commit all; `make push` — refuses if dirty/stale
 - `make release` — pick major/minor/hotfix, then Claude follows `scripts/release.md`: writes the
   `CHANGELOG.md` entry (shown at Help › About › Changelog; features for quilters, not commits; the
@@ -232,6 +264,11 @@ Framework-free (lint forbids Vue/Quasar/stores imports) — pure functions over 
   Open recent, and each editor's card-menu actions; those needing the Project page's dialogs go
   there by `/project?do=<action>&kind=&id=` (`projectAction`; `runAction` in SketchbookPage, `act`
   in EppItems). A new tab or New/Import action goes there too.
+- **Rule (owner, 2026-12-23)**: every interaction point is assessed for search when it's added or
+  removed. Editor rail tools are listed with `toolItems` (`composables/search.ts`) from the same
+  array the rail draws, so a tool added to or removed from a rail follows; any other new tab,
+  action, menu item or toggle gets a search entry (or a stated reason not to) in the same change,
+  and a removed one leaves search with it.
 
 ## Libraries (spec 011)
 

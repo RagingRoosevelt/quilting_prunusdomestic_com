@@ -8,7 +8,11 @@ import { createQuilt } from '@/model/new-quilt';
 import type { RrqDoc, Units } from '@/model/schema/project';
 import type { Border, Layout } from '@/model/schema/quilt';
 import { spanIndex, spanOf } from '@/model/layout/spans';
+import { syncDraft } from '@/model/library-items';
+import { PLAIN_BLOCK } from '@/model/plain';
 import { fillQuilt, starterKit, type FillMode, type Kit } from './fill-quilt';
+import { fppCarved, fppGeese } from './fpp-samples';
+import { eppQuilt, withData, type DataKind, type EppGrid } from './kinds';
 
 export interface DevVariation {
   /** Reference label the owner quotes back (G012, border:points-out, S03.2, X04). */
@@ -32,6 +36,12 @@ export interface DevVariation {
   spans?: Record<string, number>;
   /** Drawn in View grayscale's grays (the editors' `#rrq-gray` filter). */
   gray?: boolean;
+  /** A sample FPP block (spec 056) in every space the fill gave a block, every third turned. */
+  fpp?: 'geese' | 'carved';
+  /** A data quilt (spec 025): block spaces numbered with the plan's built-in block, sample year. */
+  data?: DataKind;
+  /** An EPP quilt of built-in rosettes on a grid (spec 027) in place of the layout. */
+  epp?: EppGrid;
   units?: Units;
 }
 
@@ -90,9 +100,18 @@ function settings(v: DevVariation, blockSpaces: number) {
     `borders: ${borders || 'none'}`,
     `fill: ${blockSpaces ? FILLS[v.fill ?? 'blocks'] : 'solids (no block spaces)'}`,
     ...(v.turns ? ['blocks turned and flipped'] : []),
+    ...(v.data ? [`data quilt: ${v.data}, sample year`] : []),
+    ...(v.fpp ? [`FPP block: ${v.fpp === 'carved' ? 'carved geese' : 'flying geese'}`] : []),
     ...(u === 'cm' ? ['units: cm'] : []),
   ];
 }
+
+const eppSettings = (g: EppGrid, u: string) => [
+  'layout: epp',
+  `Hexagon Flowers: ${g.cols} × ${g.rows}, edge to edge`,
+  ...(g.unit ? [`unit: ${g.unit} ${u}`] : []),
+  `edge: ${{ none: 'none', close: 'Auto-close', cut: 'Cut to size' }[g.edge ?? 'none']}`,
+];
 
 let kit: Promise<Kit> | undefined;
 
@@ -114,6 +133,26 @@ function withSpans(doc: RrqDoc, quiltId: string, spans: Record<string, number>):
   });
 }
 
+/** The sample FPP block in the spaces holding a block (before spans are set), every third turned. */
+function withFpp(doc: RrqDoc, quiltId: string, which: 'geese' | 'carved', k: Kit): RrqDoc {
+  const block = (which === 'carved' ? fppCarved : fppGeese)(k.colors, doc.units);
+  return produce(doc, (d) => {
+    d.project.blocks.push(block);
+    const q = d.project.quilts.find((x) => x.id === quiltId)!;
+    q.colorings.fpp = { fills: {}, base: block.colorings[0]!.id };
+    let i = 0;
+    for (const [id, c] of Object.entries(q.layers[0].slots))
+      if (id.startsWith('b:') && c.block && c.block !== PLAIN_BLOCK)
+        q.layers[0].slots[id] = {
+          block: block.id,
+          coloring: 'fpp',
+          rotation: i++ % 3 === 2 ? 90 : 0,
+          flip: false,
+        };
+    syncDraft(d, k.lookup);
+  });
+}
+
 export async function buildOne(v: DevVariation): Promise<Built> {
   const k = await (kit ??= starterKit());
   const units = v.units ?? 'in';
@@ -123,6 +162,16 @@ export async function buildOne(v: DevVariation): Promise<Built> {
   let quiltId: string | undefined;
   let blockSpaces = 0;
   try {
+    if (v.epp) {
+      const r = eppQuilt(doc, `${v.id} ${v.title}`, v.epp, k);
+      return {
+        ...v,
+        doc: r.doc,
+        quiltId: r.quiltId,
+        settings: eppSettings(v.epp, units),
+        ms: performance.now() - t0,
+      };
+    }
     const layout: Layout = {
       ...convertLayout(startFor(units), v.style as LayoutStyle, units),
       ...v.layout,
@@ -138,7 +187,9 @@ export async function buildOne(v: DevVariation): Promise<Built> {
     ).length;
     doc = produce(doc, (d) => void d.project.quilts.push(quilt));
     doc = fillQuilt(doc, quilt.id, k, v.fill, { turns: !!v.turns });
+    if (v.fpp) doc = withFpp(doc, quilt.id, v.fpp, k);
     if (v.spans) doc = withSpans(doc, quilt.id, v.spans);
+    if (v.data) doc = withData(doc, quilt.id, v.data, k);
     quiltId = quilt.id;
   } catch (e) {
     error = (e as Error).message;

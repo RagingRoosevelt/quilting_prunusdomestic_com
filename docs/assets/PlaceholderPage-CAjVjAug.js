@@ -1,0 +1,1 @@
+import{B as e,Ft as t,S as n,et as r,m as i,p as a}from"./create-CFSOgyN0.js";import{t as o}from"./QPage-CtCB1NlA.js";var s={class:`text-h5`},c=n({__name:`PlaceholderPage`,props:{title:{}},setup(n){return(c,l)=>(e(),i(o,{padding:``},{default:r(()=>[a(`h1`,s,t(n.title),1),l[0]||=a(`p`,{class:`text-grey-7`},`Coming soon.`,-1)]),_:1}))}});export{c as default};

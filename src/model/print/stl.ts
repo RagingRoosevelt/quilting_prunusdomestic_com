@@ -730,7 +730,7 @@ export function checkMesh({ V, T }: StlMesh) {
 export function stlBytes({ V, T }: StlMesh, name: string): ArrayBuffer {
   const buf = new ArrayBuffer(84 + 50 * T.length);
   const dv = new DataView(buf);
-  const head = `RRQuilts ${name}`.slice(0, 80);
+  const head = `Prunus Quilts ${name}`.slice(0, 80);
   for (let i = 0; i < head.length; i++) dv.setUint8(i, head.charCodeAt(i) & 0x7f);
   dv.setUint32(80, T.length, true);
   let o = 84;

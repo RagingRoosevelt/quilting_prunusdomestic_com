@@ -25,7 +25,7 @@ import type { RrqDoc } from '@/model/schema/project';
 import type { Border, Quilt } from '@/model/schema/quilt';
 
 const out = process.env.EPP_DEMO;
-const AUTHOR = 'RRQuilts contributors';
+const AUTHOR = 'Prunus Quilts contributors';
 const S3 = Math.sqrt(3);
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');

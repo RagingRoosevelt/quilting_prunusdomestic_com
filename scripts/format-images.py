@@ -24,8 +24,7 @@ from playwright.sync_api import sync_playwright
 args = [a for a in sys.argv[1:] if a != "--quilts-only"]
 quilts_only = "--quilts-only" in sys.argv
 docs, projects = Path(args[0]).resolve(), [Path(p).resolve() for p in args[1:]]
-root = Path(tempfile.mkdtemp())
-(root / "RRQuilts").symlink_to(docs)
+root = docs
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -36,7 +35,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 handler = functools.partial(Quiet, directory=str(root))
 server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
-base = f"http://127.0.0.1:{server.server_port}/RRQuilts/"
+base = f"http://127.0.0.1:{server.server_port}/"
 
 
 def save_all(page, out: Path, names: set[str]):

@@ -291,7 +291,7 @@
               </button>
               <button class="card add" @click="importBlocksFile">
                 <q-icon name="upload_file" size="md" />
-                <div>Import blocks<br /><span class="text-caption">.rrqbl or a project</span></div>
+                <div>Import blocks<br /><span class="text-caption">.pdqbl or a project</span></div>
               </button>
             </div>
             <!-- Cards are built as they come into view (and then kept), not all at once. -->
@@ -452,7 +452,7 @@
                           <q-item-section avatar class="menu-icon"
                             ><q-icon name="file_download"
                           /></q-item-section>
-                          <q-item-section>Export (.rrqbl)</q-item-section>
+                          <q-item-section>Export (.pdqbl)</q-item-section>
                         </q-item>
                         <q-item
                           v-close-popup
@@ -652,7 +652,7 @@
                                 <q-item-section avatar class="menu-icon"
                                   ><q-icon name="file_download"
                                 /></q-item-section>
-                                <q-item-section>Export (.rrqbl)</q-item-section>
+                                <q-item-section>Export (.pdqbl)</q-item-section>
                               </q-item>
                             </q-list>
                           </q-menu>
@@ -737,7 +737,7 @@
               dense
               no-caps
               icon="upload_file"
-              label="Import palette (.rrqplt)"
+              label="Import palette (.pdqplt)"
               @click="importCollectionFile"
             />
           </div>
@@ -874,7 +874,7 @@
                         :disable="!pp.colors.length"
                         @click="exportProjectPalette(pp)"
                       >
-                        <q-item-section>Export (.rrqplt)</q-item-section>
+                        <q-item-section>Export (.pdqplt)</q-item-section>
                       </q-item>
                       <q-item
                         v-if="!project.readOnly"
@@ -1643,7 +1643,7 @@ import {
   projectColorings,
   coloringSections,
 } from '@/model/library-items';
-import { exportFile, pickFile } from '@/storage/files';
+import { exportFile, isProjectFile, pickFile } from '@/storage/files';
 import { importPaletteFile, parseCollectionFile } from '@/model/collection-file';
 import {
   MY_LIBRARY,
@@ -3045,13 +3045,12 @@ async function exportBlock(b: Block) {
   );
 }
 
-/** One picker for both: a project file (.rrq) offers its blocks; anything else is read as .rrqbl. */
+/** One picker for both: a project file (.pdq) offers its blocks; anything else is read as .pdqbl. */
 async function importBlocksFile() {
   const file = await pickFile(['rrqbl', 'rrq']);
   if (!file) return;
   const text = await file.text();
-  if (file.name.toLowerCase().endsWith('.rrq') || formatOf(text) === 'rrq')
-    await importProjectBlocksText(text);
+  if (isProjectFile(file.name) || formatOf(text) === 'rrq') await importProjectBlocksText(text);
   else await importBlockText(text);
 }
 

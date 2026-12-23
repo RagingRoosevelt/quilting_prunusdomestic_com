@@ -1,5 +1,5 @@
 #!/usr/bin/env -S uv run
-"""Turn downloaded manufacturer collections into the sources of RRQuilts fabric libraries (spec 014).
+"""Turn downloaded manufacturer collections into the sources of Prunus Quilts fabric libraries (spec 014).
 
 Each manufacturer folder (cloud9/, artgalleryfabrics/, modafabrics/, robertkaufman/) feeds one
 library repository, laid out like the library template (~/Code/rrquilts-library-template):
