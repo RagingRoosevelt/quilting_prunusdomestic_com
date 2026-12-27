@@ -4,7 +4,8 @@
 
 **Created**: 2026-11-10
 
-**Status**: Draft (spec only; not implemented).
+**Status**: Draft (not implemented). Prototype: branch `proto/quilt-shapes`, Tests › Quilt shapes
+(`/dev/shapes`); its owner decisions are under Decisions from the prototype.
 
 **Input**: Owner, 2026-11-10: "let's add a spec for non-rectangular quilts. we'll have final shape
 options of rectangular, circular, diamond, or other regular or irregular polygons".
@@ -34,6 +35,37 @@ clipping to the quilt), spec 026 (shaped blocks), spec 010 (printing, templates,
 - **Cut away**: everything outside the shape. Block spaces crossing the outline are trimmed as they
   are at the rectangle's edge today; spaces wholly outside are dropped.
 
+## Decisions from the prototype
+
+Owner decisions while trying the prototype's Shape wizard; where they differ from the stories below,
+they win.
+
+- **Shaped quilt replaces the reference overlay interface** (2026-12-27): a quilt shape and a
+  reference overlay (spec 006 target sizes) are the same idea, an outline over the layout. In the
+  new quilt wizard and in the quilt editor's Layout tab, the shape interface replaces the reference
+  overlay one, with a toggle switch between **Shaped quilt** (the outline cuts the quilt) and
+  **Reference overlay** (the outline drawn over the quilt as a guide, as today).
+- **Picked on a layout** (2026-12-25): the quilter picks and places the shape while looking at the
+  layout (its spaces, no blocks yet), not a filled-in quilt.
+- **Whole blocks, trimmed straight** (2026-12-25): every space the shape touches is part of the
+  quilt, made as a whole block and trimmed straight along the outline; no gaps between the blocks
+  and the border. (The prototype's "trim exactly" and "shape sets the quilt" paths were dropped.)
+- **The layout is only as big as the shape needs** (2026-12-25): moving the shape slides the layout
+  by its own repeat under it, never grows it.
+- **Place** (2026-12-25): the shape's middle snaps to the layout's corners, the middles of its
+  sides (sashing too) and the middles of its spaces (sashing pieces too), within a snap gravity of
+  8 px; anywhere else it stays where it's put.
+- **Borders grow outward** from the shape, border 1 next to the blocks, as on other quilts; the
+  finished quilt is the shape plus its borders (2026-12-25).
+- **Turn turns the layout** under the shape (the flow angle), not the shape (2026-12-25): this
+  replaces "turned over the layout" in User Story 1. The format's flow angle (`layout.flow`) is
+  only on One Patch, shaped-block and tumbling layouts today; straight sets and on-point need it too.
+- **Turn the shape** (2026-12-27): the shape itself only turns the other way up, by a button in the
+  wizard's Size and turn step: diamonds long way up and down or across, regular polygons point up
+  or side up (a turn of 180° / sides); no button for a circle.
+- **Previews** (2026-12-27): the wizard's previews keep the shape in the middle, fitted to it, so
+  turning the layout never changes the shape's size on screen.
+
 ## User Scenarios & Testing
 
 ### User Story 1 - Pick a quilt shape (Priority: P1)
@@ -46,7 +78,9 @@ the blocks cut to the circle; the Layout tab can change it to Hexagon and back.
 **Acceptance Scenarios**:
 
 1. **Given** the quilt wizard and the Layout tab, **Then** a **Shape** setting offers Rectangle
-   (default), Circle, Diamond, Regular polygon and Irregular polygon, each with its size settings.
+   (default), Circle, Diamond, Regular polygon and Irregular polygon, each with its size settings,
+   in place of the reference overlay settings, with a toggle switch between Shaped quilt and
+   Reference overlay.
 2. **Given** a shape, **Then** the layout fills its bounding box and is cut to the outline; block
    spaces and patches crossing it are trimmed with true straight and curved edges.
 3. **Given** a target size with an outline (spec 006), **Then** the quilter can use that outline as
@@ -99,7 +133,9 @@ the blocks cut to the circle; the Layout tab can change it to Hexagon and back.
 ## Requirements
 
 - **FR-001**: Every quilt MUST have a shape: Rectangle (default), Circle, Diamond, Regular polygon
-  (3 to 12 sides) or Irregular polygon, set in the wizard and the Layout tab.
+  (3 to 12 sides) or Irregular polygon, set in the wizard and the Layout tab. There the shape
+  interface MUST replace the reference overlay one, with a toggle switch between Shaped quilt and
+  Reference overlay (and a search entry for it, spec 067).
 - **FR-002**: The layout MUST be cut to the shape with true edges (straight and arcs), reusing the
   layout engine's clipping.
 - **FR-003**: Borders and binding MUST follow the shape (User Story 2).
