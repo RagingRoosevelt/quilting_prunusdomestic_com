@@ -267,7 +267,7 @@ Minimum envelope (details defined per feature in `specs/`):
   `fix/…`, `release/X.Y.Z`); nothing is committed straight to `main`.
 - New specs, user stories, requirements, and bug write-ups that are not part of the feature in
   progress MUST be written on the `specs/backlog` branch, in its own worktree
-  (`git worktree add "../Kits Quilts specs" -b specs/backlog main`, kept current by merging
+  (`git worktree add .claude/worktrees/specs -b specs/backlog main`, kept current by merging
   `main`), not on the feature branch, so they can be reviewed and merged on their own. Spec changes
   that describe the feature being built go on that feature's branch. Specs-only commits there
   may use plain `git commit` (no code or `docs/` changes to check). Spec numbers MUST be free on

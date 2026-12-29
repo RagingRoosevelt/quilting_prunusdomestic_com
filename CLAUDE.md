@@ -125,13 +125,16 @@ like sketchbook/worktable are fine).
 - Warn before discarding unsaved work; SW update prompts, never auto-reloads.
 - Wrap `localStorage` access in try/catch; fall back to defaults.
 - Prefer Quasar components and platform APIs over new dependencies.
+- Reuse components: extend the dialogs, lists, pickers and controls the app already has rather
+  than making a new component for each task or concept. When in doubt about a big flow or
+  interface (a new dialog, wizard, panel or way of working), consult the user first.
 
 ## Spec Kit
 
 Project principles: `.specify/memory/constitution.md` (authoritative).
 Flow: `/speckit-specify` → `/speckit-clarify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-implement`.
 New specs/stories/bug write-ups outside the feature in progress: `specs/backlog` branch in the
-`../Kits Quilts specs` worktree (constitution, Development Workflow); never commit to `main`.
+`.claude/worktrees/specs` worktree (constitution, Development Workflow); never commit to `main`.
 Every release starts by merging `main` into `specs/backlog`, pushing it, then merging it into `main`
 (`scripts/release.md` step 1), so `main` carries the drafted specs.
 
