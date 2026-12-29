@@ -125,6 +125,9 @@ like sketchbook/worktable are fine).
 - Warn before discarding unsaved work; SW update prompts, never auto-reloads.
 - Wrap `localStorage` access in try/catch; fall back to defaults.
 - Prefer Quasar components and platform APIs over new dependencies.
+- Reuse components: extend the dialogs, lists, pickers and controls the app already has rather
+  than making a new component for each task or concept. When in doubt about a big flow or
+  interface (a new dialog, wizard, panel or way of working), consult the user first.
 
 ## Spec Kit
 

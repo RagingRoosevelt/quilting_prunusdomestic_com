@@ -176,7 +176,7 @@ const TABS = [
     label: 'Quilt shapes',
     icon: 'pentagon',
     about:
-      'Prototype (spec 055): two ways to make a quilt a circle, diamond or polygon (the layout slides under the shape and grows to fill it; block size and shape size picked separately; borders on straight-edged shapes), and a custom shape editor. Shapes live on the page only; custom shapes are kept in this browser.',
+      'Prototype (spec 055): a wizard to make a quilt a circle, diamond, polygon or tree skirt (block size and shape size picked separately; the layout turns and slides under the shape, repeating, only as big as the shape needs; whole blocks trimmed straight at the outline; borders grow out from straight-edged shapes), and a custom shape editor. Shapes live on the page only; custom shapes are kept in this browser.',
   },
   {
     name: 'checklist',

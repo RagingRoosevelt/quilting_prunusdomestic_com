@@ -9,8 +9,7 @@
         class="text-grey-8"
         active-color="primary"
       >
-        <q-tab name="c" label="C · Shape sets the quilt" />
-        <q-tab name="d" label="D · Shape wizard" />
+        <q-tab name="d" label="Shape wizard" />
         <q-tab name="editor" icon="draw" label="Shape editor" />
       </q-tabs>
       <q-space />
@@ -28,8 +27,7 @@
     </div>
     <div v-if="!current && design !== 'editor'" class="text-grey-7">Loading the demo quilts…</div>
     <template v-else>
-      <DesignC v-if="design === 'c'" :key="`c${pick}`" :demo="current!" :customs="customs" />
-      <DesignD v-else-if="design === 'd'" :key="`d${pick}`" :demo="current!" :customs="customs" />
+      <DesignD v-if="design === 'd'" :key="`d${pick}`" :demo="current!" :customs="customs" />
       <ShapeEditor v-else v-model:customs="customs" />
     </template>
   </div>
@@ -40,14 +38,14 @@ import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { demoQuilts, type DemoQuilt } from '@/dev/shapes/demos';
 import { loadCustoms, saveCustoms, type CustomShape } from '@/dev/shapes/shape';
-import DesignC from './DesignC.vue';
 import DesignD from './DesignD.vue';
 import ShapeEditor from './ShapeEditor.vue';
 
 const route = useRoute();
 const router = useRouter();
 const design = computed({
-  get: () => (route.query.d as string) || 'c',
+  // Owner, 2026-12-25: Design C (shape sets the quilt) dropped; the wizard is the one path.
+  get: () => (route.query.d === 'editor' ? 'editor' : 'd'),
   set: (d: string) => void router.replace({ query: { ...route.query, d } }),
 });
 // Frozen documents: kept out of Vue's deep reactivity.

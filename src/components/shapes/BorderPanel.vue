@@ -1,19 +1,20 @@
 <template>
-  <!-- Borders for straight-edged shapes (owner, 2026-12-18): bands inside the outline, outside in,
-       mitred at every corner. -->
+  <!-- Borders for straight-edged shapes (owner, 2026-12-18): bands mitred at every corner, growing
+       out from the shape, innermost first (owner, 2026-12-25: as borders around other layouts). -->
   <div class="column" style="gap: 8px">
     <div class="row items-center">
       <div class="text-subtitle2 col">Borders</div>
       <q-btn flat dense no-caps icon="add" label="Add border" :disable="!straight" @click="add" />
     </div>
     <div v-if="!straight" class="text-caption text-grey-7">
-      Borders follow straight-edged shapes only (polygons and diamonds).
+      Borders follow straight-edged shapes only (polygons, diamonds, and a hexagonal tree skirt's
+      outside).
     </div>
     <div v-else-if="!modelValue.length" class="text-caption text-grey-7">
       No borders: the blocks run to the edge.
     </div>
     <div v-for="(b, i) in modelValue" :key="i" class="row items-center no-wrap" style="gap: 8px">
-      <span class="text-caption" style="width: 54px">{{ i ? `Border ${i + 1}` : 'Outer' }}</span>
+      <span class="text-caption" style="width: 54px">Border {{ i + 1 }}</span>
       <TintPicker
         :model-value="b.color"
         label="Border color"
@@ -33,10 +34,11 @@
       <q-btn flat dense round icon="delete" aria-label="Remove border" @click="remove(i)" />
     </div>
     <div v-if="wide" class="text-caption text-negative">
-      The borders are wider than the shape allows: make them narrower or the shape bigger.
+      The borders are too wide for this shape's inward corners: make them narrower.
     </div>
     <div v-if="modelValue.length" class="text-caption text-grey-7">
-      Corners are mitred. The shape size is the finished quilt; borders take room inside it.
+      Corners are mitred. Borders grow out from the shape, border 1 next to the blocks: the finished
+      quilt is the shape plus its borders.
     </div>
   </div>
 </template>

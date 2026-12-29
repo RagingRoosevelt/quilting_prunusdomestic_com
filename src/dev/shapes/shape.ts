@@ -1,6 +1,6 @@
 // Quilt shapes prototype (spec 055, owner 2026-12-18): a shape over a quilt cuts it. Built-ins
-// (circle, 45° and 60° diamonds, regular and irregular polygons of 3 to 12 sides) and custom shapes
-// drawn in the vector editor. Framework-free; outlines are PathCommand[] in quilt units.
+// (circle, 45° and 60° diamonds, regular and irregular polygons of 3 to 12 sides, round and
+// hexagonal tree skirts) and custom shapes drawn in the vector editor. Framework-free; outlines are PathCommand[] in quilt units.
 import {
   arcGeom,
   dist,
@@ -12,8 +12,18 @@ import {
 } from '@/model/geometry/path';
 import type { PathCommand } from '@/model/schema/shared';
 import type { Slot } from '@/model/layout/slots';
+import type { Units } from '@/model/schema/project';
+import { SHAPE_OUTLINE } from '@/model/blocks/shape';
 
-export type ShapeKind = 'circle' | 'diamond45' | 'diamond60' | 'regular' | 'irregular' | 'custom';
+export type ShapeKind =
+  | 'circle'
+  | 'diamond45'
+  | 'diamond60'
+  | 'regular'
+  | 'irregular'
+  | 'treeSkirt'
+  | 'hexSkirt'
+  | 'custom';
 
 export const SHAPE_KINDS: { kind: ShapeKind; label: string }[] = [
   { kind: 'circle', label: 'Circle' },
@@ -21,6 +31,8 @@ export const SHAPE_KINDS: { kind: ShapeKind; label: string }[] = [
   { kind: 'diamond60', label: '60° diamond' },
   { kind: 'regular', label: 'Regular polygon' },
   { kind: 'irregular', label: 'Irregular polygon' },
+  { kind: 'treeSkirt', label: 'Round tree skirt' },
+  { kind: 'hexSkirt', label: 'Hexagonal tree skirt' },
   { kind: 'custom', label: 'Custom' },
 ];
 
@@ -61,9 +73,124 @@ export interface QuiltShape {
   corners?: Pt[] | undefined;
   /** Custom: the shape's id. */
   custom?: string | undefined;
+  /** Tree skirts: the hole's diameter and the slit's width, quilt units (`skirtCutout`). */
+  hole?: number | undefined;
+  slit?: number | undefined;
+  /** Hexagonal tree skirt: standing on a side, not a point; the hexagon turns, the slit stays on
+   *  the left (owner, 2026-12-29). */
+  sideUp?: boolean | undefined;
+}
+
+// --- Tree skirts (owner, 2026-12-29) ---
+
+/** Round and hexagonal tree skirts: the outside less a keyhole, a hole in the middle and a slit
+ *  from it out to the left. */
+export const isSkirt = (k: ShapeKind) => k === 'treeSkirt' || k === 'hexSkirt';
+
+/** A tree skirt's keyhole in project units: a 5 in hole and a 1 in slit, or 12.5 cm and 2 cm
+ *  (owner, 2026-12-29). A hexagonal hole is measured across its corners, as the shape is. */
+export const skirtCutout = (units: Units) =>
+  units === 'cm' ? { hole: 12.5, slit: 2 } : { hole: 5, slit: 1 };
+
+/** The tree height slider: 3 to 15 ft, or 1 to 5 m in a metric project. */
+export const treeHeights = (units: Units) =>
+  units === 'cm'
+    ? { min: 1, max: 5, step: 0.1, markers: 0.5, unit: 'm', start: 2 }
+    : { min: 3, max: 15, step: 0.5, markers: 1, unit: 'ft', start: 6 };
+
+/** A tree skirt's size across for a tree `height` tall (feet, or metres in a metric project):
+ *  3.5 in per foot plus 17 in, to the nearest 6 in or 15 cm. */
+export function skirtSize(height: number, units: Units): number {
+  const ft = units === 'cm' ? height / 0.3048 : height;
+  const inches = 3.5 * ft + 17;
+  return units === 'cm' ? Math.round((inches * 2.54) / 15) * 15 : Math.round(inches / 6) * 6;
+}
+
+/** A tree skirt's outline: one loop round the outside, in along the slit's lower edge, round the
+ *  hole the other way and out along its upper edge. Round: a circle with a round hole; hexagonal:
+ *  a hexagon with a hexagonal hole standing the same way, point or side up (owner, 2026-12-29).
+ *  The slit stays on the left: a skirt doesn't turn, a hexagonal one only stands on a point or a
+ *  side. */
+/** A hexagonal skirt's hexagon on radius `rad` in unit space: point up, a side on the left; side
+ *  up, a corner on the left (its tip cut off by the slit). */
+function skirtHex(s: QuiltShape, rad: number): Pt[] {
+  return regularCorners(6).map((p): Pt => {
+    const t = s.sideUp ? turnPt(p, 30) : p;
+    return [t[0] * rad * 2, t[1] * rad * 2];
+  });
+}
+
+/** Borders on a hexagonal tree skirt go round its outside only (owner, 2026-12-29): the
+ *  hexagon they grow from, quilt units; null for other shapes. */
+export function skirtOutside(s: QuiltShape): Pt[] | null {
+  return s.kind === 'hexSkirt' ? skirtHex(s, 0.5).map((p) => toQuilt(s, p)) : null;
+}
+
+/** A hexagonal tree skirt with borders `d` wide all round: the same keyhole in a hexagon grown by
+ *  `d` on every side (a hexagon moved out, corners mitred, is the hexagon bigger). The slit runs
+ *  out through the borders too. */
+export const grownSkirt = (s: QuiltShape, d: number): QuiltShape => ({
+  ...s,
+  size: s.size + (2 * d) / Math.cos(Math.PI / 6),
+});
+
+function skirtPath(s: QuiltShape): PathCommand[] {
+  const R = 0.5;
+  const hexagonal = s.kind === 'hexSkirt';
+  // Across the corners for a hexagon, as the shape's size is; its sides are cos 30° in from them.
+  const flat = hexagonal ? Math.cos(Math.PI / 6) : 1;
+  // Kept inside the outline whatever the size: the hole well in, the slit narrower than the hole.
+  const r = Math.min(Math.max((s.hole ?? 0) / 2 / s.size, 1e-3), 0.4 * R * flat);
+  const w = Math.min((s.slit ?? 0) / 2 / s.size, 0.9 * r * flat);
+  const q = (p: Pt) => toQuilt(s, p);
+  if (!hexagonal) {
+    const deg = (a: number) => a / RAD;
+    const [x, d] = [-Math.sqrt(R * R - w * w), 180 - deg(Math.asin(w / R))];
+    const [xh, dh] = [-Math.sqrt(r * r - w * w), 180 - deg(Math.asin(w / r))];
+    // The outside clockwise on screen (negative sweeps), the hole back; each in two arcs by the
+    // right.
+    return [
+      ['M', ...q([x, -w])],
+      ['A', ...q([R, 0]), -d],
+      ['A', ...q([x, w]), -d],
+      ['L', ...q([xh, w])],
+      ['A', ...q([r, 0]), dh],
+      ['A', ...q([xh, -w]), dh],
+      ['Z'],
+    ];
+  }
+  const hex = (rad: number) => skirtHex(s, rad);
+  // Where the slit's edge at `y` leaves a hexagon round 0, 0 on the left.
+  const left = (c: Pt[], y: number): Pt => {
+    let x = 0;
+    c.forEach((a, i) => {
+      const b = c[(i + 1) % c.length]!;
+      if ((a[1] - y) * (b[1] - y) <= 0 && a[1] !== b[1])
+        x = Math.min(x, a[0] + ((y - a[1]) * (b[0] - a[0])) / (b[1] - a[1]));
+    });
+    return [x, y];
+  };
+  // Its corners from the slit's upper edge round by the right to its lower edge (clockwise).
+  const round = (c: Pt[], from: Pt, to: Pt) => {
+    const [a1, a2] = [Math.atan2(from[1], from[0]), Math.atan2(to[1], to[0])];
+    return c
+      .map((p) => ({ p, a: Math.atan2(p[1], p[0]) }))
+      .filter(({ a }) => a > a1 && a < a2)
+      .sort((x, y) => x.a - y.a)
+      .map(({ p }) => p);
+  };
+  const [outer, hole] = [hex(R), hex(r)];
+  const [o1, o2, h1, h2] = [left(outer, -w), left(outer, w), left(hole, -w), left(hole, w)];
+  const pts = [o1, ...round(outer, o1, o2), o2, h2, ...round(hole, h1, h2).reverse(), h1];
+  return [['M', ...q(pts[0]!)], ...pts.slice(1).map((p): PathCommand => ['L', ...q(p)]), ['Z']];
 }
 
 const RAD = Math.PI / 180;
+/** A point turned `deg` clockwise on screen about 0, 0. */
+const turnPt = ([x, y]: Pt, deg: number): Pt => {
+  const [c, n] = [Math.cos(deg * RAD), Math.sin(deg * RAD)];
+  return [x * c - y * n, x * n + y * c];
+};
 
 /** Corners of a regular n-gon on radius 0.5, one pointing up. */
 export function regularCorners(n: number): Pt[] {
@@ -96,6 +223,43 @@ export function toUnit(s: QuiltShape, p: Pt): Pt {
   const [x, y] = [p[0] - s.center[0], p[1] - s.center[1]];
   return [(x * c + y * n) / s.size, (-x * n + y * c) / s.size];
 }
+
+/** The shape's other way up (owner, 2026-12-27: a Turn the shape button): diamonds long way up and
+ *  down or across; regular polygons point up or side up (a turn of 180° / sides); a hexagonal tree
+ *  skirt point up or side up with its slit kept on the left (2026-12-29); drawn shapes a quarter
+ *  turn. `names` = [as drawn, the other way]; `turned` = which it is now; `other` = the shape
+ *  switched. Null for a circle or a round tree skirt. */
+export function otherWayUp(
+  s: QuiltShape,
+): { names: [string, string]; turned: boolean; other: QuiltShape } | null {
+  const by = (turn: number, names: [string, string]) => {
+    const turned = isTurned(s);
+    return { names, turned, other: { ...s, turn: turned ? 0 : turn } };
+  };
+  switch (s.kind) {
+    case 'circle':
+    case 'treeSkirt':
+      return null;
+    case 'hexSkirt':
+      return {
+        names: ['Point up', 'Side up'],
+        turned: !!s.sideUp,
+        other: { ...s, sideUp: !s.sideUp },
+      };
+    case 'diamond45':
+    case 'diamond60':
+      return by(90, ['Long way up and down', 'Long way across']);
+    case 'regular':
+      return by(180 / s.sides, ['Point up', 'Side up']);
+    default:
+      return by(90, ['As drawn', 'Turned a quarter']);
+  }
+}
+/** Whether the shape is turned from how it's drawn (not a whole turn). */
+export const isTurned = (s: QuiltShape) => {
+  const t = ((s.turn % 360) + 360) % 360;
+  return t > 1e-6 && t < 360 - 1e-6;
+};
 
 /** The corners of a straight-sided shape in unit space; null for a circle or custom shape. */
 export function unitCorners(s: QuiltShape): Pt[] | null {
@@ -131,6 +295,7 @@ export function outline(s: QuiltShape, customs: readonly CustomShape[] = []): Pa
       return cmd;
     });
   }
+  if (isSkirt(s.kind)) return skirtPath(s);
   const pts = unitCorners(s)!.map((p) => toQuilt(s, p));
   return [['M', ...pts[0]!], ...pts.slice(1).map((p): PathCommand => ['L', ...p]), ['Z']];
 }
@@ -156,8 +321,53 @@ export function measure(path: readonly PathCommand[]) {
   };
 }
 
-/** How much of a space lies inside the shape (0 to 1), by sampling an 8 × 8 grid over it. */
+/** Whether a polygon is convex (every turn the same way). */
+function convex(poly: readonly Pt[]): boolean {
+  let sign = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const [a, b, c] = [poly[i]!, poly[(i + 1) % poly.length]!, poly[(i + 2) % poly.length]!];
+    const k = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+    if (Math.abs(k) < 1e-12) continue;
+    if (sign && Math.sign(k) !== sign) return false;
+    sign = Math.sign(k);
+  }
+  return true;
+}
+
+/** `subject` (any simple polygon) clipped to the convex polygon `clip` (Sutherland–Hodgman). */
+function clipTo(subject: readonly Pt[], clip: readonly Pt[]): Pt[] {
+  const turn = Math.sign(signedArea(clip as Pt[])) || 1;
+  let out = subject.slice();
+  for (let i = 0; i < clip.length && out.length; i++) {
+    const [a, b] = [clip[i]!, clip[(i + 1) % clip.length]!];
+    // signedArea is turned for screen y down: inside is where the cross product has its opposite sign.
+    const side = (p: Pt) => -turn * ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]));
+    const next: Pt[] = [];
+    for (let j = 0; j < out.length; j++) {
+      const [p, q] = [out[j]!, out[(j + 1) % out.length]!];
+      const [sp, sq] = [side(p), side(q)];
+      if (sp >= 0) next.push(p);
+      if (sp >= 0 !== sq >= 0) {
+        const t = sp / (sp - sq);
+        next.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
+      }
+    }
+    out = next;
+  }
+  return out;
+}
+
+/**
+ * The share of `space` inside `shape`: exact for convex spaces (every layout space but setting and
+ * irregular pieces), else sampled on an 8 × 8 grid.
+ */
 export function insideShare(space: Pt[], shape: Pt[]): number {
+  if (space.length >= 3 && convex(space)) {
+    const all = Math.abs(signedArea(space));
+    if (all < 1e-12) return 0;
+    const part = clipTo(shape, space);
+    return part.length < 3 ? 0 : Math.min(1, Math.abs(signedArea(part)) / all);
+  }
   const xs = space.map((p) => p[0]);
   const ys = space.map((p) => p[1]);
   const [x0, y0, x1, y1] = [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
@@ -183,7 +393,8 @@ export interface SpaceCut {
 /** Every block space with how much of it the shape keeps. */
 export function cuts(slots: readonly Slot[], shape: Pt[]): SpaceCut[] {
   return slots.map((slot) => {
-    const poly = polygonOf(slot.outline);
+    // The whole space: one trimmed by the layout's edge is as much inside as all of it is.
+    const poly = spacePolygon(slot) ?? polygonOf(slot.outline);
     return { slot, poly, share: insideShare(poly, shape) };
   });
 }
@@ -213,6 +424,104 @@ export function gridPoints(list: readonly SpaceCut[]): Pt[] {
     const t = c.slot.transform;
     const p: Pt = [t[0] * 0.5 + t[2] * 0.5 + t[4], t[1] * 0.5 + t[3] * 0.5 + t[5]];
     seen.set(`${p[0].toFixed(3)},${p[1].toFixed(3)}`, p);
+  }
+  return [...seen.values()];
+}
+
+const UNIT_OUTLINE: Partial<Record<string, Pt[]>> = {
+  rect: [
+    [0, 0],
+    [1, 0],
+    [1, 1],
+    [0, 1],
+  ],
+  ...SHAPE_OUTLINE,
+};
+const UNIT_MIDDLE: Partial<Record<string, Pt>> = { triangle: [0.5, 2 / 3] };
+const mapUnit = (s: Slot, u: Pt): Pt => {
+  const t = s.transform;
+  return [t[0] * u[0] + t[2] * u[1] + t[4], t[1] * u[0] + t[3] * u[1] + t[5]];
+};
+
+/** A space's whole outline, even where the layout's edge trims it; null for setting and
+ *  irregular pieces (their outline is all there is). */
+export function spacePolygon(s: Slot): Pt[] | null {
+  return UNIT_OUTLINE[s.shape]?.map((u) => mapUnit(s, u)) ?? null;
+}
+
+/**
+ * Snap points from the layout's spaces (owner, 2026-12-25), not from the blocks in them: every
+ * corner, the middle of every side (sashing's too) and the middle of every space (blocks, sashing,
+ * cornerstones, patches), on the layout (`cut`). Spaces of a known shape are taken whole, so a
+ * space trimmed at the layout's edge adds no points where it's cut; other spaces (setting and
+ * irregular pieces) use their outline, leaving out what touches the cut.
+ */
+export function layoutSnaps(
+  slots: readonly Slot[],
+  cut: readonly [number, number, number, number],
+): Pt[] {
+  const seen = new Map<string, Pt>();
+  // Only on the layout: a trimmed space's whole corners may lie past its edge.
+  const add = (p: Pt) => {
+    if (
+      p[0] < cut[0] - 1e-6 ||
+      p[1] < cut[1] - 1e-6 ||
+      p[0] > cut[2] + 1e-6 ||
+      p[1] > cut[3] + 1e-6
+    )
+      return;
+    seen.set(`${p[0].toFixed(3)},${p[1].toFixed(3)}`, p);
+  };
+  const half = (a: Pt, b: Pt): Pt => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+  const onCut = (p: Pt) =>
+    Math.abs(p[0] - cut[0]) < 1e-6 ||
+    Math.abs(p[1] - cut[1]) < 1e-6 ||
+    Math.abs(p[0] - cut[2]) < 1e-6 ||
+    Math.abs(p[1] - cut[3]) < 1e-6;
+  for (const s of slots) {
+    const poly = spacePolygon(s);
+    if (poly) {
+      poly.forEach((p, i) => {
+        add(p);
+        add(half(p, poly[(i + 1) % poly.length]!));
+      });
+      add(mapUnit(s, UNIT_MIDDLE[s.shape] ?? [0.5, 0.5]));
+      continue;
+    }
+    let start: Pt | null = null;
+    let prev: Pt | null = null;
+    let cutHere = false;
+    const side = (a: Pt, b: Pt, straight: boolean) => {
+      if (straight && !onCut(a) && !onCut(b)) add(half(a, b));
+    };
+    for (const c of s.outline) {
+      if (c[0] === 'Z') {
+        if (prev && start) side(prev, start, true);
+        prev = start;
+        continue;
+      }
+      const p: Pt = c[0] === 'C' ? [c[5], c[6]] : [c[1], c[2]];
+      if (onCut(p)) cutHere = true;
+      else add(p);
+      if (c[0] === 'M') start = p;
+      else if (prev) side(prev, p, c[0] === 'L');
+      prev = p;
+    }
+    if (!cutHere) {
+      const poly = polygonOf(s.outline);
+      // The shoelace area (signedArea is turned for screen y down).
+      const a = -signedArea(poly);
+      if (Math.abs(a) > 1e-9) {
+        let [cx, cy] = [0, 0];
+        poly.forEach((p, i) => {
+          const q = poly[(i + 1) % poly.length]!;
+          const k = p[0] * q[1] - q[0] * p[1];
+          cx += (p[0] + q[0]) * k;
+          cy += (p[1] + q[1]) * k;
+        });
+        add([cx / (6 * a), cy / (6 * a)]);
+      }
+    }
   }
   return [...seen.values()];
 }
@@ -357,7 +666,8 @@ export function snapShape(s: QuiltShape, list: readonly SpaceCut[]): QuiltShape 
   };
 }
 
-// --- Borders for straight-edged shapes (owner, 2026-12-18) ---
+// --- Borders for straight-edged shapes (owner, 2026-12-18; 2026-12-25: they grow out from the
+// shape, innermost first, as borders do around other layouts) ---
 
 export interface ShapeBorder {
   /** Finished width, quilt units. */
@@ -379,8 +689,9 @@ export function cornersOf(path: readonly PathCommand[]): Pt[] {
 }
 
 /**
- * The polygon moved in by `d` on every side, corners mitred; null when a side would turn
- * inside out (the border is wider than the shape allows).
+ * The polygon moved in by `d` on every side (out when `d` is negative), corners mitred; null when
+ * a side would turn inside out (moving in: the shape is too small; moving out: an inward corner
+ * closes up).
  */
 export function inset(poly: readonly Pt[], d: number): Pt[] | null {
   const n = poly.length;
@@ -419,17 +730,45 @@ export function inset(poly: readonly Pt[], d: number): Pt[] | null {
   return out;
 }
 
-/** Each border's outer and inner edge, outside in; null once one doesn't fit. */
-export function borderRings(outer: readonly Pt[], borders: readonly ShapeBorder[]) {
+/**
+ * Each border's inner and outer edge, innermost first, growing out from the shape's outline (the
+ * blocks fill the shape; the finished quilt is the shape plus its borders); null once one doesn't
+ * fit.
+ */
+export function borderRings(shape: readonly Pt[], borders: readonly ShapeBorder[]) {
   const rings: { outer: Pt[]; inner: Pt[]; border: ShapeBorder }[] = [];
-  let at = outer.slice();
+  let at = shape.slice();
   let d = 0;
   for (const b of borders) {
     d += b.width;
-    const inner = inset(outer, d);
-    if (!inner) return null;
-    rings.push({ outer: at, inner, border: b });
-    at = inner;
+    const outer = inset(shape, -d);
+    if (!outer) return null;
+    rings.push({ outer, inner: at, border: b });
+    at = outer;
   }
   return rings;
 }
+
+/** The path turned by `deg` (clockwise on screen, y down) about `c`; arcs keep their sweep. */
+export function turnPath(path: readonly PathCommand[], deg: number, c: Pt): PathCommand[] {
+  if (!deg) return path.slice();
+  const r = (deg * Math.PI) / 180;
+  const [cs, sn] = [Math.cos(r), Math.sin(r)];
+  const t = (x: number, y: number): [number, number] => [
+    c[0] + (x - c[0]) * cs - (y - c[1]) * sn,
+    c[1] + (x - c[0]) * sn + (y - c[1]) * cs,
+  ];
+  return path.map((cmd): PathCommand => {
+    if (cmd[0] === 'Z') return cmd;
+    if (cmd[0] === 'C')
+      return ['C', ...t(cmd[1], cmd[2]), ...t(cmd[3], cmd[4]), ...t(cmd[5], cmd[6])];
+    if (cmd[0] === 'A') return ['A', ...t(cmd[1], cmd[2]), cmd[3]];
+    return [cmd[0], ...t(cmd[1], cmd[2])];
+  });
+}
+
+/** A closed straight path through `pts`. */
+export const pathOf = (pts: readonly Pt[]): PathCommand[] => [
+  ...pts.map((p, i): PathCommand => [i ? 'L' : 'M', p[0], p[1]]),
+  ['Z'],
+];

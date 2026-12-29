@@ -25,6 +25,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vu
 import { useQuasar } from 'quasar';
 import type { Pt } from '@/model/geometry/path';
 import { pointInPolygon } from '@/model/geometry/path';
+import { apply, invert, mul, type M } from '@/model/geometry/affine';
 import { generateFor } from '@/model/layout/slots';
 import type { RrqDoc } from '@/model/schema/project';
 import type { Quilt } from '@/model/schema/quilt';
@@ -36,21 +37,31 @@ import {
   cornersOf,
   counts,
   cuts,
-  gridPoints,
+  layoutSnaps,
+  grownSkirt,
+  isSkirt,
   isStraight,
   measure,
   outline,
+  pathOf,
   polygonOf,
+  skirtOutside,
   snapShape,
   snapTo,
   toQuilt,
   toUnit,
+  turnPath,
   unitCorners,
   type CustomShape,
   type QuiltShape,
   type ShapeBorder,
 } from '@/dev/shapes/shape';
 
+/**
+ * How the edge is made: `trim` blocks cut at the outline (edge pieces get templates); `whole` every
+ * space the shape touches made as a whole block, the quilt trimmed straight along the outline
+ * (owner, 2026-12-25: no gaps, never a stepped edge); `snap` the shape on block lines.
+ */
 export type Edge = 'trim' | 'whole' | 'snap';
 export interface StageStats {
   whole: number;
@@ -71,30 +82,45 @@ const props = withDefaults(
     shape: QuiltShape;
     customs?: CustomShape[];
     edge?: Edge;
-    /** Whole blocks: keep a space when at least this share of it is inside. */
-    keep?: number;
     /** What a drag does: the shape and its handles, the layout under a fixed shape, or nothing. */
     mode?: 'shape' | 'layout' | 'view';
-    /** Snap the middle and corners to block corners and middles. */
+    /** Snap the middle and corners to the layout's corners, sides' middles and spaces' middles. */
     snap?: boolean;
+    /** How near (screen px) the middle must come to a snap point to land on it; 0 = never. */
+    snapReach?: number;
     /** Click corners to draw a new outline (irregular polygon). */
     drawing?: boolean;
     height?: string;
     /** Draw small: no handles, no ghost labels. */
     mini?: boolean;
-    /** Borders inside a straight-edged outline, outside in. */
+    /** Borders out from a straight-edged outline, innermost first. */
     borders?: ShapeBorder[];
+    /** Fit to the shape (and its borders) in the middle, not the layout under it, so turning the
+     *  layout never changes the shape's size on screen (the Shape wizard's previews; owner,
+     *  2026-12-27). */
+    centered?: boolean;
+    /** Where the quilt's (0, 0) is in the design: a layout under the shape that slides by whole
+     *  repeats moves it, and a drag carries on from where it started. */
+    origin?: Pt;
+    /** Degrees the layout is turned under the shape (flow angle; owner, 2026-12-25: Turn turns the
+     *  layout, not the shape). Everything is worked out on the layout as it is, where the shape
+     *  is turned the other way (the caller does that); only the drawing turns, about the shape's
+     *  middle, so the shape shows upright and the layout turned. */
+    flow?: number;
   }>(),
   {
     customs: () => [],
     edge: 'trim',
-    keep: 0.5,
     mode: 'shape',
     snap: true,
+    snapReach: 8,
     drawing: false,
     height: '560px',
     mini: false,
     borders: () => [],
+    centered: false,
+    origin: () => [0, 0],
+    flow: 0,
   },
 );
 const emit = defineEmits<{
@@ -109,6 +135,9 @@ const host = ref<HTMLDivElement>();
 const cv = ref<HTMLCanvasElement>();
 const size = ref<[number, number]>([10, 10]);
 const view = ref<View>({ scale: 1, tx: 0, ty: 0 });
+// Panned or zoomed since the last fit: a resize then keeps the view (otherwise it fits again, as
+// when a stepper's page slides in at a smaller size).
+let moved = false;
 const dpr = () => window.devicePixelRatio || 1;
 
 const g = computed(() => generateFor(props.quilt));
@@ -118,14 +147,29 @@ const effective = computed(() =>
   props.edge === 'snap' ? snapShape(props.shape, spaces.value) : props.shape,
 );
 const path = computed(() => outline(effective.value, props.customs));
-const outerPoly = computed(() => polygonOf(path.value));
-// Borders run inside a straight outline; the blocks fill what's left.
-const rings = computed(() =>
-  props.borders.length && isStraight(path.value)
-    ? borderRings(cornersOf(path.value), props.borders)
-    : null,
+// The blocks fill the shape; borders grow out from a straight outline, innermost first.
+const poly = computed(() => polygonOf(path.value));
+// What borders grow from: a straight outline's corners, or a hexagonal tree skirt's outside (its
+// keyhole would close up; owner, 2026-12-29: borders go round the outside, the slit through them).
+// None on a round skirt or other curves.
+const outside = computed(
+  () =>
+    skirtOutside(effective.value) ??
+    (isStraight(path.value) && !isSkirt(effective.value.kind) ? cornersOf(path.value) : null),
 );
-const poly = computed(() => rings.value?.[rings.value.length - 1]?.inner ?? outerPoly.value);
+const bordered = computed(() => outside.value !== null);
+const rings = computed(() =>
+  props.borders.length && outside.value ? borderRings(outside.value, props.borders) : null,
+);
+/** The finished quilt's edge: the outermost border's, or the shape's (a hexagonal skirt's: the
+ *  keyhole in its outermost border). */
+const finished = computed(() => {
+  const last = rings.value?.[rings.value.length - 1];
+  if (!last) return path.value;
+  if (effective.value.kind !== 'hexSkirt') return pathOf(last.outer);
+  const d = props.borders.reduce((a, b) => a + b.width, 0);
+  return outline(grownSkirt(effective.value, d), props.customs);
+});
 const polyPath = (pts: readonly Pt[]) => {
   const p = new Path2D();
   pts.forEach((q, i) => (i ? p.lineTo(...q) : p.moveTo(...q)));
@@ -133,13 +177,15 @@ const polyPath = (pts: readonly Pt[]) => {
   return p;
 };
 const list = computed(() => cuts(g.value.slots, poly.value));
-const grid = computed(() => gridPoints(list.value));
+// From the layout's spaces, not the blocks in them or where the shape cuts them.
+const grid = computed(() => layoutSnaps(g.value.slots, g.value.center));
 const step = computed(() => blockStep(list.value));
 
 watch(
-  [list, path],
+  [list, finished, () => props.flow],
   () => {
-    const m = measure(path.value);
+    // Width and height as the quilt shows, upright.
+    const m = measure(turnPath(finished.value, props.flow, props.shape.center));
     emit('stats', {
       ...counts(list.value),
       width: m.width,
@@ -148,7 +194,7 @@ watch(
       area: m.area,
       borders: !props.borders.length
         ? 'ok'
-        : !isStraight(path.value)
+        : !bordered.value
           ? 'curved'
           : rings.value
             ? 'ok'
@@ -158,15 +204,8 @@ watch(
   { immediate: true },
 );
 
-/** The region shown: the shape, or the blocks kept whole. */
-const clip = computed(() => {
-  if (props.edge !== 'whole')
-    return rings.value?.length ? polyPath(poly.value) : toPath2D(path.value, [1, 1]);
-  const p = new Path2D();
-  for (const c of list.value)
-    if (c.share >= props.keep) p.addPath(toPath2D(c.slot.outline, [1, 1]));
-  return p;
-});
+/** The region shown: the shape (whole blocks are trimmed straight along it too). */
+const clip = computed(() => toPath2D(path.value, [1, 1]));
 
 // --- View ---
 
@@ -181,16 +220,45 @@ function shown(): View {
     ty: h / 2 - props.shape.center[1] * v.scale,
   };
 }
+/** The layout's turn about the shape's middle: layout coordinates → as shown, before the view. */
+function turnM(): M {
+  const r = (props.flow * Math.PI) / 180;
+  const [c, s] = [Math.cos(r), Math.sin(r)];
+  const [x, y] = props.shape.center;
+  return [c, s, -s, c, x - c * x + s * y, y - s * x - c * y];
+}
+/** Layout coordinates → screen (CSS px). */
+function screenM(): M {
+  const v = shown();
+  return mul([v.scale, 0, 0, v.scale, v.tx, v.ty], turnM());
+}
 function fit() {
   const [x0, y0, x1, y1] = g.value.bounds;
-  const m = measure(path.value).box;
-  // Small pictures show the shape, centered, whatever the quilt's size.
-  const box = props.mini
-    ? m
-    : [Math.min(x0, m[0]), Math.min(y0, m[1]), Math.max(x1, m[2]), Math.max(y1, m[3])];
+  // Boxes as shown: the finished edge, and the layout's corners, turned.
+  const t = turnM();
+  const pts = polygonOf(finished.value).map((p) => apply(t, p));
+  // Small pictures and the wizard's previews fit the shape alone, centered: whatever the quilt's
+  // size, and the same size however the layout turns under it.
+  if (!props.mini && !props.centered)
+    for (const p of [
+      [x0, y0],
+      [x1, y0],
+      [x1, y1],
+      [x0, y1],
+    ] as Pt[])
+      pts.push(apply(t, p));
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const box: [number, number, number, number] = [
+    Math.min(...xs),
+    Math.min(...ys),
+    Math.max(...xs),
+    Math.max(...ys),
+  ];
   const [w, h] = size.value;
   const pad = props.mini ? 6 : 40;
   const s = Math.min((w - 2 * pad) / (box[2] - box[0]), (h - 2 * pad) / (box[3] - box[1]));
+  moved = false;
   view.value = {
     scale: s,
     tx: (w - s * (box[0] + box[2])) / 2,
@@ -199,19 +267,19 @@ function fit() {
 }
 defineExpose({ fit });
 
-const toScreen = (p: Pt): Pt => {
-  const v = shown();
-  return [p[0] * v.scale + v.tx, p[1] * v.scale + v.ty];
-};
-const toQuiltPt = (p: Pt): Pt => {
-  const v = shown();
-  return [(p[0] - v.tx) / v.scale, (p[1] - v.ty) / v.scale];
+const toScreen = (p: Pt): Pt => apply(screenM(), p);
+const toQuiltPt = (p: Pt): Pt => apply(invert(screenM()), p);
+/** A move on screen as a move on the layout (the layout may be turned). */
+const unturn = (d: Pt): Pt => {
+  const r = (-props.flow * Math.PI) / 180;
+  return [d[0] * Math.cos(r) - d[1] * Math.sin(r), d[0] * Math.sin(r) + d[1] * Math.cos(r)];
 };
 
 // --- Drawing ---
 
 let off: HTMLCanvasElement | null = null;
 let offKey = '';
+let offM: M = [1, 0, 0, 1, 0, 0];
 let frame = 0;
 function schedule() {
   if (!frame) frame = requestAnimationFrame(paint);
@@ -227,15 +295,35 @@ function paint() {
     c.height = Math.round(h * r);
   }
   const v = shown();
+  const S = screenM();
+  const dev = (m: M): M => [r * m[0], r * m[1], r * m[2], r * m[3], r * m[4], r * m[5]];
   const dark = $q.dark.isActive;
-  // The quilt, drawn once per view.
-  const key = `${c.width}x${c.height}:${v.scale}:${v.tx}:${v.ty}:${dark}`;
+  // The quilt, drawn once per view, unturned on its own canvas over what the stage shows of it;
+  // then laid on the stage turned.
+  const key = `${c.width}x${c.height}:${S.join(',')}:${dark}`;
   if (!off || offKey !== key || offQuilt !== props.quilt) {
+    const back = invert(S);
+    const seen = (
+      [
+        [0, 0],
+        [w, 0],
+        [w, h],
+        [0, h],
+      ] as Pt[]
+    ).map((p) => apply(back, p));
+    const xs = seen.map((p) => p[0]);
+    const ys = seen.map((p) => p[1]);
+    const [bx, by] = [Math.min(...xs), Math.min(...ys)];
+    const ov: View = { scale: v.scale, tx: -bx * v.scale, ty: -by * v.scale };
     off ??= document.createElement('canvas');
-    [off.width, off.height] = [c.width, c.height];
+    off.width = Math.ceil((Math.max(...xs) - bx) * v.scale * r) + 2;
+    off.height = Math.ceil((Math.max(...ys) - by) * v.scale * r) + 2;
     const o = off.getContext('2d')!;
+    o.setTransform(1, 0, 0, 1, 0, 0);
     o.clearRect(0, 0, off.width, off.height);
-    drawQuilt(o, props.doc, props.quilt, g.value, { dpr: r, view: v, outlines: true, dark });
+    drawQuilt(o, props.doc, props.quilt, g.value, { dpr: r, view: ov, outlines: true, dark });
+    // The canvas's pixels → the stage's.
+    offM = mul(dev(S), [1 / (r * v.scale), 0, 0, 1 / (r * v.scale), bx, by]);
     offKey = key;
     offQuilt = props.quilt;
   }
@@ -244,18 +332,22 @@ function paint() {
   ctx.clearRect(0, 0, c.width, c.height);
   // What's cut away, faded.
   ctx.globalAlpha = props.mini ? 0.12 : 0.2;
+  ctx.setTransform(...offM);
   ctx.drawImage(off, 0, 0);
   ctx.globalAlpha = 1;
   // What the shape keeps.
   ctx.save();
-  ctx.setTransform(r * v.scale, 0, 0, r * v.scale, r * v.tx, r * v.ty);
+  ctx.setTransform(...dev(S));
   ctx.clip(clip.value);
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.setTransform(...offM);
   ctx.drawImage(off, 0, 0);
   ctx.restore();
-  // Borders: each a mitred band, seams drawn.
+  // Borders: each a mitred band, seams drawn; within the finished edge (a tree skirt's slit runs
+  // through them).
   if (rings.value?.length) {
-    ctx.setTransform(r * v.scale, 0, 0, r * v.scale, r * v.tx, r * v.ty);
+    ctx.save();
+    ctx.setTransform(...dev(S));
+    ctx.clip(toPath2D(finished.value, [1, 1]));
     for (const ring of rings.value) {
       const band = polyPath(ring.outer);
       band.addPath(polyPath(ring.inner));
@@ -271,31 +363,65 @@ function paint() {
       ctx.stroke();
       ctx.stroke(polyPath(ring.inner));
     }
+    ctx.restore();
   }
   // The outline.
-  ctx.setTransform(r * v.scale, 0, 0, r * v.scale, r * v.tx, r * v.ty);
+  ctx.setTransform(...dev(S));
   ctx.lineWidth = (props.mini ? 1.5 : 2.5) / v.scale;
   ctx.strokeStyle = '#1976d2';
-  if (props.edge === 'whole') ctx.setLineDash([6 / v.scale, 4 / v.scale]);
-  ctx.stroke(toPath2D(path.value, [1, 1]));
-  ctx.setLineDash([]);
+  ctx.stroke(toPath2D(finished.value, [1, 1]));
   ctx.setTransform(r, 0, 0, r, 0, 0);
   if (props.drawing) paintDrawing(ctx);
   else if (props.mode === 'shape' && !props.mini) paintHandles(ctx);
   else if (props.mode === 'layout' && !props.mini) {
+    paintSnaps(ctx);
     // A cross at the middle: the shape stays put while the quilt moves.
     const [x, y] = toScreen(props.shape.center);
-    ctx.strokeStyle = '#1976d2';
-    ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(x - 8, y);
     ctx.lineTo(x + 8, y);
     ctx.moveTo(x, y - 8);
     ctx.lineTo(x, y + 8);
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.strokeStyle = '#1976d2';
+    ctx.lineWidth = 1;
     ctx.stroke();
   }
 }
 let offQuilt: Quilt | null = null;
+
+/** The snap points in view, faint, and a ring as far as they pull the shape's middle. */
+function paintSnaps(ctx: CanvasRenderingContext2D) {
+  if (!snapOn()) return;
+  const [w, h] = size.value;
+  // Too close together to tell apart: left out.
+  if (step.value * shown().scale < 10) return;
+  ctx.fillStyle = $q.dark.isActive ? 'rgba(255,255,255,0.55)' : 'rgba(0,0,0,0.4)';
+  ctx.beginPath();
+  for (const p of grid.value) {
+    const [x, y] = toScreen(p);
+    if (x < -4 || y < -4 || x > w + 4 || y > h + 4) continue;
+    ctx.moveTo(x + 1.75, y);
+    ctx.arc(x, y, 1.75, 0, Math.PI * 2);
+  }
+  ctx.fill();
+  if (props.snapReach > 0) {
+    const [x, y] = toScreen(props.shape.center);
+    ctx.beginPath();
+    ctx.arc(x, y, props.snapReach, 0, Math.PI * 2);
+    // A white halo under the blue, so it shows over any fabric.
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.strokeStyle = '#1976d2';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
 
 function handles() {
   const s = props.shape;
@@ -385,12 +511,12 @@ function paintDrawing(ctx: CanvasRenderingContext2D) {
 // --- Pointer ---
 
 type Drag =
-  | { kind: 'move'; from: Pt; center: Pt }
+  | { kind: 'move'; from: Pt; center: Pt; origin: Pt }
   | { kind: 'size' }
   | { kind: 'turn' }
   | { kind: 'corner'; i: number }
   | { kind: 'pan'; from: Pt; v: View }
-  | { kind: 'slide'; from: Pt; center: Pt };
+  | { kind: 'slide'; from: Pt; center: Pt; origin: Pt };
 let drag: Drag | null = null;
 const cursor = ref('default');
 
@@ -421,7 +547,7 @@ function down(e: PointerEvent) {
     return;
   }
   if (props.mode === 'layout') {
-    drag = { kind: 'slide', from: p, center: props.shape.center };
+    drag = { kind: 'slide', from: p, center: props.shape.center, origin: props.origin };
     return;
   }
   if (props.mode === 'shape' && !props.mini) {
@@ -431,7 +557,7 @@ function down(e: PointerEvent) {
       return;
     }
     if (pointInPolygon(toQuiltPt(p), poly.value)) {
-      drag = { kind: 'move', from: p, center: props.shape.center };
+      drag = { kind: 'move', from: p, center: props.shape.center, origin: props.origin };
       return;
     }
   }
@@ -465,6 +591,7 @@ function move(e: PointerEvent) {
   const s = props.shape;
   const k = shown().scale;
   if (drag.kind === 'pan') {
+    moved = true;
     view.value = {
       ...drag.v,
       tx: drag.v.tx + p[0] - drag.from[0],
@@ -472,19 +599,24 @@ function move(e: PointerEvent) {
     };
   } else if (drag.kind === 'slide') {
     // The layout follows the pointer: the shape's place on it moves the other way.
+    // On the quilt as it is now: it may have slid by whole repeats since the drag began, and
+    // may be turned.
+    const d = unturn([(p[0] - drag.from[0]) / k, (p[1] - drag.from[1]) / k]);
     let c: Pt = [
-      drag.center[0] - (p[0] - drag.from[0]) / k,
-      drag.center[1] - (p[1] - drag.from[1]) / k,
+      drag.center[0] - d[0] + drag.origin[0] - props.origin[0],
+      drag.center[1] - d[1] + drag.origin[1] - props.origin[1],
     ];
-    // The shape's middle lands on a block corner or middle (Alt: anywhere).
-    if (snapOn() && !e.altKey) c = snapTo(c, grid.value, Infinity);
+    // Near a corner, a side's middle or a space's middle, the shape's middle lands on it; anywhere
+    // else it stays where it's put (Alt: never snaps).
+    if (snapOn() && !e.altKey) c = snapTo(c, grid.value, props.snapReach / k);
     set({ center: c });
   } else if (drag.kind === 'move') {
+    const d = unturn([(p[0] - drag.from[0]) / k, (p[1] - drag.from[1]) / k]);
     let c: Pt = [
-      drag.center[0] + (p[0] - drag.from[0]) / k,
-      drag.center[1] + (p[1] - drag.from[1]) / k,
+      drag.center[0] + d[0] + drag.origin[0] - props.origin[0],
+      drag.center[1] + d[1] + drag.origin[1] - props.origin[1],
     ];
-    if (snapOn() && !e.altKey) c = snapTo(c, grid.value, reach());
+    if (snapOn() && !e.altKey) c = snapTo(c, grid.value, props.snapReach / k);
     set({ center: c });
   } else if (drag.kind === 'size') {
     const q = toQuiltPt(p);
@@ -521,6 +653,7 @@ function wheel(e: WheelEvent) {
   const v = view.value;
   const f = Math.exp(-e.deltaY * 0.0015);
   const scale = Math.min(200, Math.max(0.5, v.scale * f));
+  moved = true;
   if (props.mode === 'layout') view.value = { ...v, scale };
   else
     view.value = {
@@ -539,7 +672,7 @@ onMounted(() => {
   ro = new ResizeObserver(([e]) => {
     const r = e!.contentRect;
     size.value = [Math.max(10, r.width), Math.max(10, r.height)];
-    if (!fitted) {
+    if (!fitted || !moved) {
       fit();
       fitted = true;
     }
@@ -551,10 +684,19 @@ onBeforeUnmount(() => {
   ro?.disconnect();
   cancelAnimationFrame(frame);
 });
-// Small pictures follow the shape (a new block size or shape size keeps it centered).
+// Small pictures follow the shape (a new block size or shape size keeps it centered), and so does a
+// centered picture the quilter hasn't panned or zoomed (a new size, borders).
 watch(
-  () => (props.mini ? path.value : null),
-  () => props.mini && fit(),
+  () => (props.mini || props.centered ? finished.value : null),
+  () => (props.mini || (props.centered && !moved)) && fit(),
+);
+// A new turn of the layout refits a picture the quilter hasn't panned or zoomed.
+watch(
+  () => props.flow,
+  () => {
+    if (props.mode !== 'layout' && !moved) fit();
+    schedule();
+  },
 );
 const quiltRef = shallowRef(props.quilt);
 watch(
@@ -572,9 +714,10 @@ watch(
   [
     () => props.shape,
     () => props.edge,
-    () => props.keep,
     () => props.mode,
     () => props.borders,
+    () => props.snapReach,
+    () => props.flow,
     view,
     () => $q.dark.isActive,
   ],
