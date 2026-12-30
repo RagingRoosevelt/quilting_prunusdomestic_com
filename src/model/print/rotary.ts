@@ -2,16 +2,17 @@
 // to cut them (seam allowance included, rounded up), and the strips to cut across the fabric.
 import type { Pt } from '../geometry/path';
 import { roundUp } from './format';
-import { bounds, rotate, simplify, snugRotation } from './polygon';
+import { bounds, offset, rotate, simplify, snugRotation } from './polygon';
 import type { Piece } from './pieces';
 
-export type CutKind = 'square' | 'rect' | 'hst' | 'qst' | 'miter' | 'template';
+export type CutKind = 'square' | 'rect' | 'hst' | 'qst' | 'miter' | 'strip' | 'template';
 
 export interface Cut {
   kind: CutKind;
   /**
    * Finished size: sides (square/rect), leg (hst), long side (qst), long edge × width (miter: a
-   * strip with both ends trimmed at 45°, as a mitered border side); template: bounding box.
+   * strip with both ends trimmed at 45°, as a mitered border side); length × width (strip: a
+   * shaped quilt's border band, its ends trimmed along the edges they meet); template: bounding box.
    */
   finished: [number, number];
   /** Size to cut: the square for triangles, cut once (hst) or twice (qst); template: box + seams. */
@@ -107,6 +108,24 @@ export function cutFor(piece: Piece, seam: number, step: number, slack = 0): Cut
         distorted: !onGrid(w, step),
       };
     }
+  }
+  if (piece.band && !piece.curved && p.length >= 3) {
+    // A border band round a quilt shape (spec 055): a strip along its longest side, cut long
+    // enough for its seam-allowed ends (and the slack), the ends trimmed after sewing.
+    const k = L.indexOf(Math.max(...L));
+    const u: Pt = [e[k]![0] / L[k]!, e[k]![1] / L[k]!];
+    const span = (poly: Pt[], v: Pt) => {
+      const t = poly.map((q) => q[0] * v[0] + q[1] * v[1]);
+      return Math.max(...t) - Math.min(...t);
+    };
+    const [long, w] = [span(p, u), span(p, [-u[1], u[0]])];
+    return {
+      kind: 'strip',
+      finished: [long, w],
+      cut: [roundUp(span(offset(p, seam), u) + slack, step), roundUp(w + 2 * seam, step)],
+      yields: 1,
+      distorted: !onGrid(w, step),
+    };
   }
   const [x0, y0, x1, y1] = bounds(rotate(p, snugRotation(p)));
   const box: [number, number] = [x1 - x0, y1 - y0];

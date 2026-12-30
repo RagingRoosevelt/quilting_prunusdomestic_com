@@ -4,12 +4,17 @@
 // at negative coordinates / beyond the center size).
 import { produce } from 'immer';
 import type { PathCommand } from '../schema/shared';
-import type { Border, Layout, Quilt, SlotContent } from '../schema/quilt';
-import { borderSlots } from './borders';
+import type { Border, Layout, Quilt, QuiltShape, SlotContent } from '../schema/quilt';
+import { takesShape } from '../shape/format';
+import { designId, shapedSpaces, turnedSpaces } from './shaped';
+import { borderSlots, shapeBorderSlots } from './borders';
+import { borderBase, finishedEdge } from '../shape/borders';
+import { measure, type Measures } from '../shape/measure';
+import { slitHalf } from '../shape/shape';
 import { layoutDefaults, onPointDefaults, stripDefaults } from '../io';
 import { PLAIN_BLOCK } from '../plain';
 import { flattenLoop, pathToSegs, signedArea, type Pt } from '../geometry/path';
-import { toPath } from './clip';
+import { clipByLine, toPath } from './clip';
 import { tile } from './engine';
 import { spansIn, withSpans, type Span } from './spans';
 import {
@@ -53,6 +58,25 @@ export interface Slot {
 
 export type Bounds = [x0: number, y0: number, x1: number, y1: number];
 
+/** A border piece less a skirt's slit (`half` either side of y = middle, left of the middle): its
+ *  parts above and below, or as it is when the slit misses it. */
+function slitCut(p: Slot, [mx, my]: Pt, half: number): Slot[] {
+  const poly = flattenLoop(pathToSegs(p.outline, [1, 1]), 1e-6);
+  const [top, bottom] = [my - half, my + half];
+  const eps = 1e-9;
+  if (
+    Math.min(...poly.map((q) => q[0])) >= mx ||
+    Math.max(...poly.map((q) => q[1])) <= top + eps ||
+    Math.min(...poly.map((q) => q[1])) >= bottom - eps
+  )
+    return [p];
+  const parts = [
+    clipByLine(poly, [0, top], [1, top], [0, top - 1]),
+    clipByLine(poly, [0, bottom], [1, bottom], [0, bottom + 1]),
+  ].filter((q) => q.length >= 3 && Math.abs(signedArea(q)) > eps);
+  return parts.length ? [{ ...p, outline: parts.flatMap(toPath) }] : [];
+}
+
 export interface Generated {
   slots: Slot[];
   /** Quilt center (without borders). */
@@ -73,7 +97,27 @@ export interface Generated {
   /** Spanning blocks merged into `slots` (spec 057), and the spaces before merging. */
   spans?: Span[];
   unspanned?: Slot[];
+  /** A shaped quilt (spec 055): the shape's outline in the quilt and its measures. */
+  shape?: { outline: PathCommand[]; measures: Measures };
+  /** Round a shape: the first border (1 = innermost) too wide for an inward corner; it and the
+   *  borders outside it aren't made. */
+  tooWide?: number;
 }
+
+/** Whether the quilt's shape cuts its layout (on, and a layout with columns and rows). */
+export const shapeInUse = (layout: Layout, shape: QuiltShape | undefined): shape is QuiltShape =>
+  !!shape && !shape.off && takesShape(layout.style);
+
+/** The flow angle of a straight set or on-point layout (spec 055: they turn too), or 0. */
+const setFlow = (layout: Layout) =>
+  (layout.style === 'straight-set' ||
+    layout.style === 'on-point' ||
+    layout.style === 'variable-point' ||
+    layout.style === 'diamond-point') &&
+  layout.flow &&
+  layout.flow % 360
+    ? layout.flow
+    : 0;
 
 /** Checkerboard class from the numbers in an id (rows + cols, sash indices, …). */
 export const digitParity = (id: string) =>
@@ -139,24 +183,69 @@ export function generateSlots(
   held?: ReadonlyMap<string, string>,
   /** EPP quilts: the box of the pieces or of the cut, in units (`quilt.epp.box`). */
   eppBox?: Bounds,
+  /** The quilt's shape (spec 055): when in use, the layout's repeat cut to it. */
+  shape?: QuiltShape,
 ): Generated {
   const unsupported: string[] = [];
+  if (shapeInUse(layout, shape)) {
+    const sh = shapedSpaces(layout, shape);
+    if (sh) {
+      const { box, outline, measures, middle } = sh.frame;
+      const quilt = { center: box, unsupported, trim: true, shape: { outline, measures } };
+      // Borders grow out from a straight shape (spec 055 User Story 2); a curved one sets them
+      // aside for now (kept in the file).
+      const base = borders.length ? borderBase(shape, middle) : null;
+      if (!base) return { ...quilt, slots: sh.slots, bounds: box, edge: outline };
+      // A hexagonal tree skirt side up: its slit runs out through the left corner, so the bands meet
+      // there on the mitre, along the slit, and end at it.
+      const slitCorner =
+        shape.kind === 'hexSkirt'
+          ? base.findIndex(
+              (p) => Math.abs(p[1] - middle[1]) < 1e-6 * shape.size && p[0] < middle[0],
+            )
+          : -1;
+      const b = shapeBorderSlots(borders, base, slitCorner >= 0 ? slitCorner : undefined);
+      const edge = finishedEdge(shape, middle, b.outer, b.width);
+      // A hexagonal tree skirt: the slit runs out through its borders, a piece it crosses kept as
+      // its parts either side (one loop each).
+      const pieces =
+        shape.kind === 'hexSkirt' && b.width
+          ? b.slots.flatMap((p) => slitCut(p, middle, slitHalf(shape)))
+          : b.slots;
+      return {
+        ...quilt,
+        slots: [...sh.slots, ...pieces],
+        bounds: measure(edge).box,
+        edge,
+        ...(b.tooWide !== undefined ? { tooWide: b.tooWide + 1 } : {}),
+      };
+    }
+  }
+  const flow = setFlow(layout);
   let slots: Slot[] = [];
   let center: Bounds = [0, 0, 0, 0];
   let trim = false;
   let anchor: Bounds | undefined;
   if (layout.style === 'straight-set') {
     const h = horizontal(layout);
-    slots = tile(h.tiling);
+    // Turned (spec 055): the repeat turned about the quilt's middle, trimmed to it.
+    slots = (flow && turnedSpaces(layout, flow, h.center)) || tile(h.tiling);
     center = h.center;
+    trim = !!flow;
   } else if (layout.style === 'horizontal-strip' || layout.style === 'vertical-strip') {
     const t = strips(layout);
     slots = tile(t.tiling);
     center = t.center;
   } else if (layout.style === 'on-point') {
     const o = onPoint(layout, held);
+    if (flow) {
+      // Turned (spec 055): no setting pieces; the repeat trimmed to the quilt's rectangle.
+      slots = turnedSpaces(layout, flow, o.center) ?? o.slots;
+      center = o.center;
+      trim = true;
+    }
     // No fill: the uneven edge is the quilt's edge, so borders are set aside (kept in the file).
-    if (layout.edge.finish === 'none')
+    else if (layout.edge.finish === 'none')
       return {
         slots: o.slots,
         center: o.center,
@@ -165,10 +254,14 @@ export function generateSlots(
         edge: o.edge,
         trim: false,
       };
-    ({ slots, center, trim, anchor } = o);
+    else ({ slots, center, trim, anchor } = o);
   } else if (layout.style === 'variable-point' || layout.style === 'diamond-point') {
     const o = variablePoint(layout);
-    if (layout.edge.finish === 'none')
+    if (flow) {
+      slots = turnedSpaces(layout, flow, o.center) ?? o.slots;
+      center = o.center;
+      trim = true;
+    } else if (layout.edge.finish === 'none')
       return {
         slots: o.slots,
         center: o.center,
@@ -177,7 +270,7 @@ export function generateSlots(
         edge: o.edge,
         trim: false,
       };
-    ({ slots, center, trim, anchor } = o);
+    else ({ slots, center, trim, anchor } = o);
   } else if (
     layout.style === 'one-patch' ||
     layout.style === 'shaped-blocks' ||
@@ -290,18 +383,19 @@ function spanned(
   content: Record<string, SlotContent>,
   held: Map<string, string>,
   box: Bounds | undefined,
+  shape?: QuiltShape,
 ) {
-  let g = generateSlots(layout, borders, held, box);
+  let g = generateSlots(layout, borders, held, box, shape);
   const all = Object.values(content).some((c) => c.span) && allHeld(layout, g.slots, held);
   if (all) {
-    const ga = generateSlots(layout, borders, all, box);
+    const ga = generateSlots(layout, borders, all, box, shape);
     const more = new Map(held);
     for (const sp of spansIn(ga.slots, content, ga.center))
       for (const id of sp.cells) {
         const at = EDGE.exec(id)?.[1];
         if (at && !more.has(at)) more.set(at, id);
       }
-    if (more.size > held.size) g = generateSlots(layout, borders, more, box);
+    if (more.size > held.size) g = generateSlots(layout, borders, more, box, shape);
   }
   return { g, spans: spansIn(g.slots, content, g.center) };
 }
@@ -315,6 +409,7 @@ export function generateFor(quilt: Quilt): Generated {
     content,
     edgeBlocks(quilt),
     quilt.epp?.box,
+    quilt.shape,
   );
   return spans.length ? { ...g, slots: withSpans(g.slots, spans), spans, unspanned: g.slots } : g;
 }
@@ -326,7 +421,9 @@ export function spanSpaces(quilt: Quilt): Slot[] {
   const held = edgeBlocks(quilt);
   const base = g.unspanned ?? g.slots;
   const all = allHeld(quilt.layout, base, held);
-  return all ? generateSlots(quilt.layout, quilt.borders, all, quilt.epp?.box).slots : base;
+  return all
+    ? generateSlots(quilt.layout, quilt.borders, all, quilt.epp?.box, quilt.shape).slots
+    : base;
 }
 
 export interface Reconciled {
@@ -339,16 +436,20 @@ export interface Reconciled {
 
 /** Which placed content survives a layout/border change. */
 export function reconcile(quilt: Quilt, layout: Layout, borders: Border[]): Reconciled {
-  const g = generateSlots(layout, borders, edgeBlocks(quilt), quilt.epp?.box);
+  const g = generateSlots(layout, borders, edgeBlocks(quilt), quilt.epp?.box, quilt.shape);
   const generated = g.slots;
   const box = quilt.epp?.box;
   const ids = new Set(generated.map((s) => s.id));
-  // Borders set aside by No fill keep their pieces' colors for when they come back.
-  const setAside = layout.style === 'on-point' && layout.edge.finish === 'none';
+  // Borders set aside by No fill keep their pieces' colors for when they come back; so do borders
+  // round a shape (spec 055, until they follow it).
+  const shaped = shapeInUse(layout, quilt.shape);
+  const setAside = (layout.style === 'on-point' && layout.edge.finish === 'none') || shaped;
   const slots: Record<string, SlotContent> = {};
   const dropped: string[] = [];
   for (const [id, content] of Object.entries(quilt.layers[0].slots)) {
-    if (ids.has(id) || (setAside && id.startsWith('border:'))) slots[id] = content;
+    // A shaped quilt keeps what the shape doesn't cover now, hidden (owner, 2026-12-29).
+    if (ids.has(id) || (setAside && id.startsWith('border:')) || (shaped && designId(id)))
+      slots[id] = content;
     else {
       // An edge position is a setting piece or a trimmed block depending on the finish: a block
       // set there moves with it (a seam corner's first half stands for the whole corner).
@@ -362,7 +463,7 @@ export function reconcile(quilt: Quilt, layout: Layout, borders: Border[]): Reco
     }
   }
   const fit = new Set(
-    spanned(layout, borders, slots, edgeBlocksOf(slots), box).spans.map((s) => s.at),
+    spanned(layout, borders, slots, edgeBlocksOf(slots), box, quilt.shape).spans.map((s) => s.at),
   );
   const split: string[] = [];
   for (const [id, c] of Object.entries(slots))
@@ -379,13 +480,20 @@ export function reconcile(quilt: Quilt, layout: Layout, borders: Border[]): Reco
 export function applyLayout(quilt: Quilt, layout: Layout, borders: Border[]): Quilt {
   const { slots } = reconcile(quilt, layout, borders);
   // A data quilt (spec 025): spaces the layout no longer has give their numbers back.
-  const kept = quilt.data && new Set(generateSlots(layout, borders).slots.map((x) => x.id));
+  const shaped = shapeInUse(layout, quilt.shape);
+  const kept =
+    quilt.data &&
+    new Set(
+      generateSlots(layout, borders, undefined, undefined, quilt.shape).slots.map((x) => x.id),
+    );
   return produce(quilt, (q) => {
     q.layout = layout;
     q.borders = borders;
     q.layers[0].slots = slots;
     if (q.data && kept) {
-      q.data.places = q.data.places.filter((p) => kept.has(p.space));
+      q.data.places = q.data.places.filter(
+        (p) => kept.has(p.space) || (shaped && designId(p.space)),
+      );
     }
   });
 }

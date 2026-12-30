@@ -156,7 +156,7 @@ const vp = useViewport({
   },
   onDragStart: (p) => !!props.overlay?.claim(p, px()),
   claimOverPan: () => !!props.overlay,
-  onDrag: (p) => props.overlay?.drag(p),
+  onDrag: (p, e) => props.overlay?.drag(p, e),
   onDragEnd: () => props.overlay?.end(),
 });
 

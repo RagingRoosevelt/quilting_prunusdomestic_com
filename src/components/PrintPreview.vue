@@ -773,7 +773,21 @@
               >
                 <!-- Whole blocks trimmed at the edge show only what's inside it. -->
                 <clipPath v-if="s.edge" :id="`edge${i}`"><path :d="s.edge" /></clipPath>
+                <!-- A shaped quilt: its blocks clipped to the shape, its borders to the edge. -->
+                <clipPath v-if="s.shaped" :id="`shape${i}`">
+                  <path :d="s.shaped.outline" />
+                </clipPath>
                 <g :clip-path="s.edge ? `url(#edge${i})` : undefined">
+                  <g v-if="s.shaped" :clip-path="`url(#shape${i})`">
+                    <path
+                      v-for="(p, j) in s.shaped.picture"
+                      :key="j"
+                      :d="p.d"
+                      :fill="prefs.outline ? 'none' : p.css"
+                      stroke="#000"
+                      :stroke-width="(stroke / s.scale) * 0.6"
+                    />
+                  </g>
                   <path
                     v-for="(p, j) in s.polys"
                     :key="j"
@@ -985,7 +999,8 @@ import {
   priorCredits,
   quiltLock,
 } from '@/model/credits';
-import { pathToSegs, flattenLoop, sub, type Pt } from '@/model/geometry/path';
+import { pathToSegs, flattenLoop, loops, sub, type Pt } from '@/model/geometry/path';
+import { edgeTemplates, type EdgeTemplate } from '@/model/print/edges';
 import { projectSeams } from '@/model/seams';
 import { expandAll, lookupEpp, type EppLookup } from '@/model/epp/expand';
 import { seamMarks } from '@/model/epp/net';
@@ -994,7 +1009,7 @@ import { useQuiltPicture } from '@/composables/quilt-picture';
 import Epp3dPrintView from '@/components/Epp3dPrintView.vue';
 import { START_VIEW, type View3d } from '@/render/epp3d-picture';
 import { eppQuiltPieces, rosettePieces, shapeAsRosette } from '@/model/epp/print';
-import { generateFor } from '@/model/layout/slots';
+import { generateFor, type Slot } from '@/model/layout/slots';
 import { fmtFabric, fmtLen, splitApprox } from '@/model/print/format';
 import { pack, pillWidth, splitFlow, wrapPills } from '@/model/print/pack';
 import { usePoster, type Places } from '@/composables/poster';
@@ -1039,7 +1054,7 @@ import type { ColoringBody } from '@/model/schema/coloring';
 import type { RrqDoc } from '@/model/schema/project';
 import type { Quilt } from '@/model/schema/quilt';
 import { shownColorway, swapper } from '@/model/colorways';
-import type { Credit } from '@/model/schema/shared';
+import type { Credit, PathCommand } from '@/model/schema/shared';
 import { useEditorStore } from '@/stores/editor';
 import { useLibraryStore } from '@/stores/library';
 import { useProjectStore } from '@/stores/project';
@@ -1237,6 +1252,17 @@ function fppKeyNames(block: SeamBlock) {
 /** An EPP template's look: its own seam allowance, fabric (`epp`) or paper, whatever the print's
  *  Include seam allowance. */
 function lookFor(p: PlacedPiece) {
+  // An edge cutting template: its letter on it, the rest under it; the finished edge dashed.
+  if (p.edge)
+    return {
+      ...look.value,
+      grain: false,
+      marks: false,
+      shade: false,
+      seam: 0,
+      sewLine: 'dashed' as const,
+      labels: { letter: true, counts: false, size: false, color: true },
+    };
   // An FPP section: patch labels inside, the rest under it; no grain or curve marks.
   if (p.parts)
     return {
@@ -1324,6 +1350,7 @@ const KIND_LABEL: Record<CutKind, string> = {
   hst: 'Half-square triangle',
   qst: 'Quarter-square triangle',
   miter: 'Mitered strip',
+  strip: 'Border strip',
   template: 'Other shape',
 };
 const finishedLabel = (c: Cut) =>
@@ -1333,7 +1360,9 @@ const finishedLabel = (c: Cut) =>
       ? `${fmt(c.finished[0])} long side`
       : c.kind === 'miter'
         ? `${fmt(c.finished[0])} long edge × ${fmt(c.finished[1])}`
-        : `${fmt(c.finished[0])} × ${fmt(c.finished[1])}`;
+        : c.kind === 'strip'
+          ? `${fmt(c.finished[0])} long × ${fmt(c.finished[1])}`
+          : `${fmt(c.finished[0])} × ${fmt(c.finished[1])}`;
 const cutLabel = (c: Cut) =>
   c.kind === 'square' || c.kind === 'hst' || c.kind === 'qst'
     ? `${fmt(c.cut[0])} squares`
@@ -1352,7 +1381,11 @@ function howLabel(l: CutLine) {
           ? slack.value
             ? `, ${fmt(slack.value)} extra; sew on, then trim both ends at 45° (see the corner guide)`
             : ', both ends trimmed at 45° (see the corner guide)'
-          : '';
+          : l.cut.kind === 'strip'
+            ? slack.value
+              ? `, ${fmt(slack.value)} extra; sew on, then trim each end along the edge it meets (see the quilt picture)`
+              : ', each end trimmed along the edge it meets (see the quilt picture)'
+            : '';
   return strips + cutUp;
 }
 
@@ -1377,6 +1410,9 @@ interface View {
   legend?: { label: string; items: { fill: string; text: string }[] }[];
   /** Picture: outlines (+ fills) in their own coordinates. */
   picture: { d: string; css: string }[];
+  /** A shaped quilt (spec 055): its shape's outline and what's inside it, drawn clipped to it
+   *  (`picture` then holds its borders, clipped to the finished edge), as on the canvas. */
+  shaped?: { outline: string; picture: { d: string; css: string }[] };
   /** A 3D EPP quilt's picture: each explicit seam's edges, in its color (spec 027 US7). */
   seams?: { d: string; css: string }[];
   pictureBox: readonly [number, number, number, number];
@@ -1446,7 +1482,19 @@ const view = computed<View | undefined>(() => {
     if (!quilt) return undefined;
     if (quilt.layout.style === 'epp') return eppQuiltView(dd, quilt);
     const g = generateFor(quilt);
-    const all = quiltPieces(dd, quilt);
+    // A shaped quilt's blocks are pictured clipped to its shape, its borders to the finished edge.
+    const inShape = (s: Slot) => !!g.shape && s.kind !== 'border';
+    const [inner, outer] = [g.slots.filter(inShape), g.slots.filter((s) => !inShape(s))];
+    const within = quiltPieces(dd, quilt, undefined, inner);
+    const all = [...within, ...quiltPieces(dd, quilt, undefined, outer)];
+    const pictured = (slots: Slot[], ps: Piece[]) => [
+      ...slots.map((s) => ({ d: loopsD(s.outline), css: '#fff' })),
+      // Pieces wholly outside their space (past a shape's edge) show nothing.
+      ...ps.flatMap((p) => {
+        const poly = p.shown ?? p.poly;
+        return poly.length < 3 ? [] : [{ d: d(poly), css: shapeFill(p.fill) }];
+      }),
+    ];
     // Rosettes' patches (spec 027 FR-015) get paper and fabric templates, not rotary cuts; FPP
     // blocks' patches (spec 056) count for yardage only (owner: "cutting is directly related to FPP
     // assembly"). Their blocks' templates come per block.
@@ -1478,13 +1526,15 @@ const view = computed<View | undefined>(() => {
             })),
           }
         : {}),
-      picture: [
-        ...g.slots.map((s) => ({
-          d: d(flattenLoop(pathToSegs(s.outline, [1, 1]), 0.01)),
-          css: '#fff',
-        })),
-        ...all.map((p) => ({ d: d(p.shown ?? p.poly), css: shapeFill(p.fill) })),
-      ],
+      picture: pictured(outer, all.slice(within.length)),
+      ...(g.shape
+        ? {
+            shaped: {
+              outline: d(flattenLoop(pathToSegs(g.shape.outline, [1, 1]), 0.01)),
+              picture: pictured(inner, within),
+            },
+          }
+        : {}),
       pictureBox: g.bounds,
       edge: flattenLoop(pathToSegs(g.edge, [1, 1]), 0.01),
       trim: g.trim,
@@ -1723,6 +1773,13 @@ function turnedCorner(it: PlacedPiece, deg: number): Pt {
   return [x0, y0];
 }
 /** A template turned `deg` clockwise, moved back to start at 0, 0. */
+/** An edge cutting template's lines, moved by `t`. */
+const mapEdge = (e: NonNullable<PlacedPiece['edge']>, t: (p: Pt) => Pt) => ({
+  seams: e.seams.map(([a, b]) => [t(a), t(b)] as [Pt, Pt]),
+  cut: e.cut.map(([a, b]) => [t(a), t(b)] as [Pt, Pt]),
+  keep: e.keep.map(t),
+  away: t(e.away),
+});
 function turnPiece<T extends PlacedPiece & { w: number; h: number }>(it: T, deg: number): T {
   if (!deg) return it;
   const r = (deg * Math.PI) / 180,
@@ -1746,6 +1803,7 @@ function turnPiece<T extends PlacedPiece & { w: number; h: number }>(it: T, deg:
     ...(it.parts
       ? { parts: it.parts.map((x) => ({ ...x, p: t(x.p), deg: x.deg + deg, poly: x.poly.map(t) })) }
       : {}),
+    ...(it.edge ? { edge: mapEdge(it.edge, t) } : {}),
     w: x1 - x0,
     h: y1 - y0,
   };
@@ -2205,6 +2263,7 @@ type Sheet = (
       heading: string;
       legend?: View['legend'];
       polys: { d: string; css: string }[];
+      shaped?: View['shaped'];
       seams?: View['seams'];
       /** A 3D quilt's folded object (null while it's drawn), its shape key, where it's seen from,
        *  and its size in page units. */
@@ -2315,14 +2374,15 @@ const logical = computed<Sheet[]>(() => {
   if (props.kind === 'rosette') return rosetteSheets(v);
 
   // One order whatever order the boxes were ticked in — quilt: picture, yardage, rotary, blocks,
-  // templates (credits last); block: block page ("picture"), rotary, templates.
+  // templates, edge cutting templates (credits last); block: block page ("picture"), rotary,
+  // templates.
   const ORDER = isBlock
     ? fppTitle.value
       ? ['picture', 'yardage', 'assembly', 'templates']
       : ['picture', 'rotary', 'templates']
     : eppQuilt
       ? ['picture', 'yardage', 'paper', 'fabric']
-      : ['picture', 'yardage', 'rotary', 'blocks', 'templates'];
+      : ['picture', 'yardage', 'rotary', 'blocks', 'templates', 'edges'];
   for (const section of ORDER.filter((x) => wanted.includes(x))) {
     // EPP quilts: a paper and a fabric cutting template for every patch, keyed on the whole quilt.
     if (section === 'paper' || section === 'fabric') {
@@ -2415,6 +2475,7 @@ const logical = computed<Sheet[]>(() => {
         heading: isBlock ? 'Block' : 'Quilt',
         ...(v.legend ? { legend: v.legend } : {}),
         polys: v.picture,
+        ...(v.shaped ? { shaped: v.shaped } : {}),
         ...(v.seams ? { seams: v.seams } : {}),
         ...(view3d ? { view3d } : {}),
         edge: v.edge && d(v.edge),
@@ -2520,6 +2581,11 @@ const logical = computed<Sheet[]>(() => {
             }),
           );
       }
+    }
+    if (section === 'edges' && !isBlock) {
+      const quilt = doc.value!.project.quilts.find((q) => q.id === props.id);
+      const list = quilt ? edgeTemplates(doc.value!, quilt, seam.value) : [];
+      if (quilt && list.length) out.push(edgeGuide(quilt, list), ...edgeSheets(list));
     }
     if (section === 'rotary') {
       const lines = cutPlan(v.pieces, seam.value, step.value, usableForCuts.value, slack.value);
@@ -2686,6 +2752,117 @@ function assemblySheet(
       },
     ],
   };
+}
+
+/** A path's loops (a border piece a tree skirt's slit cuts in two has two), each flattened and
+ *  moved by `t`, as one SVG path. */
+const loopsD = (path: PathCommand[], t: (poly: Pt[]) => Pt[] = (q) => q) =>
+  loops(path)
+    .map((lp) => d(t(flattenLoop(pathToSegs(lp, [1, 1]), 0.01))))
+    .join(' ');
+
+/** The blocks an edge cutting template trims, on the assembly guide. */
+const EDGE_TINT = '#ffe0b2';
+
+/**
+ * Where each edge cutting template goes (spec 055): the quilt's spaces and borders, the blocks to
+ * trim tinted and lettered, and how the templates are used under it. Comes right before them.
+ */
+function edgeGuide(quilt: Quilt, list: EdgeTemplate[]): Sheet {
+  const [aw, ah] = area.value;
+  const f = font.value;
+  const g = generateFor(quilt);
+  const [x0, y0, x1, y1] = g.bounds;
+  const note = wrapText(
+    'Sew the blocks into the quilt top first. Then lay each lettered template on its block, the ' +
+      'block’s seams on the template’s lines, and cut along the solid line. The dashed line is the ' +
+      'finished edge, a seam allowance in from the cut: the border or binding is sewn along it.',
+    aw,
+    f * 0.7,
+  );
+  const k = Math.min(aw / (x1 - x0), (ah - f * (3 + note.length)) / (y1 - y0));
+  const sc = (poly: Pt[]) => poly.map(([x, y]): Pt => [(x - x0) * k, (y - y0) * k]);
+  const letterOf = new Map(list.flatMap((t) => t.slots.map((id) => [id, t.letter] as const)));
+  return {
+    kind: 'templates',
+    heading: 'Edge cutting: assembly guide',
+    items: [
+      {
+        key: 'edge-guide',
+        letter: '',
+        cut: [],
+        sew: [],
+        center: [0, 0],
+        room: 0,
+        grain: [1, 0],
+        grainLength: 0,
+        note: '',
+        size: '',
+        marks: [],
+        fabrics: [],
+        x: 0,
+        y: 0,
+        w: (x1 - x0) * k,
+        h: (y1 - y0) * k + f * (2 + note.length * 0.9),
+        keyBlock: {
+          height: (y1 - y0) * k,
+          title: 'Which edge template trims which block',
+          paths: g.slots.map((s) => loopsD(s.outline, sc)),
+          fills: g.slots.map((s) =>
+            letterOf.has(s.id) ? EDGE_TINT : s.kind === 'border' ? '#eee' : '#fff',
+          ),
+          labels: list.flatMap((t) =>
+            t.kept.map((kp) => {
+              const at = roomiest(sc(kp)).p;
+              return { x: at[0], y: at[1], text: t.letter };
+            }),
+          ),
+          labelSize: f * 1.1,
+          note,
+        },
+      },
+    ],
+  };
+}
+
+/** The edge cutting templates (spec 055), each its block at full size, packed as templates are. */
+function edgeSheets(list: EdgeTemplate[]): Sheet[] {
+  const items = list.map((t) => {
+    const xs = t.outline.map((p) => p[0]);
+    const ys = t.outline.map((p) => p[1]);
+    const [x0, y0] = [Math.min(...xs), Math.min(...ys)];
+    const sh = (p: Pt): Pt => [p[0] - x0, p[1] - y0];
+    const sew = t.finished.map(sh);
+    const spot = roomiest(sew);
+    const n = t.slots.length;
+    return {
+      key: `edge|${t.letter}`,
+      letter: t.letter,
+      cut: t.outline.map(sh),
+      sew,
+      center: spot.p,
+      room: spot.r,
+      grain: [1, 0] as Pt,
+      grainLength: 0,
+      note: `${t.block.notecard.name}: trims ${n} block${n === 1 ? '' : 's'}`,
+      size: '',
+      marks: [],
+      fabrics: [],
+      x: 0,
+      y: 0,
+      w: Math.max(...xs) - x0,
+      h: Math.max(...ys) - y0,
+      edge: mapEdge(t, sh),
+    };
+  });
+  return templateSheets({
+    pieces: [],
+    size: [1, 1],
+    keyPieces: [],
+    heading: 'Edge cutting templates',
+    noKey: true,
+    items,
+  });
 }
 
 function keyLabels(keyPieces: Piece[], prefix: string) {
@@ -2913,14 +3090,18 @@ function templateSheets(src: {
   /** An FPP block (spec 056): its sections as templates, made `count` times, and the key's labels
    *  (A1, A2… by patch, in `keyPieces` order). */
   fpp?: FppSource;
+  /** Templates made already (edge cutting templates, spec 055). */
+  items?: (PlacedPiece & { w: number; h: number })[];
 }): Sheet[] {
   const out: Sheet[] = [];
   const [aw, ah] = area.value;
   const gap = units.value === 'in' ? 0.25 : 0.6;
   const prefix = src.prefix ?? '';
-  const items = src.fpp
-    ? sectionItems(src.fpp.sections, prefix, src.fpp.count)
-    : templateItems(src.pieces, prefix, src.letters, src.days, src.withSeam);
+  const items =
+    src.items ??
+    (src.fpp
+      ? sectionItems(src.fpp.sections, prefix, src.fpp.count)
+      : templateItems(src.pieces, prefix, src.letters, src.days, src.withSeam));
   // Key: the block with each patch's letter, about a quarter of the page wide.
   const keyScale = src.bigKey
     ? Math.min(aw, ah * 0.8) / Math.max(...src.size)
@@ -2983,7 +3164,7 @@ function templateSheets(src: {
     const l = lookFor(it).labels;
     const text = [
       l.letter ? '' : it.letter,
-      l.size ? '' : `Finished size ${splitApprox(it.size)[0]}`, // ruler fractions go under
+      l.size || !it.size ? '' : `Finished size ${splitApprox(it.size)[0]}`, // ruler fractions go under
       l.counts ? '' : it.note,
     ]
       .filter(Boolean)
@@ -3024,6 +3205,7 @@ function templateSheets(src: {
           grain: [-it.grain[1], it.grain[0]] as Pt,
           marks: it.marks.map((m) => ({ p: t(m.p), n: [-m.n[1], m.n[0]] as Pt })),
           ...(it.inner ? { inner: it.inner.map(([a, b]) => [t(a), t(b)] as [Pt, Pt]) } : {}),
+          ...(it.edge ? { edge: mapEdge(it.edge, t) } : {}),
           ...(it.parts
             ? {
                 parts: it.parts.map((x) => ({

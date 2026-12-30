@@ -8,17 +8,19 @@ import { shownColorway, swapColoring } from '../colorways';
 import {
   derivative,
   flattenLoop,
+  loops,
   pathToSegs,
   pointAt,
   pointInPolygon,
   signedArea,
   type Pt,
 } from '../geometry/path';
-import { clipConvex } from '../layout/clip';
+import { clipConvex, isConvex } from '../layout/clip';
 import { generateFor, type Slot } from '../layout/slots';
-import { PLAIN_BLOCK } from '../plain';
+import { PLAIN_BLOCK, PLAIN_PATCH } from '../plain';
 import type { Block } from '../schema/block';
 import type { ColoringBody } from '../schema/coloring';
+import type { PathCommand } from '../schema/shared';
 import type { RrqDoc } from '../schema/project';
 import type { Quilt } from '../schema/quilt';
 import { shapeKey, simplify } from './polygon';
@@ -36,6 +38,9 @@ export interface Piece {
   shown?: Pt[];
   /** A setting piece: cut a little large by custom, so rounding up is fine. */
   setting?: boolean;
+  /** A plain border's band round a quilt shape (spec 055): cut as a strip, its ends trimmed along
+   *  the edges they meet. */
+  band?: boolean;
   /** A patch of a rosette in a block quilt (spec 027 FR-015): paper and fabric templates, never
    *  rotary cut. */
   epp?: boolean;
@@ -71,6 +76,9 @@ export function blockPieces(
     return { poly, curved: isCurved(p.path), fill: fillKey(coloring?.fills[p.id]), marks };
   });
 }
+
+/** A plain border's band along a side of a quilt shape (`border:n:s<i>`, spec 055). */
+const BAND = /^border:\d+:s\d+$/;
 
 /** The space's outline covers less than the whole block (square or shape) mapped into it. */
 function trimmed(slot: Slot) {
@@ -125,23 +133,35 @@ export function quiltPieces(
       const l = Math.hypot(...v) || 1;
       return [v[0] / l, v[1] / l];
     };
-    // A plain piece is its slot's shape (mitered border sides are trapezoids, not stretched squares);
-    // a floating setting piece is cut as its larger `cut` shape and trimmed after piecing.
-    const slotPoly =
-      block.id === PLAIN_BLOCK &&
-      simplify(flattenLoop(pathToSegs(slot.cut ?? slot.outline, [1, 1]), 1e-3), 1e-4);
-    const shown =
-      slotPoly && slot.cut && simplify(flattenLoop(pathToSegs(slot.outline, [1, 1]), 1e-3), 1e-4);
+    // A plain piece is its slot's shape (mitered border sides are trapezoids, not stretched squares),
+    // each of its loops a piece (a tree skirt's slit cuts a border piece in two); a floating setting
+    // piece is cut as its larger `cut` shape and trimmed after piecing.
+    const polyOf = (path: PathCommand[]) =>
+      simplify(flattenLoop(pathToSegs(path, [1, 1]), 1e-3), 1e-4);
+    if (block.id === PLAIN_BLOCK && !slot.cut && loops(slot.outline).length > 1) {
+      const band = BAND.test(slot.id);
+      return loops(slot.outline).map((path): Piece => ({
+        poly: polyOf(path),
+        curved: isCurved(path),
+        fill: fillKey(coloring?.fills[PLAIN_PATCH]),
+        marks: [],
+        ...(band ? { band } : {}),
+      }));
+    }
+    const slotPoly = block.id === PLAIN_BLOCK && polyOf(slot.cut ?? slot.outline);
+    const shown = slotPoly && slot.cut && polyOf(slot.outline);
     // A block trimmed by its space (half drops, partial edge blocks) is cut whole; pictures show
-    // only the part inside the space.
-    const window =
-      !slotPoly && trimmed(slot) && flattenLoop(pathToSegs(slot.outline, [1, 1]), 1e-3);
+    // only the part inside the space. A space a quilt shape cuts unevenly (a tree skirt's slit or
+    // hole through it) is shown whole: the picture clips it to the shape, as the canvas does.
+    const cut = !slotPoly && trimmed(slot) && flattenLoop(pathToSegs(slot.outline, [1, 1]), 1e-3);
+    const window = cut && isConvex(cut) && cut;
     return blockPieces(block, block.size, coloring).map((piece) => ({
       ...piece,
       poly: slotPoly || piece.poly.map(at),
       ...(shown ? { shown } : {}),
       ...(window ? { shown: clipConvex(piece.poly.map(at), window) } : {}),
       ...(slotPoly && slot.kind === 'set' ? { setting: true } : {}),
+      ...(slotPoly && BAND.test(slot.id) ? { band: true } : {}),
       ...(block.rosette ? { epp: true } : {}),
       ...(block.kind === 'seam' && block.fpp ? { fpp: true } : {}),
       curved: slotPoly ? isCurved(slot.cut ?? slot.outline) : piece.curved,
@@ -181,6 +201,10 @@ export interface PlacedPiece {
   sectionId?: string;
   /** An FPP section (spec 056): the seams between its patches, and each patch's label and outline. */
   inner?: [Pt, Pt][];
+  /** An edge cutting template (spec 055): `cut` is the whole block, `sew` what's kept (finished);
+   *  the block's seams to line it up, the cutting line across it, what's kept with its seam
+   *  allowance (the rest shaded) and where to say "trim away". */
+  edge?: { seams: [Pt, Pt][]; cut: [Pt, Pt][]; keep: Pt[]; away: Pt };
   /** `size`: the label's height to fit inside its patch, turned `deg`. */
   parts?: {
     label: string;

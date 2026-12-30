@@ -77,7 +77,8 @@
         layout.style === 'diamond-point'
       "
     >
-      <FieldGroup label="Blocks">
+      <!-- A shaped quilt's shape decides its columns and rows (spec 055). -->
+      <FieldGroup v-if="!shaped" label="Blocks">
         <div class="column" style="gap: 8px">
           <div class="row q-col-gutter-sm">
             <q-input
@@ -238,7 +239,7 @@
         :readonly="readonly"
         @update:model-value="(v) => tile({ shape: v }, '')"
       />
-      <FieldGroup :label="countWord">
+      <FieldGroup v-if="!shaped" :label="countWord">
         <div class="column" style="gap: 8px">
           <div class="row q-col-gutter-sm">
             <q-input
@@ -397,14 +398,14 @@
         </div>
       </FieldGroup>
       <FlowAngle
-        v-if="flows"
+        v-if="flows && !shaped"
         :model-value="layout.flow"
         :readonly="readonly"
         @update:model-value="(v) => emit('change', { ...layout, flow: v } as Layout, 'flow')"
       />
     </template>
     <template v-else-if="layout.style === 'straight-set'">
-      <FieldGroup label="Columns and rows">
+      <FieldGroup v-if="!shaped" label="Columns and rows">
         <div class="column" style="gap: 8px">
           <div class="row q-col-gutter-sm">
             <q-input
@@ -507,6 +508,14 @@
         </div>
       </FieldGroup>
     </template>
+    <!-- Spec 055: straight sets and on-point turn too, trimmed to the rectangle (owner,
+         2026-12-29); a shaped quilt has Turn the layout under its shape instead. -->
+    <FlowAngle
+      v-if="setFlows && !shaped"
+      :model-value="'flow' in layout ? layout.flow : undefined"
+      :readonly="readonly"
+      @update:model-value="(v) => emit('change', { ...layout, flow: v } as Layout, 'flow')"
+    />
   </div>
 </template>
 
@@ -521,7 +530,7 @@ import LengthInput from '@/components/LengthInput.vue';
 import EvenEdge from '@/components/EvenEdge.vue';
 import StripsInspector from '@/components/StripsInspector.vue';
 import { scaleBlockSize } from '@/model/layout/even-edge';
-import { convertLayout, FLOWS } from '@/model/layout/slots';
+import { convertLayout, FLOWS, shapeInUse } from '@/model/layout/slots';
 import { picture, sampleStrips, STYLES } from '@/render/layout-samples';
 import { fmtLen } from '@/model/print/format';
 import type {
@@ -605,6 +614,10 @@ const countWord = computed(() =>
       : 'Cubes',
 );
 /** Styles with a turnable grid (spec 026 flow angle). */
+const shaped = computed(() => shapeInUse(props.layout, props.quilt?.shape));
+const setFlows = computed(() =>
+  ['straight-set', 'on-point', 'variable-point', 'diamond-point'].includes(props.layout.style),
+);
 const flows = computed(
   () =>
     ['shaped-blocks', 'baby-blocks', 'variable-blocks'].includes(props.layout.style) ||

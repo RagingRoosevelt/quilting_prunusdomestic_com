@@ -18,7 +18,8 @@ export interface CanvasOverlay {
   decorate: (ctx: CanvasRenderingContext2D, px: number) => void;
   /** A drag starting at p: true to take it. */
   claim: (p: World, px: number) => boolean;
-  drag: (p: World) => void;
+  /** `e`: the pointer event (Alt held: a quilt shape places freely, spec 055). */
+  drag: (p: World, e?: PointerEvent) => void;
   end: () => void;
   /** The pointer's look over p (null: the canvas's own). */
   cursor: (p: World, px: number) => string | null;

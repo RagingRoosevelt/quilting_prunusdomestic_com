@@ -175,7 +175,24 @@ export function drawQuilt(
     drawEppPieces(ctx, doc, quilt, fillOf, px, o, true);
   }
   ctx.globalAlpha = o.ghost ?? 1;
+  // A shaped quilt (spec 055): the spaces kept inside the shape, whatever a space's own outline;
+  // its borders inside the finished edge.
+  const shape = generated.shape && toPath2D(generated.shape.outline, [1, 1]);
+  const finished = shape && generated.slots.some((s) => s.kind === 'border');
+  if (shape) {
+    ctx.save();
+    ctx.setTransform(...base);
+    ctx.clip(shape);
+  }
+  let inBorders = false;
   for (const slot of generated.slots) {
+    if (finished && !inBorders && slot.kind === 'border') {
+      inBorders = true;
+      ctx.restore();
+      ctx.save();
+      ctx.setTransform(...base);
+      ctx.clip(toPath2D(generated.edge, [1, 1]));
+    }
     ctx.setTransform(...base);
     const content = quilt.layers[0].slots[slot.id];
     const block: Block | undefined = content && blocks.get(content.block);
@@ -245,13 +262,24 @@ export function drawQuilt(
       }
     }
   }
+  if (shape) {
+    ctx.restore();
+    // Where the blocks are trimmed, and the finished edge round the borders.
+    ctx.setTransform(...base);
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 1.5 * px;
+    ctx.strokeStyle = o.dark ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.6)';
+    ctx.stroke(shape);
+    if (finished) ctx.stroke(toPath2D(generated.edge, [1, 1]));
+  }
   ctx.globalAlpha = 1;
   glowGroup(ctx, lit, rest, o.dpr, spotGlow(complement(OVERLAY_TINT, 120)));
 
   ctx.setTransform(...base);
   if (quilt.layout.style === 'epp') drawEppPieces(ctx, doc, quilt, fillOf, px, o);
   if (o.labels) drawLabels(ctx, quilt, generated, blocks, base, o.dpr);
-  const overlay = o.target && quilt.target?.visible;
+  // A shaped quilt has no reference overlay: the toggle shows one or the other (spec 055).
+  const overlay = o.target && quilt.target?.visible && !generated.shape;
   if (overlay)
     drawTarget(ctx, quilt.target!, generated.bounds, generated.anchor ?? generated.bounds, px);
   // Hovered and found spaces: a glowing outline over everything, in one of three hues spread

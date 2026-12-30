@@ -233,7 +233,7 @@
       :project-epp-seam="addTo ? projectSeams(addTo).epp : undefined"
       :project-license="addTo?.project.license"
       :next-name="`Quilt ${(addTo?.project.quilts.length ?? 0) + 1}`"
-      @create="(l, b, t, d, s, x) => startQuilt(l, b, t, !addTo, d, s, x)"
+      @create="(l, b, t, d, s, x, sh) => startQuilt(l, b, t, !addTo, d, s, x, sh)"
     />
   </q-page>
 </template>

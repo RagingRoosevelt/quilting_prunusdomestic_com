@@ -179,7 +179,7 @@
           :day-paths="dayPaths"
           :overlay="
             editor.mode === 'layout'
-              ? eppCut.overlay.value
+              ? (eppCut.overlay.value ?? shapePlace.overlay.value)
               : (spaceSelect.overlay.value ?? spanSet.overlay.value)
           "
           :class="{ gray: gray }"
@@ -348,11 +348,17 @@
             :size="dims(generated.bounds)"
             @change="(l, k) => changeLayout(l, quilt!.borders, k)"
           />
-          <TargetSection
-            :target="quilt.target"
+          <OutlineSection
+            v-model:picking="pickingShape"
+            :quilt="quilt"
             :units="units"
             :readonly="project.readOnly"
-            @change="changeTarget"
+            :finished="finishedMeasures"
+            @target="changeTarget"
+            @shape="changeShape"
+            @flow="
+              (v) => changeLayout({ ...quilt!.layout, flow: v } as Layout, quilt!.borders, 'flow')
+            "
           />
         </template>
         <BordersInspector
@@ -360,9 +366,10 @@
           v-model:selected="border"
           :borders="quilt.borders"
           :units="units"
-          :readonly="project.readOnly || bordersSetAside"
+          :readonly="project.readOnly || bordersSetAside || !!shapeBorders?.curved"
           :set-aside="bordersSetAside"
           :inner="borderInner"
+          :shaped="shapeBorders"
           @change="(b, k) => changeLayout(quilt!.layout, b, k)"
         />
         <DetailsPanel v-else-if="editor.mode === 'details'" kind="quilt" :id="quilt.id" />
@@ -377,7 +384,7 @@
 import ToolLabelsToggle from '@/components/ToolLabelsToggle.vue';
 import { projectAction } from '@/composables/search';
 import { saveQuiltImage } from '@/render/save-image';
-import { toolItems, useSearchItems } from '@/composables/search';
+import { toolItems, useSearchItems, type SearchItem } from '@/composables/search';
 import EppAssembly from '@/components/EppAssembly.vue';
 import EppDesign from '@/components/EppDesign.vue';
 import EppLayoutSection from '@/components/EppLayoutSection.vue';
@@ -416,7 +423,15 @@ import {
 } from '@/model/data-quilt';
 import { blockSpaceNumbers, quiltDataMarks, quiltDayPaths } from '@/render/data-overlay';
 import { PLAIN_PATCH } from '@/model/plain';
-import TargetSection from '@/components/TargetSection.vue';
+import OutlineSection from '@/components/OutlineSection.vue';
+import { useShapePlace } from '@/composables/shape-place';
+import { switchShape, turnShape } from '@/editor/shape-ops';
+import { takesShape } from '@/model/shape/format';
+import { otherWayUp } from '@/model/shape/shape';
+import { borderBase, inset } from '@/model/shape/borders';
+import { measure } from '@/model/shape/measure';
+import { evenSides, shapeWidth } from '@/model/layout/borders';
+import { shapeFrame } from '@/model/layout/shaped';
 import DetailsPanel from '@/components/DetailsPanel.vue';
 import LayoutInspector from '@/components/LayoutInspector.vue';
 import PaletteTray from '@/components/PaletteTray.vue';
@@ -440,12 +455,20 @@ import type { Pt } from '@/model/geometry/path';
 import { takesBlock } from '@/editor/scope';
 import { STRIP_STYLES, stripOf, swapStrips, setStrip } from '@/model/layout/strips';
 import { is3d as is3dQuilt } from '@/model/epp/quilt-ops';
-import { applyLayout, generateFor, reconcile, spanSpaces, type Bounds } from '@/model/layout/slots';
+import {
+  applyLayout,
+  generateFor,
+  reconcile,
+  shapeInUse,
+  spanSpaces,
+  type Bounds,
+} from '@/model/layout/slots';
 import { PLAIN_BLOCK, slotGroup } from '@/model/plain';
 import type {
   Border,
   Layout,
   Quilt,
+  QuiltShape,
   QuiltTarget,
   StripLayout,
   StripStyle,
@@ -486,6 +509,9 @@ const stl = useStl(() => (quilt.value ? { kind: 'quilt', id: quilt.value.id } : 
 const isEpp = computed(() => quilt.value?.layout.style === 'epp');
 /** An EPP quilt's Manual cut, sized on the Layout tab's picture. */
 const eppCut = useEppCut(() => quilt.value);
+// Spec 055: dragging the layout under a quilt shape on the Layout tab's picture.
+const shapePlace = useShapePlace(() => quilt.value);
+const pickingShape = ref(false);
 /** A 3D EPP quilt: a 3D assembly tab, no borders. */
 const is3d = computed(() => !!quilt.value && is3dQuilt(quilt.value));
 // Search (spec 067): this quilt's tabs, named for it.
@@ -535,6 +561,7 @@ useSearchItems(() => {
         ]
       : []),
     act(sidebarLabel.value, 'menu', () => (editor.sidebar = !editor.sidebar)),
+    ...shapeItems(q, act),
     act('Undo', 'undo', () => project.undo()),
     act('Redo', 'redo', () => project.redo()),
     // The Design tab in context only (owner, 2026-12-23): its tools (EPP quilts list theirs in
@@ -987,6 +1014,27 @@ const toolLibrary = computed(() => ({
 }));
 /** Some space takes a block (patch layouts and pieced strips take only colors and fabrics). */
 const hasBlockSpaces = computed(() => generated.value.slots.some((s) => takesBlock(s)));
+/** A shaped quilt's finished edge, borders and all (spec 055): binding runs round it. */
+const finishedMeasures = computed(() =>
+  generated.value.shape ? measure(generated.value.edge) : undefined,
+);
+/** Borders round a shaped quilt (spec 055): for the Borders tab. */
+const shapeBorders = computed(() => {
+  const q = quilt.value;
+  if (!q || !shapeInUse(q.layout, q.shape)) return undefined;
+  const base = borderBase(q.shape, shapeFrame(q.shape).middle);
+  if (!base) return { curved: true, even: false, side: 0 };
+  const within = q.borders.slice(0, border.value).reduce((a, b) => a + shapeWidth(b), 0);
+  const inner = (within && inset(base, -within)) || base;
+  const [p, r] = [inner[0]!, inner[1]!];
+  const tooWide = generated.value.tooWide;
+  return {
+    curved: false,
+    even: evenSides(base),
+    side: Math.hypot(r[0] - p[0], r[1] - p[1]),
+    ...(tooWide ? { tooWide } : {}),
+  };
+});
 const bordersSetAside = computed(
   () => !!quilt.value && setsBordersAside(quilt.value.layout) && quilt.value.borders.length > 0,
 );
@@ -1241,6 +1289,63 @@ function changeTarget(target: QuiltTarget | undefined, coalesce: string) {
       const dq = d.project.quilts.find((x) => x.id === q.id)!;
       if (target) dq.target = JSON.parse(JSON.stringify(target)) as QuiltTarget;
       else delete dq.target;
+    },
+    coalesce ? { coalesce } : {},
+  );
+}
+
+/** Search entries for the quilt's outline (spec 067 rule): the Shaped quilt / Reference overlay
+ *  switch, and with a shape, Change shape, Turn the shape and Turn the layout. Each opens the
+ *  Layout tab, where they are. */
+function shapeItems(
+  q: Quilt,
+  act: (label: string, icon: string, run: () => unknown) => SearchItem,
+): SearchItem[] {
+  if (project.readOnly || !takesShape(q.layout.style)) return [];
+  const on = shapeInUse(q.layout, q.shape);
+  const layoutTab = (run?: () => unknown) => () => {
+    editor.mode = 'layout';
+    run?.();
+  };
+  const sw = act(
+    on ? 'Switch to reference overlay' : 'Switch to shaped quilt',
+    on ? 'crop_free' : 'category',
+    layoutTab(() => {
+      const s = switchShape(q, !on, units.value).shape;
+      if (s) changeShape(s, '');
+    }),
+  );
+  if (!on || !q.shape) return [sw];
+  const shape = q.shape;
+  return [
+    sw,
+    act(
+      'Change shape…',
+      'category',
+      layoutTab(() => (pickingShape.value = true)),
+    ),
+    ...(otherWayUp(shape)
+      ? [
+          act(
+            'Turn the shape',
+            'rotate_90_degrees_cw',
+            layoutTab(() => changeShape(turnShape(shape), '')),
+          ),
+        ]
+      : []),
+    act('Turn the layout', 'rotate_right', layoutTab()),
+  ];
+}
+
+/** Set the quilt's shape (spec 055): its blocks are never dropped (ones it doesn't cover stay,
+ *  hidden). */
+function changeShape(shape: QuiltShape, coalesce: string) {
+  const q = quilt.value;
+  if (!q || project.readOnly) return;
+  project.change(
+    (d) => {
+      const dq = d.project.quilts.find((x) => x.id === q.id);
+      if (dq) dq.shape = JSON.parse(JSON.stringify(shape)) as QuiltShape;
     },
     coalesce ? { coalesce } : {},
   );

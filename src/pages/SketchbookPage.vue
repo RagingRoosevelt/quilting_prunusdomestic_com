@@ -1477,7 +1477,7 @@
       :project-epp-seam="projectSeams(project.doc).epp"
       :project-license="project.doc.project.license"
       :next-name="`Quilt ${project.doc.project.quilts.length + 1}`"
-      @create="(l, b, t, d, s, x) => startQuilt(l, b, t, false, d, s, x)"
+      @create="(l, b, t, d, s, x, sh) => startQuilt(l, b, t, false, d, s, x, sh)"
     />
     <!-- Tags (and technique on the project's own blocks), spec 029 -->
     <KeepWhichDialog

@@ -250,6 +250,16 @@ export function pathToSegs(
   return segs;
 }
 
+/** A path's loops, each from its `M` (an outline a slit cuts in two has two). */
+export function loops<T extends readonly (string | number)[]>(path: readonly T[]): T[][] {
+  const out: T[][] = [];
+  for (const c of path) {
+    if (c[0] === 'M' || !out.length) out.push([]);
+    out[out.length - 1]!.push(c);
+  }
+  return out;
+}
+
 /** Flattened outline of a stored closed path, in normalized coordinates. */
 export function pathPolygon(
   path: readonly (readonly (string | number)[])[],

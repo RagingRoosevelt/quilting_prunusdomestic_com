@@ -51,12 +51,43 @@
         {{ pt.label }}
       </text>
     </template>
+    <!-- An edge cutting template (spec 055): what's trimmed away shaded, the block's seams faint,
+         its outline (cut) thin; the cutting line across it bold, after the finished edge. -->
+    <template v-if="piece.edge">
+      <path
+        :d="`${path(piece.cut)} ${path(piece.edge.keep)}`"
+        fill="rgba(0,0,0,0.08)"
+        fill-rule="evenodd"
+        stroke="none"
+      />
+      <line
+        v-for="(s, i) in piece.edge.seams"
+        :key="`e${i}`"
+        :x1="s[0][0]"
+        :y1="s[0][1]"
+        :x2="s[1][0]"
+        :y2="s[1][1]"
+        stroke="#999"
+        :stroke-width="look.stroke * 0.5"
+      />
+      <text
+        :x="piece.edge.away[0]"
+        :y="piece.edge.away[1]"
+        :font-size="look.font * 0.8"
+        text-anchor="middle"
+        dominant-baseline="central"
+        class="halo"
+        :stroke-width="look.font * 0.18"
+      >
+        trim away
+      </text>
+    </template>
     <path
       :d="path(piece.cut)"
       fill="none"
-      stroke="#000"
-      :stroke-width="look.stroke"
-      :stroke-dasharray="look.cutLine === 'dashed' ? dash(6) : undefined"
+      :stroke="piece.edge ? '#777' : '#000'"
+      :stroke-width="piece.edge ? look.stroke * 0.6 : look.stroke"
+      :stroke-dasharray="look.cutLine === 'dashed' && !piece.edge ? dash(6) : undefined"
     />
     <path
       v-if="look.sewLine !== 'none'"
@@ -67,6 +98,17 @@
       :stroke-dasharray="
         look.sewLine === 'dashed' ? dash(3) : look.sewLine === 'dotted' ? dash(0.8) : undefined
       "
+    />
+    <line
+      v-for="(s, i) in piece.edge?.cut ?? []"
+      :key="`c${i}`"
+      :x1="s[0][0]"
+      :y1="s[0][1]"
+      :x2="s[1][0]"
+      :y2="s[1][1]"
+      stroke="#000"
+      :stroke-width="look.stroke * 1.6"
+      :stroke-dasharray="look.cutLine === 'dashed' ? dash(6) : undefined"
     />
     <template v-if="look.marks">
       <line
@@ -233,7 +275,9 @@ const caption = computed(() => {
   const l = props.look.labels;
   return [
     l.letter ? null : { text: props.piece.letter, k: 1 },
-    l.size ? null : { text: `Finished size ${splitApprox(props.piece.size)[0]}`, k: 1 },
+    l.size || !props.piece.size
+      ? null
+      : { text: `Finished size ${splitApprox(props.piece.size)[0]}`, k: 1 },
     l.counts ? null : { text: props.piece.note, k: 1 },
   ]
     .filter((x) => !!x?.text)
@@ -277,7 +321,7 @@ const insideLines = computed(() => {
   const [exact, approx] = splitApprox(props.piece.size);
   const [cutExact, cutApprox] = splitApprox(props.piece.cutSize ?? '');
   return [
-    l.size ? { text: `Finished size ${exact}`, em: 0.9 } : null,
+    l.size && exact ? { text: `Finished size ${exact}`, em: 0.9 } : null,
     // Ruler fractions for sizes off the grid, on their own line under the exact size.
     l.size && approx ? { text: `(~ ${approx})`, em: 0.7, under: true } : null,
     // The cut size (with seam allowance) right under it, kept with it in a row layout.

@@ -6,7 +6,7 @@ import { takesBlock } from '@/editor/scope';
 import { generateFor } from '@/model/layout/slots';
 import { createQuilt } from '@/model/new-quilt';
 import { setSeam } from '@/model/seams';
-import type { Border, Layout, QuiltTarget } from '@/model/schema/quilt';
+import type { Border, Layout, QuiltShape, QuiltTarget } from '@/model/schema/quilt';
 import { useEditorStore } from '@/stores/editor';
 import { useLibraryStore } from '@/stores/library';
 import { useProjectStore } from '@/stores/project';
@@ -34,6 +34,8 @@ export function useStartQuilt() {
     /** An EPP quilt: the project's EPP seam allowance, from the wizard. */
     eppSeam?: number,
     details?: QuiltDetails,
+    /** A shaped quilt (spec 055). */
+    shape?: QuiltShape,
   ) => {
     if (fresh || !project.isOpen) await project.newProject();
     const n = project.doc!.project.quilts.length + 1;
@@ -46,6 +48,7 @@ export function useStartQuilt() {
       // An EPP quilt (spec 027) holds its pieces.
       ...(layout.style === 'epp' ? { epp: { pieces: [] } } : {}),
       ...(target ? { target } : {}),
+      ...(shape ? { shape } : {}),
       ...(author ? { author } : {}),
       license: details?.license || (project.doc!.project.license ?? DEFAULT_LICENSE),
       // A data quilt (spec 025): next year's plan, set up in the Design tab.

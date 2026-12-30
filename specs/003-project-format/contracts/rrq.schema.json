@@ -14,7 +14,7 @@
     },
     "version": {
       "type": "number",
-      "const": 16
+      "const": 17
     },
     "app": {
       "type": "string"
@@ -9471,6 +9471,11 @@
                       },
                       "sashBorder": {
                         "type": "boolean"
+                      },
+                      "flow": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 360
                       }
                     }
                   },
@@ -9554,6 +9559,11 @@
                             "minimum": 0
                           }
                         }
+                      },
+                      "flow": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 360
                       }
                     }
                   },
@@ -9728,6 +9738,11 @@
                             "minimum": 0
                           }
                         }
+                      },
+                      "flow": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 360
                       }
                     }
                   },
@@ -11232,6 +11247,107 @@
                   "label": {
                     "type": "string",
                     "maxLength": 200
+                  }
+                }
+              },
+              "shape": {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "size",
+                  "at"
+                ],
+                "properties": {
+                  "kind": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "const": "circle"
+                      },
+                      {
+                        "type": "string",
+                        "const": "diamond45"
+                      },
+                      {
+                        "type": "string",
+                        "const": "diamond60"
+                      },
+                      {
+                        "type": "string",
+                        "const": "regular"
+                      },
+                      {
+                        "type": "string",
+                        "const": "irregular"
+                      },
+                      {
+                        "type": "string",
+                        "const": "treeSkirt"
+                      },
+                      {
+                        "type": "string",
+                        "const": "hexSkirt"
+                      }
+                    ]
+                  },
+                  "size": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "sides": {
+                    "type": "integer",
+                    "minimum": 3,
+                    "maximum": 12
+                  },
+                  "corners": {
+                    "type": "array",
+                    "items": {
+                      "type": "array",
+                      "additionalItems": false,
+                      "items": [
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ],
+                      "minItems": 2
+                    },
+                    "minItems": 3,
+                    "maxItems": 12
+                  },
+                  "turned": {
+                    "type": "boolean"
+                  },
+                  "hole": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "slit": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "tree": {
+                    "type": "number",
+                    "exclusiveMinimum": 0
+                  },
+                  "at": {
+                    "type": "array",
+                    "additionalItems": false,
+                    "items": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "minItems": 2
+                  },
+                  "off": {
+                    "type": "boolean",
+                    "const": true
                   }
                 }
               },
@@ -13915,6 +14031,6 @@
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://quilting.prunusdomestic.com/schemas/rrq.v16.json",
-  "title": "Prunus Quilts project (.rrq) v16"
+  "$id": "https://quilting.prunusdomestic.com/schemas/rrq.v17.json",
+  "title": "Prunus Quilts project (.rrq) v17"
 }

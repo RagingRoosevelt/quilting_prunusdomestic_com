@@ -65,7 +65,7 @@ export const ensureSlotContent = (quilt: Quilt, slotIds: string[]) => {
 
 /** "r2-c3", "sash", "border 1"… for telling people where a placement is. */
 export function describeSlot(slotId: string): string {
-  const b = /^b:(m:)?r(\d+)c(\d+)/.exec(slotId);
+  const b = /^b:(m:)?r(-?\d+)c(-?\d+)/.exec(slotId);
   if (b) return `${b[1] ? 'between ' : ''}r${b[2]}-c${b[3]}`;
   const g = slotGroup(slotId);
   if (g === 'sash') return 'sash';

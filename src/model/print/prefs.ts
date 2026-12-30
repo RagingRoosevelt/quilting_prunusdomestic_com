@@ -6,7 +6,8 @@ import { STL_BUILD } from './stl';
 export type BlockSection = 'templates' | 'rotary' | 'picture';
 /** An FPP block's printout (spec 056): no rotary chart; an assembly map before the templates. */
 export type FppSection = 'picture' | 'yardage' | 'assembly' | 'templates';
-export type QuiltSection = 'picture' | 'blocks' | 'yardage' | 'rotary' | 'templates';
+/** `edges`: a shaped quilt's edge cutting templates, after an assembly guide (spec 055). */
+export type QuiltSection = 'picture' | 'blocks' | 'yardage' | 'rotary' | 'templates' | 'edges';
 /** Rosettes (spec 050 FR-006a): the rosette sheet, paper templates, fabric templates. */
 export type RosetteSection = 'picture' | 'paper' | 'fabric';
 /** EPP quilts (spec 027 US6). */
@@ -91,7 +92,7 @@ export const PRINT_DEFAULTS = {
   },
   blockSections: ['templates', 'rotary'] as BlockSection[],
   fppSections: ['picture', 'yardage', 'assembly', 'templates'] as FppSection[],
-  quiltSections: ['picture', 'blocks', 'yardage', 'rotary', 'templates'] as QuiltSection[],
+  quiltSections: ['picture', 'blocks', 'yardage', 'rotary', 'templates', 'edges'] as QuiltSection[],
   rosetteSections: ['picture', 'paper', 'fabric'] as RosetteSection[],
   eppQuiltSections: ['picture', 'yardage', 'paper', 'fabric'] as EppQuiltSection[],
   /** A rosette has no size: the length of 1U it prints at (owner, 2026-11-13: 2 in or 50 mm, as a

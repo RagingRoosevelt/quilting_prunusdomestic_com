@@ -26,7 +26,8 @@ function carryPlaces(q: Draft<Quilt>, moves: readonly (readonly [string, string 
     return taken.has(p.space) ? [] : [p];
   });
 }
-const ID = /^b:r(\d+)c(\d+)$/;
+// Rows and columns may be negative on a shaped quilt (spec 055).
+const ID = /^b:r(-?\d+)c(-?\d+)$/;
 export const cellOf = (id: string): Cell | null => {
   const m = ID.exec(id);
   return m ? [Number(m[1]), Number(m[2])] : null;

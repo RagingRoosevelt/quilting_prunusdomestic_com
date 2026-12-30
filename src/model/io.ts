@@ -2,6 +2,7 @@
 import { prettyJson } from './json';
 import { repairFppBlock } from './fpp/format';
 import { upgradeNotecards } from './tags';
+import { repairQuiltShapes } from './shape/format';
 import Value from 'typebox/value';
 import { findDuplicateIds, newId } from './ids';
 import type { Asset } from './schema/shared';
@@ -146,6 +147,9 @@ export const migrations: Migrations = {
   14: (doc) => doc,
   // v16: an FPP reference picture may be turned (`rotate`); optional.
   15: (doc) => doc,
+  // v17 (spec 055): a quilt may have a shape (`shape`), and straight sets and on-point layouts a
+  // flow angle; both optional.
+  16: (doc) => doc,
 };
 
 /** Defaults for the spec 018 layouts (`k` = project units per inch: 2.5 for cm). */
@@ -300,6 +304,9 @@ export async function parseProject(
   // Spec 029: styles become tags; techniques this version doesn't know are dropped.
   raw = upgradeNotecards(raw);
   raw = upgradeEppSeams(raw);
+  // Spec 055: a quilt shape that can't be used is left out (the quilt is a rectangle), reported.
+  const shapes = repairQuiltShapes(raw);
+  raw = shapes.raw;
   if (!Value.Check(RrqDoc, raw)) {
     return { ok: false, error: `Project file is damaged: ${firstError(raw)}` };
   }
@@ -315,7 +322,12 @@ export async function parseProject(
   });
   const doc: RrqDoc = fppReport.length ? { ...raw, project: { ...raw.project, blocks } } : raw;
 
-  const report = [...fppReport, ...danglingReferences(doc), ...(await badAssets(doc))];
+  const report = [
+    ...shapes.report,
+    ...fppReport,
+    ...danglingReferences(doc),
+    ...(await badAssets(doc)),
+  ];
   return { ok: true, doc, report };
 }
 

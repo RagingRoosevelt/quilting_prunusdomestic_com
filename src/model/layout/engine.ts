@@ -4,7 +4,7 @@
 import { apply, IDENTITY, mul, type M } from '../geometry/affine';
 import { flattenLoop, pathToSegs, type Pt } from '../geometry/path';
 import type { PathCommand } from '../schema/shared';
-import { clipOutline, relation } from './clip';
+import { clipOutline, clipToOutline, cutter, relation } from './clip';
 import type { Bounds, Slot, SlotKind, SpaceShape } from './slots';
 
 export interface CellPiece {
@@ -37,8 +37,9 @@ export interface Tiling {
   bands: Band[];
   /** Applied to everything after stepping (turn, shear, offset). */
   map?: M;
-  /** Trim to this rectangle (quilt units, after `map`). */
-  clip?: Bounds;
+  /** Trim to this rectangle (quilt units, after `map`), or to a quilt shape's outline (spec 055):
+   *  every space it touches kept, cut to it, its `transform` whole. */
+  clip?: Bounds | PathCommand[];
   /** Spaces joined into one before trimming (triangle grids). */
   merges?: Merge[];
 }
@@ -97,11 +98,20 @@ export function tile(t: Tiling): Slot[] {
   if (t.merges) out = merge(out, t.merges);
   const clip = t.clip;
   if (!clip) return out;
+  if (typeof clip[0] !== 'number') {
+    const c = cutter(clip as PathCommand[]);
+    return out.flatMap((s) => {
+      const outline = clipToOutline(s.outline, c);
+      if (!outline) return [];
+      return [outline === 'whole' ? s : { ...s, outline }];
+    });
+  }
+  const rect = clip as Bounds;
   return out.flatMap((s) => {
-    const rel = relation(polyOf(s.outline, 1e-4 * Math.max(...s.size)), clip);
+    const rel = relation(polyOf(s.outline, 1e-4 * Math.max(...s.size)), rect);
     if (rel === 'in') return [s];
     if (rel === 'out') return [];
-    const outline = clipOutline(s.outline, clip);
+    const outline = clipOutline(s.outline, rect);
     return outline ? [{ ...s, outline }] : [];
   });
 }

@@ -98,3 +98,12 @@ quilt outward. Pieces use the strip codes with the side in place of the strip: `
 shape in big and little styles). Corners are `border:{n}:corner:{tl|tr|br|bl}`; Tile On Point Corners
 splits each into `…:c` (the square on point) and triangles `…:1` to `…:4`. Plain styles keep the ids
 above (`border:{n}:{side}`).
+
+## Borders round a quilt shape (spec 055)
+
+A shaped quilt's borders follow its straight outline; its sides are numbered from 0 round the
+outline (side i runs from corner i to the next). Plain styles (Long horizontal, Long vertical,
+Mitered) are one band per side, mitred or butted at its corners: `border:{n}:s{i}`. Pieced styles use the pieced codes with
+the side as `s{i}`: `border:{n}:s{i}:{code}{k}`. Each outward corner's wedge is
+`border:{n}:corner:c{i}`; a square corner of Tile On Point Corners splits as above (`…:c`, `…:1` to
+`…:4`). A hexagonal tree skirt's border pieces keep their ids where the slit cuts them.

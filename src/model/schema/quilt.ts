@@ -9,6 +9,9 @@ const count = Type.Integer({ minimum: 1, maximum: 100 });
 /** On-Point and Variable/Diamond Point counts: whole or half (a half row is a short row). */
 const halfCount = Type.Number({ minimum: 1, maximum: 100, multipleOf: 0.5 });
 const length = Type.Number({ minimum: 0 });
+/** Degrees the grid is turned (spec 026: triangles, diamonds, hexagons; rrq v17, spec 055: straight
+ *  sets and on-point too, so the layout turns under a quilt shape); absent = 0. */
+const flow = Type.Optional(Type.Number({ minimum: 0, maximum: 360 }));
 
 /** Horizontal layout: rows × cols of blocks, optional sashing and sash border. */
 export const HorizontalLayout = Type.Object({
@@ -18,6 +21,7 @@ export const HorizontalLayout = Type.Object({
   block: Size,
   sash: Type.Tuple([length, length]),
   sashBorder: Type.Boolean(),
+  flow,
 });
 
 /** How an uneven layout edge is finished (spec 016): setting pieces cut exact or oversized by
@@ -43,6 +47,7 @@ export const OnPointLayout = Type.Object({
   sash: length,
   corner: Type.Union([Type.Literal('triangle'), Type.Literal('seam')]),
   edge: EdgeFinish,
+  flow,
 });
 
 /** Styles whose generators come with later presets; parameters are stored as-is for now. */
@@ -62,6 +67,7 @@ export const VariablePointLayout = Type.Object({
   sash: length,
   corner: Type.Union([Type.Literal('triangle'), Type.Literal('seam')]),
   edge: EdgeFinish,
+  flow,
 });
 
 /** Edge of a tessellation: trimmed straight, or whole shapes (bound along the zigzag). */
@@ -79,9 +85,6 @@ export const PatchShape = Type.Enum([
   'clamshells',
   'octagons',
 ]);
-
-/** Degrees the grid is turned (spec 026: triangles, diamonds, hexagons); absent = 0. */
-const flow = Type.Optional(Type.Number({ minimum: 0, maximum: 360 }));
 
 /** One Patch (spec 018): one shape repeated `cols` × `rows`; `width` (and `height` where the shape
  *  has one) is the patch's finished size. */
@@ -290,6 +293,42 @@ export const QuiltTarget = Type.Object({
   label: Type.String({ maxLength: 200 }),
 });
 
+/** The quilt's shape (spec 055, rrq v17): the finished outline of its blocks. Every space it touches
+ *  is made whole and the quilt trimmed along it; the layout repeats without end under it. Sizes in
+ *  project units. */
+export const QuiltShapeKind = Type.Union([
+  Type.Literal('circle'),
+  Type.Literal('diamond45'),
+  Type.Literal('diamond60'),
+  Type.Literal('regular'),
+  Type.Literal('irregular'),
+  Type.Literal('treeSkirt'),
+  Type.Literal('hexSkirt'),
+]);
+export const QuiltShape = Type.Object({
+  kind: QuiltShapeKind,
+  /** Across: a circle's diameter, a polygon's circle through its corners, a diamond's long way. */
+  size: Type.Number({ exclusiveMinimum: 0 }),
+  /** Regular and irregular polygons: 3 to 12. */
+  sides: Type.Optional(Type.Integer({ minimum: 3, maximum: 12 })),
+  /** Irregular polygons: corners in unit space (size 1, middle at 0, 0), one per side. */
+  corners: Type.Optional(
+    Type.Array(Type.Tuple([Type.Number(), Type.Number()]), { minItems: 3, maxItems: 12 }),
+  ),
+  /** The other way up (Turn the shape): diamonds long way across, regular polygons side up,
+   *  irregular ones a quarter turn, a hexagonal tree skirt side up. */
+  turned: Type.Optional(Type.Boolean()),
+  /** Tree skirts: the hole across (a hexagon's across its corners) and the slit's width. */
+  hole: Type.Optional(Type.Number({ exclusiveMinimum: 0 })),
+  slit: Type.Optional(Type.Number({ exclusiveMinimum: 0 })),
+  /** Tree skirts: the tree height the size came from (feet, or metres in a metric project). */
+  tree: Type.Optional(Type.Number({ exclusiveMinimum: 0 })),
+  /** The shape's middle on the layout: its unturned design coordinates. */
+  at: Type.Tuple([Type.Number(), Type.Number()]),
+  /** Switched to Reference overlay: the quilt is its rectangle, the shape kept to come back. */
+  off: Type.Optional(Type.Literal(true)),
+});
+
 /** A colorway of a quilt (a palette swap of its primary colorway): every piece colored `from` (a
  *  fill key, e.g. "color:<id>") shows `to` instead. Edits to the quilt show in every colorway. */
 export const Colorway = Type.Object({
@@ -329,6 +368,8 @@ export const Quilt = Type.Object({
   /** Fixed purposes: [piecing, appliqué, quilting]. */
   layers: Type.Tuple([PiecingLayer, FreeLayer, FreeLayer]),
   target: Type.Optional(QuiltTarget),
+  /** Quilt shape (spec 055, v17). */
+  shape: Type.Optional(QuiltShape),
   /** Printing its templates bigger than a page across sheets (spec 059). */
   poster: Type.Optional(PosterPrint),
   /** Colorways and the one shown (none: the primary colorway, the quilt's own colors, named
@@ -359,4 +400,6 @@ export type SlotContent = Type.Static<typeof SlotContent>;
 export type Item = Type.Static<typeof Item>;
 export type Quilt = Type.Static<typeof Quilt>;
 export type QuiltTarget = Type.Static<typeof QuiltTarget>;
+export type QuiltShape = Type.Static<typeof QuiltShape>;
+export type QuiltShapeKind = Type.Static<typeof QuiltShapeKind>;
 export type Colorway = Type.Static<typeof Colorway>;

@@ -1,8 +1,9 @@
 <template>
-  <!-- Flow angle (spec 026): how far the grid of triangles, diamonds or hexagons is turned. -->
+  <!-- Flow angle (spec 026): how far the grid of triangles, diamonds or hexagons is turned; under a
+       quilt shape (spec 055) "Turn the layout": the layout turns, the shape stays. -->
   <div class="column">
     <div class="row items-center justify-between">
-      <span class="text-caption">Flow angle</span>
+      <span class="text-caption">{{ label ?? 'Flow angle' }}</span>
       <span class="text-caption">{{ modelValue ?? 0 }}°</span>
     </div>
     <q-slider
@@ -13,14 +14,14 @@
       :disable="readonly"
       label
       :label-value="`${modelValue ?? 0}°`"
-      aria-label="Flow angle"
+      :aria-label="label ?? 'Flow angle'"
       @update:model-value="(v) => emit('update:modelValue', settle(v ?? 0))"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-defineProps<{ modelValue: number | undefined; readonly?: boolean }>();
+defineProps<{ modelValue: number | undefined; readonly?: boolean; label?: string }>();
 const emit = defineEmits<{ 'update:modelValue': [v: number] }>();
 
 /** Within 3° of a multiple of 15°, settle on it (easy to hit 0, 30, 45, 60, 90…). */

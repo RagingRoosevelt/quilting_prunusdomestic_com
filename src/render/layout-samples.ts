@@ -6,6 +6,7 @@ import { layoutDefaults, onPointDefaults } from '@/model/io';
 import { generateSlots } from '@/model/layout/slots';
 import type {
   Border,
+  QuiltShape,
   Layout,
   OnePatchLayout,
   PatchShape,
@@ -14,9 +15,11 @@ import type {
   VariablePointLayout,
 } from '@/model/schema/quilt';
 
-/** Outlines of a layout's spaces as SVG paths, or null when there are too many to draw. */
-export function picture(l: Layout, b: Border[]) {
-  const g = generateSlots(l, b);
+/** Outlines of a layout's spaces as SVG paths, or null when there are too many to draw. With a
+ *  quilt shape (spec 055): the spaces it takes, cut to it, and its outline; the picture fits the
+ *  shape, so turning the layout never changes its size (owner, 2026-12-27). */
+export function picture(l: Layout, b: Border[], shape?: QuiltShape) {
+  const g = generateSlots(l, b, undefined, undefined, shape);
   // ponytail: plain SVG paths, capped; a canvas would be needed to preview very large quilts.
   if (g.slots.length > 6000) return null;
   const [x0, y0, x1, y1] = g.bounds;
@@ -28,6 +31,11 @@ export function picture(l: Layout, b: Border[]) {
         .map((p) => `${p[0]} ${p[1]}`)
         .join('L')}Z`,
     })),
+    edge: g.shape
+      ? `M${flattenLoop(pathToSegs(g.shape.outline, [1, 1]), 0.05)
+          .map((p) => `${p[0]} ${p[1]}`)
+          .join('L')}Z`
+      : null,
   };
 }
 

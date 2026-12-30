@@ -2,6 +2,9 @@
 // pieced styles are stored and reported as unsupported until their generators exist.
 import type { Border } from '../schema/quilt';
 import type { M } from '../geometry/affine';
+import type { Pt } from '../geometry/path';
+import { borderRings, outward, turning } from '../shape/borders';
+import { toPath } from './clip';
 import { tile } from './engine';
 import { patternBands, type PatternStyle } from './presets';
 import { polySlot, rectSlot, type Bounds, type Slot } from './slots';
@@ -252,4 +255,189 @@ function pieced(b: Border, n: number, inner: Bounds, aligned?: [number, number])
     );
   }
   return out;
+}
+
+/** A border's one width round a shape (spec 055): its first side's. */
+export const shapeWidth = (b: Border) => Math.max(0, b.sides[0]);
+
+/** Whether a polygon's sides are all one length (a pieced border's count then holds on each). */
+export function evenSides(poly: readonly Pt[]): boolean {
+  const ls = poly.map((p, i) => {
+    const q = poly[(i + 1) % poly.length]!;
+    return Math.hypot(q[0] - p[0], q[1] - p[1]);
+  });
+  const top = Math.max(...ls);
+  return ls.every((l) => Math.abs(l - top) < 1e-6 * top);
+}
+
+/** Units along a side of a shape's pieced border: the border's own count when every side is one
+ *  length, else the count giving its pattern its natural proportions on that side. */
+export function shapeCount(b: Border, len: number, width: number, even: boolean): number {
+  const spec = PIECED[b.style] ?? { pattern: 'plain' as const };
+  if (even && b.blocks?.[0]) return Math.max(1, b.blocks[0]);
+  return Math.max(1, Math.round(len / Math.max(width * (UNIT[spec.pattern] ?? 1), 1e-9)));
+}
+
+const CORNERLESS = new Set<Border['style']>(['long-horizontal', 'long-vertical', 'mitered']);
+
+/**
+ * A plain border's band along each side of `inner` (out to `outer`, `w` wide). Mitered: mitred at
+ * every corner. Long horizontal / Long vertical butt at every corner (owner, 2026-12-30): the side
+ * nearer level (upright) runs through to the other's outside edge, the other ends flush with its
+ * edge line, as it's sewn; where both lean alike, the side reaching the corner going clockwise runs
+ * through (a pinwheel). Mitred throughout when a butted end would run past its side's other end
+ * (short sides, wide borders).
+ */
+function plainBands(
+  style: Border['style'],
+  inner: Pt[],
+  outer: Pt[],
+  w: number,
+  mitre?: number,
+): Pt[][] {
+  const m = inner.length;
+  const next = (i: number) => (i + 1) % m;
+  const s = turning(inner);
+  const dir = inner.map((p, i): Pt => {
+    const q = inner[next(i)]!;
+    const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+    return [(q[0] - p[0]) / l, (q[1] - p[1]) / l];
+  });
+  const normal = inner.map((_, i) => outward(inner, i, s));
+  const lean = (i: number) => Math.abs(dir[i]![style === 'long-horizontal' ? 1 : 0]);
+  const dot = (a: Pt, b: Pt) => a[0] * b[0] + a[1] * b[1];
+  // Corner j: the side ending there (a) from where its base ends out to its outside edge (`tail`),
+  // and the side starting there (b) from its outside edge in to where its base starts (`head`).
+  const corner = (j: number): { tail: Pt[]; head: Pt[] } => {
+    const [V, O] = [inner[j]!, outer[j]!];
+    const mitred = { tail: [V, O], head: [O, V] };
+    if (style === 'mitered' || j === mitre) return mitred;
+    const a = (j - 1 + m) % m;
+    const [ua, ub, na, nb] = [dir[a]!, dir[j]!, normal[a]!, normal[j]!];
+    const turn = (ua[0] * ub[1] - ua[1] * ub[0]) * s;
+    if (Math.abs(turn) < 1e-9) return mitred; // straight on
+    // Each side's line carried to the other's outside edge.
+    const Da: Pt = [V[0] + (ua[0] * w) / dot(ua, nb), V[1] + (ua[1] * w) / dot(ua, nb)];
+    const Db: Pt = [V[0] + (ub[0] * w) / dot(ub, na), V[1] + (ub[1] * w) / dot(ub, na)];
+    const d = lean(a) - lean(j);
+    // s > 0: the sides run clockwise on screen (y down), side a reaching the corner first.
+    const aThrough = Math.abs(d) < 1e-6 ? s > 0 : d < 0;
+    if (turn > 0)
+      return aThrough ? { tail: [V, Da, O], head: [Da, V] } : { tail: [V, Db], head: [O, Db, V] };
+    // An inward corner: the side running through takes the square where the bands cross.
+    return aThrough ? { tail: [V, Db], head: [O, Db] } : { tail: [Da, O], head: [Da, V] };
+  };
+  const corners = inner.map((_, j) => corner(j));
+  const bands = inner.map((_, i) => [...corners[i]!.head, ...corners[next(i)]!.tail]);
+  // Each band must still be a band: its outside edge going back along the side, and round the
+  // other way from the shape (it lies outside its base).
+  const fits = bands.every((b, i) => {
+    const [o1, o0] = [corners[next(i)]!.tail.at(-1)!, corners[i]!.head[0]!];
+    return dot([o1[0] - o0[0], o1[1] - o0[1]], dir[i]!) > 1e-9 && turning(b) === -s;
+  });
+  if (style === 'mitered' || fits) return bands;
+  return plainBands('mitered', inner, outer, w, mitre);
+}
+
+/**
+ * Borders round a quilt shape's straight outline `base` (spec 055 User Story 2), innermost first,
+ * one width each. Plain styles are bands (`plainBands`: mitred, or butted at the corners for Long
+ * horizontal and Long vertical); pieced styles run a pattern band
+ * along each side as on a rectangle, with the style's corner piece where a corner is square and
+ * the corner's wedge as one piece at other angles; at an inward corner the runs meet on the mitre.
+ * `tooWide`: the first border that closes up an inward corner (it and those outside it aren't made).
+ * `mitre`: a corner plain bands always mitre (a tree skirt's slit runs out through it).
+ */
+export function shapeBorderSlots(
+  borders: readonly Border[],
+  base: readonly Pt[],
+  mitre?: number,
+): { slots: Slot[]; outer: Pt[]; width: number; tooWide?: number } {
+  const { rings, tooWide } = borderRings(base, borders.map(shapeWidth));
+  const slots: Slot[] = [];
+  const even = evenSides(base);
+  rings.forEach(({ inner, outer, width: w }, k) => {
+    if (!w) return;
+    const b = borders[k]!;
+    const n = k + 1;
+    const m = inner.length;
+    const s = turning(inner);
+    const next = (i: number) => (i + 1) % m;
+    const prev = (i: number) => (i - 1 + m) % m;
+    if (CORNERLESS.has(b.style)) {
+      plainBands(b.style, inner, outer, w, mitre).forEach((p, i) =>
+        slots.push(polySlot(`border:${n}:s${i}`, p)),
+      );
+      return;
+    }
+    const spec = PIECED[b.style] ?? { pattern: 'plain' as const };
+    // A corner turning the polygon's way is outward (a wedge between the runs); else inward.
+    const convex = (i: number) => {
+      const [a, p, c] = [inner[prev(i)]!, inner[i]!, inner[next(i)]!];
+      const k = (p[0] - a[0]) * (c[1] - p[1]) - (p[1] - a[1]) * (c[0] - p[0]);
+      return (
+        k * s > 1e-9 * Math.hypot(p[0] - a[0], p[1] - a[1]) * Math.hypot(c[0] - p[0], c[1] - p[1])
+      );
+    };
+    const normals = inner.map((_, i) => outward(inner, i, s));
+    const off = (p: Pt, nn: Pt): Pt => [p[0] + nn[0] * w, p[1] + nn[1] * w];
+    for (let i = 0; i < m; i++) {
+      const [P, Q] = [inner[i]!, inner[next(i)]!];
+      const L = Math.hypot(Q[0] - P[0], Q[1] - P[1]);
+      if (L < 1e-9) continue;
+      const u: Pt = [(Q[0] - P[0]) / L, (Q[1] - P[1]) / L];
+      const nn = normals[i]!;
+      // Band-local x along the side from P, y out from the quilt.
+      const map: M = [u[0], u[1], nn[0], nn[1], P[0], P[1]];
+      // Square ends at outward corners (the corner piece goes there), the mitre at inward ones.
+      const clip: Pt[] = [
+        P,
+        Q,
+        convex(next(i)) ? off(Q, nn) : outer[next(i)]!,
+        convex(i) ? off(P, nn) : outer[i]!,
+      ];
+      const bands = patternBands({
+        style: spec.pattern,
+        L,
+        w,
+        n: shapeCount(b, L, w, even),
+        across: 1,
+        y0: 0,
+        kind: 'border',
+        prefix: `border:${n}:s${i}:`,
+        ...(spec.flip ? { flip: true } : {}),
+      });
+      slots.push(...tile({ bands, map, clip: toPath(clip) }));
+    }
+    // Corners: the wedge between two runs at each outward corner.
+    for (let i = 0; i < m; i++) {
+      if (!convex(i)) continue;
+      const P = inner[i]!;
+      const [na, nb] = [normals[prev(i)]!, normals[i]!];
+      const kite: Pt[] = [P, off(P, na), outer[i]!, off(P, nb)];
+      const id = `border:${n}:corner:c${i}`;
+      const square = Math.abs(na[0] * nb[0] + na[1] * nb[1]) < 1e-6;
+      if (!square || spec.corners !== 'on-point') {
+        slots.push(polySlot(id, kite));
+        continue;
+      }
+      // Tile On Point Corners: a square on point with four triangles round it.
+      const mid = (a: Pt, c: Pt): [number, number] => [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
+      const ms = kite.map((p, j) => mid(p, kite[(j + 1) % 4]!));
+      slots.push({ ...polySlot(`${id}:c`, ms), alt: 0 });
+      kite.forEach((p, j) =>
+        slots.push({
+          ...polySlot(`${id}:${j + 1}`, [p, ms[j]!, ms[(j + 3) % 4]!]),
+          alt: 1,
+        }),
+      );
+    }
+  });
+  const last = rings[rings.length - 1];
+  return {
+    slots,
+    outer: last ? last.outer : base.slice(),
+    width: rings.reduce((a, r) => a + r.width, 0),
+    ...(tooWide !== undefined ? { tooWide } : {}),
+  };
 }

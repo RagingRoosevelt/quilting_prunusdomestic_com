@@ -41,7 +41,7 @@ const band = (cell: CellPiece[], a: [number, number], b: [number, number], n = 1
 const run = (name: string, t: Tiling, merges: Merge[] = []): Preset => ({
   name,
   slots: tile({ ...t, merges }),
-  clip: t.clip ?? null,
+  clip: (t.clip as Bounds | undefined) ?? null,
 });
 
 /** Diamonds measured through the block: a lattice of squares sheared and turned as a whole. */

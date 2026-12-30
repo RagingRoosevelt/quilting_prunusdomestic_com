@@ -545,7 +545,7 @@ import LengthInput from '@/components/LengthInput.vue';
 import { useProjectSeams } from '@/composables/seams';
 import { seamStep } from '@/model/seams';
 import { useBlockPrintSize } from '@/composables/block-print-size';
-import { generateFor } from '@/model/layout/slots';
+import { generateFor, shapeInUse } from '@/model/layout/slots';
 import {
   FABRIC_STEPS,
   paperFor,
@@ -572,6 +572,9 @@ const emit = defineEmits<{ target: [target: PrintTarget] }>();
 
 const project = useProjectStore();
 const printQuilt = computed(() => project.doc?.project.quilts.find((q) => q.id === props.id));
+const shapedQuilt = computed(
+  () => !!printQuilt.value && shapeInUse(printQuilt.value.layout, printQuilt.value.shape),
+);
 /** The quilt picture page's optional items. */
 const PICTURE_ITEMS = [
   { key: 'title', label: 'Title (the quilt’s name)' },
@@ -693,6 +696,10 @@ const sectionOptions = computed(() =>
               { value: 'yardage', label: 'Yardage estimate' },
               { value: 'rotary', label: 'Rotary cutting chart' },
               { value: 'templates', label: 'Templates (blocks and quilt pieces)' },
+              // A shaped quilt's trimmed blocks (spec 055).
+              ...(shapedQuilt.value
+                ? [{ value: 'edges', label: 'Edge cutting templates (with an assembly guide)' }]
+                : []),
             ],
 );
 const sections = computed<string[]>(() =>

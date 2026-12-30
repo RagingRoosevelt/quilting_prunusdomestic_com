@@ -105,12 +105,53 @@
                 <div class="text-caption">{{ c.label }}</div>
               </button>
             </div>
-            <TargetEditor
-              v-if="mode !== 'epp'"
-              v-model="targetInput"
-              :units="units"
-              hint="Shown as an outline over the preview, to size the quilt to"
-            />
+            <!-- Spec 055 (owner, 2026-12-27): a quilt shape takes the reference overlay's place, a
+                 switch picking one or the other; each keeps its settings. -->
+            <template v-if="mode !== 'epp'">
+              <!-- Shows the side in use: a strip layout can't take a shape, so it's the overlay
+                   there; the choice comes back with a layout that can. -->
+              <SlidePicker
+                :model-value="shaped ? 'shape' : 'overlay'"
+                class="q-mb-sm"
+                :class="{ off: !takesShape(layout.style) }"
+                :options="[
+                  { value: 'shape', label: 'Shaped quilt' },
+                  { value: 'overlay', label: 'Reference overlay' },
+                ]"
+                label="Quilt outline"
+                @update:model-value="(v) => (outlineSide = v as 'overlay' | 'shape')"
+              />
+              <div v-if="!takesShape(layout.style)" class="text-caption text-grey-7 q-mb-sm">
+                Shaped quilts need a layout with columns and rows, for now.
+              </div>
+              <TargetEditor
+                v-if="!shaped"
+                v-model="targetInput"
+                :units="units"
+                hint="Shown as an outline over the preview, to size the quilt to"
+              />
+              <div v-else-if="shape" class="column" style="gap: 12px">
+                <div class="text-caption text-grey-7">
+                  Every space the shape touches is made whole and the quilt is trimmed along it.
+                  Drag the preview to move the layout under the shape (Alt: no snapping).
+                </div>
+                <ShapePicker
+                  :layout="layout"
+                  :model-value="shape"
+                  :units="units"
+                  :at="shape.at"
+                  :size="shape.size"
+                  @pick="(k, n) => (shape = pickKind(shape!, k, n, units))"
+                />
+                <ShapeSettings
+                  :shape="shape"
+                  :units="units"
+                  :flow="tile.flow"
+                  @update:shape="(v) => (shape = v)"
+                  @update:flow="(v) => (tile.flow = v)"
+                />
+              </div>
+            </template>
           </q-step>
           <!-- EPP quilts have no block spaces: no size or sashing (owner, 2026-11-23). -->
           <q-step
@@ -204,7 +245,8 @@
               />
               <FlowAngle v-if="flows" v-model="tile.flow" class="q-mb-md" />
               <div class="column" style="gap: 16px">
-                <FieldGroup :label="countLabel">
+                <!-- A shaped quilt's shape decides its columns and rows (spec 055). -->
+                <FieldGroup v-if="!shaped" :label="countLabel">
                   <div class="row q-col-gutter-sm">
                     <q-input
                       v-model.number="cols"
@@ -330,14 +372,10 @@
               </div>
             </template>
           </q-step>
-          <q-step v-if="mode !== 'epp'" name="sashing" title="Sashing" icon="view_comfy">
-            <div v-if="isStrip" class="text-caption">
-              Strip quilts have no sashing. Strips sit edge to edge.
-            </div>
-            <div v-else-if="!hasSash" class="text-caption">
-              {{ styleLabel }} quilts have no sashing.
-            </div>
-            <LengthInput v-else v-model="sash" label="Sashing width (0 for none)" :units="units" />
+          <!-- Only layouts that take sashing have the step (strips, one patch, shaped blocks and
+               cubes sit edge to edge). -->
+          <q-step v-if="steps.includes('sashing')" name="sashing" title="Sashing" icon="view_comfy">
+            <LengthInput v-model="sash" label="Sashing width (0 for none)" :units="units" />
             <q-toggle
               v-if="style === 'straight-set'"
               v-model="sashBorder"
@@ -356,7 +394,11 @@
               Borders go round a finished edge. They show once you pick Cut to size or Auto-close in
               the quilt's Layout tab.
             </div>
+            <div v-if="curvedShape" class="text-caption text-grey-7">
+              Borders on curved shapes come later. Binding goes round the shape.
+            </div>
             <q-input
+              v-else
               v-model.number="borderCount"
               dense
               outlined
@@ -366,7 +408,7 @@
               label="Number of borders"
             />
             <LengthInput
-              v-if="borderCount > 0"
+              v-if="borderCount > 0 && !curvedShape"
               v-model="borderWidth"
               class="q-mt-sm"
               label="Width of each"
@@ -442,13 +484,24 @@
             v-else-if="preview"
             :viewBox="preview.box"
             class="preview-art"
+            :class="{ placing: shaped }"
             preserveAspectRatio="xMidYMin meet"
+            @pointerdown="placeStart"
+            @pointermove="placeMove"
+            @pointerup="placeEnd"
+            @pointercancel="placeEnd"
           >
             <path
               v-for="(p, i) in preview.paths"
               :key="i"
               :d="p.d"
               :class="p.kind"
+              vector-effect="non-scaling-stroke"
+            />
+            <path
+              v-if="preview.edge"
+              class="edge"
+              :d="preview.edge"
               vector-effect="non-scaling-stroke"
             />
             <path
@@ -489,6 +542,15 @@ import DataSpaceCount from '@/components/DataSpaceCount.vue';
 import { defaultDataYear, newDataPlan, numberCount } from '@/model/data-quilt';
 import type { DataPlan } from '@/model/schema/data-quilt';
 import SlidePicker from '@/components/SlidePicker.vue';
+import ShapePicker from '@/components/ShapePicker.vue';
+import ShapeSettings from '@/components/ShapeSettings.vue';
+import { draggedAt, snapAt } from '@/composables/shape-place';
+import { layoutMiddle, moveShape, pickKind, startShape } from '@/editor/shape-ops';
+import { coveredCount } from '@/model/layout/shaped';
+import { takesBorders } from '@/model/shape/borders';
+import { takesShape } from '@/model/shape/format';
+import { shapeName } from '@/model/shape/shape';
+import { SNAP_PX } from '@/model/shape/snap';
 
 import DialogClose from './DialogClose.vue';
 import { computed, reactive, ref, watch } from 'vue';
@@ -516,6 +578,7 @@ import type {
   Layout,
   OnePatchLayout,
   PatchShape,
+  QuiltShape,
   QuiltTarget,
   ShapedBlocksLayout,
   StripLayout,
@@ -542,6 +605,8 @@ const emit = defineEmits<{
     /** An EPP quilt: the project's EPP seam allowance. */
     eppSeam?: number,
     details?: QuiltDetails,
+    /** A shaped quilt (spec 055). */
+    shape?: QuiltShape,
   ];
 }>();
 
@@ -563,7 +628,7 @@ watch(eppThreeD, (on) => on && (step.value = 'blocks'));
 // quilt has no block spaces, so no size or sashing: its unit, then borders (its edge comes later).
 const steps = computed(() => [
   ...(mode.value !== 'epp'
-    ? ['blocks', 'detail', 'sashing', 'borders']
+    ? ['blocks', 'detail', ...(hasSash.value ? ['sashing'] : []), 'borders']
     : eppThreeD.value
       ? ['blocks']
       : ['blocks', 'borders']),
@@ -763,15 +828,70 @@ const layout = computed<Layout>(() =>
                       sashBorder: sash.value > 0 && sashBorder.value,
                     },
 );
+// A curved shape takes no borders for now (spec 055, owner 2026-12-29).
 const borders = computed<Border[]>(() =>
-  Array.from({ length: Math.max(0, Math.min(5, Math.round(borderCount.value || 0))) }, () => ({
-    style: 'long-horizontal',
-    sides: [borderWidth.value, borderWidth.value, borderWidth.value, borderWidth.value],
-  })),
+  Array.from(
+    {
+      length: curvedShape.value ? 0 : Math.max(0, Math.min(5, Math.round(borderCount.value || 0))),
+    },
+    () => ({
+      style: 'long-horizontal',
+      sides: [borderWidth.value, borderWidth.value, borderWidth.value, borderWidth.value],
+    }),
+  ),
 );
-const generated = computed(() => generateSlots(layout.value, borders.value));
+// Spec 055: the quilt's outline is a reference overlay or a shape that cuts it.
+const outlineSide = ref<'overlay' | 'shape'>('overlay');
+const shape = ref<QuiltShape | null>(null);
+const shaped = computed(
+  () => outlineSide.value === 'shape' && !!shape.value && takesShape(layout.value.style),
+);
+const curvedShape = computed(() => shaped.value && !takesBorders(shape.value!));
+watch(outlineSide, (side) => {
+  if (side === 'shape' && !shape.value) shape.value = startShape(layout.value, props.units);
+});
+// A new layout style: the shape goes to its middle.
+watch(style, () => {
+  if (shape.value) shape.value = { ...shape.value, at: layoutMiddle(layout.value) };
+});
+/** The layout made: under a shape, turned by Turn the layout whatever the style. */
+const made = computed<Layout>(() =>
+  shaped.value && tile.flow ? ({ ...layout.value, flow: tile.flow } as Layout) : layout.value,
+);
+const usedShape = computed(() => (shaped.value ? shape.value! : undefined));
+const generated = computed(() =>
+  generateSlots(made.value, borders.value, undefined, undefined, usedShape.value),
+);
+// Placing: drag the preview to move the layout under the shape (the shape stays put).
+let placing: { x: number; y: number; at: [number, number]; k: number } | null = null;
+function placeStart(e: PointerEvent) {
+  const s = shape.value;
+  const svg = e.currentTarget as SVGSVGElement;
+  if (!shaped.value || !s) return;
+  const box = svg.viewBox.baseVal;
+  const r = svg.getBoundingClientRect();
+  // CSS pixels per quilt unit (the picture keeps its proportions).
+  const k = Math.min(r.width / box.width, r.height / box.height) || 1;
+  placing = { x: e.clientX, y: e.clientY, at: [s.at[0], s.at[1]], k };
+  svg.setPointerCapture(e.pointerId);
+}
+function placeMove(e: PointerEvent) {
+  const s = shape.value;
+  if (!placing || !s) return;
+  const d: [number, number] = [
+    (e.clientX - placing.x) / placing.k,
+    (e.clientY - placing.y) / placing.k,
+  ];
+  const free = draggedAt(placing.at, d, tile.flow);
+  const to = e.altKey ? free : snapAt(made.value, free, SNAP_PX / placing.k).at;
+  shape.value = moveShape(s, to);
+}
+function placeEnd() {
+  placing = null;
+}
 const preview = computed(() => {
-  const pic = picture(layout.value, borders.value);
+  const pic = picture(made.value, borders.value, usedShape.value);
+  if (pic && shaped.value) return { ...pic, target: null, core: null };
   const t = targetShape.value;
   if (!pic || !t) return pic && { ...pic, target: null, core: null };
   // The target is centered on the quilt; the picture grows to show both.
@@ -790,6 +910,10 @@ const cubes = (st: Style) => st === 'baby-blocks' || st === 'variable-blocks';
 const hasSash = computed(() =>
   ['straight-set', 'on-point', 'variable-point', 'diamond-point'].includes(style.value),
 );
+// A step the layout no longer has (Sashing, after picking strips): on to the next one.
+watch(steps, (all) => {
+  if (!all.includes(step.value)) step.value = all.includes('borders') ? 'borders' : 'blocks';
+});
 const acrossLabel = computed(() =>
   onPointish(style.value)
     ? 'Blocks across'
@@ -863,6 +987,8 @@ const summary = computed(() => {
     return `${eppThreeD.value ? '3D · ' : ''}1U = ${+eppUnit.value.toFixed(3)} ${props.units} · seam allowance ${+eppSeam.value.toFixed(3)} ${props.units}${eppThreeD.value ? '' : ` · ${borders.value.length} border${borders.value.length === 1 ? '' : 's'}`}`;
   const [x0, y0, x1, y1] = generated.value.bounds;
   const n = (v: number) => +v.toFixed(2);
+  if (shaped.value && shape.value)
+    return `${shapeName(shape.value)}, ${n(shape.value.size)} ${props.units} across`;
   const done = `Finished ${n(x1 - x0)} × ${n(y1 - y0)} ${props.units}`;
   const t = targetShape.value;
   if (!t) return done;
@@ -893,14 +1019,22 @@ function create() {
   const target: QuiltTarget | undefined = t
     ? { visible: true, input: targetInput.value, ...t }
     : undefined;
+  // A shaped quilt (spec 055): its rectangle, if switched off later, the spaces it covers.
+  const s = usedShape.value;
+  const made0 = JSON.parse(JSON.stringify(made.value)) as Layout;
+  if (s && 'cols' in made0 && 'rows' in made0) {
+    const [c, r] = coveredCount(generated.value.slots);
+    Object.assign(made0, { cols: c, rows: r });
+  }
   emit(
     'create',
-    JSON.parse(JSON.stringify(layout.value)) as Layout,
+    made0,
     borders.value,
     target && (JSON.parse(JSON.stringify(target)) as QuiltTarget),
     dataOn.value ? (dataPlan.value as DataPlan['plan']) : undefined,
     undefined,
     { ...details },
+    s && (JSON.parse(JSON.stringify(s)) as QuiltShape),
   );
 }
 
@@ -914,6 +1048,8 @@ function show() {
   eppSeam.value = props.projectEppSeam ?? SEAM_DEFAULTS[props.units].epp;
   dataOn.value = false;
   dataPlan.value = 'months';
+  outlineSide.value = 'overlay';
+  shape.value = null;
   style.value = 'straight-set';
   targetInput.value = {
     choice: null,
@@ -1045,6 +1181,19 @@ defineExpose({ show });
   stroke: var(--q-primary);
   stroke-width: 1;
   stroke-dasharray: 2 3;
+}
+.preview-art .edge {
+  fill: none;
+  stroke: var(--q-primary);
+  stroke-width: 2;
+}
+.preview-art.placing {
+  cursor: move;
+  touch-action: none;
+}
+.off {
+  opacity: 0.45;
+  pointer-events: none;
 }
 .preview-art .target {
   fill: var(--q-primary);

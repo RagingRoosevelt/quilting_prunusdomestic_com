@@ -1,14 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { builtinItems } from '@/content/starter';
-import type { Pt } from '@/model/geometry/path';
+import { flattenLoop, pathToSegs, type Pt } from '@/model/geometry/path';
 import { fmtFabric, fmtLen, roundUp } from '@/model/print/format';
 import { pack, splitFlow } from '@/model/print/pack';
-import { generateSlots } from '@/model/layout/slots';
+import { isConvex } from '@/model/layout/clip';
+import { generateFor, generateSlots } from '@/model/layout/slots';
 import { ensurePlainBlock, ensureSlotContent } from '@/model/plain';
 import { blockPieces, quiltPieces, templates, type Piece } from '@/model/print/pieces';
 import { area, offset, roomiest, shapeKey, simplify } from '@/model/print/polygon';
 import { cutFor, cutPlan } from '@/model/print/rotary';
 import { fixture } from '../model/helpers';
+import { shapeOf } from '../model/shape/fixtures';
 import { backing, binding, fabricNeeds } from '@/model/print/yardage';
 
 const sq = (s: number, x = 0, y = 0): Pt[] => [
@@ -172,6 +174,38 @@ describe('rotary cutting', () => {
     const quilt = ensureSlotContent(q, ids);
     const border = quiltPieces(doc, quilt).filter((p) => p.poly.length === 4);
     expect(border.filter((p) => cutFor(p, 0.25, 0.125).kind === 'miter')).toHaveLength(4);
+  });
+
+  it("shows whole the blocks a tree skirt's slit or hole cuts unevenly (spec 055)", () => {
+    const doc = structuredClone(fixture());
+    doc.project.blocks.push(structuredClone(star()));
+    const q = doc.project.quilts[0]!;
+    q.layout = {
+      style: 'straight-set',
+      cols: 4,
+      rows: 4,
+      block: [9, 9],
+      sash: [0, 0],
+      sashBorder: false,
+    };
+    q.borders = [];
+    q.shape = shapeOf('hexSkirt', [18, 18]);
+    const g = generateFor(q);
+    const set = { block: star().id, coloring: star().colorings[0]!.id, rotation: 0 as const };
+    q.layers[0].slots = Object.fromEntries(
+      g.slots.filter((s) => s.kind === 'block').map((s) => [s.id, { ...set, flip: false }]),
+    );
+    const cutUnevenly = g.slots.filter(
+      (s) => s.kind === 'block' && !isConvex(flattenLoop(pathToSegs(s.outline, [1, 1]), 1e-3)),
+    );
+    expect(cutUnevenly.length).toBeGreaterThan(0);
+    for (const s of cutUnevenly) {
+      const ps = quiltPieces(doc, q, undefined, [s]);
+      expect(ps.every((p) => !p.shown)).toBe(true);
+    }
+    // What the picture shows covers the shape: no block left out where the slit runs.
+    const shown = quiltPieces(doc, q).reduce((t, p) => t + area(p.shown ?? p.poly), 0);
+    expect(shown).toBeGreaterThan(g.shape!.measures.area);
   });
 
   it('prints a spanning block at its spanned size (spec 057)', () => {

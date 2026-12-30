@@ -4,6 +4,7 @@ import { fitShape, SHAPE_OUTLINE, type BlockShape } from '../blocks/shape';
 import type { Pt } from '../geometry/path';
 import type {
   HorizontalLayout,
+  Layout,
   OnePatchLayout,
   OnPointLayout,
   ShapedBlocksLayout,
@@ -777,34 +778,17 @@ export function variablePoint(l: VariablePointLayout) {
     k,
   );
   const m: M = [1, 0, 0, k, 0, 0];
-  const slots = o.slots.map((s): Slot => {
-    const transform = mul(m, s.transform);
-    const fit =
-      blocks && s.kind === 'block'
-        ? fitShape(
-            'diamond60',
-            UNIT_CORNERS.map((p) => apply(transform, p)),
-          )
-        : undefined;
-    return {
-      ...s,
-      ...(fit
-        ? {
-            shape: 'diamond60' as const,
-            turns: TURNS.diamond60,
-            transform: fit,
-            // The diamond's own width × height (not the On-Point square it was built from).
-            size: [Math.hypot(fit[0], fit[1]), Math.hypot(fit[2], fit[3])] as [number, number],
-          }
-        : {
-            id: s.id.replace(/^b:/, 'p:'),
-            kind: s.kind === 'sash' ? 'sash' : 'patch',
-            transform,
-          }),
-      outline: mapPath(s.outline, m),
-      ...(s.cut ? { cut: mapPath(s.cut, m) } : {}),
-    };
-  });
+  const slots = o.slots.map((s) =>
+    pointSpace(
+      {
+        ...s,
+        transform: mul(m, s.transform),
+        outline: mapPath(s.outline, m),
+        ...(s.cut ? { cut: mapPath(s.cut, m) } : {}),
+      },
+      blocks,
+    ),
+  );
   const [x0, y0, x1, y1] = o.center;
   const [a0, b0, a1, b1] = o.anchor;
   return {
@@ -814,6 +798,28 @@ export function variablePoint(l: VariablePointLayout) {
     edge: mapPath(o.edge, m),
     trim: o.trim,
   };
+}
+
+/** A Variable Point space from the On-Point one it was stretched from: Diamond Point blocks become
+ *  60° diamond spaces, everything else takes colors and fabrics only (`p:` ids). */
+function pointSpace(s: Slot, blocks: boolean): Slot {
+  const fit =
+    blocks && s.kind === 'block'
+      ? fitShape(
+          'diamond60',
+          UNIT_CORNERS.map((p) => apply(s.transform, p)),
+        )
+      : undefined;
+  return fit
+    ? {
+        ...s,
+        shape: 'diamond60',
+        turns: TURNS.diamond60,
+        transform: fit,
+        // The diamond's own width × height (not the On-Point square it was built from).
+        size: [Math.hypot(fit[0], fit[1]), Math.hypot(fit[2], fit[3])],
+      }
+    : { ...s, id: s.id.replace(/^b:/, 'p:'), kind: s.kind === 'sash' ? 'sash' : 'patch' };
 }
 
 /**
@@ -1221,6 +1227,106 @@ export function shapedBlocks(l: ShapedBlocksLayout): { tiling: Tiling; center: B
     edge: l.edge,
   });
   return { tiling: asBlocks(o.tiling, BLOCK_SHAPE[l.shape]), center: o.center };
+}
+
+// --- A layout repeated without end (spec 055: quilt shapes, and straight sets and on-point turned) ---
+
+/** A layout's repeat: its tiling with the edge left out (sash border, On-Point setting pieces), an
+ *  id for every position (indices may be negative), band ranges for the caller to set, and how to
+ *  finish each space it makes (Variable Point). */
+export interface Repeat {
+  tiling: Tiling;
+  finish?: (s: Slot) => Slot;
+}
+
+/** On-Point's lattice with no edge: the main grid's blocks, the blocks between, their sashing. Ids
+ *  match an On-Point quilt's with blocks trimmed at the edge (`onPoint`, finish 'trim'). */
+function onPointRepeat(l: Pick<OnPointLayout, 'rows' | 'block' | 'sash'>): Tiling {
+  const { block: s, sash: g } = l;
+  const k = Math.SQRT1_2;
+  const P = s + g;
+  const D = 2 * k * P;
+  const h = k * (s + 2 * g);
+  const L = (x: number, y: number): Pt => [k * (x - y), k * (x + y)];
+  const Rn = Math.ceil(l.rows);
+  const O: Pt = [h - D / 2 - (D * Rn) / 2, h - k * s - D / 2 + (D * Rn) / 2];
+  const cellTransform = (lx: number, ly: number, w: number, hh: number): M => {
+    const [ox, oy] = L(lx, ly);
+    return [k * w, k * w, -k * hh, k * hh, O[0] + ox, O[1] + oy];
+  };
+  const code = (p: number, q: number) => {
+    const s1 = p + q - Rn;
+    if (((s1 % 2) + 2) % 2 !== 0) {
+      const c = (s1 + 1) / 2;
+      return `r${p + 1 - c}c${c}`;
+    }
+    const c = s1 / 2;
+    return `m:r${p - c}c${c}`;
+  };
+  // As On-Point's: 0 on the main grid, 1 between.
+  const altOf = (p: number, q: number) => ((((p + q - Rn) % 2) + 2) % 2 ? 0 : 1);
+  const piece = (
+    kind: SlotKind,
+    name: string,
+    lx: number,
+    ly: number,
+    w: number,
+    hh: number,
+  ): CellPiece => ({
+    kind,
+    shape: 'rect',
+    turns: w === hh ? 90 : 180,
+    size: [w, hh],
+    transform: cellTransform(lx, ly, w, hh),
+    id: (p, q) => `${name}${code(p, q)}`,
+    alt: altOf,
+  });
+  const cell: CellPiece[] = [piece('block', 'b:', 0, 0, s, s)];
+  if (g > 0)
+    cell.push(
+      piece('sash', 'sash:se:', s, 0, g, s),
+      piece('sash', 'sash:sw:', 0, s, s, g),
+      piece('cs', 'cs:s:', s, s, g, g),
+    );
+  return { bands: [{ cell, a: L(P, 0), b: L(0, -P), i: [0, 0], j: [0, 0] }] };
+}
+
+/** Without its clip: a patch tiling trimmed to nothing. */
+const unclipped = (t: Tiling): Tiling => {
+  const rest = { ...t };
+  delete rest.clip;
+  return rest;
+};
+
+/** The layout's repeat (spec 055); null for layouts without columns and rows (strips, custom). */
+export function repeatOf(l: Layout): Repeat | null {
+  switch (l.style) {
+    case 'straight-set':
+      return { tiling: horizontal({ ...l, sashBorder: false }).tiling };
+    case 'on-point':
+      return { tiling: onPointRepeat(l) };
+    case 'variable-point':
+    case 'diamond-point': {
+      const blocks = l.style === 'diamond-point';
+      const height = blocks ? l.width * Math.sqrt(3) : l.height;
+      const t = onPointRepeat({ rows: l.rows, block: l.width * Math.SQRT1_2, sash: l.sash });
+      return {
+        tiling: { ...t, map: [1, 0, 0, height / l.width, 0, 0] },
+        finish: (s) => pointSpace(s, blocks),
+      };
+    }
+    case 'one-patch':
+      return { tiling: unclipped(onePatch({ ...l, edge: 'trim' }).tiling) };
+    case 'shaped-blocks':
+      return { tiling: unclipped(shapedBlocks({ ...l, edge: 'trim' }).tiling) };
+    case 'baby-blocks':
+    case 'variable-blocks': {
+      const t = unclipped(tumbling({ ...l, edge: 'trim' }).tiling);
+      return { tiling: l.style === 'baby-blocks' ? asBlocks(t, 'diamond60') : t };
+    }
+    default:
+      return null;
+  }
 }
 
 /**

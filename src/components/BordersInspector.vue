@@ -13,7 +13,7 @@
         @click="emit('update:selected', i)"
       >
         <q-item-section>{{ i + 1 }}. {{ styleLabel(b.style) }}</q-item-section>
-        <q-item-section side>{{ fmt(b.sides) }}</q-item-section>
+        <q-item-section side>{{ fmt(shaped ? [b.sides[0]] : b.sides) }}</q-item-section>
       </q-item>
       <q-item v-if="!borders.length"
         ><q-item-section class="text-grey-7">No borders</q-item-section></q-item
@@ -67,6 +67,17 @@
     <div v-if="setAside" class="text-caption text-grey-8">
       Borders are set aside while the edge is unfilled. They come back with another edge.
     </div>
+    <!-- Spec 055: borders grow out from a straight shape; curved ones take none for now (owner,
+         2026-12-29). -->
+    <div v-if="shaped?.curved" class="text-caption text-grey-8">
+      Borders on curved shapes come later.{{
+        borders.length ? ' These are kept, and come back with a straight shape or a rectangle.' : ''
+      }}
+    </div>
+    <div v-if="shaped?.tooWide" class="text-caption text-negative">
+      Border {{ shaped.tooWide }} is too wide for this shape's corners, so it and the borders
+      outside it aren't drawn.
+    </div>
 
     <template v-if="current">
       <q-select
@@ -81,7 +92,17 @@
         :readonly="readonly"
         @update:model-value="(s) => update({ ...current!, style: s }, '')"
       />
+      <!-- Round a shape, one width all round (spec 055). -->
+      <LengthInput
+        v-if="shaped"
+        :model-value="current.sides[0]"
+        label="Width"
+        :units="units"
+        :readonly="readonly"
+        @update:model-value="(v) => setSide(0, v, true)"
+      />
       <q-btn-toggle
+        v-if="!shaped"
         v-model="lock"
         dense
         no-caps
@@ -92,7 +113,7 @@
           { label: 'Each', value: 'each' },
         ]"
       />
-      <div class="row q-col-gutter-sm">
+      <div v-if="!shaped" class="row q-col-gutter-sm">
         <LengthInput
           v-for="(name, i) in ['Left', 'Top', 'Right', 'Bottom']"
           :key="name"
@@ -104,7 +125,25 @@
           @update:model-value="(v) => setSide(i, v)"
         />
       </div>
-      <template v-if="hasCounts">
+      <template v-if="hasCounts && shaped">
+        <q-input
+          v-if="shaped.even"
+          :model-value="current.blocks?.[0] ?? shapeDefault"
+          dense
+          outlined
+          type="number"
+          min="1"
+          max="100"
+          label="Units along each side"
+          :readonly="readonly"
+          @update:model-value="(v) => setCount(0, v, true)"
+        />
+        <div v-else class="text-caption text-grey-8">
+          Units along each side are fitted to its length.
+        </div>
+        <div class="text-caption text-grey-8">Pieced borders take colors and fabrics.</div>
+      </template>
+      <template v-else-if="hasCounts">
         <div v-if="ALIGNED.has(current.style)" class="text-caption text-grey-8">
           Units line up with the blocks inside: one per column along the top and bottom, one per row
           down the sides.
@@ -145,7 +184,7 @@
 import { BORDER_STYLE_NAMES } from '@/model/layout/borders';
 import { computed, ref } from 'vue';
 import LengthInput from '@/components/LengthInput.vue';
-import { borderCounts } from '@/model/layout/borders';
+import { borderCounts, shapeCount } from '@/model/layout/borders';
 import type { Bounds } from '@/model/layout/slots';
 import type { Border } from '@/model/schema/quilt';
 import { roundLen } from '@/model/units';
@@ -158,6 +197,9 @@ const props = defineProps<{
   setAside?: boolean;
   /** The selected border's inside edge (the quilt plus the borders within it), for default counts. */
   inner?: Bounds;
+  /** A shaped quilt (spec 055): curved (no borders for now); sides all one length, the selected
+   *  border's inside side; the first border too wide for the shape's corners. */
+  shaped?: { curved: boolean; even: boolean; side: number; tooWide?: number } | undefined;
 }>();
 const emit = defineEmits<{
   change: [borders: Border[], coalesce: string];
@@ -174,12 +216,18 @@ const defaultCount = (i: 0 | 1) =>
   current.value && props.inner
     ? borderCounts({ style: current.value.style, sides: current.value.sides }, props.inner)[i]
     : 1;
-function setCount(i: 0 | 1, v: string | number | null) {
+/** Units along each side of a shape whose sides are one length. */
+const shapeDefault = computed(() =>
+  current.value && props.shaped
+    ? shapeCount(current.value, props.shaped.side, current.value.sides[0], true)
+    : 1,
+);
+function setCount(i: 0 | 1, v: string | number | null, both = false) {
   const n = Math.round(Number(v));
   if (!current.value || !(n >= 1 && n <= 100)) return;
-  const blocks: [number, number] = [
-    ...(current.value.blocks ?? [defaultCount(0), defaultCount(1)]),
-  ];
+  const blocks: [number, number] = both
+    ? [n, n]
+    : [...(current.value.blocks ?? [defaultCount(0), defaultCount(1)])];
   blocks[i] = n;
   update({ ...current.value, blocks }, `count${i}`);
 }
@@ -198,9 +246,9 @@ function update(b: Border, coalesce: string) {
     coalesce,
   );
 }
-function setSide(i: number, v: number) {
+function setSide(i: number, v: number, all = false) {
   const sides = [...current.value!.sides] as Border['sides'];
-  if (lock.value === 'all') sides.fill(v);
+  if (all || lock.value === 'all') sides.fill(v);
   else if (lock.value === 'pairs') sides[i] = sides[(i + 2) % 4] = v;
   else sides[i] = v;
   update({ ...current.value!, sides }, `border-${props.selected}-sides`);

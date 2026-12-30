@@ -1,8 +1,11 @@
 <template>
-  <!-- Layout tab: the quilt's target size outline (spec 006 FR-001a). -->
-  <div class="column q-mt-lg" style="gap: 8px">
-    <FieldGroup label="Reference overlay" heading />
-    <div class="text-caption text-grey-8">A size to aim for, drawn over the quilt</div>
+  <!-- Layout tab: the quilt's target size outline (spec 006 FR-001a); under the Shaped quilt /
+       Reference overlay switch (spec 055) without its own heading. -->
+  <div class="column" :class="{ 'q-mt-lg': !headless }" style="gap: 8px">
+    <template v-if="!headless">
+      <FieldGroup label="Reference overlay" heading />
+      <div class="text-caption text-grey-8">A size to aim for, drawn over the quilt</div>
+    </template>
     <!-- Switched off (Show): the other settings stay as they are, greyed out, until it's on again. -->
     <div class="column" style="gap: 8px">
       <!-- Show, then tint and invert (shared by Layout and print), then the fill; above the size. -->
@@ -91,6 +94,8 @@ const props = defineProps<{
   target: QuiltTarget | undefined;
   units: 'in' | 'cm';
   readonly: boolean;
+  /** Under OutlineSection's switch: no heading of its own. */
+  headless?: boolean;
 }>();
 const emit = defineEmits<{ change: [target: QuiltTarget | undefined, coalesce: string] }>();
 
